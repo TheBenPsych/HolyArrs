@@ -146,6 +146,10 @@
 	"settings.downloaders.crawlHint": "किसी में भी 0 धीमेपन की जाँच बंद करता है।",
 	"settings.downloaders.categoryAfterImport": "इम्पोर्ट के बाद कैटेगरी",
 	"settings.downloaders.categoryAfterImportHint": "टोरेंट इम्पोर्ट होने पर HolyArrs उसे इस कैटेगरी में ले जाता है। मुख्य कैटेगरी में रखने के लिए खाली छोड़ें।",
+	"settings.downloaders.afterImportOff": "Leave categories unchanged",
+	"settings.downloaders.afterImportSingle": "Single category",
+	"settings.downloaders.afterImportType": "Separate categories by type",
+	"settings.downloaders.afterImportTypeHint": "Move imported torrents to the destination for movies, shows, or music. Leave a destination empty to keep that type in its current category.",
 	"settings.downloaders.ownOnly": "सिर्फ़ HolyArrs के आइटम दिखाएँ",
 	"settings.downloaders.ownOnlyHint": "इस डाउनलोडर पर दूसरे ऐप के आइटम छिपे रहते हैं, और HolyArrs उन्हें नहीं बदलता।",
 	"settings.downloaders.state.notAnswering": "जवाब नहीं दे रहा",
@@ -160,5 +164,6 @@
 	"settings.downloaders.sabUser": "SABnzbd यूज़रनेम",
 	"settings.downloaders.sabPass": "SABnzbd पासवर्ड",
 	"settings.downloaders.keyWrongLogin": "SABnzbd ने वह यूज़रनेम और पासवर्ड स्वीकार नहीं किया।",
-	"settings.downloaders.keyNotFound": "कुंजी पढ़ी नहीं जा सकी। कुंजी पाएँ का उपयोग करें और वहाँ से कॉपी करें।"
+	"settings.downloaders.keyNotFound": "कुंजी पढ़ी नहीं जा सकी। कुंजी पाएँ का उपयोग करें और वहाँ से कॉपी करें।",
+	"settings.downloaders.pluginKind": "प्लगइन"
 }

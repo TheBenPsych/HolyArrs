@@ -146,6 +146,10 @@
 	"settings.downloaders.crawlHint": "どちらかが0なら低速チェックはオフ。",
 	"settings.downloaders.categoryAfterImport": "インポート後のカテゴリー",
 	"settings.downloaders.categoryAfterImportHint": "トレントのインポートが終わると、HolyArrs はこのカテゴリーへ移します。空のままにするとメインのカテゴリーに残ります。",
+	"settings.downloaders.afterImportOff": "Leave categories unchanged",
+	"settings.downloaders.afterImportSingle": "Single category",
+	"settings.downloaders.afterImportType": "Separate categories by type",
+	"settings.downloaders.afterImportTypeHint": "Move imported torrents to the destination for movies, shows, or music. Leave a destination empty to keep that type in its current category.",
 	"settings.downloaders.ownOnly": "HolyArrs の項目だけを表示",
 	"settings.downloaders.ownOnlyHint": "このダウンローダー上の他のアプリの項目は非表示になり、HolyArrs は変更しません。",
 	"settings.downloaders.state.notAnswering": "応答なし",
@@ -160,5 +164,6 @@
 	"settings.downloaders.sabUser": "SABnzbd のユーザー名",
 	"settings.downloaders.sabPass": "SABnzbd のパスワード",
 	"settings.downloaders.keyWrongLogin": "SABnzbd がそのユーザー名とパスワードを受け付けませんでした。",
-	"settings.downloaders.keyNotFound": "キーを読み取れませんでした。「キーを取得」を使ってそこからコピーしてください。"
+	"settings.downloaders.keyNotFound": "キーを読み取れませんでした。「キーを取得」を使ってそこからコピーしてください。",
+	"settings.downloaders.pluginKind": "プラグイン"
 }

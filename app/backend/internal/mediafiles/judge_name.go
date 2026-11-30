@@ -33,6 +33,14 @@ func JudgeName(name string, mediaInfo map[string]any) string {
 	return name + " " + r
 }
 
+// OwnedQuality is the quality a File's release name and inspected facts give:
+// the name judged with the inspection's resolution, read for resolution,
+// source, codec and HDR.
+func OwnedQuality(name string, mediaInfo map[string]any) Quality {
+	p := releasename.Parse(JudgeName(name, mediaInfo), releasename.Hints{})
+	return Quality{Resolution: p.Resolution.Value, Source: p.Source.Value, Codec: p.Codec.Value, HDR: p.HDR.Value}
+}
+
 // RecordedQualityKey is the media info key of the quality the old app
 // recorded for a moved-over file ("WEBDL-1080p").
 const RecordedQualityKey = "recorded_quality"
@@ -44,8 +52,20 @@ const RecordedQualityKey = "recorded_quality"
 // enough when its resolution reaches the good-enough step's, so moving a
 // Library over never asks for a better copy of every file.
 func OwnedReachesGoodEnough(name string, mediaInfo map[string]any, rules PickRulesBody) bool {
+	return OwnedReachesGoodEnoughFor(name, mediaInfo, Title{}, rules)
+}
+
+// OwnedReachesGoodEnoughFor is OwnedReachesGoodEnough for a file of Title
+// t: language and year tests read t's original language and year.
+func OwnedReachesGoodEnoughFor(name string, mediaInfo map[string]any, t Title, rules PickRulesBody) bool {
+	return ownedReachesGoodEnough(name, mediaInfo, "", t, rules)
+}
+
+// ownedReachesGoodEnough is OwnedReachesGoodEnoughFor with the group stored
+// on the File (withGroup).
+func ownedReachesGoodEnough(name string, mediaInfo map[string]any, group string, t Title, rules PickRulesBody) bool {
 	judge := JudgeName(name, mediaInfo)
-	if ReachesGoodEnough(judge, rules) {
+	if reachesGoodEnough(judge, group, t, rules) {
 		return true
 	}
 	p := releasename.Parse(judge, hintsFor(rules))

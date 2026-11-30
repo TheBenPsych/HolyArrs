@@ -23,6 +23,13 @@ Every variable the HolyArrs container reads. Most installs set only `PUID`, `PGI
 | `HOLYARRS_UPDATE_CHECK` | `off` starts with **Tell me about new versions** off: no update request at all. For installs updated by Watchtower or similar. Changing the switch later wins. | on | `off` |
 | `HOLYARRS_MASTER_KEY_FILE` | Read the vault's master key from its own file. The `PUID` user must be able to read it. | `/config/holyarrs.key` | `/keys/holyarrs.key` |
 
+## Tracker checks
+
+| Variable | What it does | Default | Example |
+| --- | --- | --- | --- |
+| `HOLYARRS_TRACKER_CHECK` | `off` stops the seeder check: HolyArrs asks no tracker, and every Release keeps the seeder count its site lists. The check asks the public trackers named in each torrent (its `udp://` announce addresses) and sends them only the torrent's info hash. | on | `off` |
+| `HOLYARRS_SCRAPE_RELAY` | Base address of a relay that asks the trackers for the real seeder counts, so the checks leave from the relay's network (a VPN, for instance) and not from yours. HolyArrs sends it `POST /scrape` with JSON `{"trackers": ["udp://host:port/announce"], "hashes": ["40 hex"]}` and expects `{"answers": [{"tracker": "...", "counts": {"hash": {"seeders": 0, "leechers": 0, "completed": 0}}}]}`. If the relay fails, the Releases keep the site's numbers; HolyArrs never falls back to asking the trackers itself. Unset, HolyArrs asks the trackers directly over UDP. | none | `http://gluetun:8899` |
+
 ## Values from files
 
 Put `FILE__` in front of any variable to read its value from a file, such as a Docker secret.
@@ -33,6 +40,17 @@ environment:
 ```
 
 HolyArrs drops one newline at the end of the file. If the file is missing, HolyArrs stops and the log names the variable and file, never the value.
+
+## Owner and API key at start
+
+For installs made by a tool, with nobody to open the wizard. HolyArrs reads these before it answers any request. A bad value stops the start: the page says why, and the log names the variable and file, never the value. The `PUID` user must be able to read the files. Steps are in [First run](../start/first-run.md#start-without-the-wizard).
+
+| Variable | What it does | Default | Example |
+| --- | --- | --- | --- |
+| `HOLYARRS_OWNER_NAME` | Name of the owner to make when there is none yet. Needs `HOLYARRS_OWNER_PASSWORD_FILE`. Once an owner exists, it changes nothing. | none | `admin` |
+| `HOLYARRS_OWNER_PASSWORD_FILE` | File holding that owner's password, at most 4096 bytes. One newline at the end is dropped. Read only while there is no owner. | none | `/run/secrets/holyarrs_owner` |
+| `HOLYARRS_API_KEY_FILE` | File holding an API key for the owner, made like HolyArrs makes one: `hak_` and 43 random characters. HolyArrs keeps one key from it and replaces that key when the file changes. A key that was deleted, or removed by a password change, stops the start until the file holds a new one. Needs an owner. | none | `/run/secrets/holyarrs_api_key` |
+| `HOLYARRS_API_KEY_SCOPES` | Scopes of that key, comma separated, as for a key made in **Settings > API > API keys**. | `all` | `read,write` |
 
 ## Recovery and troubleshooting
 
@@ -63,7 +81,7 @@ Set these before start. If `HOLYARRS_OIDC_ENABLED` is present at all, even as `f
 | `HOLYARRS_OIDC_CLIENT_ID` | Registered client id. | none |
 | `HOLYARRS_OIDC_CLIENT_SECRET_FILE` | File holding the client secret, at most 4096 bytes. Leave out for a public client. | none |
 | `HOLYARRS_OIDC_REDIRECT_URL` | Exact callback: your address, URL base if any, then `/api/v1/auth/oidc/callback`. | none |
-| `HOLYARRS_OIDC_ALLOW_JOIN` | New people join as members who can only ask. | `false` |
+| `HOLYARRS_OIDC_ALLOW_JOIN` | New people join as members with what [new people start with](../users/roles.md#choose-what-new-people-start-with), only asking unless changed. | `false` |
 | `HOLYARRS_OIDC_GROUPS_CLAIM` | Claim that carries the groups, often `groups`. Empty sets roles only in HolyArrs. | none |
 | `HOLYARRS_OIDC_GROUP_ROLES` | Group to role, like `admins=admin,family=member`. Each sign-in gives the highest role; people in none are members. Never makes or changes the owner; a missing claim leaves the role alone. | none |
 | `HOLYARRS_OIDC_ALLOW_LOCAL_NETWORK` | Allow a provider on your private network. | `false` |
@@ -71,7 +89,7 @@ Set these before start. If `HOLYARRS_OIDC_ENABLED` is present at all, even as `f
 | `HOLYARRS_FORWARD_AUTH_ENABLED` | Turn on trusted proxy sign-in. | `false` |
 | `HOLYARRS_FORWARD_AUTH_ISSUER` | Stable HTTPS name for the proxy. | none |
 | `HOLYARRS_FORWARD_AUTH_TRUSTED_PEERS` | Proxy addresses or ranges allowed to send identity headers, comma separated. | none |
-| `HOLYARRS_FORWARD_AUTH_ALLOW_JOIN` | New proxy names join as members who can only ask. | `false` |
+| `HOLYARRS_FORWARD_AUTH_ALLOW_JOIN` | New proxy names join as members with what [new people start with](../users/roles.md#choose-what-new-people-start-with), only asking unless changed. | `false` |
 
 A bad setup stops HolyArrs from starting. Steps are in [Sign-in and passwords](../users/sign-in.md).
 

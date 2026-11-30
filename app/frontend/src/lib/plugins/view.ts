@@ -73,6 +73,17 @@ export function folderLabel(f: { name: string; mode: string }): string {
 	return t(f.mode === 'read_write' ? 'plugins.folderReadWrite' : 'plugins.folderRead', { name: f.name });
 }
 
+/** The paths a folder request can point at: the Library's own folders, then a path already granted from outside them so a shared parent stays on offer. */
+export function folderChoices(folders: readonly { label?: string; path: string }[], granted: string): { path: string; label: string }[] {
+	const out: { path: string; label: string }[] = [];
+	for (const f of folders) {
+		if (!f.path || out.some((o) => o.path === f.path)) continue;
+		out.push({ path: f.path, label: f.label ? `${f.label} (${f.path})` : f.path });
+	}
+	if (granted && !out.some((o) => o.path === granted)) out.push({ path: granted, label: granted });
+	return out;
+}
+
 /** One item of needs_approval in plain words. */
 export function needLabel(need: string, p: Plugin): string {
 	const [kind, ...rest] = need.split(':');
@@ -80,7 +91,7 @@ export function needLabel(need: string, p: Plugin): string {
 	if (kind === 'host') return t('plugins.canHosts', { hosts: name });
 	if (kind === 'scope') {
 		const g = p.scope_groups?.find((x) => x.scopes.includes(name));
-		return g ? `${scopeLine(name, g.id)} (${name})` : t('plugins.needScope', { scope: name });
+		return g ? scopeLine(name, g.id) : t('plugins.needScope', { scope: name });
 	}
 	if (kind === 'resources') return t('plugins.needResources');
 	if (kind === 'event') return t('plugins.canEvents', { events: eventLabel(name) });
@@ -95,6 +106,10 @@ export const showsNoLockCard = (ov: Pick<PluginOverview, 'can_run' | 'no_file_lo
 export const showsNoLockTag = (ov: Pick<PluginOverview, 'can_run' | 'no_file_lock' | 'allow_no_file_lock'>): boolean => showsNoLockCard(ov) && !!ov.allow_no_file_lock;
 
 const known = new Set(['tailscale']);
+
+/** Whether the owner may add servers of their own for the plugin: Tailscale (a self-hosted Headscale), a bot-check plugin (their FlareSolverr) and a subtitle site plugin (their Whisper server). */
+export const takesOwnerHosts = (p: Pick<Plugin, 'id' | 'access'>): boolean =>
+	p.id === 'tailscale' || !!p.access?.actions?.some((a) => a === 'sources.botcheck' || a === 'sources.subtitles');
 
 /** The plugin's description: our own words for plugins we ship, else the signed manifest's. */
 export function pluginAbout(p: Plugin): string {
@@ -380,6 +395,10 @@ export function forwards(p: { access?: { actions?: string[] | null } | null }): 
 	return !!p.access?.actions?.includes('network.forward');
 }
 
+// A plugin whose settings live on an app page is listed here; its manifest's own fields, when it declares any, open in the dialog instead.
+// Forwarding plugins (network.forward) open Remote access.
+export const settingsPage = (p: Plugin): string => (p.settings?.length ? '' : forwards(p) ? `/settings/remote-access?plugin=${encodeURIComponent(p.id)}` : '');
+
 /** The tile's small badge: only for installed plugins (and developer ones), so the directory stays calm. */
 export function pluginBadge(p: Plugin): string {
 	if (p.dev) return t('plugins.devBadge');
@@ -388,3 +407,6 @@ export function pluginBadge(p: Plugin): string {
 	if (p.test) return t('plugins.testBadge');
 	return pluginState(p) === 'off' ? t('plugins.stateOff') : stateLabel(p);
 }
+
+/** The Signed chip: plugins from the signed list only. A developer-folder plugin is unsigned and shows its Unsigned chip instead. */
+export const showsSigned = (p: Pick<Plugin, 'dev'>): boolean => !p.dev;

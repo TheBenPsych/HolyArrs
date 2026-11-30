@@ -85,7 +85,7 @@ type Manager struct {
 	// qBittorrent or SABnzbd.
 	SourceTransport func(ctx context.Context, src domain.Source) (http.RoundTripper, error)
 	// PluginEngine is the download client a plugin serves (adapters
-	// plugin-torrent and plugin-usenet, URL plugin://<id>); nil means none.
+	// plugin-torrent, plugin-usenet and plugin, URL plugin://<id>); nil means none.
 	PluginEngine func(id string) Engine
 	// SourceHeader gives headers a Source's own site needs to hand out a
 	// Release file, such as a sign-in cookie; nil or empty needs none. With
@@ -99,6 +99,10 @@ type Manager struct {
 	// own guarded List only for a client the reader has not read freshly for too
 	// long.
 	Sync SyncSource
+	// ClockGuard pauses a download's stall clock while its Downloader is down, for
+	// a grace after it comes back or HolyArrs starts, and across a gap between
+	// reads (sleep, a clock jump). Tests that jump the clock leave it off.
+	ClockGuard bool
 
 	mu               sync.Mutex
 	engines          map[int64]Engine
@@ -110,6 +114,7 @@ type Manager struct {
 	lastSend         map[string]time.Time
 	missed           map[int64]missCount // downloads missing from their Downloader, by id
 	emptySince       map[int64]time.Time // Downloaders that answer with none of the followed jobs, since when
+	polls            map[int64]pollMark  // the last good read of a Downloader and whether one failed since, by Downloader id
 	sessions         map[int64]string    // a Downloader's client run id, by Downloader id
 	restarts         map[int64]time.Time // when that client last started again, by Downloader id
 	caps             map[int64]speedCap  // speed caps set by a person, by Downloader id
@@ -276,7 +281,7 @@ func (m *Manager) engineWith(d domain.Downloader, secret string) (Engine, error)
 		e.PathMap, e.SaveRoot = d.PathMap, m.SavePath
 		e.Keep = m.libraryFolders
 		return e, nil
-	case "plugin-torrent", "plugin-usenet":
+	case "plugin-torrent", "plugin-usenet", "plugin":
 		id, ok := PluginID(d.URL)
 		if !ok || m.PluginEngine == nil {
 			return nil, errors.New("plugin download clients are not available")

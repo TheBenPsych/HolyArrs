@@ -163,7 +163,26 @@ func (s *Service) Edit(ctx context.Context, titleID int64, c TitleChange, dryRun
 		}
 		if c.SeasonChoice != nil {
 			t.SeasonChoice = c.SeasonChoice
-			if *c.SeasonChoice != SeasonsFuture {
+			if *c.SeasonChoice == SeasonsFuture {
+				f := now
+				t.FutureFrom = &f
+				t.NewPartsPolicy = "all"
+				ts, who := database.FormatTime(now), ActorText(by)
+				ahead := "(air_date IS NULL OR air_date > ?)"
+				if _, err := tx.Exec(`UPDATE items SET keep_up_to_date = CASE WHEN `+ahead+` THEN 1 ELSE 0 END, updated_at = ?, updated_by = ?
+					WHERE title_id = ? AND kind = 'episode' AND part_id IN (SELECT id FROM parts WHERE title_id = ? AND kind = 'season' AND number > 0)`,
+					ts, ts, who, titleID, titleID); err != nil {
+					return err
+				}
+				if _, err := tx.Exec(`UPDATE parts SET keep_up_to_date = CASE WHEN
+					EXISTS (SELECT 1 FROM items WHERE part_id = parts.id AND kind = 'episode' AND `+ahead+`)
+					OR NOT EXISTS (SELECT 1 FROM items WHERE part_id = parts.id AND kind = 'episode')
+					THEN 1 ELSE 0 END, updated_at = ?, updated_by = ?
+					WHERE title_id = ? AND kind = 'season' AND number > 0`,
+					ts, ts, who, titleID); err != nil {
+					return err
+				}
+			} else {
 				t.FutureFrom = nil
 			}
 		}
@@ -268,7 +287,8 @@ func (s *Service) Edit(ctx context.Context, titleID int64, c TitleChange, dryRun
 }
 
 // goodEnoughTx works out the Good enough flag of each of the Version's Slots
-// with a File, and swaps in_library and better_wanted to match.
+// with a File, and swaps in_library and better_wanted to match. keep says
+// the title is kept up to date; each Slot then follows mediafiles.SlotKept.
 func goodEnoughTx(ctx context.Context, tx *sql.Tx, v mediafiles.Version, keep bool, by domain.Actor) ([]SlotChange, error) {
 	var pr mediafiles.PickRules
 	if err := database.Get(ctx, tx, "pick_rules", v.PickRulesID, &pr); err != nil {
@@ -276,6 +296,10 @@ func goodEnoughTx(ctx context.Context, tx *sql.Tx, v mediafiles.Version, keep bo
 	}
 	slots, err := database.Select[mediafiles.Slot](ctx, tx, "slots", "version_id = ? AND file_id IS NOT NULL", v.ID)
 	if err != nil {
+		return nil, err
+	}
+	var t mediafiles.Title
+	if err := database.Get(ctx, tx, "titles", v.TitleID, &t); err != nil {
 		return nil, err
 	}
 	var out []SlotChange
@@ -288,15 +312,16 @@ func goodEnoughTx(ctx context.Context, tx *sql.Tx, v mediafiles.Version, keep bo
 		if f.ReleaseName != nil && *f.ReleaseName != "" {
 			name = *f.ReleaseName
 		}
-		ge := mediafiles.OwnedReachesGoodEnough(name, f.MediaInfo, pr.Body) && fileMeetsVersionChoices(v, f)
+		ge := mediafiles.OwnedFileReachesGoodEnough(f, name, t, pr.Body) && fileMeetsVersionChoices(v, f)
 		if ge && pr.Body.ReplaceUnderMin {
 			ge = !underMinTx(ctx, tx, v, sl, name, f, pr.Body)
 		}
+		kept := keep && mediafiles.SlotKept(sl, true, v.KeepUpToDate)
 		to := sl.State
 		switch {
-		case sl.State == mediafiles.SlotInLibrary && !ge && keep && v.KeepUpToDate:
+		case sl.State == mediafiles.SlotInLibrary && !ge && kept:
 			to = mediafiles.SlotBetterWanted
-		case sl.State == mediafiles.SlotBetterWanted && (ge || !keep):
+		case sl.State == mediafiles.SlotBetterWanted && (ge || !kept):
 			to = mediafiles.SlotInLibrary
 		}
 		if to == sl.State && ge == sl.GoodEnough {

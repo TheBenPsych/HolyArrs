@@ -195,6 +195,9 @@ func Open(dir string, opt Options) (*Store, error) {
 	}
 	ownerOnly(mainPath, evPath)
 	backups := filepath.Join(dir, "backups")
+	if err := harborFixMigrations(s.main, "main"); err != nil { // Harbor: retired early migration (harbor_migrations.go)
+		return nil, err
+	}
 	// Both files are checked for newer data before either is changed.
 	mainMs, mainCur, err := plan(s.main, mainMig, "main")
 	if err != nil {

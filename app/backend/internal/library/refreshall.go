@@ -35,6 +35,10 @@ const (
 // a scheduled refresh adds, so a large Library fills over a few runs.
 const ScoreFillPerRun = 300
 
+// PosterRetryPerRun is how many movies still without a poster a scheduled
+// refresh tries again, so a large Library is not looked up whole.
+const PosterRetryPerRun = 300
+
 // NeedsScore is true for a title not looked up since scores were kept,
 // not dropped by the source and not fetched within fresh.
 func NeedsScore(t mediafiles.Title, now time.Time, fresh time.Duration) bool {
@@ -68,6 +72,13 @@ func ShouldRefresh(t mediafiles.Title, now time.Time) (yes bool, why string) {
 	return false, "released"
 }
 
+// noPosterYet is true for a movie fetched at least 12 hours ago that still
+// has no poster: a lookup that failed under load left it marked
+// fetched, or flagged as dropped, without artwork. It is tried again.
+func noPosterYet(t mediafiles.Title, now time.Time) bool {
+	return len(t.Artwork) == 0 && t.RefreshedAt != nil && now.Sub(*t.RefreshedAt) >= refreshFresh
+}
+
 // changedSince is the time the changed list is asked from: the last start
 // rounded down to the hour, minus 15 minutes.
 func changedSince(lastStart time.Time) time.Time {
@@ -78,7 +89,7 @@ func changedSince(lastStart time.Time) time.Time {
 // movie. Otherwise, when the last start is under 14 days ago and the
 // provider has a changed list, the movies on it are refreshed; when that
 // list is empty or unavailable the rules decide (ShouldRefresh); movies
-// never fetched are always included. Either
+// never fetched, or fetched without a poster (noPosterYet), are always included. Either
 // way, up to ScoreFillPerRun movies with no score yet are added.
 func (s *Service) RefreshPlan(ctx context.Context, byHand bool, lastStart *time.Time) (ids []int64, why map[int64]string, err error) {
 	ts, err := database.Select[mediafiles.Title](ctx, s.Store.Read(), "titles", "kind = 'movie' AND state != 'removed' ORDER BY id")
@@ -107,29 +118,43 @@ func (s *Service) RefreshPlan(ctx context.Context, byHand bool, lastStart *time.
 			log.Printf("library: changed list: %v; using the refresh rules", err)
 		}
 	}
-	filled := 0
+	filled, retried := 0, 0
 	for _, t := range ts {
 		if filled < ScoreFillPerRun && NeedsScore(t, now, refreshFresh) {
 			ids, why[t.ID], filled = append(ids, t.ID), "no score yet", filled+1
 			continue
 		}
+		w := ""
 		if len(changed) > 0 {
 			if changed[lookupID(t)] {
-				ids, why[t.ID] = append(ids, t.ID), "on the changed list"
+				w = "on the changed list"
 			} else if t.RefreshedAt == nil { // never fetched, e.g. an unkept import
-				ids, why[t.ID] = append(ids, t.ID), "never fetched"
+				w = "never fetched"
 			}
-			continue
+		} else if yes, r := ShouldRefresh(t, now); yes {
+			w = r
 		}
-		if yes, w := ShouldRefresh(t, now); yes {
+		if w == "" && retried < PosterRetryPerRun && noPosterYet(t, now) {
+			w, retried = "no poster yet", retried+1
+		}
+		if w != "" {
 			ids, why[t.ID] = append(ids, t.ID), w
 		}
 	}
 	return ids, why, nil
 }
 
+// noAccessInARow is how many lookups in a row the metadata server may
+// refuse (a dropped install sign-in, which the install makes again by
+// itself) before a run pauses. One refusal is the sign-in, not the
+// movie: the next lookup asks with the new one.
+const noAccessInARow = 3
+
 // handleRefreshTitles refreshes the planned Titles one by one. A failure
-// on one movie is recorded and the run goes on.
+// on one movie is recorded and the run goes on. A server that keeps
+// refusing every lookup pauses the run instead of failing it: the Titles
+// it never came to keep qualifying (they were never recorded as fetched),
+// so the next run takes them.
 func (s *Service) handleRefreshTitles(ctx context.Context, r *jobs.Run) error {
 	byHand, _ := r.Job.Params["by_hand"].(bool)
 	scheduled, _ := r.Job.Params["scheduled"].(bool)
@@ -154,7 +179,8 @@ func (s *Service) handleRefreshTitles(ctx context.Context, r *jobs.Run) error {
 		return err
 	}
 	var failed []string
-	dropped := 0
+	dropped, refused := 0, 0
+	var paused []int64 // Titles the run never came to: the next run takes them
 	for i, id := range ids {
 		if ctx.Err() != nil {
 			return ctx.Err()
@@ -172,12 +198,24 @@ func (s *Service) handleRefreshTitles(ctx context.Context, r *jobs.Run) error {
 		_ = r.Progress(ctx, float64(i)/float64(len(ids)), fmt.Sprintf("refreshing %d of %d", i+1, len(ids)))
 		out, err := s.RefreshTitle(ctx, id, JobActor(r), &r.Job.ID)
 		if err != nil {
-			if errors.Is(err, metadata.ErrNoAccess) {
-				return err // every other movie would fail the same way
-			}
 			failed = append(failed, fmt.Sprintf("title %d: %v", id, err))
+			if !errors.Is(err, metadata.ErrNoAccess) {
+				refused = 0
+				continue
+			}
+			// A refused lookup (a 401 from the metadata server, or a
+			// sign-in dropped and being made again) is the install's, not
+			// this movie's: the run goes on so the rest are not abandoned
+			// on the first answer. A server that keeps refusing pauses
+			// the run here; nothing is recorded as fetched, so the Titles
+			// left are still in the next plan.
+			if refused++; refused >= noAccessInARow {
+				paused = ids[i+1:]
+				break
+			}
 			continue
 		}
+		refused = 0
 		if out.Dropped {
 			dropped++
 		}
@@ -186,7 +224,12 @@ func (s *Service) handleRefreshTitles(ctx context.Context, r *jobs.Run) error {
 	for _, w := range why {
 		reasons[w]++
 	}
-	r.SetResult(map[string]any{"refreshed": len(ids) - len(failed), "failed": failed, "dropped": dropped, "why": reasons})
+	result := map[string]any{"refreshed": len(ids) - len(failed) - len(paused), "failed": failed, "dropped": dropped, "why": reasons}
+	if len(paused) > 0 {
+		result["paused"], result["stopped"] = len(paused), "metadata_no_access"
+		log.Printf("library: refresh paused: the metadata server refused %d lookups in a row; %d titles wait for the next run", noAccessInARow, len(paused))
+	}
+	r.SetResult(result)
 	return nil
 }
 

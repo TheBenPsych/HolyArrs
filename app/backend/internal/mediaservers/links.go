@@ -83,7 +83,7 @@ func (l *Linker) WatchLinks(ctx context.Context, titleID int64) ([]WatchLink, er
 	if err != nil {
 		return nil, err
 	}
-	seen := map[string]bool{}
+	shown := map[string]bool{}
 	for _, m := range ms {
 		if m.Kind != "plex" {
 			m.WebURL = browserAddress(m)
@@ -99,15 +99,10 @@ func (l *Linker) WatchLinks(ctx context.Context, titleID int64) ([]WatchLink, er
 			log.Printf("media servers: %s: open link: %v", m.Name, err)
 			continue
 		}
-		if item != "" {
-			// Two rows for the same server give the same URL, and the
-			// title page keys its links by URL: keep the first only.
-			link := WatchLink{Server: m.Name, Kind: m.Kind, URL: watchURL(m, item, sid)}
-			if seen[link.URL] {
-				continue
-			}
-			seen[link.URL] = true
-			out = append(out, link)
+		// Two rows for one server give the same link; keep the first.
+		if u := watchURL(m, item, sid); item != "" && !shown[u] {
+			shown[u] = true
+			out = append(out, WatchLink{Server: m.Name, Kind: m.Kind, URL: u})
 		}
 	}
 	return out, nil

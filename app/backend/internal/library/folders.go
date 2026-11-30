@@ -272,6 +272,25 @@ func FullPath(p string) bool {
 // path; the doctor warns about rows saved before this check.
 func UnsafeFolder(p, dataDir string) bool { return importer.UnsafeFolder(p, dataDir) }
 
+// FoldersOverlap says two Library folder paths overlap (the same folder,
+// or one inside the other), as adding a Library folder checks.
+func FoldersOverlap(a, b string) bool { return overlaps(a, b) }
+
+// FolderOverlapsKept says path overlaps a Library folder already kept, so
+// adding it as a Library folder would be refused.
+func FolderOverlapsKept(ctx context.Context, db database.Lister, path string) (bool, error) {
+	all, err := database.Select[mediafiles.LibraryFolder](ctx, db, "library_folders", "stand_in = 0")
+	if err != nil {
+		return false, err
+	}
+	for _, o := range all {
+		if overlaps(o.Path, path) {
+			return true, nil
+		}
+	}
+	return false, nil
+}
+
 func overlaps(a, b string) bool {
 	a, b = filepath.Clean(a), filepath.Clean(b)
 	if a == b {
@@ -503,6 +522,13 @@ func UpdateFolder(ctx context.Context, s *database.Store, id int64, c FolderChan
 // TagsFromFolder is the tags a title added into the folder starts with.
 func TagsFromFolder(lf mediafiles.LibraryFolder) []string {
 	return append([]string{}, lf.NewTitleTags...)
+}
+
+// TitleTags is the tags a title added into the folder starts with when the
+// person adding it typed some too: the folder's and the typed ones, cleaned
+// as one list, so a tag typed in another case is not kept twice.
+func TitleTags(lf mediafiles.LibraryFolder, typed []string) []string {
+	return mediafiles.CleanTags(append(TagsFromFolder(lf), typed...))
 }
 
 // freeLabel says whether label is free among the folders of kind (skipping

@@ -43,6 +43,10 @@ type Searcher struct {
 	// SendWait is how long a pick by hand waits for its send, so the page can
 	// say whether the Downloader got it. Zero answers at once.
 	SendWait time.Duration
+	// Scrape asks trackers for the real seeder count of torrents before they are judged. Nil means a real UDP scrape.
+	Scrape ScrapeFunc
+	// LinkHash reads a torrent link and says its info hash and whether it is private. It lets the seeder check learn the hash of a listing that gave none (sources cannot import the code that reads torrent links, so main sets it). Nil: such listings are not checked.
+	LinkHash func(ctx context.Context, link string, src domain.Source) (hash string, private bool, err error)
 
 	mu         sync.Mutex
 	clients    map[int64]*Client
@@ -102,15 +106,9 @@ func sameConfig(a, b Config) bool {
 		}
 		return c.Proxy.String()
 	}
-	flare := func(c Config) string {
-		if c.FlareSolverr == nil {
-			return ""
-		}
-		return c.FlareSolverr.String()
-	}
 	return a.URL == b.URL && a.APIKey == b.APIKey && a.AllowLocal == b.AllowLocal && a.Format == b.Format && a.Protocol == b.Protocol &&
 		a.GapMS == b.GapMS && a.PerWindow == b.PerWindow && a.Window == b.Window && a.Timeout == b.Timeout &&
-		proxy(a) == proxy(b) && a.ProxyAllowLocal == b.ProxyAllowLocal && a.Site == b.Site && flare(a) == flare(b)
+		proxy(a) == proxy(b) && a.ProxyAllowLocal == b.ProxyAllowLocal && a.Site == b.Site && a.BotCheckPin == b.BotCheckPin
 }
 
 // hidden marks where a Source key was taken out of a stored link. The number
@@ -409,6 +407,7 @@ func (s *Searcher) Handle(ctx context.Context, r *jobs.Run) error {
 			return errors.New(reason)
 		}
 		all = dedupe(all)
+		s.realSeeders(ctx, all)
 		dropped, droppedBy = q.drops.total()
 		if dropped > 0 {
 			s.addEvent(ctx, by, &jobID, ti.ID, slotID, EventSearchDone, droppedLine(dropped, droppedBy),

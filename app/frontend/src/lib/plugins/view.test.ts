@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { abilities, categories, categoryLabel, developers, findPlugins, inTab, notices, platformLabel, safeLink, shownName, sortPlugins, reaches, pluginName, pluginState, shownVersion, noLockNotice, showsNoLockCard, showsNoLockTag, stateLabel } from './view.ts';
 import { eventLabel, needLabel, newAbilities } from './view.ts';
-import { isNew, freshUpdate, trendingIds, shortDate, pluginIcon, devPicture } from './view.ts';
+import { isNew, freshUpdate, trendingIds, shortDate, pluginIcon, devPicture, takesOwnerHosts, showsSigned } from './view.ts';
+import { folderChoices } from './view.ts';
 import type { Plugin } from './types.ts';
 
 const base: Plugin = { id: 'tailscale', version: '1.2.0', installed: false, running: false, enabled: false, access: null };
@@ -199,5 +200,38 @@ describe('an update that asks for more events', () => {
 	it('says nothing new when the events stay the same', () => {
 		const same = { hosts: [], folders: [], actions: [], events: ['library.add'] };
 		expect(newAbilities({ id: 'covers', installed: true, installed_access: same, access: same } as unknown as Plugin)).toEqual([]);
+	});
+});
+
+describe('servers of the owner own', () => {
+	it('lets Tailscale, bot-check and subtitle site plugins reach them, no other', () => {
+		expect(takesOwnerHosts(base)).toBe(true);
+		expect(takesOwnerHosts({ ...base, id: 'flaresolverr', access: { hosts: [], folders: [], actions: ['sources.botcheck'] } })).toBe(true);
+		expect(takesOwnerHosts({ ...base, id: 'whisper-subtitles', access: { hosts: [], folders: [{ name: 'movies', mode: 'read' }], actions: ['sources.subtitles', 'files.subtitles.change'] } })).toBe(true);
+		expect(takesOwnerHosts({ ...base, id: 'covers', access: { hosts: ['covers.example'], folders: [], actions: ['library.read'] } })).toBe(false);
+		expect(takesOwnerHosts({ ...base, id: 'covers' })).toBe(false);
+	});
+});
+
+describe('signed chip (#921)', () => {
+	it('shows Signed only for plugins from the signed list, never for a developer-folder plugin', () => {
+		expect(showsSigned(base)).toBe(true);
+		expect(showsSigned({ ...base, dev: true })).toBe(false);
+	});
+});
+
+describe('folders a plugin can be pointed at', () => {
+	it('offers the Library folders by label and path, once each', () => {
+		const got = folderChoices([{ label: 'Movies', path: '/data/movies' }, { label: '', path: '/data/shows' }, { label: 'Movies again', path: '/data/movies' }], '');
+		expect(got).toEqual([{ path: '/data/movies', label: 'Movies (/data/movies)' }, { path: '/data/shows', label: '/data/shows' }]);
+	});
+	it('keeps a path granted from outside the Library so a shared parent stays on offer', () => {
+		const got = folderChoices([{ label: 'Movies', path: '/data/movies' }], '/data/shared');
+		expect(got.map((c) => c.path)).toEqual(['/data/movies', '/data/shared']);
+		expect(got[1].label).toBe('/data/shared');
+	});
+	it('offers nothing but a typed path when there are no Library folders', () => {
+		expect(folderChoices([], '')).toEqual([]);
+		expect(folderChoices([], '/data/media')).toEqual([{ path: '/data/media', label: '/data/media' }]);
 	});
 });

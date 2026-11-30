@@ -191,6 +191,14 @@ func (m *Manager) Grab(ctx context.Context, slotID, releaseID int64, by domain.A
 	if err != nil {
 		return 0, err
 	}
+	if rel.Protocol != "torrent" && rel.Protocol != "usenet" {
+		// A plugin's own type goes only to that same plugin's Downloader.
+		var src domain.Source
+		if err := database.Get(ctx, db, "sources", rel.SourceID, &src); err != nil {
+			return 0, err
+		}
+		all = slices.DeleteFunc(all, func(d domain.Downloader) bool { return d.Adapter != "plugin" || d.URL != src.URL })
+	}
 
 	hash := ""
 	if rel.InfoHash != nil && releasename.ValidInfoHash(strings.ToLower(*rel.InfoHash)) {
@@ -599,14 +607,14 @@ func savePackFiles(ctx context.Context, s *database.Store, id int64, files []dom
 
 // packSlotsWanted says every Slot of a pack file is wanted and its episode
 
-// and season are kept up to date.
+// and season are kept up to date, or the Slot itself wants it.
 func packSlotsWanted(ctx context.Context, db *sql.DB, slotIDs []int64) (bool, error) {
 	if len(slotIDs) == 0 {
 		return false, nil
 	}
 	var n int
 	err := db.QueryRowContext(ctx, `SELECT COUNT(*) FROM slots s JOIN items i ON i.id = s.item_id LEFT JOIN parts p ON p.id = i.part_id
-		WHERE s.id IN (SELECT value FROM json_each(?)) AND s.state = 'wanted' AND i.keep_up_to_date = 1 AND (p.id IS NULL OR p.keep_up_to_date = 1)`, jsonIDs(slotIDs)).Scan(&n)
+		WHERE s.id IN (SELECT value FROM json_each(?)) AND s.state = 'wanted' AND COALESCE(s.keep_up_to_date, i.keep_up_to_date = 1 AND (p.id IS NULL OR p.keep_up_to_date = 1)) = 1`, jsonIDs(slotIDs)).Scan(&n)
 	return n == len(slotIDs), err
 }
 
@@ -702,6 +710,12 @@ func PackTitles(ctx context.Context, db *sql.DB) ([]int64, error) {
 // waits for the choice, no Download follows it and no send to a Downloader is
 // pending. Pending sends to a Downloader that was removed are closed first, so
 // their Slots are freed too. Each goes back to wanted with the reason.
+//
+// An album or season pack chosen for several Slots has one grab Job, named
+// after its first Slot; the others are attached from the Release's pick list
+// when it is sent. So a waiting grab Job for the same Release covers every Slot
+// on that list, however long it waits in the queue: freeing them would leave
+// the Download with the first Slot only.
 func (m *Manager) settleLostChoices(ctx context.Context) {
 	now := m.now()
 	if err := m.Store.Write(ctx, func(tx *sql.Tx) error {
@@ -715,7 +729,9 @@ func (m *Manager) settleLostChoices(ctx context.Context) {
 		WHERE s.state = 'chosen' AND s.chosen_release_id IS NOT NULL AND s.updated_at <= ?
 		AND NOT EXISTS (SELECT 1 FROM downloads d WHERE d.id = s.active_download_id AND d.state IN (`+activeStates+`))
 		AND NOT EXISTS (SELECT 1 FROM jobs j WHERE j.kind = 'grab' AND j.state IN ('queued', 'running')
-			AND json_extract(j.subject, '$.id') = s.id AND json_extract(j.params, '$.release_id') = s.chosen_release_id)
+			AND json_extract(j.params, '$.release_id') = s.chosen_release_id
+			AND (json_extract(j.subject, '$.id') = s.id OR EXISTS (SELECT 1 FROM releases r, json_each(r.verdict, '$.pick_slot_ids') p
+				WHERE r.id = s.chosen_release_id AND p.value = s.id)))
 		AND NOT EXISTS (SELECT 1 FROM downloader_attempts a WHERE a.state = 'pending' AND a.release_id = s.chosen_release_id
 			AND EXISTS (SELECT 1 FROM json_each(a.slot_snapshots) x WHERE json_extract(x.value, '$.id') = s.id))
 		AND NOT EXISTS (SELECT 1 FROM downloads d WHERE d.release_id = s.chosen_release_id AND d.state IN (`+activeStates+`)
