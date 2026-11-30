@@ -146,6 +146,10 @@
 	"settings.downloaders.crawlHint": "0 у било ком од та два искључује проверу спорости.",
 	"settings.downloaders.categoryAfterImport": "Категорија после увоза",
 	"settings.downloaders.categoryAfterImportHint": "Када је торент увезен, HolyArrs га премешта у ову категорију. Оставите празно да остане у главној категорији.",
+	"settings.downloaders.afterImportOff": "Leave categories unchanged",
+	"settings.downloaders.afterImportSingle": "Single category",
+	"settings.downloaders.afterImportType": "Separate categories by type",
+	"settings.downloaders.afterImportTypeHint": "Move imported torrents to the destination for movies, shows, or music. Leave a destination empty to keep that type in its current category.",
 	"settings.downloaders.ownOnly": "Прикажи само ставке HolyArrs-а",
 	"settings.downloaders.ownOnlyHint": "Ставке других апликација у овом преузимачу су скривене и HolyArrs их не мења.",
 	"settings.downloaders.state.notAnswering": "Не одговара",
@@ -160,5 +164,6 @@
 	"settings.downloaders.sabUser": "SABnzbd korisničko ime",
 	"settings.downloaders.sabPass": "SABnzbd lozinka",
 	"settings.downloaders.keyWrongLogin": "SABnzbd nije prihvatio to korisničko ime i lozinku.",
-	"settings.downloaders.keyNotFound": "Ključ nije moguće pročitati. Koristite Preuzmi ključ i kopirajte ga odatle."
+	"settings.downloaders.keyNotFound": "Ključ nije moguće pročitati. Koristite Preuzmi ključ i kopirajte ga odatle.",
+	"settings.downloaders.pluginKind": "Додатак"
 }

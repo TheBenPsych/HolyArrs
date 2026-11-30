@@ -143,7 +143,12 @@ func (a *Auth) listUsers(w http.ResponseWriter, r *http.Request) {
 		serverError(w, "users", err)
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"users": out, "perms": webserver.AllPerms})
+	people, err := a.newPeopleView(r.Context())
+	if err != nil {
+		serverError(w, "users", err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"users": out, "perms": webserver.AllPerms, "new_people": people})
 }
 
 // mayGrant checks the permissions an owner or admin hands out: an admin may
@@ -499,6 +504,11 @@ func (a *Auth) changePassword(w http.ResponseWriter, r *http.Request) {
 			if err := endOutsideLinks(r.Context(), tx, a.vault, who.UserID); err != nil {
 				return err
 			}
+		}
+		// The file's key goes for the same reason, and the next start must
+		// not make it again.
+		if err := noteRevokedOf(r.Context(), tx, who.UserID, webserver.Actor(r.Context()), a.now()); err != nil {
+			return err
 		}
 		return deleteKeysOf(r.Context(), tx, who.UserID)
 	})

@@ -30,8 +30,6 @@ export interface SourceForm {
 	proxy: string;
 	proxy_password: string;
 	proxy_allow_local_network: boolean;
-	// flaresolverr opens the site's bot check, such as Cloudflare's.
-	flaresolverr: string;
 	tags: string[];
 	// multi_languages: what MULTi means on this Source, as typed ("fr, en").
 	multi_languages: string;
@@ -100,7 +98,6 @@ export function emptyForm(): SourceForm {
 		proxy: '',
 		proxy_password: '',
 		proxy_allow_local_network: false,
-		flaresolverr: '',
 		tags: [],
 		multi_languages: '',
 		no_language_languages: '',
@@ -135,7 +132,6 @@ export function formFrom(s: SourceView): SourceForm {
 		proxy: s.proxy,
 		proxy_password: s.proxy_password,
 		proxy_allow_local_network: s.proxy_allow_local_network,
-		flaresolverr: s.flaresolverr ?? '',
 		tags: [...(s.tags ?? [])],
 		multi_languages: (s.multi_languages ?? []).join(', '),
 		no_language_languages: (s.no_language_languages ?? []).join(', '),
@@ -151,6 +147,7 @@ export const builtInSites = [
 	{ id: 'knaben', user: false, name: 'Knaben', url: 'https://api.knaben.org', key: false, kinds: ['movie', 'tv', 'music'], gap_ms: 2000, per_hour: 100, timeout_s: 20 },
 	{ id: 'torrentscsv', user: false, name: 'TorrentsCSV', url: 'https://torrents-csv.com', key: false, kinds: ['movie', 'tv', 'music'], gap_ms: 2000, per_hour: 100, timeout_s: 20 },
 	{ id: 'subsplease', user: false, name: 'SubsPlease', url: 'https://subsplease.org', key: false, kinds: ['tv'], gap_ms: 2000, per_hour: 100, timeout_s: 20 },
+	{ id: 'yts', user: false, name: 'YTS', url: 'https://movies-api.accel.li', key: false, kinds: ['movie'], gap_ms: 2500, per_hour: 100, timeout_s: 20 },
 	{ id: 'iptorrents', user: true, name: 'IPTorrents', url: 'https://iptorrents.com', key: true, kinds: ['movie', 'tv', 'music'], gap_ms: 3000, per_hour: 60, timeout_s: 30 }
 ] as const;
 
@@ -207,7 +204,6 @@ export function formBody(f: SourceForm): Record<string, unknown> {
 		proxy: f.proxy.trim(),
 		proxy_password: f.proxy_password,
 		proxy_allow_local_network: f.proxy_allow_local_network,
-		flaresolverr: f.flaresolverr.trim(),
 		tags: f.tags,
 		multi_languages: codeList(f.multi_languages),
 		no_language_languages: codeList(f.no_language_languages),

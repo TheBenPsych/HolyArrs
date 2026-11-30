@@ -54,6 +54,7 @@ const (
 	EventFileBack          = "file_back"                  // a missing File is there again
 	EventTitleRemoved      = "title_removed"              // a movie was deleted from the Library
 	EventFileHeld          = "file_held"                  // a File went to the holding folder
+	EventMovieFileRemoved  = "movie_file_removed"         // one file of a movie was deleted; the movie stays
 	EventHoldingCleaned    = "holding_cleaned"            // old files left the holding folder
 )
 
@@ -72,6 +73,10 @@ const (
 // linked app reconnected, or the app restarted or shut down. Data holds
 // action, target and via (session or api_key).
 const EventControl = "control_used"
+
+// EventFileSaved is a Library file someone saved to their own device. Data
+// holds title_id and file_id only; it is on the audit trail.
+const EventFileSaved = "file_saved"
 
 // Event kinds for shows.
 const (

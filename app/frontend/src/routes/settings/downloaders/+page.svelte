@@ -18,7 +18,7 @@
 	import LoadError from '#lib/ui/LoadError.svelte';
 	import TestTag from '#lib/ui/TestTag.svelte';
 	import ConnectHelp from '#lib/ui/ConnectHelp.svelte';
-	import { AppTiles, KindCategories, MissingCategory, emptyForm, samePathPair, formBody, formFrom, testBody, healthLabel, healthTone, kindWords, pendingAttempts, seedingFields, deadRuleOn, type DownloaderAttempt, type DownloaderForm, type DownloaderHealth, type DownloaderSettings, type DownloaderView } from '#lib/downloads/index.ts';
+	import { AppTiles, KindCategories, ImportedCategories, MissingCategory, emptyForm, samePathPair, formBody, formFrom, testBody, healthLabel, healthTone, kindWords, pendingAttempts, seedingFields, deadRuleOn, type DownloaderAttempt, type DownloaderForm, type DownloaderHealth, type DownloaderSettings, type DownloaderView } from '#lib/downloads/index.ts';
 	import { onMount } from 'svelte';
 	import { api } from '#lib/core/api.ts';
 	import { fetchSabKey } from '#lib/downloads/index.ts';
@@ -336,22 +336,20 @@
 
 {#snippet moreFields()}
 <div class="two">
-	<Field id="dl-cat" label={t('settings.downloaders.category')}>
+	{#if form.kind !== 'plugin'}<Field id="dl-cat" label={t('settings.downloaders.category')}>
 		<input id="dl-cat" class="input" bind:value={form.category} maxlength="64" required />
 		<span class="hint">{categoryHint(form.kind)} {t('settings.downloaders.onlyFollows')}</span>
-	</Field>
+	</Field>{/if}
 	<Field id="dl-prio" label={t('settings.downloaders.priority')} hint={t('settings.downloaders.priorityHint')}>
 		<input id="dl-prio" class="input" type="number" min="1" max="50" bind:value={form.priority} />
 	</Field>
 </div>
-<KindCategories id={isNew ? 0 : (editing?.id ?? 0)} main={form.category} bind:movies={form.category_movies} bind:shows={form.category_shows} bind:music={form.category_music} />
+{#if form.kind !== 'plugin'}<KindCategories id={isNew ? 0 : (editing?.id ?? 0)} main={form.category} bind:movies={form.category_movies} bind:shows={form.category_shows} bind:music={form.category_music} />{/if}
 <Field id="dl-tags" label={t('settings.downloaders.tags')} hint={t('settings.downloaders.tagsHint')}>
 	<TagInput id="dl-tags" bind:value={form.tags} describedby="dl-tags-hint" testid="dl-tags" />
 </Field>
 {#if form.kind === 'qbittorrent'}
-	<Field id="dl-cat-after" label={t('settings.downloaders.categoryAfterImport')} hint={t('settings.downloaders.categoryAfterImportHint')}>
-		<input id="dl-cat-after" class="input" bind:value={form.category_after_import} maxlength="64" aria-describedby="dl-cat-after-hint" data-testid="dl-cat-after" />
-	</Field>
+	<ImportedCategories id={isNew ? 0 : (editing?.id ?? 0)} bind:form />
 {/if}
 {#if form.kind !== 'sabnzbd' && form.kind !== 'nzbget'}
 	<label class="checkline">
@@ -499,13 +497,13 @@
 		{#each withoutEditing(list, editing?.id) as d (d.id)}
 			<li class="dl" data-testid="downloader" data-edit-row={d.id}>
 				<div class="main" title={t('settings.downloaders.rowTitle', { host: hostOf(d.url), priority: d.priority, category: d.category })}>
-					<span class="ic"><Icon name={d.protocol === 'usenet' ? 'usenet' : 'torrent'} size={20} /></span>
+					<span class="ic"><Icon name={d.protocol === 'usenet' ? 'usenet' : d.protocol === 'torrent' ? 'torrent' : 'plug'} size={20} /></span>
 					<div class="grow">
 						<div class="top">
 							<span class="name">{d.name}</span>
 							{#if results[d.id]}<TestTag ok={results[d.id].ok} text={results[d.id].text} app={kindWords[d.kind]} testid="downloader-version" />{/if}
 						</div>
-						<div class="sub">{kindWords[d.kind]} · {d.protocol === 'usenet' ? t('settings.downloaders.usenetWord') : t('settings.downloaders.torrentsWord')}</div>
+						<div class="sub">{kindWords[d.kind]} · {d.protocol === 'usenet' ? t('settings.downloaders.usenetWord') : d.protocol === 'torrent' ? t('settings.downloaders.torrentsWord') : d.protocol}</div>
 						<div class="sr-only">{hostOf(d.url)} · 
 							{t('settings.downloaders.priorityCategory', { priority: d.priority, category: d.category })}
 							{#if d.tags?.length} · <span data-testid="downloader-tags">{t('settings.downloaders.tagsList', { tags: d.tags.join(', ') })}</span>{/if}
@@ -593,10 +591,10 @@
 		{#snippet advanced()}
 			<div class="two">
 				<Field id="st-stall" label={t('settings.downloaders.stalledAfter')} hint={t('settings.downloaders.stalledAfterHint')}>
-					<input id="st-stall" class="input" type="number" min="1" max="168" step="0.5" bind:value={settings.stalled_after_hours} />
+					<input id="st-stall" class="input" type="number" min="0.1" max="168" step="any" bind:value={settings.stalled_after_hours} />
 				</Field>
 				<Field id="st-act" label={t('settings.downloaders.tryNext')} hint={t('settings.downloaders.tryNextHint')}>
-					<input id="st-act" class="input" type="number" min="1" max="720" step="0.5" bind:value={settings.stalled_act_hours} />
+					<input id="st-act" class="input" type="number" min="0.1" max="720" step="any" bind:value={settings.stalled_act_hours} />
 				</Field>
 			</div>
 			<label class="checkline">

@@ -9,8 +9,6 @@ import (
 	"net"
 	"net/http"
 	"net/url"
-	"strconv"
-	"strings"
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/outbound"
 )
@@ -154,11 +152,12 @@ func httpConnect(ctx context.Context, d *net.Dialer, p *url.URL, addr string) (n
 		conn = tc
 	}
 	pass, _ := p.User.Password()
-	if err := outbound.HTTPConnect(ctx, conn, addr, p.User.Username(), pass); err != nil {
+	tc, err := outbound.HTTPConnect(ctx, conn, addr, p.User.Username(), pass)
+	if err != nil {
 		conn.Close()
 		return nil, err
 	}
-	return conn, nil
+	return tc, nil
 }
 
 // sameHostRedirect follows a redirect only to the same host, so the key in
@@ -194,26 +193,4 @@ func feedError(body []byte) error {
 		kind = KindDown
 	}
 	return &Error{Kind: kind, Msg: fmt.Sprintf("code %d: %s", e.Code, e.Description), RetryAfter: Backoff(1)}
-}
-
-// parseProxy checks a proxy address and returns it without the password, which comes back apart.
-func parseProxy(raw string) (clean string, pass string, err error) {
-	raw = strings.TrimSpace(raw)
-	if raw == "" {
-		return "", "", nil
-	}
-	u, err := url.Parse(raw)
-	if err != nil || (u.Scheme != "http" && u.Scheme != "https" && u.Scheme != "socks5") || u.Port() == "" || u.Hostname() == "" ||
-		(u.Path != "" && u.Path != "/") || u.RawQuery != "" {
-		return "", "", ErrProxy
-	}
-	if n, err := strconv.Atoi(u.Port()); err != nil || n < 1 || n > 65535 {
-		return "", "", ErrProxy
-	}
-	out := url.URL{Scheme: u.Scheme, Host: u.Host}
-	if u.User != nil {
-		pass, _ = u.User.Password()
-		out.User = url.User(u.User.Username())
-	}
-	return out.String(), pass, nil
 }

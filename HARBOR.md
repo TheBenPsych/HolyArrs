@@ -83,10 +83,21 @@ to Tdarr and never changes a video.
 ## FlareSolverr
 
 When Tower runs FlareSolverr (for Prowlarr), the install finds it and passes
-its address as `HARBOR_FLARESOLVERR`. Every Source with no FlareSolverr
-address of its own uses it, and only when a site shows its bot check
-(`app/backend/internal/sources/harbor_flaresolverr.go`, hooked into the
-Source config in `service.go`).
+its address as `HARBOR_FLARESOLVERR`. HolyArrs 1.3.4 and newer open a site's
+bot check through a bot-check plugin; when no such plugin is installed,
+Harbor serves as that solver and asks Tower's FlareSolverr, only when a site
+shows its check (`app/backend/internal/sources/harbor_flaresolverr.go`,
+hooked in with one line in `app/backend/cmd/holyarrs/plugin_hooks_wiring.go`).
+The early per-Source FlareSolverr address (HolyArrs change #668, never
+shipped by HolyArrs) is gone.
+
+## Database steps
+
+Harbor adds no numbered migrations of its own: HolyArrs owns the numbers in
+`app/backend/internal/core/database/migrations/main`, and a Harbor step
+would clash with a later HolyArrs one. An early Harbor step,
+`0160_source_flaresolverr.sql`, did clash; `harbor_migrations.go` (one hook
+line in `store.go`) drops its row so HolyArrs's own 160 onward run.
 
 ## Drop folder
 

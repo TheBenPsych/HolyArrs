@@ -146,6 +146,10 @@
 	"settings.downloaders.crawlHint": "0 ในช่องใดช่องหนึ่งจะปิดการตรวจสอบความช้า",
 	"settings.downloaders.categoryAfterImport": "หมวดหลังนำเข้า",
 	"settings.downloaders.categoryAfterImportHint": "เมื่อนำเข้าทอร์เรนต์แล้ว HolyArrs จะย้ายไปยังหมวดนี้ เว้นว่างไว้เพื่อให้อยู่ในหมวดหลัก",
+	"settings.downloaders.afterImportOff": "Leave categories unchanged",
+	"settings.downloaders.afterImportSingle": "Single category",
+	"settings.downloaders.afterImportType": "Separate categories by type",
+	"settings.downloaders.afterImportTypeHint": "Move imported torrents to the destination for movies, shows, or music. Leave a destination empty to keep that type in its current category.",
 	"settings.downloaders.ownOnly": "แสดงเฉพาะรายการของ HolyArrs",
 	"settings.downloaders.ownOnlyHint": "รายการของแอปอื่นในโปรแกรมดาวน์โหลดนี้จะถูกซ่อน และ HolyArrs จะไม่เปลี่ยนแปลง",
 	"settings.downloaders.state.notAnswering": "ไม่ตอบสนอง",
@@ -160,5 +164,6 @@
 	"settings.downloaders.sabUser": "ชื่อผู้ใช้ SABnzbd",
 	"settings.downloaders.sabPass": "รหัสผ่าน SABnzbd",
 	"settings.downloaders.keyWrongLogin": "SABnzbd ไม่ยอมรับชื่อผู้ใช้และรหัสผ่านนี้",
-	"settings.downloaders.keyNotFound": "อ่านคีย์ไม่ได้ ใช้ รับคีย์ แล้วคัดลอกจากที่นั่น"
+	"settings.downloaders.keyNotFound": "อ่านคีย์ไม่ได้ ใช้ รับคีย์ แล้วคัดลอกจากที่นั่น",
+	"settings.downloaders.pluginKind": "ปลั๊กอิน"
 }
