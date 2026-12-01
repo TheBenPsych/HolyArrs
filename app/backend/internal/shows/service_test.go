@@ -350,6 +350,11 @@ func TestAbsoluteNumbers(t *testing.T) {
 		{"partly given: only given ones", []metadata.Episode{e(1, 1, 1), e(1, 2, 0)},
 			map[[2]int]int{{1, 1}: 1}},
 		{"specials only", []metadata.Episode{e(0, 1, 0), e(0, 2, 0)}, map[[2]int]int{}},
+		// Angel Beats on TVDB: specials 3 and 6 sit in line, so the
+		// episodes count 1, 2, 4, 5, 7; groups call them 1 to 5.
+		{"specials in line come off", []metadata.Episode{e(1, 1, 1), e(1, 2, 2), e(1, 3, 4), e(1, 4, 5), e(1, 5, 7),
+			{Season: 0, Number: 1, SpecialAbsolute: 3}, {Season: 0, Number: 2, SpecialAbsolute: 6}, {Season: 0, Number: 3, SpecialAbsolute: 14}},
+			map[[2]int]int{{1, 1}: 1, {1, 2}: 2, {1, 3}: 3, {1, 4}: 4, {1, 5}: 5}},
 	}
 	for _, c := range cases {
 		got := absolutes(c.eps)

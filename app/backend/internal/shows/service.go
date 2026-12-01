@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"slices"
 	"sort"
 	"strconv"
 	"time"
@@ -205,15 +206,54 @@ func absolutes(eps []metadata.Episode) map[[2]int]int {
 		}
 		return reg[i].Number < reg[j].Number
 	})
+	shift := inlineSpecials(eps, reg)
 	for i, e := range reg {
 		switch {
 		case given && e.Absolute > 0:
-			out[[2]int{e.Season, e.Number}] = e.Absolute
+			out[[2]int{e.Season, e.Number}] = e.Absolute - shift(e.Absolute)
 		case !given:
 			out[[2]int{e.Season, e.Number}] = i + 1
 		}
 	}
 	return out
+}
+
+// inlineSpecials (Harbor only, fixer 8): TVDB sometimes gives a special a
+// running number in between the episodes (Angel Beats, Steins;Gate 0), so
+// episode 4 has running number 5. Release groups count episodes only, so
+// "Show - 04" is the fourth episode. The answer says, for a source running
+// number, how many such in-between specials come before it; those
+// numbers are taken off. Specials numbered past the last episode, or on a
+// number an episode also has, change nothing.
+func inlineSpecials(eps, reg []metadata.Episode) func(int) int {
+	lo, hi := 0, 0
+	used := map[int]bool{}
+	for _, e := range reg {
+		if e.Absolute <= 0 {
+			continue
+		}
+		used[e.Absolute] = true
+		if lo == 0 || e.Absolute < lo {
+			lo = e.Absolute
+		}
+		hi = max(hi, e.Absolute)
+	}
+	var gaps []int
+	for _, e := range eps {
+		n := e.SpecialAbsolute
+		if e.Season == 0 && n > lo && n < hi && !used[n] && !slices.Contains(gaps, n) {
+			gaps = append(gaps, n)
+		}
+	}
+	return func(abs int) int {
+		k := 0
+		for _, g := range gaps {
+			if g < abs {
+				k++
+			}
+		}
+		return k
+	}
 }
 
 // groupAbsolutes counts the episodes of a chosen episode order in that
