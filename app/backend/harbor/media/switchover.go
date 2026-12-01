@@ -357,6 +357,17 @@ func (s *Service) Run(ctx context.Context) {
 		if now.Hour() == 3 && now.Minute() >= 30 && ran.Format("2006-01-02") != now.Format("2006-01-02") {
 			s.RunPretend(ctx, now)
 		}
+		// The practice score: every 2 hours, the old apps' newest downloads.
+		if s.Queue != nil {
+			s.pmu.Lock()
+			pran, _ := time.Parse(time.RFC3339, s.loadPractice().Ran)
+			s.pmu.Unlock()
+			if now.Sub(pran) >= 2*time.Hour {
+				s.RunPractice(ctx, now)
+			} else {
+				s.finishWaiting(ctx)
+			}
+		}
 		select {
 		case <-ctx.Done():
 			return

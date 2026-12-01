@@ -163,3 +163,23 @@ export function gridLine(g: MangaGrid): string {
 	}
 	return line;
 }
+
+/** Practice score (fixer pick 1): what Harbor would have picked next to what the old apps picked. */
+export type PracticeResult = 'same' | 'better' | 'worse' | 'nothing' | 'notthere' | 'waiting' | 'failed';
+export type PracticeRow = { key: string; at: string; app: string; kind: string; title: string; episode?: string; old_name: string; old_quality?: string; harbor?: string; result: PracticeResult; why?: string };
+export type PracticeScore = { kind: string; same: number; better: number; worse: number; nothing: number; not_there: number; waiting: number; scored: number; state: 'green' | 'amber' | 'red' | 'grey'; line: string; ready: boolean };
+export type PracticeView = { scores: Record<string, PracticeScore>; rows: PracticeRow[]; ran?: string; started?: string; note?: string };
+
+export const practiceWords: Record<PracticeResult, string> = {
+	same: 'Same',
+	better: 'Harbor better',
+	worse: 'Harbor worse',
+	nothing: 'Harbor found nothing',
+	notthere: 'Not in Harbor yet',
+	waiting: 'Looking…',
+	failed: "Couldn't check"
+};
+
+/** Glowfin's connection test (fixer pick 2): every call the helper makes, tried on Harbor. */
+export type LinkCheck = { app: string; name: string; ok: boolean; note?: string };
+export type LinkTest = { apps: Record<string, { by: string; checks: LinkCheck[]; ok: boolean; note?: string }>; ran?: string };

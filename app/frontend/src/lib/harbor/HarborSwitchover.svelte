@@ -9,6 +9,7 @@
 	import { to } from '#lib/core/paths.ts';
 	import { toasts } from '#lib/core/toasts.svelte.ts';
 	import { nightDots, type SwitchView } from './media.ts';
+	import HarborPractice from './HarborPractice.svelte';
 
 	let view = $state<SwitchView | null>(null);
 	let failed = $state('');
@@ -74,4 +75,5 @@
 		</div>
 		{#if view.watch_only}<p class="hm-note">Harbor is only watching for now, so the old apps keep doing the work. Nothing is turned off from this page.</p>{/if}
 	{/if}
+	<HarborPractice />
 </section>
