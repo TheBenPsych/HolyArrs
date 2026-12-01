@@ -34,3 +34,6 @@ export { default as HarborRequests } from './HarborRequests.svelte';
 export { default as HarborAddBox } from './HarborAddBox.svelte';
 export { default as HarborSubtitles } from './HarborSubtitles.svelte';
 export { default as HarborSubsTab } from './HarborSubsTab.svelte';
+export { default as HarborDownloads } from './HarborDownloads.svelte';
+export { default as HarborHistory } from './HarborHistory.svelte';
+export { default as HarborCalendar } from './HarborCalendar.svelte';

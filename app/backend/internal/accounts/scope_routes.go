@@ -66,6 +66,7 @@ var RouteScopes = map[string]string{
 	"GET /api/v1/harbor/home/tower":                              webserver.ScopeAdmin,
 	"GET /api/v1/harbor/home/report":                             webserver.ScopeAdmin,
 	"GET /api/v1/harbor/missing":                                 webserver.ScopeRead,
+	"GET /api/v1/harbor/usual-times":                             webserver.ScopeRead,
 	"GET /api/v1/harbor/askers":                                  webserver.ScopeRead,
 	"GET /api/v1/harbor/shrinker":                                webserver.ScopeAdmin,
 	"POST /api/v1/harbor/shrinker/action":                        webserver.ScopeAdmin,
