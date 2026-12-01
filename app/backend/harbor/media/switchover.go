@@ -361,6 +361,8 @@ func (s *Service) Run(ctx context.Context) {
 		s.advance(ctx)
 		// Folders added by hand, every night at 3 AM (fixer pick 7).
 		s.nightFolders(ctx, now)
+		// What someone asked for and waits on goes first (fixer pick 14).
+		s.frontWaiting(ctx)
 		// The practice score: every 2 hours, the old apps' newest downloads.
 		if s.Queue != nil {
 			s.pmu.Lock()

@@ -8,6 +8,7 @@ import (
 
 	harbormedia "github.com/HolyArrs/holyarrs/app/backend/harbor/media"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/database"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/downloads"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/importer"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/library"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/sources"
@@ -60,6 +61,17 @@ func (a *handlers) harborMediaRoutes(m *http.ServeMux) {
 			}
 		}
 		a.s.Store.OnEvent(svc.OnEvent)
+		if dm := a.s.Downloads; dm != nil {
+			svc.Front = func(ctx context.Context, id int64, hashes []string) error {
+				return dm.ControlTorrentClient(ctx, id, true, func(e downloads.Engine) error {
+					t, ok := e.(downloads.TorrentBulk)
+					if !ok {
+						return downloads.ErrNotSupported
+					}
+					return t.Bulk(ctx, downloads.BulkTop, hashes)
+				})
+			}
+		}
 		harborMediaSvc = svc
 		// The switch-over gate: Harbor only gets the kinds it is in charge of.
 		sources.HarborInCharge = svc.InChargeOfKind

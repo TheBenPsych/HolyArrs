@@ -64,6 +64,8 @@ type Service struct {
 	CheckResult func(jobID int64) ([]sources.ReleaseView, bool)
 	// Arrivals is what Harbor does as a file comes in (fixers 9, 12, 13).
 	Arrivals ArrivalDeps
+	// Front moves downloads to the front of a download app's line (fixer 14).
+	Front FrontDeps
 
 	hc   *http.Client
 	once sync.Once
@@ -170,6 +172,7 @@ func (s *Service) Routes(m *http.ServeMux) {
 	m.HandleFunc("GET /api/v1/harbor/practice", s.practice)
 	m.HandleFunc("POST /api/v1/harbor/practice/run", s.practiceRun)
 	m.HandleFunc("GET /api/v1/harbor/link", s.link)
+	m.HandleFunc("POST /api/v1/harbor/front", s.front)
 	m.HandleFunc("GET /api/v1/harbor/switch", s.switchApps)
 	m.HandleFunc("POST /api/v1/harbor/switch/{app}/move", s.switchMove)
 	m.HandleFunc("POST /api/v1/harbor/switch/{app}/back", s.switchBack)
