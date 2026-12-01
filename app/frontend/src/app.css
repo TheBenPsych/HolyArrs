@@ -4,7 +4,8 @@
 @import './lib/core/tokens.css';
 @import './lib/harbor/harbor-look.css'; /* Harbor: sea-chart look */
 @import './lib/harbor/harbor-sea.css'; /* Harbor: Harbor Sea look and the side menu (redesign 3) */
-@import './lib/harbor/harbor-skins.css'; /* Harbor: the Harbor 95 and Harbor Glass themes (Ben 2026-12-01) */
+@import './lib/harbor/harbor-media.css'; /* Harbor: music, books and manga pages */
+@import './lib/harbor/harbor-skins.css'; /* Harbor: the Harbor 95 and Harbor Glass themes (Ben 2026-12-01), last so they win */
 
 :root {
 	/* 1 left-to-right, -1 right-to-left: multiplies sideways slides and offsets. */
