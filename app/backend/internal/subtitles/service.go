@@ -271,6 +271,7 @@ func besideName(base, name string) (Have, bool) {
 			h.HearingImpaired = true
 		case "forced", "foreign":
 			h.Forced = true
+		case "2", "3", "4", "5", "6", "7", "8", "9": // Harbor: a kept copy (Movie.en.2.srt)
 		default:
 			return Have{}, false
 		}

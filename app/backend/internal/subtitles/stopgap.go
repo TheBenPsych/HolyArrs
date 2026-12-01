@@ -91,7 +91,7 @@ func sourceOrder(haves []Have, w Want) []Have {
 // queues a translation when the owner's translator and a source are there,
 // and otherwise saves the best machine-made file a site's switch let in.
 func (s *Service) stopgap(ctx context.Context, sc *searchCtx, t target, choices []Scored, out *Outcome) {
-	if sc.translator.Ready() && !sc.opt.NoTranslate && t.want.TranslateFrom != "" {
+	if sc.translator.Ready() && !sc.opt.NoTranslate && harborFrom(t.want) != "" { // Harbor: English from any language
 		req, why := s.planTranslation(ctx, sc, t.want)
 		if req != nil {
 			if err := s.QueueTranslate(ctx, sc.fc.file.ID, *req); err == nil {
@@ -142,7 +142,7 @@ func (s *Service) stopgap(ctx context.Context, sc *searchCtx, t target, choices 
 // owner lets those go without asking, then the best site file in the source
 // language that passes the pass mark. It returns why when there is none.
 func (s *Service) planTranslation(ctx context.Context, sc *searchCtx, w Want) (*TranslateRequest, string) {
-	from := w.TranslateFrom
+	from := harborFrom(w) // Harbor: English from any language
 	req := &TranslateRequest{Language: w.Language, Forced: w.Forced, From: from}
 	stops := map[string]bool{}
 	if rows, err := stopgapRows(ctx, s.Store.Read(), sc.fc.file.ID); err == nil {
@@ -154,14 +154,15 @@ func (s *Service) planTranslation(ctx context.Context, sc *searchCtx, w Want) (*
 	}
 	haves := sourceOrder(sc.status.Haves, w)
 	for _, h := range haves {
-		if h.Place == "beside" && LangMatches(from, h.Language) && sourceFits(w, h.Forced, h.HearingImpaired) && textFormat(h.Path) != "" && !stops[h.Path] {
+		if h.Place == "beside" && fromMatches(from, w.Language, h.Language) && sourceFits(w, h.Forced, h.HearingImpaired) && textFormat(h.Path) != "" && !stops[h.Path] {
 			req.Source, req.Path = SourceBeside, h.Path
+			req.From = h.Language
 			return req, ""
 		}
 	}
-	why := "no " + from + " subtitle to translate from"
+	why := "no " + strings.ReplaceAll(from, anyLanguage, "other") + " subtitle to translate from"
 	for _, h := range haves {
-		if h.Place != "built_in" || !LangMatches(from, h.Language) || !sourceFits(w, h.Forced, h.HearingImpaired) {
+		if h.Place != "built_in" || !fromMatches(from, w.Language, h.Language) || !sourceFits(w, h.Forced, h.HearingImpaired) {
 			continue
 		}
 		switch {
@@ -171,12 +172,13 @@ func (s *Service) planTranslation(ctx context.Context, sc *searchCtx, w Want) (*
 			why = "the built-in " + from + " track is translated by hand only"
 		default:
 			req.Source, req.Track = SourceBuiltIn, h.Track
+			req.From = h.Language
 			return req, ""
 		}
 	}
 	var cands []Scored
 	for _, c := range sc.all {
-		if c.MachineMade != "" || !LangMatches(from, c.Language) || sc.turned[c.Site+"\x00"+c.Key] || !sourceFits(w, c.Forced, c.HearingImpaired) {
+		if c.MachineMade != "" || !fromMatches(from, w.Language, c.Language) || sc.turned[c.Site+"\x00"+c.Key] || !sourceFits(w, c.Forced, c.HearingImpaired) {
 			continue
 		}
 		c.Score = ScoreCandidate(sc.video, Want{Language: from, HearingImpaired: HIEither, Forced: c.Forced}, c.Candidate)
@@ -187,6 +189,7 @@ func (s *Service) planTranslation(ctx context.Context, sc *searchCtx, w Want) (*
 		c := cands[0]
 		req.Source, req.SiteID, req.SiteKey, req.SiteLink, req.SiteFormat = SourceSite, sc.bySite[c.Site].ID, c.Key, c.Link, c.Format
 		req.SiteLanguage, req.SiteHI, req.SiteScore = c.Language, c.HearingImpaired, c.Score.Total
+		req.From = c.Language
 		return req, ""
 	}
 	return nil, why

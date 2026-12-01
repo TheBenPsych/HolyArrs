@@ -51,6 +51,7 @@
 	import { date } from '#lib/core/format.ts';
 	import type { MenuItem } from '#lib/ui/Menu.svelte';
 	import HideSheet from './HideSheet.svelte';
+	import { HarborSubsTab } from '#lib/harbor/index.ts'; // Harbor: the Subtitles tab
 	import CheckReleasesSheet from './CheckReleasesSheet.svelte';
 	import { chosenToast } from '#lib/mediafiles/index.ts';
 	import type { Choice, ReleaseView } from '#lib/core/types.ts';
@@ -95,14 +96,15 @@
 		const alert = ownTabs.some((x) => x.alert);
 		const tail: HarborTab[] = [
 			{ id: 'history', label: 'History', v: 'library', find: '.lib-hist' },
-			{ id: 'subtitles', label: 'Subtitles', v: 'library', find: '[data-testid="subtitles-row"]' },
+			{ id: 'subtitles', label: 'Subtitles', v: 'library' }, // Harbor's own Subtitles tab (HarborSubsTab)
 			{ id: 'settings', label: 'Settings', v: 'library', find: '[data-testid="quality-row"]' }
 		];
 		return owned.kind === 'show'
 			? [{ id: 'episodes', label: 'Episodes', v: 'library', alert }, { id: 'about', label: 'About', v: 'overview' }, ...tail]
 			: [{ id: 'overview', label: 'Overview', v: 'overview' }, { id: 'files', label: 'Files', v: 'library', find: '[data-testid="version-card"]', alert }, ...tail];
 	});
-	let harborPicked = $state('');
+	// ?htab=subtitles (from the Subtitles page) opens that tab.
+	let harborPicked = $state(page.url.searchParams.get('htab') ?? '');
 	const harborTabOn = $derived(harborTabs.find((x) => x.id === harborPicked && x.v === ownTab)?.id ?? harborTabs.find((x) => x.v === ownTab)?.id ?? '');
 	async function openHarborTab(tab: HarborTab) {
 		harborPicked = tab.id;
@@ -122,6 +124,7 @@
 		if (!o || harborDefaulted === o.id) return;
 		harborDefaulted = o.id;
 		if (o.kind === 'show' && !page.url.searchParams.has('tab') && untrack(() => ownTab) === 'overview') own.setTab('library');
+		if (page.url.searchParams.get('htab') && untrack(() => ownTab) !== 'library') own.setTab('library'); // Harbor
 	});
 	const ownedFailed = $derived(own.ownedFailed);
 	const moreMenu = $derived(own.moreMenu);
@@ -569,7 +572,8 @@
 			{@render ownTabBar()}
 			<NoDownloaderNote kind={owned.no_downloader} {manage} />
 			<!-- Harbor: on a show, Episodes shows the episode list full width; History, Subtitles and Settings show only their side. -->
-			<div class="harbor-lib" data-harbor-tab={owned.kind === 'show' ? harborTabOn : ''}><TitleLibrary {own} {folders} {rules} /></div>
+			{#if harborTabOn === 'subtitles'}<HarborSubsTab titleId={owned.id} name={owned.name} movie={owned.kind !== 'show'} />{/if}
+			<div class="harbor-lib" hidden={harborTabOn === 'subtitles'} data-harbor-tab={owned.kind === 'show' ? harborTabOn : ''}><TitleLibrary {own} {folders} {rules} /></div>
 			<TitleOwnedSheets {own} />
 		{/if}
 		{#if !(owned && ownTab !== 'overview')}
@@ -719,6 +723,7 @@
 	.tagchips li { display: inline-flex; align-items: center; min-height: 30px; padding: 0 12px; border: 1px solid var(--line); border-radius: 999px; color: var(--text); font: 500 13px/1 var(--font-ui); }
 	.harbor-lib[data-harbor-tab='episodes'] :global(.lib) { grid-template-columns: minmax(0, 1fr); }
 	.harbor-lib[data-harbor-tab='episodes'] :global(.lib-side) { display: none; }
+	.harbor-lib[hidden] { display: none; }
 	.harbor-lib:is([data-harbor-tab='history'], [data-harbor-tab='subtitles'], [data-harbor-tab='settings']) :global(.lib) { grid-template-columns: minmax(0, 1fr); max-width: 820px; }
 	.harbor-lib:is([data-harbor-tab='history'], [data-harbor-tab='subtitles'], [data-harbor-tab='settings']) :global(.lib-main) { display: none; }
 	.harbor-lib:is([data-harbor-tab='history'], [data-harbor-tab='subtitles'], [data-harbor-tab='settings']) :global(.lib-side) { position: static; }

@@ -48,6 +48,11 @@ RUN set -eu; \
 # /tmp anyone may write (Move's working copies, temporary files).
 RUN mkdir -p /out/config /out/tmp && chown 1000:1000 /out/config && chmod 1777 /out/tmp
 
+# Harbor: a small static ffmpeg, so Harbor can line subtitles up with the
+# voices in the audio (internal/subtitles/harbor_voices.go). Nothing else
+# uses it.
+FROM mwader/static-ffmpeg:9.0.2-1 AS harbor-ffmpeg
+
 # Final stage: an empty image with only HolyArrs, CA certificates and the
 # licences. No shell and no system tools: HolyArrs is one static Go program
 # with its own time zone database, RAR/7z/zip reader and healthcheck.
@@ -62,6 +67,7 @@ COPY --from=build /out/holyarrs /holyarrs
 COPY --from=build --chmod=1777 /out/tmp /tmp
 COPY --from=build --chown=1000:1000 /out/config /config
 COPY LICENSE /LICENSE
+COPY --from=harbor-ffmpeg /ffmpeg /usr/local/bin/ffmpeg
 # No GOMEMLIMIT here: the program aims at 384 MiB by itself, and on a small
 # machine or a container limited to about 2.5 GiB or less it turns on its
 # low-memory mode and aims lower (a quarter of the memory, 192-384 MiB; see

@@ -14,6 +14,7 @@
 	import { session } from '#lib/core/session.svelte.ts';
 	import { sized } from '#lib/core/tmdb-image.ts';
 	import type { AlertView, CalendarEntry, LibraryFolder } from '#lib/core/types.ts';
+	import { subtitleNeeds, type Stats as SubStats } from './subtitles.ts';
 	import { createBoardData } from './board-data.svelte.ts';
 	import { etaWords, sameDay, type BoardCard } from './board.ts';
 	import { ago, clock, greetWord } from './today.ts';
@@ -137,6 +138,8 @@
 		void loadSide();
 		void loadLive();
 		if (data.manager) void refreshTowerNow();
+		// Subtitle problems (Ben 2026-11-30): arrivals of today with no subtitles, and Glowfin reports.
+		if (data.manager) void api.get<{ stats: SubStats }>('/harbor/subtitles?tab=summary').then((r) => (subs = r.stats)).catch(() => {});
 		if (data.manager && mondayKey(new Date())) void api.get<NonNullable<typeof report>>('/harbor/home/report').then((r) => (report = r)).catch(() => {});
 		const a = setInterval(() => void data.load(), 60_000);
 		const b = setInterval(() => void loadSide(), 300_000);
@@ -170,6 +173,8 @@
 	);
 	const asks = $derived<BoardCard[]>(data.approver ? data.cards.filter((c) => c.lane === 'asked' && !c.trouble && c.askId != null) : []);
 	const trouble = $derived<BoardCard[]>(data.manager ? data.cards.filter((c) => c.trouble) : []);
+	let subs = $state<SubStats | null>(null);
+	const subLines = $derived(subtitleNeeds(subs));
 	const tiles = $derived(tileIds.map((id) => tileOf(id, { tower, watching, freeBytes, speedBps: speed, coming: data.loaded ? way.length : null, waiting: data.loaded ? asks.length : null })));
 	let chooser = $state<HTMLDialogElement>();
 	let picking = $state<TileId[]>([]);
@@ -288,7 +293,7 @@
 					<div class="card-h">
 						<span class="hic" style:--c="var(--sea-requests)"><Icon name="requests" size={15} /></span>
 						<h2>Needs you</h2>
-						{#if asks.length + trouble.length}<em class="count">{asks.length + trouble.length}</em>{/if}
+						{#if asks.length + trouble.length + subLines.length}<em class="count">{asks.length + trouble.length + subLines.length}</em>{/if}
 						{#if asks.length > 1}<button type="button" class="btn sm ghost approve-all" disabled={approvingAll} onclick={approveAll} title="Approves every request here; problems stay">Approve all</button>{/if}
 						<a class="more" href={to('/requests')}>All requests</a>
 					</div>
@@ -307,7 +312,14 @@
 							<a class="btn sm" href={to(c.href)}>Choose a copy</a>
 						</div>
 					{/each}
-					{#if data.loaded && !asks.length && !trouble.length}<p class="empty">Nothing needs you. New requests and download problems show up here.</p>{/if}
+					{#each subLines as l (l.key)}
+						<div class="nrow" data-testid="home-subtitles">
+							<span class="nlink subs-ic" aria-hidden="true"><Icon name="subtitle" size={18} /></span>
+							<div class="grow"><span class="nm">{l.title}</span><span class="muted">{l.text}</span></div>
+							<a class="btn sm" href={to('/subtitles')}>Open Subtitles</a>
+						</div>
+					{/each}
+					{#if data.loaded && !asks.length && !trouble.length && !subLines.length}<p class="empty">Nothing needs you. New requests and download problems show up here.</p>{/if}
 				</div>
 			{/if}
 
@@ -556,4 +568,5 @@
 		.nrow { flex-wrap: wrap; }
 		.picks { grid-template-columns: 1fr; }
 	}
+	.subs-ic { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 8px; background: color-mix(in srgb, var(--sea-subtitles) 16%, transparent); color: var(--sea-subtitles); flex: none; }
 </style>

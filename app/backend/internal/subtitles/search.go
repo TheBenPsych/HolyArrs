@@ -68,6 +68,7 @@ type target struct {
 	beat  int       // a candidate must score above this; -1 means anything over the pass mark
 	old   *Subtitle // the saved subtitle a better one would replace
 	isNew bool
+	keep  bool // Harbor: save next to the subtitles there, never over them
 }
 
 // Search looks on every usable site for the File's missing subtitles, plus
@@ -162,7 +163,7 @@ func (s *Service) Search(ctx context.Context, fileID int64, opt SearchOptions, b
 	}
 	for _, t := range targets {
 		ask(t.want.Language)
-		if t.isNew && t.want.TranslateFrom != "" && !opt.Show && !opt.NoTranslate {
+		if t.isNew && t.want.TranslateFrom != "" && !opt.Show && !opt.NoTranslate { // Harbor: "any language" asks nothing extra
 			if !sc.translator.Ready() {
 				sc.translator = s.Translator(ctx)
 			}
@@ -288,6 +289,7 @@ func (s *Service) afterTarget(ctx context.Context, fc *fileCtx, t target, out *O
 		s.event(ctx, &domain.Event{Actor: by, Kind: kind, TitleID: &titleID, SlotID: &slotID,
 			Summary: fmt.Sprintf("%s %s subtitle from %s (score %d)", verb, fmtWant(t.want), out.Site, out.Score),
 			Data:    map[string]any{"file_id": fileID, "language": t.want.Language, "path": out.Path, "score": out.Score, "site": out.Site}, GroupKey: "subtitles:" + itoa(fileID)})
+		s.harborAfterSave(ctx, fileID, out.Path) // Harbor: check the timing against the voices
 	case "none_good_enough", "translating", "making":
 		next := now().Add(time.Duration(set.SearchHours) * time.Hour)
 		_ = s.Store.Write(ctx, func(tx *sql.Tx) error {
@@ -364,7 +366,7 @@ func (s *Service) saveDownloaded(ctx context.Context, fc *fileCtx, t target, c S
 	if siteID != 0 {
 		row.SiteID = &siteID
 	}
-	p, err := s.save(ctx, fc, &row, text, e.Format, set, t.old, by)
+	p, err := s.harborSave(ctx, fc, &row, text, e.Format, set, t, by) // Harbor: keep the ones you have
 	if err != nil {
 		s.failed(ctx, fc, t.want, c.Site, err, by)
 	}

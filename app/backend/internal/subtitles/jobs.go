@@ -27,6 +27,7 @@ func (s *Service) Register(q *jobs.Queue) {
 	q.Handle(KindTranslate, s.handleTranslate)
 	q.Handle(KindMake, s.handleMake)
 	q.Handle(KindClean, s.handleClean)
+	q.Handle(KindHarborTiming, s.handleHarborTiming) // Harbor
 	if s.Enqueue == nil {
 		s.Enqueue = func(ctx context.Context, kind string, subj *domain.Subject, params map[string]any, key string) error {
 			_, _, err := q.Enqueue(ctx, kind, subj, params, key, domain.System)
@@ -82,6 +83,7 @@ func (s *Service) handleSearch(ctx context.Context, r *jobs.Run) error {
 // is unmet and due, and for Files not looked at since their wish changed.
 func (s *Service) handleMissing(ctx context.Context, r *jobs.Run) error {
 	set := ReadSettings(ctx, s.Store.Read())
+	s.ReadGlowfinReports(ctx) // Harbor: "Subtitles are wrong" from Glowfin
 	if err := s.dropRemoved(ctx); err != nil {
 		return err
 	}
