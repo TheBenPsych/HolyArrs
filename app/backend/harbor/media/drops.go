@@ -99,7 +99,14 @@ func (s *Service) videoDrop() DropCard {
 	if watchOnly() {
 		c.Note = "Waits while Harbor only watches; anything here is filed once Harbor does the work."
 	} else {
-		c.Note = "Anything Harbor isn't sure about stays here for Import files by hand."
+		c.Note = "Anything Harbor isn't sure about stays here for Import files by hand. Folders copied straight into Movies or Shows are found every night at 3 AM."
+	}
+	s.pmu.Lock()
+	ns := s.loadNightScan()
+	s.pmu.Unlock()
+	c.Sorted = append(c.Sorted, ns.Sorted...)
+	for _, u := range ns.Unsure {
+		c.Needs = append(c.Needs, u+": found in your folders last night, but Harbor isn't sure what it is. Pick it on Library › Add existing.")
 	}
 	return c
 }
