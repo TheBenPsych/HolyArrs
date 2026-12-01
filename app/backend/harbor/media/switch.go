@@ -76,10 +76,9 @@ var appJobs = map[string]string{
 
 // laterApps move with a later fixer.
 var laterApps = map[string]string{
-	"prowlarr":   "Moves with fixer 10: Glowfin's bonus-video finder still asks Prowlarr. Harbor already has every site Prowlarr had.",
-	"seerr":      "Glowfin's Requests page asks through Seerr. Once Radarr and Sonarr are switched, Seerr sends everything to Harbor.",
-	"cleanuparr": "Moves with fixer 4, when Harbor's own stuck-download rules are switched on.",
-	"bazarr":     "Moves with fixer 16, when Harbor's subtitles take over from Bazarr.",
+	"prowlarr": "Moves with fixer 10: Glowfin's bonus-video finder still asks Prowlarr. Harbor already has every site Prowlarr had.",
+	"seerr":    "Glowfin's Requests page asks through Seerr. Once Radarr and Sonarr are switched, Seerr sends everything to Harbor.",
+	"bazarr":   "Moves with fixer 16, when Harbor's subtitles take over from Bazarr.",
 }
 
 func (s *Service) chargeSet(fn func(st *chargeState)) error {
@@ -106,6 +105,9 @@ func (s *Service) count(ctx context.Context, q string, args ...any) int {
 // checks lists what must be true before an app moves to Harbor.
 func (s *Service) checks(ctx context.Context, app string, cards []Card, scores map[string]PracticeScore, link map[string]linkTestApp) []SwitchCheck {
 	out := []SwitchCheck{}
+	if app == "cleanuparr" {
+		return s.cleanupChecks(ctx)
+	}
 	kinds := map[string][]string{"radarr": {"movies"}, "sonarr": {"shows", "anime"}, "lidarr": {"albums"}}[app]
 	// Practice score (movies and shows only: Lidarr has no score yet).
 	for _, k := range kinds {
@@ -494,6 +496,9 @@ func (s *Service) step(ctx context.Context, app string, p pendingSwitch) {
 				}
 			}
 		}
+		if app == "cleanuparr" {
+			s.stuckRules(ctx, false)
+		}
 		if name != "" {
 			_ = s.tellTower("start", name)
 		}
@@ -503,6 +508,10 @@ func (s *Service) step(ctx context.Context, app string, p pendingSwitch) {
 			st.Back[app] = time.Now().UTC().Format(time.RFC3339)
 		})
 		return
+	}
+	if app == "cleanuparr" {
+		s.stuckRules(ctx, true)
+		p.Step = "stop"
 	}
 	if p.Step == "mode" {
 		if watchOnly() {
