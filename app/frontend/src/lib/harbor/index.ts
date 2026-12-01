@@ -11,7 +11,8 @@ export { towerNow, refreshTowerNow, type TowerAnswer, type TowerAlert } from './
 export { default as HarborToday } from './HarborToday.svelte';
 export { default as HarborBoard } from './HarborBoard.svelte';
 export { default as HarborAsk } from './HarborAsk.svelte';
-export { default as HarborShelves } from './HarborShelves.svelte';
+export { default as HarborLibrary } from './HarborLibrary.svelte';
+export { default as HarborMissing } from './HarborMissing.svelte';
 export { shelfListView } from './shelves.ts';
 export { openInGlowfin, glowfinLink } from './glowfin.ts';
 export { default as HarborTidy } from './HarborTidy.svelte';
@@ -27,3 +28,4 @@ export { harborGet, gotCard } from './get.svelte.ts';
 export { default as HarborTitleTop } from './HarborTitleTop.svelte';
 export { default as HarborTitleStory } from './HarborTitleStory.svelte';
 export { isAnime as isAnimeTitle } from './shelves.ts';
+export { default as HarborGlyph } from './HarborGlyph.svelte';

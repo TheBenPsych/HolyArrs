@@ -3,7 +3,7 @@
 		"name": "@fontsource-variable/figtree",
 		"version": "5.3.0",
 		"license": "OFL-1.1",
-		"path": "../../../../repo/app/frontend/node_modules/@fontsource-variable/figtree"
+		"path": "node_modules/@fontsource-variable/figtree"
 	},
 	{
 		"name": "@fontsource-variable/geist",
@@ -12,22 +12,10 @@
 		"path": "node_modules/@fontsource-variable/geist"
 	},
 	{
-		"name": "@fontsource-variable/oswald",
-		"version": "5.3.0",
-		"license": "OFL-1.1",
-		"path": "../../../../repo/app/frontend/node_modules/@fontsource-variable/oswald"
-	},
-	{
 		"name": "@fontsource-variable/lexend",
 		"version": "5.3.0",
 		"license": "OFL-1.1",
 		"path": "node_modules/@fontsource-variable/lexend"
-	},
-	{
-		"name": "@fontsource-variable/sora",
-		"version": "5.3.0",
-		"license": "OFL-1.1",
-		"path": "../../../../repo/app/frontend/node_modules/@fontsource-variable/sora"
 	},
 	{
 		"name": "@fontsource/anton",
@@ -39,7 +27,7 @@
 		"name": "@fontsource/barlow-semi-condensed",
 		"version": "5.3.0",
 		"license": "OFL-1.1",
-		"path": "../../../../repo/app/frontend/node_modules/@fontsource/barlow-semi-condensed"
+		"path": "node_modules/@fontsource/barlow-semi-condensed"
 	},
 	{
 		"name": "@fontsource/silkscreen",

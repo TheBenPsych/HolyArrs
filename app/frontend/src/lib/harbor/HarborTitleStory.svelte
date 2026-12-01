@@ -88,18 +88,18 @@
 <style>
 	.hst { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 18px; margin: 4px 0 26px; }
 	.hst:not(:has(.files)) { grid-template-columns: minmax(0, 1fr); }
-	.hst-card { min-width: 0; padding: 20px 24px 22px; border-radius: 26px; background: var(--harbor-glass); border: 1px solid var(--harbor-edge); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
+	.hst-card { min-width: 0; padding: 20px 24px 22px; border-radius: var(--r-panel, 14px); background: var(--surface-1); border: 1px solid var(--line); }
 	h2 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin: 0 0 18px; font: 700 18px/1.25 var(--font-display); }
 	h2 span { font: 500 13px/1.2 var(--font-ui); color: var(--text-muted); }
 
 	.line { position: relative; display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
-	/* The line behind the dots: faint all the way, glowing up to the last step reached. */
+	/* The line behind the dots: faint all the way, solid up to the last step reached. */
 	.line::before, .line::after { content: ''; position: absolute; top: 19px; left: calc(100% / var(--n) / 2); height: 3px; border-radius: 3px; }
 	.line::before { right: calc(100% / var(--n) / 2); background: color-mix(in srgb, var(--text) 14%, transparent); }
-	.line::after { width: calc((100% - 100% / var(--n)) * var(--reached) / max(1, var(--n) - 1)); background: linear-gradient(90deg, var(--harbor-pink), var(--harbor-violet), var(--harbor-amber), var(--harbor-sky), var(--harbor-mint)); box-shadow: 0 0 10px rgb(157 107 255 / 50%); }
+	.line::after { width: calc((100% - 100% / var(--n)) * var(--reached) / max(1, var(--n) - 1)); background: var(--accent); }
 	.step { position: relative; z-index: 1; display: grid; justify-items: center; gap: 4px; text-align: center; min-width: 0; }
 	.pip { display: grid; place-items: center; width: 40px; height: 40px; margin-bottom: 6px; border-radius: 50%; background: color-mix(in srgb, var(--bg) 80%, var(--text) 8%); border: 2px dashed color-mix(in srgb, var(--text) 28%, transparent); color: #0b1220; }
-	.step.done .pip { background: var(--c); border: 0; box-shadow: 0 0 20px var(--c); }
+	.step.done .pip { background: var(--c); border: 0; }
 	.step strong { font: 700 15px/1.2 var(--font-display); }
 	.step small { font: 500 12px/1.3 var(--font-ui); color: var(--text-muted); overflow-wrap: anywhere; }
 	.step:not(.done) strong { color: var(--text-muted); }
@@ -111,9 +111,9 @@
 
 	.files ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 14px; margin: 0; padding: 0; list-style: none; }
 	.files li { display: flex; align-items: center; gap: 12px; min-width: 0; }
-	.ic { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 13px; background: var(--c); color: #0b1220; box-shadow: 0 6px 18px -4px var(--c); }
+	.ic { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 13px; background: var(--c); color: #0b1220; }
 	.fw { display: grid; gap: 2px; min-width: 0; }
-	.fw small { font: 600 11px/1.2 var(--font-ui); letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-muted); }
+	.fw small { font: 600 11px/1.2 var(--font-ui); color: var(--text-muted); }
 	.fw strong { font: 650 15px/1.3 var(--font-ui); overflow-wrap: anywhere; }
 
 	@media (max-width: 1100px) { .hst { grid-template-columns: minmax(0, 1fr); } }

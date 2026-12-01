@@ -19,9 +19,10 @@ export const MORE = {
 } satisfies Record<string, MoreTarget>;
 
 export async function openMore(target: MoreTarget): Promise<void> {
-	const tabs = [...document.querySelectorAll<HTMLElement>('[data-testid="own-tabs"] [role="tab"]')];
-	const lib = tabs[tabs.length - 1];
-	if (lib && lib.getAttribute('aria-selected') !== 'true') lib.click();
+	// The Library pane is open when any tab that shows it is selected.
+	const on = document.querySelector<HTMLElement>('[data-testid="own-tabs"] [role="tab"][aria-selected="true"]');
+	const lib = document.querySelector<HTMLElement>('[data-testid="own-tabs"] [role="tab"][data-v="library"]');
+	if (lib && on?.dataset.v !== 'library') lib.click();
 	await tick();
 	for (let i = 0; i < 20; i++) {
 		const el = document.querySelector<HTMLElement>(target.find);

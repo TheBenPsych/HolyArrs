@@ -37,7 +37,7 @@
 	import { savedDefaults } from '#lib/mediafiles/index.ts';
 	import { goto, replaceState, snapshot } from '$app/navigation';
 	import { page } from '$app/state';
-	import { untrack } from 'svelte';
+	import { tick, untrack } from 'svelte';
 	import { to } from '#lib/core/paths.ts';
 	import { api, message, ApiError } from '#lib/core/api.ts';
 	import { session } from '#lib/core/session.svelte.ts';
@@ -88,6 +88,41 @@
 	const ownBadges = $derived(own.ownBadges);
 	const ownTab = $derived(own.ownTab);
 	const ownTabs = $derived(own.ownTabs);
+	// Harbor tabs (redesign 3 part 2). Each one opens the Overview or the Library pane and scrolls to its part.
+	type HarborTab = { id: string; label: string; v: 'overview' | 'library'; find?: string; alert?: boolean };
+	const harborTabs = $derived.by((): HarborTab[] => {
+		if (!owned) return [];
+		const alert = ownTabs.some((x) => x.alert);
+		const tail: HarborTab[] = [
+			{ id: 'history', label: 'History', v: 'library', find: '.lib-hist' },
+			{ id: 'subtitles', label: 'Subtitles', v: 'library', find: '[data-testid="subtitles-row"]' },
+			{ id: 'settings', label: 'Settings', v: 'library', find: '[data-testid="quality-row"]' }
+		];
+		return owned.kind === 'show'
+			? [{ id: 'episodes', label: 'Episodes', v: 'library', alert }, { id: 'about', label: 'About', v: 'overview' }, ...tail]
+			: [{ id: 'overview', label: 'Overview', v: 'overview' }, { id: 'files', label: 'Files', v: 'library', find: '[data-testid="version-card"]', alert }, ...tail];
+	});
+	let harborPicked = $state('');
+	const harborTabOn = $derived(harborTabs.find((x) => x.id === harborPicked && x.v === ownTab)?.id ?? harborTabs.find((x) => x.v === ownTab)?.id ?? '');
+	async function openHarborTab(tab: HarborTab) {
+		harborPicked = tab.id;
+		if (ownTab !== tab.v) own.setTab(tab.v);
+		if (!tab.find) return;
+		await tick();
+		for (let i = 0; i < 20; i++) {
+			const el = document.querySelector<HTMLElement>(tab.find);
+			if (el) return el.scrollIntoView({ block: 'start', behavior: 'smooth' });
+			await new Promise((r) => setTimeout(r, 100));
+		}
+	}
+	// Owned shows open on Episodes unless the address names a tab.
+	let harborDefaulted = 0;
+	$effect(() => {
+		const o = owned;
+		if (!o || harborDefaulted === o.id) return;
+		harborDefaulted = o.id;
+		if (o.kind === 'show' && !page.url.searchParams.has('tab') && untrack(() => ownTab) === 'overview') own.setTab('library');
+	});
 	const ownedFailed = $derived(own.ownedFailed);
 	const moreMenu = $derived(own.moreMenu);
 	const mayReport = $derived(own.mayReport);
@@ -427,10 +462,10 @@
 		].filter((x): x is { name: string; href: string } => !!x);
 	});
 	// The breadcrumb's parent for a page opened fresh is the title's section (Movies or TV shows). From the Library grid it goes back to the grid with its filters (backHref).
-	// Harbor: Shelves › Anime (or Movies, Shows) for a title on the shelves, Explore for one that is not.
+	// Harbor: Library › Anime (or Movies, Shows) for a title on the shelves, Explore for one that is not.
 	const harborCrumbs = $derived(
 		owned
-			? [{ href: to('/library'), label: 'Shelves' }, { href: backHref ?? to(`/library?kind=${isAnimeTitle(owned) ? 'anime' : owned.kind}`), label: isAnimeTitle(owned) ? 'Anime' : owned.kind === 'show' ? 'Shows' : 'Movies' }]
+			? [{ href: to('/library'), label: 'Library' }, { href: backHref ?? to(`/library?kind=${isAnimeTitle(owned) ? 'anime' : owned.kind}`), label: isAnimeTitle(owned) ? 'Anime' : owned.kind === 'show' ? 'Shows' : 'Movies' }]
 			: [{ href: to('/explore'), label: 'Explore' }]
 	);
 	// Title page sections from running plugins, for titles in the Library: plain data drawn here.
@@ -475,7 +510,7 @@
 				{#if mayHide && !owned}<ActionMenu label={t('discover.titlePage.moreActions')} caption={t('discover.titlePage.more')} icon="more" items={[hideItem]} />{/if}
 			{/snippet}
 		<HarborTitleTop details={d} {owned} facts={heroFacts(d)} cert={rich?.certification ?? certOf(d.rating)} tagline={info?.tagline} status={hiddenShown(d) ? hiddenPill(d.hides ?? [], people) : d.neverAdd || d.ask ? heroPill(d).label : ''} crumbs={harborCrumbs} actions={heroActions} byline={heroByline} scores={topScores.length ? heroScores : undefined} />
-		{#if owned}<HarborTitleStory title={owned} name={d.name} />{/if}
+		{#if owned && ownTab === 'overview'}<HarborTitleStory title={owned} name={d.name} />{/if}<!-- Harbor: the story sits on About / Overview -->
 
 		{#snippet ask4kButton(td: TitleDetails)}
 			{@const offer = fourKMovies ? fourKOffer({ ...td, titleId: td.titleId ?? owned?.id }) : null}
@@ -517,10 +552,12 @@
 			{#if tags.length}<ul class="tagchips quiet" data-testid="title-tags">{#each tags.slice(0, 5) as t (t)}<li>{t}</li>{/each}</ul>{/if}
 		{/snippet}
 		{#snippet ownTabBar()}
+			<!-- Harbor: one row of tabs. Shows: Episodes, About, History, Subtitles, Settings.
+			     Movies: Overview, Files, History, Subtitles, Settings. Each opens the right part. -->
 			<div class="own-tabs" role="tablist" data-testid="own-tabs">
-				{#each ownTabs as tab (tab.v)}
-					<button type="button" role="tab" aria-selected={ownTab === tab.v} tabindex={ownTab === tab.v ? 0 : -1} class:on={ownTab === tab.v} onclick={() => own.setTab(tab.v)} onkeydown={(e) => { const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (!d) return; e.preventDefault(); const el = e.currentTarget as HTMLElement; const i = ownTabs.findIndex((x) => x.v === ownTab); const next = ownTabs[(i + d + ownTabs.length) % ownTabs.length]; own.setTab(next.v); requestAnimationFrame(() => el.parentElement?.querySelector<HTMLElement>('[aria-selected="true"]')?.focus()); }}>
-						{tab.label}{#if tab.count}<span class="own-count">{tab.count}</span>{/if}{#if tab.alert}<span class="own-badge" aria-hidden="true">!</span><span class="sr-only">{t('discover.titlePage.needsAttention')}</span>{/if}
+				{#each harborTabs as tab (tab.id)}
+					<button type="button" role="tab" aria-selected={harborTabOn === tab.id} tabindex={harborTabOn === tab.id ? 0 : -1} class:on={harborTabOn === tab.id} data-v={tab.v} onclick={() => void openHarborTab(tab)}>
+						{tab.label}{#if tab.alert}<span class="own-badge" aria-hidden="true">!</span><span class="sr-only">{t('discover.titlePage.needsAttention')}</span>{/if}
 					</button>
 				{/each}
 			</div>
@@ -531,7 +568,8 @@
 		{#if owned}
 			{@render ownTabBar()}
 			<NoDownloaderNote kind={owned.no_downloader} {manage} />
-			<TitleLibrary {own} {folders} {rules} />
+			<!-- Harbor: on a show, Episodes shows the episode list full width; History, Subtitles and Settings show only their side. -->
+			<div class="harbor-lib" data-harbor-tab={owned.kind === 'show' ? harborTabOn : ''}><TitleLibrary {own} {folders} {rules} /></div>
 			<TitleOwnedSheets {own} />
 		{/if}
 		{#if !(owned && ownTab !== 'overview')}
@@ -627,7 +665,6 @@
 	.own-tabs { display: flex; gap: 6px; }
 	.own-tabs button { position: relative; display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 14px; border: 0; background: none; color: var(--text-muted); font: 600 14px/1 var(--font-ui); cursor: pointer; }
 	.own-tabs button.on { color: var(--text); }
-	.own-count { color: var(--text-muted); font: 600 12px/1 var(--font-ui); font-variant-numeric: tabular-nums; }
 	.own-tabs { border-bottom: 1px solid var(--line); }
 	.own-tabs button { border-bottom: 2px solid transparent; transition: color var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out); }
 	.own-tabs button:hover { color: var(--text); }
@@ -680,4 +717,9 @@
 	.fb { display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 7px; border-radius: 5px; border: 1.5px solid currentColor; font: 700 11.5px/1 var(--font-ui); letter-spacing: .03em; white-space: nowrap; }
 	.tagchips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
 	.tagchips li { display: inline-flex; align-items: center; min-height: 30px; padding: 0 12px; border: 1px solid var(--line); border-radius: 999px; color: var(--text); font: 500 13px/1 var(--font-ui); }
+	.harbor-lib[data-harbor-tab='episodes'] :global(.lib) { grid-template-columns: minmax(0, 1fr); }
+	.harbor-lib[data-harbor-tab='episodes'] :global(.lib-side) { display: none; }
+	.harbor-lib:is([data-harbor-tab='history'], [data-harbor-tab='subtitles'], [data-harbor-tab='settings']) :global(.lib) { grid-template-columns: minmax(0, 1fr); max-width: 820px; }
+	.harbor-lib:is([data-harbor-tab='history'], [data-harbor-tab='subtitles'], [data-harbor-tab='settings']) :global(.lib-main) { display: none; }
+	.harbor-lib:is([data-harbor-tab='history'], [data-harbor-tab='subtitles'], [data-harbor-tab='settings']) :global(.lib-side) { position: static; }
 </style>

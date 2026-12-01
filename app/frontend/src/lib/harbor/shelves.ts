@@ -255,7 +255,7 @@ export function shelvesFor(o: { kid: boolean; manage: boolean; music?: boolean; 
 /** shelfListView says the page shows the HolyArrs list (?list=1) instead of the poster wall. Anime and Manga have only the wall. */
 export function shelfListView(p: Pick<URLSearchParams, 'get'>): boolean {
 	const k = p.get('kind');
-	return p.get('list') === '1' && k !== 'anime' && k !== 'manga';
+	return p.get('list') === '1' && k !== 'anime' && k !== 'manga' && p.get('show') !== 'missing';
 }
 
 /** readShelf reads ?kind= from the page link; anything else is Movies. */
