@@ -55,6 +55,8 @@ type Service struct {
 	ampAt    time.Time
 	sparkAt  time.Time
 	sparkVal map[string][]Point
+	outMu    sync.Mutex
+	outside  outsideState
 }
 
 // HealthDirFromEnv is where Tower's health files are, or "".
@@ -123,6 +125,8 @@ func (s *Service) Routes(m *http.ServeMux) {
 	m.HandleFunc("GET /api/v1/harbor/tower/page", s.page)
 	m.HandleFunc("GET /api/v1/harbor/tower/day", s.day)
 	m.HandleFunc("POST /api/v1/harbor/tower/apps/{name}/{action}", s.askApp)
+	m.HandleFunc("GET /api/v1/harbor/tower/failing", s.failing)
+	m.HandleFunc("POST /api/v1/harbor/tower/failing/{disk}/copy", s.copyDisk)
 	m.HandleFunc("GET /api/v1/harbor/tower/games", s.games)
 	m.HandleFunc("POST /api/v1/harbor/tower/games/{id}/{action}", s.gameAction)
 	m.HandleFunc("GET /api/v1/harbor/tower/amp", s.getAMP)
@@ -134,6 +138,7 @@ func (s *Service) Routes(m *http.ServeMux) {
 // Run keeps the pulse log and the nightly speed check going until ctx ends.
 func (s *Service) Run(ctx context.Context) {
 	go s.speedLoop(ctx)
+	go s.outsideLoop(ctx)
 	t := time.NewTicker(pulseEvery)
 	defer t.Stop()
 	first := time.NewTimer(time.Minute)

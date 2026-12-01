@@ -19,7 +19,10 @@ import (
 
 const harborQuietFrom, harborQuietTo = 22, 9
 
-func harborQuietHour(t time.Time) bool { h := t.Hour(); return h >= harborQuietFrom || h < harborQuietTo }
+func harborQuietHour(t time.Time) bool {
+	h := t.Hour()
+	return h >= harborQuietFrom || h < harborQuietTo
+}
 
 var harborHeld struct {
 	mu      sync.Mutex

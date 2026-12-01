@@ -63,6 +63,16 @@ describe('Ask bar', () => {
 		expect(ask('subtitles')).toMatchObject({ kind: 'go', href: '/settings/subtitles' });
 		expect(ask('board')).toMatchObject({ kind: 'go', href: '/board' });
 	});
+	it('reads the quick actions', () => {
+		expect(ask('approve all')).toEqual({ kind: 'approveAll' });
+		expect(ask('Approve every request')).toEqual({ kind: 'approveAll' });
+		expect(ask('restart jellyfin')).toEqual({ kind: 'restart', q: 'jellyfin' });
+		expect(ask('restart the qbittorrent app')).toEqual({ kind: 'restart', q: 'qbittorrent' });
+		expect(ask('restart downloads')).toEqual({ kind: 'resume' });
+		expect(ask('get missing for One Piece')).toEqual({ kind: 'missing', q: 'One Piece' });
+		expect(ask('find missing episodes of Bluey')).toEqual({ kind: 'missing', q: 'Bluey' });
+		expect(ask('get dune')).toEqual({ kind: 'get', q: 'dune' });
+	});
 	it('leaves plain titles to the normal search', () => {
 		expect(ask('dune')).toBeNull();
 		expect(ask('the getaway')).toBeNull();

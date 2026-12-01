@@ -308,3 +308,27 @@ export function fileHeadline(f: FileFacts | null | undefined, kind: string): str
 	if (!f || f.files <= 0) return '';
 	return kind === 'show' ? `${plural(f.files, 'episode')} on Tower` : f.files === 1 ? 'One copy on Tower' : `${plural(f.files, 'copy', 'copies')} on Tower`;
 }
+
+/** The movie page's file story and extras (GET /api/v1/harbor/title-more). */
+export interface MovieMore {
+	path?: string;
+	group?: string;
+	release?: string;
+	origin?: string;
+	looking: '' | 'better' | 'done' | 'wanted' | 'off';
+	extras: { name: string; kind: string; size: number; from: string }[];
+}
+
+/** lookingLine says whether Harbor still looks for a better copy. */
+export function lookingLine(l: MovieMore['looking']): { text: string; tone: 'mint' | 'amber' | 'sky' } | null {
+	switch (l) {
+		case 'done':
+			return { text: 'Harbor has stopped looking: this is already the best copy your rule asks for.', tone: 'mint' };
+		case 'better':
+			return { text: 'Harbor still looks for a better copy and swaps it in by itself. The old one goes to the recycle bin for 7 days.', tone: 'sky' };
+		case 'off':
+			return { text: 'Not followed, so Harbor does not look for better copies.', tone: 'amber' };
+		default:
+			return null;
+	}
+}

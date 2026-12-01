@@ -15,6 +15,7 @@
 	import { look, setLook, minimalLook, type Look } from '#lib/core/look.svelte.ts';
 	import { rowStatLines, type RowStat } from '#lib/discover/index.ts';
 	import { serverWords } from '#lib/core/i18n/server-words.ts';
+	import { TILE_DEFAULT, TILE_NAMES, type TileId, homeTiles, loadTiles, saveTiles } from '#lib/harbor/index.ts';
 	const aboutGroups = ['Information', 'Production', 'Links', 'Ratings', 'Feel'] as const;
 	const isDefault = $derived(!ratingPicks.custom && ratingPicks.list.length === DEFAULT_RATINGS.length && DEFAULT_RATINGS.every((r) => ratingPicks.list.includes(r)));
 
@@ -102,7 +103,27 @@
 			rowStats = null;
 		}
 	}
+	// Harbor (redesign 3, part 1 extra): the six tiles at the top of Home, kept by Harbor for every device.
+	let tilePick = $state<TileId[]>([]);
+	let tilesBusy = $state(false);
+	const tilesChanged = $derived(tilePick.length !== homeTiles.ids.length || tilePick.some((id, i) => homeTiles.ids[i] !== id));
+	function toggleTile(id: TileId, on: boolean) {
+		tilePick = on ? (tilePick.length < 6 && !tilePick.includes(id) ? [...tilePick, id] : tilePick) : tilePick.filter((x) => x !== id);
+	}
+	async function saveTilePick(ids: TileId[]) {
+		tilesBusy = true;
+		try {
+			await saveTiles(ids);
+			tilePick = [...homeTiles.ids];
+			toasts.push('Home shows these six tiles now', 'ok');
+		} catch (e) {
+			toasts.push('Could not save the tiles', 'fail', { body: message(e) });
+		} finally {
+			tilesBusy = false;
+		}
+	}
 	onMount(() => {
+		if (session.can('manage_library')) void loadTiles().then((ids) => (tilePick = [...ids]));
 		if (session.can('settings')) void loadApp();
 		if (seesRowStats) void loadRowStats();
 		if (session.s.role === 'owner' && !session.held('row_title_stats')) void loadTitleStats();
@@ -136,6 +157,26 @@
 		{#if minimalLook()}<p class="look-hint" data-testid="wall-off-minimal">{t('settings.appearance.wallOffMinimal')}</p>{/if}
 	</div>
 </SettingsCard>
+
+{#if session.can('manage_library') && homeTiles.loaded}
+	<SettingsCard id="home-tiles" title="Home tiles" description="The six Tower tiles at the top of Home. Pick any six; every computer and phone shows the same ones." icon="gauge">
+		<ul class="picks" data-testid="home-tiles-picks">
+			{#each Object.keys(TILE_NAMES) as id (id)}
+				<li>
+					<label class="switch">
+						<input type="checkbox" checked={tilePick.includes(id as TileId)} disabled={tilesBusy || (!tilePick.includes(id as TileId) && tilePick.length >= 6)} onchange={(e) => toggleTile(id as TileId, e.currentTarget.checked)} />
+						<span class="sw" aria-hidden="true"></span>
+						<span><b>{TILE_NAMES[id as TileId]}</b></span>
+					</label>
+				</li>
+			{/each}
+		</ul>
+		<div class="tile-acts">
+			<Button variant="primary" disabled={tilesBusy || tilePick.length !== 6 || !tilesChanged} onclick={() => saveTilePick(tilePick)}>Save ({tilePick.length} of 6)</Button>
+			<Button variant="secondary" disabled={tilesBusy} onclick={() => saveTilePick([...TILE_DEFAULT])}>Back to the usual six</Button>
+		</div>
+	</SettingsCard>
+{/if}
 
 <SettingsCard id="ratings-card" title={t('settings.appearance.ratings')} description={t('settings.appearance.ratingsDesc')} icon="star">
 	<ul class="picks" id="ratings" tabindex="-1">
@@ -224,5 +265,6 @@
 	.picks > li { padding: 6px 0; }
 	.picks > li + li { box-shadow: inset 0 1px 0 var(--line); }
 	.look-hint { margin: 8px 0 0; color: var(--text-muted); font: var(--t-subhead); }
+	.tile-acts { display: flex; flex-wrap: wrap; gap: 8px; padding-block: 12px; }
 	.motion-line { margin: 0; padding-block: 14px; color: var(--text-muted); font: var(--t-subhead); }
 </style>

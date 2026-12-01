@@ -115,6 +115,9 @@ func checkUpgrade(ctx context.Context, db *sql.DB, sl mediafiles.Slot, ver media
 		if why == "" {
 			why = mismatch
 		}
+		if why == "" && fakes.on {
+			why = arrivalWhy(ctx, plan[i].SourceFile, facts, minutes)
+		}
 		if why != "" {
 			u.lie = why
 			plan[i].Method, plan[i].TargetPath = "refuse", ""

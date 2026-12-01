@@ -252,6 +252,7 @@ func TestHandleSeason_TakesPack(t *testing.T) {
 		}
 	}}
 	f := seedShow(t, ts.start(t), nil)
+	setSetting(t, f.fixture, SettingMultiSeason, "false") // Harbor takes them by default
 	var grabs [][2]int64
 	sr := &Searcher{Store: f.s, OnChosen: func(_ context.Context, slotID, releaseID int64) { grabs = append(grabs, [2]int64{slotID, releaseID}) }}
 	j := runKind(t, f.fixture, sr, jobs.KindSearchSeason, &domain.Subject{Type: "part", ID: f.parts[1]}, map[string]any{"version_id": f.verID})

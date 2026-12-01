@@ -756,6 +756,8 @@ func (h *Handlers) harborShrinkerRoutes(m *http.ServeMux) {
 	m.HandleFunc("GET /api/v1/harbor/shrinker", h.harborShrinker)
 	m.HandleFunc("POST /api/v1/harbor/shrinker/action", h.harborShrinkerAction)
 	m.HandleFunc("PUT /api/v1/harbor/shrinker/settings", h.harborShrinkerSettings)
+	m.HandleFunc("GET /api/v1/harbor/space-savers", h.harborSpaceSavers)
+	m.HandleFunc("POST /api/v1/harbor/space-savers/front", h.harborShrinkFirst)
 }
 
 func (h *Handlers) shrinkNow() time.Time { return h.Engine.now().In(time.Local) }

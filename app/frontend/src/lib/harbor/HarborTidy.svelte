@@ -13,6 +13,7 @@
 	import { libraryGrid } from '#lib/mediafiles/index.ts';
 	import { toasts } from '#lib/core/toasts.svelte.ts';
 	import { bestHeight, lowQuality, noPoster, tidyItems } from './shelves.ts';
+	import HarborSavers from './HarborSavers.svelte';
 
 	let titles = $state<TitleView[]>([]);
 	let loaded = $state(false);
@@ -110,7 +111,9 @@
 			</div>
 		{/if}
 	{/if}
-	<p class="later">Coming later: the same song twice and leftover duplicate folders, once Harbor can read the folders on Tower.</p>
+	{#if manage && loaded}
+		<HarborSavers />
+	{/if}
 </section>
 
 <style>
@@ -148,7 +151,6 @@
 	.lowq .find, .lowq .more { height: 30px; padding: 0 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface-2, var(--surface-1)); color: var(--text); font: 600 13px/1 var(--font-ui); cursor: pointer; white-space: nowrap; }
 	.lowq .find:disabled { opacity: 0.6; cursor: default; }
 	.lowq .more { justify-self: start; }
-	.later { margin: 6px 0 0; font: 500 13px/1.4 var(--font-ui); color: var(--text-faint); }
 	@media (max-width: 767px) {
 		.items li { grid-template-columns: 36px 1fr; }
 		.items .go { grid-column: 1 / -1; justify-self: start; }

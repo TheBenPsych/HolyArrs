@@ -20,10 +20,10 @@
 	import { etaWords, sameDay, type BoardCard } from './board.ts';
 	import { ago, clock, greetWord } from './today.ts';
 	import { towerNow, refreshTowerNow, type TowerAlert } from './tower-now.svelte.ts';
-	import {
-		ALERT_LINES, TILE_DEFAULT, TILE_NAMES, alertsShown, doneBy, dropHidden, mondayKey, readTiles, tileOf, towerWords, weekRows,
-		type Hidden, type TileId
-	} from './home.ts';
+	import { toasts } from '#lib/core/toasts.svelte.ts';
+	import { ALERT_LINES, alertsShown, doneBy, dropHidden, mondayKey, tileOf, towerWords, weekRows, type Hidden } from './home.ts';
+	import { homeTiles, loadTiles } from './home-tiles.svelte.ts';
+	import { newSeasonWords, type NewSeason } from './new-seasons.ts';
 
 	const data = createBoardData();
 	const owner = $derived(session.s.role === 'owner');
@@ -36,7 +36,6 @@
 
 	// ---------- Saved on this device ----------
 	const HIDE_KEY = 'harbor.home.hidden';
-	const TILES_KEY = 'harbor.home.tiles';
 	const START_KEY = 'harbor.home.started';
 	const REPORT_KEY = 'harbor.home.report';
 	function readStore<T>(key: string, fallback: T): T {
@@ -55,7 +54,7 @@
 		}
 	}
 	let hidden = $state<Hidden>({});
-	let tileIds = $state<TileId[]>(TILE_DEFAULT);
+	const tileIds = $derived(homeTiles.ids);
 	let started = $state<{ hidden?: boolean; rulesChecked?: boolean }>({});
 	let reportRead = $state('');
 
@@ -132,7 +131,8 @@
 
 	onMount(() => {
 		hidden = dropHidden(readStore<Hidden>(HIDE_KEY, {}), Date.now());
-		tileIds = readTiles(readStore<unknown>(TILES_KEY, null));
+		void loadTiles().then(() => void loadLive());
+		if (data.manager) void loadSeasons();
 		started = readStore(START_KEY, {});
 		reportRead = readStore(REPORT_KEY, '');
 		void data.load();
@@ -177,21 +177,56 @@
 	let subs = $state<SubStats | null>(null);
 	const subLines = $derived(subtitleNeeds(subs));
 	const tiles = $derived(tileIds.map((id) => tileOf(id, { tower, watching, freeBytes, speedBps: speed, coming: data.loaded ? way.length : null, waiting: data.loaded ? asks.length : null })));
-	let chooser = $state<HTMLDialogElement>();
-	let picking = $state<TileId[]>([]);
-	function openChooser() {
-		picking = [...tileIds];
-		chooser?.showModal();
+
+	// ---------- A button on an alert that asks Tower (Start or Restart a stopped app) ----------
+	let doing = $state(new Set<string>());
+	async function doAlert(a: TowerAlert) {
+		if (!a.do || doing.has(a.key)) return;
+		doing = new Set([...doing, a.key]);
+		try {
+			await api.post(a.do, {});
+			toasts.push('Asked Tower', 'ok', { body: 'Tower does it within a minute.' });
+			void refreshTowerNow();
+		} catch (e) {
+			toasts.push('Tower could not be asked', 'fail', { body: e instanceof Error ? e.message : String(e) });
+		} finally {
+			doing = new Set([...doing].filter((k) => k !== a.key));
+		}
 	}
-	function togglePick(id: TileId) {
-		picking = picking.includes(id) ? picking.filter((x) => x !== id) : picking.length < 6 ? [...picking, id] : picking;
+
+	// ---------- New seasons Harbor added for you (with Undo) ----------
+	const SEASONS_KEY = 'harbor.home.seasons-seen';
+	let seasons = $state<NewSeason[]>([]);
+	let seasonsSeen = $state<string[]>([]);
+	let undoing = $state(new Set<string>());
+	const seasonKey = (s: NewSeason) => `${s.title_id}:${s.season}`;
+	const newSeasons = $derived(seasons.filter((s) => !seasonsSeen.includes(seasonKey(s))));
+	async function loadSeasons() {
+		seasonsSeen = readStore<string[]>(SEASONS_KEY, []);
+		try {
+			seasons = (await api.get<{ seasons: NewSeason[] }>('/harbor/home/new-seasons')).seasons ?? [];
+		} catch {
+			seasons = [];
+		}
 	}
-	function savePick() {
-		if (picking.length !== 6) return;
-		tileIds = picking;
-		writeStore(TILES_KEY, picking);
-		chooser?.close();
-		void loadLive();
+	function seasonsOk() {
+		seasonsSeen = [...new Set([...seasonsSeen, ...seasons.map(seasonKey)])].slice(-200);
+		writeStore(SEASONS_KEY, seasonsSeen);
+	}
+	async function undoSeason(s: NewSeason) {
+		const k = seasonKey(s);
+		undoing = new Set([...undoing, k]);
+		try {
+			await api.put(`/titles/${s.title_id}/seasons/${s.season}`, { keep_up_to_date: false });
+			seasons = seasons.filter((x) => seasonKey(x) !== k);
+			toasts.push(`Harbor stopped getting ${s.name} season ${s.season}`, 'ok', {
+				action: { label: 'Get it after all', run: () => void api.put(`/titles/${s.title_id}/seasons/${s.season}`, { keep_up_to_date: true }).then(() => loadSeasons()) }
+			});
+		} catch (e) {
+			toasts.push(`Could not undo ${s.name} season ${s.season}`, 'fail', { body: e instanceof Error ? e.message : String(e) });
+		} finally {
+			undoing = new Set([...undoing].filter((x) => x !== k));
+		}
 	}
 
 	// ---------- The cards ----------
@@ -243,7 +278,7 @@
 				<div class="al {a.level === 'red' ? 'r' : 'a'}" data-testid="home-alert">
 					<span class="ai"><Icon name={ALERT_ICON[a.kind] ?? 'alert'} size={16} /></span>
 					<p><b>{a.title}</b> <span class="muted">{a.text}</span></p>
-					{#if a.button && a.href}<a class="btn sm" href={to(a.href)}>{a.button}</a>{/if}
+					{#if a.button && a.do}<button type="button" class="btn sm" disabled={doing.has(a.key)} onclick={() => doAlert(a)}>{a.button}</button>{:else if a.button && a.href}<a class="btn sm" href={to(a.href)}>{a.button}</a>{/if}
 				</div>
 			{/each}
 			{#if extra > 0}
@@ -257,7 +292,7 @@
 					</a>
 				{/each}
 			</div>
-			<button type="button" class="choose" onclick={openChooser}>Choose tiles</button>
+			{#if session.can('settings')}<a class="choose" href={to('/settings/appearance#home-tiles')}>Choose tiles in Settings</a>{/if}
 		</div>
 	{/if}
 
@@ -359,6 +394,24 @@
 				</div>
 			{/if}
 
+			{#if newSeasons.length}
+				<div class="hc" data-testid="home-new-seasons">
+					<div class="card-h">
+						<span class="hic" style:--c="var(--sea-shows)"><Icon name="tv" size={15} /></span>
+						<h2>New seasons Harbor added for you</h2>
+						<button type="button" class="more" onclick={seasonsOk}>Got it</button>
+					</div>
+					{#each newSeasons.slice(0, 6) as ns (seasonKey(ns))}
+						<div class="lrow">
+							<a href={to(`/library/${ns.title_id}`)} class="nlink">{@render poster(ns.art, 30)}</a>
+							<div class="grow"><a class="nm" href={to(`/library/${ns.title_id}`)}><b>{ns.name}</b></a><span class="muted">{newSeasonWords(ns, now)}</span></div>
+							<button type="button" class="btn sm ghost" disabled={undoing.has(seasonKey(ns))} onclick={() => undoSeason(ns)} title="Harbor stops getting this season">Undo</button>
+						</div>
+					{/each}
+					{#if newSeasons.length > 6}<p class="empty">And {newSeasons.length - 6} more. Each show's page has its seasons.</p>{/if}
+				</div>
+			{/if}
+
 			<div class="hc" data-testid="home-arrived">
 				{@render head('Arrived today', 'check', 'home', '/downloads/history', 'History')}
 				{#each landed.slice(0, 6) as c (c.key)}
@@ -402,7 +455,7 @@
 								<b>{a.title.replace(/\.$/, '')}</b>
 								<p class="muted">{a.text}</p>
 								<div class="acts">
-									{#if a.button && a.href}<a class="btn sm" href={to(a.href)} onclick={() => (drawer = false)}>{a.button}</a>{/if}
+									{#if a.button && a.do}<button type="button" class="btn sm" disabled={doing.has(a.key)} onclick={() => doAlert(a)}>{a.button}</button>{:else if a.button && a.href}<a class="btn sm" href={to(a.href)} onclick={() => (drawer = false)}>{a.button}</a>{/if}
 									{#if a.level !== 'red'}<button type="button" class="btn sm" onclick={() => hideDay(a)}>Hide for a day</button>{/if}
 								</div>
 							</div>
@@ -416,21 +469,6 @@
 
 <svelte:window onkeydown={(e) => { if (e.key === 'Escape' && drawer) drawer = false; }} />
 
-<dialog class="chooser" bind:this={chooser} aria-label="Choose your 6 tiles">
-	<h2>Choose your 6 tiles</h2>
-	<p class="muted">Pick six. They are saved on this device.</p>
-	<div class="picks">
-		{#each Object.keys(TILE_NAMES) as id (id)}
-			<label class="pick"><input type="checkbox" checked={picking.includes(id as TileId)} disabled={!picking.includes(id as TileId) && picking.length >= 6} onchange={() => togglePick(id as TileId)} />{TILE_NAMES[id as TileId]}</label>
-		{/each}
-	</div>
-	<div class="acts">
-		<button type="button" class="btn sm" onclick={() => { picking = [...TILE_DEFAULT]; }}>Back to the usual six</button>
-		<span class="grow"></span>
-		<button type="button" class="btn sm" onclick={() => chooser?.close()}>Cancel</button>
-		<button type="button" class="btn sm primary" disabled={picking.length !== 6} onclick={savePick}>Save ({picking.length} of 6)</button>
-	</div>
-</dialog>
 
 <style>
 	.harbor-home { display: flex; flex-direction: column; gap: 14px; max-width: 1480px; margin: 0 auto; }
@@ -552,14 +590,6 @@
 	.di p { margin: 4px 0 0; font-size: 13.5px; }
 	.di .acts { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
 
-	/* Tile chooser. */
-	.chooser { width: min(460px, calc(100vw - 32px)); padding: 22px; border: 1px solid var(--line-strong); border-radius: 14px; background: var(--surface-1); color: var(--text); }
-	.chooser::backdrop { background: var(--scrim); }
-	.chooser h2 { margin: 0; font: 600 18px/1.2 var(--font-ui); }
-	.chooser p { margin: 6px 0 14px; font-size: 13.5px; }
-	.picks { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-	.pick { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; font-size: 14px; cursor: pointer; }
-	.chooser .acts { display: flex; align-items: center; gap: 8px; margin-top: 18px; flex-wrap: wrap; }
 
 	@media (max-width: 1279px) { .tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 	@media (max-width: 1023px) { .cols { grid-template-columns: minmax(0, 1fr); } }
@@ -568,7 +598,6 @@
 		.al { flex-wrap: wrap; }
 		.hello h1 { font-size: 24px; }
 		.nrow { flex-wrap: wrap; }
-		.picks { grid-template-columns: 1fr; }
 	}
 	.subs-ic { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 8px; background: color-mix(in srgb, var(--sea-subtitles) 16%, transparent); color: var(--sea-subtitles); flex: none; }
 </style>

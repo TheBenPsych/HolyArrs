@@ -205,7 +205,7 @@
 	"settings.index.search.episode-minutes.episode-length-when-not-known.words": "runtime minutes",
 	"settings.index.search.hold-unknown.hold-releases-of-unknown-size-or-date.label": "Hold Releases of unknown size or date",
 	"settings.index.search.hold-unknown.hold-releases-of-unknown-size-or-date.words": "hold unknown",
-	"settings.index.search.search-now.search-now.label": "Search now",
+	"settings.index.search.search-now.search-now.label": "Get missing for me",
 	"settings.index.search.search-now.search-now.words": "search better copy feeds run",
 	"settings.index.downloaders.downloaders-card.downloaders.label": "Downloaders",
 	"settings.index.downloaders.downloaders-card.downloaders.words": "download client qbittorrent sabnzbd transmission deluge rtorrent rutorrent aria2 nzbget torrent client add",

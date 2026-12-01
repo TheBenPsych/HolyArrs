@@ -250,6 +250,11 @@ func (h *AskHandlers) makeAsk(w http.ResponseWriter, r *http.Request) {
 	if body.FourK {
 		body.Quality = QualityFourK
 	}
+	// Harbor (Ben's rule): everyone except Kids can ask for every kind.
+	if h.Person(r).MaxRating != "" {
+		webserver.Fail(w, http.StatusForbidden, "Kids can't ask in Harbor. A grown-up can ask for them.")
+		return
+	}
 	// No one can ask for a title of a part that is off.
 	askKind := body.Kind
 	if askKind == "" {

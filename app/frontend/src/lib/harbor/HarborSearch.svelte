@@ -38,7 +38,7 @@
 
 	const term = $derived(harborSearch.term);
 	const cmd = $derived(ask(term));
-	const words = $derived(cmd && (cmd.kind === 'get' || cmd.kind === 'why') ? cmd.q : term.trim());
+	const words = $derived(cmd && (cmd.kind === 'get' || cmd.kind === 'why' || cmd.kind === 'missing') ? cmd.q : cmd?.kind === 'restart' || cmd?.kind === 'approveAll' ? '' : term.trim());
 
 	$effect(() => {
 		if (!dialog) return;
@@ -121,6 +121,50 @@
 			.catch(() => {});
 	});
 
+	// Quick actions (Ben 2026-11-30): "restart jellyfin" needs Tower's app list, read once when asked.
+	let towerApps = $state<{ name: string; nice: string; running: boolean; self: boolean }[] | null>(null);
+	$effect(() => {
+		if (cmd?.kind !== 'restart' || towerApps || !session.can('settings')) return;
+		api.get<{ apps?: { name: string; nice: string; running: boolean; self: boolean }[] }>('/harbor/tower/page').then((p) => (towerApps = p.apps ?? []), () => (towerApps = []));
+	});
+	async function approveEvery() {
+		closeSearch();
+		try {
+			const waiting = ((await api.get<{ asks: Ask[] }>('/asks')).asks ?? []).filter((a) => a.state === 'asked');
+			if (!waiting.length) return void toasts.push('Nothing is waiting for an answer', 'info');
+			let done = 0;
+			for (const a of waiting) {
+				try {
+					await api.post(`/asks/${a.id}/approve`, { note: '', library_folder_id: 0, pick_rules_id: 0 });
+					done++;
+				} catch {
+					// The rest still go.
+				}
+			}
+			toasts.push(`Approved ${done} of ${waiting.length} ${waiting.length === 1 ? 'request' : 'requests'}`, done === waiting.length ? 'ok' : 'fail');
+		} catch (e) {
+			toasts.push('Could not read the requests', 'fail', { body: e instanceof Error ? e.message : String(e) });
+		}
+	}
+	async function restartApp(name: string, nice: string, start: boolean) {
+		closeSearch();
+		try {
+			await api.post(`/harbor/tower/apps/${encodeURIComponent(name)}/${start ? 'start' : 'restart'}`, {});
+			toasts.push(`Asked Tower to ${start ? 'start' : 'restart'} ${nice}`, 'ok', { body: 'Tower does it within a minute.' });
+		} catch (e) {
+			toasts.push(`Could not ask Tower to ${start ? 'start' : 'restart'} ${nice}`, 'fail', { body: e instanceof Error ? e.message : String(e) });
+		}
+	}
+	async function getMissing(id: number, name: string) {
+		closeSearch();
+		try {
+			await api.post(`/titles/${id}/search`, {});
+			toasts.push(`Harbor is looking for everything ${name} is missing`, 'info');
+		} catch (e) {
+			toasts.push(`Could not start looking for ${name}`, 'fail', { body: e instanceof Error ? e.message : String(e) });
+		}
+	}
+
 	type Act = { label: string; run: () => void; go?: boolean; busy?: boolean };
 	// open: what a click on the row (not its button) does; the button's act when missing.
 	interface Line { key: string; group: string; name: string; sub: string; art?: string; round?: boolean; icon?: string; href?: string; act?: Act; tag?: string; open?: () => void }
@@ -151,6 +195,24 @@
 				}
 			};
 			return [{ key: 'cmd', group: 'Answers', name: pause ? 'Pause every download' : 'Start every download again', sub: pause ? 'Handy on game night' : '', icon: pause ? 'pause' : 'play', act: { label: pause ? 'Pause' : 'Start', go: true, run } }];
+		}
+		if (cmd.kind === 'approveAll') {
+			if (!session.can('approve')) return [{ key: 'cmd', group: 'Answers', name: 'Only people who approve requests can do that', sub: '', icon: 'info' }];
+			return [{ key: 'cmd', group: 'Answers', name: 'Approve every waiting request', sub: 'Each one is got with your usual quality rule and folder', icon: 'check', act: { label: 'Approve all', go: true, run: () => void approveEvery() } }];
+		}
+		if (cmd.kind === 'restart') {
+			if (!session.can('settings')) return [{ key: 'cmd', group: 'Answers', name: 'Only people who change settings can restart Tower apps', sub: '', icon: 'info' }];
+			if (!towerApps) return [{ key: 'cmd', group: 'Answers', name: 'Looking for that app…', sub: '', icon: 'tools' }];
+			const q = norm(cmd.q);
+			const hits = towerApps.filter((a) => norm(a.nice).includes(q) || norm(a.name).includes(q)).slice(0, 4);
+			if (!hits.length) return [{ key: 'cmd', group: 'Answers', name: `No Tower app called “${cmd.q}”`, sub: 'The Tower page lists every app.', icon: 'info', act: { label: 'Open Tower', run: () => go(to('/tower#apps')) } }];
+			return hits.map((a) => ({ key: `cmd-${a.name}`, group: 'Answers', name: `${a.running ? 'Restart' : 'Start'} ${a.nice}`, sub: a.self ? 'Harbor itself; it is back in a few seconds' : a.running ? 'Running now' : 'Stopped now', icon: 'refresh', act: { label: a.running ? 'Restart' : 'Start', go: true, run: () => void restartApp(a.name, a.nice, !a.running) } }));
+		}
+		if (cmd.kind === 'missing') {
+			if (!manager) return [{ key: 'cmd', group: 'Answers', name: 'Only people who look after the Library can do that', sub: '', icon: 'info' }];
+			const mine = splitFound(shown?.items ?? []).yours.filter((r) => r.title_id && (r.kind === 'show' || r.kind === 'movie')).slice(0, 3);
+			if (!mine.length) return [{ key: 'cmd', group: 'Answers', name: looking ? 'Looking…' : `“${cmd.q}” is not in your Library`, sub: '', icon: 'search' }];
+			return mine.map((r) => ({ key: `cmd-${r.title_id}`, group: 'Answers', name: `Get missing for ${r.name}`, sub: 'Looks for every missing episode now', art: r.art, act: { label: 'Get missing for me', go: true, run: () => void getMissing(r.title_id!, r.name) } }));
 		}
 		if (cmd.kind === 'why' && story) return [{ key: 'cmd', group: 'Answers', name: story.name, sub: story.says, icon: 'requests', ...(story.href ? { act: { label: 'Open request', go: true, run: () => go(story!.href) } } : {}) }];
 		return [];
@@ -228,7 +290,7 @@
 			{#if fixed}
 				<p class="hs-dym" data-testid="harbor-dym">Did you mean <button type="button" onclick={() => fix(fixed!.to)}>{fixed.to}</button>?{#if fixed.answer?.items.length}{" "}Showing those.{/if}</p>
 			{/if}
-			{#if !words}
+			{#if !words && !cmd}
 				<span class="hs-lbl">Things you can type</span>
 				{#each EXAMPLES as x (x.text)}
 					<button type="button" class="hs-hint" onclick={() => fix(x.text)}><code>› {x.text}</code><span>{x.does}</span></button>
@@ -254,7 +316,7 @@
 				{:else}
 					<p class="hs-none">{looking ? 'Looking…' : `Nothing found for “${words}”.`}</p>
 				{/each}
-				<a class="hs-all" href={everything} onclick={closeSearch}>See every result<Icon name="chevronRight" size={14} /></a>
+				{#if words}<a class="hs-all" href={everything} onclick={closeSearch}>See every result<Icon name="chevronRight" size={14} /></a>{/if}
 			{/if}
 		</div>
 	</div>

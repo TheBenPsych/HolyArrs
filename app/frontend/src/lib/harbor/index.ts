@@ -44,6 +44,8 @@ export { default as HarborQualityRule } from './HarborQualityRule.svelte';
 export { CHANGE_KINDS, changeLine, settingsGroups, wasName, whenWords } from './tower-bold.ts';
 export { FILE_PAGES, changeViews, keyWords, readSettingsFile, settingsFileName, type SettingsFile } from './settings-file.ts';
 export type { GamesAnswer, TowerPage } from './tower-page.ts';
+export { TILE_DEFAULT, TILE_NAMES, type TileId } from './home.ts';
+export { homeTiles, loadTiles, saveTiles } from './home-tiles.svelte.ts';
 // Music, books, audiobooks and manga (the music and books pick page, 2026-11-30).
 export { default as HarborBooks } from './HarborBooks.svelte';
 export { default as HarborBook } from './HarborBook.svelte';

@@ -29,13 +29,15 @@ var (
 	// "Season 1 Episode 5".
 	reSeasonEpisode = regexp.MustCompile(`(?i)\bSeason` + sep + `?(\d{1,3})` + sep + `?(?:-` + sep + `?)?Episode` + sep + `?(\d{1,4})\b`)
 	// 1x05, 1x5, 2016x05, then -06, x06, " - 1x06".
-	reCross      = regexp.MustCompile(`(?i)(?:^|[\s._\-\[(])(\d{1,2}|(?:19|20)\d\d)x(\d{1,3})((?:-x?\d{1,3}|x\d{1,3}|(?:\s?-\s?|[._])\d{1,2}x\d{1,3})*)\b`)
-	reCrossMore  = regexp.MustCompile(`\d{1,3}$`)
-	reDailyYMD   = regexp.MustCompile(`\b((?:19|20)\d\d)[\s._-](\d\d)[\s._-](\d\d)\b`)
-	reDailyDMY   = regexp.MustCompile(`\b(\d\d)[\s._-](\d\d)[\s._-]((?:19|20)\d\d)\b`)
-	reDailyFlat  = regexp.MustCompile(`\b((?:19|20)\d\d)(0[1-9]|1[0-2])(0[1-9]|[12]\d|3[01])\b`)
-	reDailyWord  = regexp.MustCompile(`(?i)\b(\d{1,2})(?:st|nd|rd|th)?` + sep + `(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*` + sep + `((?:19|20)\d\d)\b`)
-	reComplete   = regexp.MustCompile(`(?i)\bcomplete` + sep + `(?:series|show)\b`)
+	reCross     = regexp.MustCompile(`(?i)(?:^|[\s._\-\[(])(\d{1,2}|(?:19|20)\d\d)x(\d{1,3})((?:-x?\d{1,3}|x\d{1,3}|(?:\s?-\s?|[._])\d{1,2}x\d{1,3})*)\b`)
+	reCrossMore = regexp.MustCompile(`\d{1,3}$`)
+	reDailyYMD  = regexp.MustCompile(`\b((?:19|20)\d\d)[\s._-](\d\d)[\s._-](\d\d)\b`)
+	reDailyDMY  = regexp.MustCompile(`\b(\d\d)[\s._-](\d\d)[\s._-]((?:19|20)\d\d)\b`)
+	reDailyFlat = regexp.MustCompile(`\b((?:19|20)\d\d)(0[1-9]|1[0-2])(0[1-9]|[12]\d|3[01])\b`)
+	reDailyWord = regexp.MustCompile(`(?i)\b(\d{1,2})(?:st|nd|rd|th)?` + sep + `(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*` + sep + `((?:19|20)\d\d)\b`)
+	// The whole show: "Complete Series", "The Complete Collection", "Box Set"
+	// (Harbor, Ben's pick: whole-show packs are found and preferred).
+	reComplete   = regexp.MustCompile(`(?i)\b(?:complete` + sep + `(?:series|show|collection|seasons|box` + sep + `?set)|the` + sep + `complete|box` + sep + `?set|boxset)\b`)
 	reOVA        = regexp.MustCompile(`(?i)\b(?:OVA|OAD|SP)` + sep + `?(\d{1,3})\b`)
 	reSeasonDash = regexp.MustCompile(`(?i)\bS(\d{1,2})\s+-\s+(\d{1,4})\b`)
 	// "Season 2 - 05" and "2nd Season - 05". The episode has two digits or

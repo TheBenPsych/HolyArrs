@@ -131,8 +131,8 @@ export function readTags(r: Pick<ReleaseView, 'read'>): string[] {
 const sourceRank: Record<string, number> = { remux: 9, bluray: 8, disc_image: 8, web_dl: 7, web_rip: 6, tv: 5, dvd: 4, telesync: 1, cam: 0 };
 export const qualityRank = (r: Pick<ReleaseView, 'read'>): number => (r.read?.resolution ?? 0) * 10 + (sourceRank[r.read?.source ?? ''] ?? 3) + (r.read?.bit_depth ?? 0) + (r.read?.lossless ? 5 : 0);
 
-export type ReleaseSort = 'best' | 'points' | 'quality' | 'size' | 'seeders' | 'age';
-export const releaseSorts: ReleaseSort[] = ['best', 'points', 'quality', 'size', 'seeders', 'age'];
+export type ReleaseSort = 'best' | 'points' | 'quality' | 'size' | 'small' | 'seeders' | 'age';
+export const releaseSorts: ReleaseSort[] = ['best', 'points', 'quality', 'size', 'small', 'seeders', 'age'];
 
 // The judge's order: chosen, then passed, then best rank and points.
 const byBest = (a: ReleaseView, b: ReleaseView): number => Number(b.outcome === 'chosen') - Number(a.outcome === 'chosen') || Number(b.passed) - Number(a.passed) || (a.rank || 999) - (b.rank || 999) || b.points - a.points;
@@ -144,6 +144,7 @@ export function sortReleases(list: ReleaseView[], by: ReleaseSort): ReleaseView[
 		points: (a, b) => b.points - a.points || byBest(a, b),
 		quality: (a, b) => qualityRank(b) - qualityRank(a) || byBest(a, b),
 		size: (a, b) => b.size - a.size || byBest(a, b),
+		small: (a, b) => a.size - b.size || byBest(a, b),
 		seeders: (a, b) => (b.seeders ?? -1) - (a.seeders ?? -1) || byBest(a, b),
 		age: (a, b) => when(b) - when(a) || byBest(a, b)
 	};

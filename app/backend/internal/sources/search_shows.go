@@ -35,9 +35,11 @@ type showRules struct {
 func (s *Searcher) showRules(ctx context.Context) showRules {
 	db := s.Store.Read()
 	return showRules{
-		packAny:     Setting(ctx, db, SettingPackUpgrade) == "any",
-		packsFirst:  Setting(ctx, db, SettingPackPrefer) == "always",
-		multiSeason: Setting(ctx, db, SettingMultiSeason) == "true",
+		packAny: Setting(ctx, db, SettingPackUpgrade) == "any",
+		// Harbor (Ben's pick, redesign 3): season packs first and whole-show
+		// packs taken unless Settings says otherwise.
+		packsFirst:  Setting(ctx, db, SettingPackPrefer) != "rank",
+		multiSeason: Setting(ctx, db, SettingMultiSeason) != "false",
 	}
 }
 

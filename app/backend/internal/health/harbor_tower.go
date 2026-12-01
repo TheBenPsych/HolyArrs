@@ -279,6 +279,9 @@ func (h *Handlers) harborRoutes(m *http.ServeMux) {
 	m.HandleFunc("GET /api/v1/harbor/tower/pulse", h.harborPulse)
 	m.HandleFunc("GET /api/v1/harbor/home/tower", h.harborHomeTower) // harbor_home.go
 	m.HandleFunc("GET /api/v1/harbor/home/report", h.harborWeekReport)
+	m.HandleFunc("GET /api/v1/harbor/home/tiles", h.harborGetTiles) // harbor_home_more.go
+	m.HandleFunc("PUT /api/v1/harbor/home/tiles", h.harborPutTiles)
+	m.HandleFunc("GET /api/v1/harbor/home/new-seasons", h.harborNewSeasons)
 	h.harborShrinkerRoutes(m)
 }
 

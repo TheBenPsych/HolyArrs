@@ -137,6 +137,25 @@
 		);
 	const refresh = () => run('refresh', () => api.post(`/titles/${titleId}/refresh`), t('music.refreshingArtist'));
 	const albumPage = (a: AlbumSummary) => to(`/library/${titleId}/albums/${a.id}`);
+	// Harbor (redesign 3, part 2): square album covers by default, missing ones labelled; the list stays one tap away.
+	const VIEW_KEY = 'harbor.artist.view';
+	let view = $state<'covers' | 'list'>((() => {
+		try {
+			return localStorage.getItem(VIEW_KEY) === 'list' ? 'list' : 'covers';
+		} catch {
+			return 'covers';
+		}
+	})());
+	function setView(v: 'covers' | 'list') {
+		view = v;
+		try {
+			localStorage.setItem(VIEW_KEY, v);
+		} catch {
+			// Private windows: this visit only.
+		}
+	}
+	const coverFlag = (a: AlbumSummary): { text: string; tone: string } | null =>
+		!a.included ? null : a.in_library === 0 && a.missing > 0 ? { text: a.not_out_yet ? 'Not out yet' : 'Missing', tone: a.not_out_yet ? 'soon' : 'miss' } : a.missing > 0 && a.in_library > 0 ? { text: `${a.missing} songs missing`, tone: 'part' } : null;
 
 	// Album kinds: what counts for this artist, and what happens to albums MusicBrainz lists later. Saving brings the newly included albums in.
 	let kindsOpen = $state(false);
@@ -277,12 +296,28 @@
 							<button type="button" class="al-btn sm" class:on={show === 'all'} aria-pressed={show === 'all'} onclick={() => (show = 'all')}>{t('music.all', { n: albums.length })}</button>
 						</span>
 					{/if}
-					<button type="button" class="al-btn sm" onclick={() => (open.size ? open.clear() : shown.forEach((a) => !open.has(a.id) && toggle(a.id)))}>{open.size ? t('music.collapseAll') : t('music.expandAll')}</button>
+					<span class="al-head-acts" role="group" aria-label="Show albums as">
+						<button type="button" class="al-btn sm" class:on={view === 'covers'} aria-pressed={view === 'covers'} onclick={() => setView('covers')}>Covers</button>
+						<button type="button" class="al-btn sm" class:on={view === 'list'} aria-pressed={view === 'list'} onclick={() => setView('list')}>List</button>
+					</span>
+					{#if view === 'list'}<button type="button" class="al-btn sm" onclick={() => (open.size ? open.clear() : shown.forEach((a) => !open.has(a.id) && toggle(a.id)))}>{open.size ? t('music.collapseAll') : t('music.expandAll')}</button>{/if}
 				</span>
 			</div>
 
 			{#each groups as g (g.k)}
 				<p class="al-group">{g.label} <span>{g.list.length}</span></p>
+				{#if view === 'covers'}
+					<div class="al-covers" data-testid="album-covers">
+						{#each g.list as a (a.id)}
+							{@const flag = coverFlag(a)}
+							<a class="al-sq" class:off={!a.included} href={albumPage(a)} data-testid="album-cover">
+								<span class="al-sq-art"><img src={albumCover(a.id)} alt="" loading="lazy" decoding="async" onerror={(e) => ((e.currentTarget as HTMLImageElement).style.visibility = 'hidden')} />{#if flag}<span class="al-flag {flag.tone}"><i></i>{flag.text}</span>{/if}</span>
+								<b>{a.name}</b>
+								<small>{[year(a.release_date), a.in_library === 0 && a.missing > 0 ? 'Not here' : a.tracks ? `${a.in_library} of ${a.tracks} songs` : ''].filter(Boolean).join(' · ')}</small>
+							</a>
+						{/each}
+					</div>
+				{:else}
 				<div class="al-list">
 					{#each g.list as a (a.id)}
 						{@const isOpen = open.has(a.id)}
@@ -325,6 +360,7 @@
 						</section>
 					{/each}
 				</div>
+				{/if}
 			{:else}
 				<p class="muted">{show === 'left_out' ? t('music.nothingHere') : t('music.noReleasesIncludedYet')}</p>
 			{/each}
@@ -485,6 +521,21 @@
 	.al-row.off { opacity: .6; }
 	.al-row-head { display: flex; align-items: center; gap: 8px; padding: 0 10px 0 12px; min-height: 64px; }
 	.al-row-main { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; height: 64px; padding: 0 4px; border: 0; background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+	.al-covers { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 20px 16px; margin: 6px 0 18px; }
+	.al-sq { display: grid; gap: 4px; min-width: 0; color: inherit; text-decoration: none; }
+	.al-sq.off { opacity: 0.55; }
+	.al-sq-art { position: relative; display: block; aspect-ratio: 1; border-radius: 8px; overflow: hidden; background: color-mix(in srgb, var(--text) 8%, transparent); }
+	.al-sq-art img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 160ms ease; }
+	.al-sq:hover img { transform: scale(1.03); }
+	.al-sq:focus-visible { outline: none; }
+	.al-sq:focus-visible .al-sq-art { box-shadow: var(--focus-ring); }
+	.al-sq b { font: 600 14px/1.3 var(--font-ui); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+	.al-sq small { font: 500 12.5px/1.3 var(--font-ui); color: var(--text-muted); }
+	.al-flag { position: absolute; top: 8px; left: 8px; display: inline-flex; align-items: center; gap: 6px; padding: 4px 8px; border-radius: 99px; background: rgb(8 12 20 / 82%); color: #fff; font: 700 11.5px/1 var(--font-ui); }
+	.al-flag i { width: 7px; height: 7px; border-radius: 50%; background: var(--wait); }
+	.al-flag.soon i { background: var(--info); }
+	.al-flag.part i { background: var(--wait); opacity: 0.7; }
+	@media (max-width: 600px) { .al-covers { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px 10px; } }
 	.al-cover { flex: none; width: 46px; height: 46px; border-radius: 6px; object-fit: cover; background: color-mix(in srgb, var(--text) 8%, transparent); }
 	.al-name { display: grid; gap: 3px; min-width: 0; }
 	.al-name b { font: 650 15px/1.2 var(--font-ui); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

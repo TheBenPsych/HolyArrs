@@ -61,11 +61,12 @@ func (h *Handlers) readSearchSettings(ctx context.Context) (SearchSettings, erro
 	if Setting(ctx, db, SettingPackUpgrade) == "any" {
 		st.SeasonPackUpgrade = "any"
 	}
-	st.SeasonPackPrefer = "rank"
-	if Setting(ctx, db, SettingPackPrefer) == "always" {
-		st.SeasonPackPrefer = "always"
+	// Harbor: season packs first and whole-show packs are the default.
+	st.SeasonPackPrefer = "always"
+	if Setting(ctx, db, SettingPackPrefer) == "rank" {
+		st.SeasonPackPrefer = "rank"
 	}
-	st.MultiSeasonPacks = Setting(ctx, db, SettingMultiSeason) == "true"
+	st.MultiSeasonPacks = Setting(ctx, db, SettingMultiSeason) != "false"
 	st.MissingSearchMusic = Setting(ctx, db, SettingMissingMusic) != "false"
 	st.MusicDiscographyPacks = Setting(ctx, db, SettingDiscography) == "true"
 	if n, err := strconv.Atoi(Setting(ctx, db, SettingTrackTolerance)); err == nil {
