@@ -1,0 +1,65 @@
+import { describe, expect, it } from 'vitest';
+import type { CalendarEntry, Decision, DownloadRow, EventRecord, TitleView } from '#lib/core/types.ts';
+import { allDoneBy, cardStatus, clockWords, epShort, episodeWords, heldForEvent, historyLine, leftWords, problemItems, readCalView, storyOf, turnedDown, whyWords } from './activity.ts';
+
+const row = (over: Partial<DownloadRow>): DownloadRow =>
+	({ id: 1, state: 'downloading', label: '', text: '', progress: 0.5, speed: 1_000_000, active: true, phase: 'downloading', name: 'rel', title: 'Arcane', version: '1080p web', downloader: 'qBit', size: 2e9, updated_at: new Date().toISOString(), can_act: true, ...over }) as DownloadRow;
+
+describe('harbor activity', () => {
+	it('words', () => {
+		expect(leftWords(240)).toBe('4 min left');
+		expect(leftWords(4200)).toBe('1 h 10 min left');
+		expect(clockWords(new Date(2026, 0, 1, 21, 0))).toBe('9 PM');
+		expect(clockWords(new Date(2026, 0, 1, 9, 30))).toBe('9:30 AM');
+		expect(epShort('S04E02')).toBe('S4 E2');
+		expect(episodeWords({ episodes: [{ slot_id: 1, season: 2, episode: 7, label: 'S02E07', state: '' }] })).toBe('S2 E7');
+		expect(whyWords({ requested_by: 'Sam', kind: 'show' })).toBe('Sam asked');
+		expect(whyWords({ kind: 'show', episodes: [{ slot_id: 1, season: 1, episode: 1, label: '', state: '' }] })).toBe('New episode');
+	});
+
+	it('puts decisions and stuck downloads in Problems, not healthy ones', () => {
+		const d = { slot_id: 9, title_id: 3, title: 'One Piece', version: '', versions: 1, why: 'ran_out', reason: '', has_copy: false, since: '' } as Decision;
+		const stuck = row({ id: 2, phase: 'stalled', progress: 0.99, availability: 0.9, protocol: 'torrent' });
+		const fine = row({ id: 3 });
+		const p = problemItems([stuck, fine], [d], new Map<number, TitleView>());
+		expect(p.map((x) => x.key)).toEqual(['d9', 'r2']);
+		expect(p[0].fix.label).toBe('Choose a copy');
+		expect(p[1].fix.label).toBe('Get another copy');
+		expect(p[1].reason).toMatch(/^Stuck at 99%/);
+	});
+
+	it('tells the story oldest first and ends with what comes next', () => {
+		const ev = (id: number, kind: string, at: string, summary = ''): EventRecord => ({ ID: id, At: at, Kind: kind, Summary: summary, TitleID: 1 });
+		const s = storyOf([ev(2, 'release_turned_down', '2026-11-30T18:04:00Z', 'Turned down Copy.1: password-locked file'), ev(1, 'search_done', '2026-11-30T17:58:00Z', 'Looked (4 found, 0 refused)')], { reason: '' }, new Date('2026-11-30T19:00:00Z'));
+		expect(s[0].text).toBe('Found 4 copies');
+		expect(s[1].text).toContain('Skipped Copy.1: password-locked file');
+		expect(s.at(-1)!.tone).toBe('next');
+		expect(turnedDown({ Summary: 'Turned down X: bad.', Data: {} })).toEqual({ release: 'X', why: 'bad' });
+	});
+
+	it('writes History as plain sentences with Put it back for the recycle bin', () => {
+		const titles = new Map<number, TitleView>([[5, { id: 5, name: 'Sinners', kind: 'movie' } as TitleView]]);
+		const now = new Date('2026-12-01T12:00:00Z');
+		const arrived = historyLine({ ID: 1, At: '2026-12-01T10:00:00Z', Kind: 'import_done', Summary: '', TitleID: 5, title_name: 'Sinners', version: '1080p Blu-ray', asked_names: ['Sam'] }, titles, now);
+		expect(arrived.head).toBe('Sinners arrived in Movies');
+		expect(arrived.sub).toContain('Sam asked');
+		const better = historyLine({ ID: 2, At: '2026-11-30T10:00:00Z', Kind: 'file_replaced', Summary: '', TitleID: 5, Data: { old_quality: '720p', new_quality: '1080p' } }, titles, now);
+		expect(better.head).toBe('Sinners got a better copy');
+		expect(better.undo).toBe(true);
+		const old = historyLine({ ID: 3, At: '2026-11-01T10:00:00Z', Kind: 'file_replaced', Summary: '', TitleID: 5 }, titles, now);
+		expect(old.undo).toBe(false);
+		expect(heldForEvent([{ id: 1, title_id: 5, deleted_at: '2026-11-30T10:00:30Z' }, { id: 2, title_id: 5, deleted_at: '2026-11-29T10:00:00Z' }], { TitleID: 5, At: '2026-11-30T10:00:00Z' }).map((f) => f.id)).toEqual([1]);
+	});
+
+	it('says when Harbor usually gets an episode', () => {
+		const e = { title_id: 1, name: 'Severance', kind: 'episode', date: '2026-12-02T02:00:00Z', timed: true, season: 3, episode: 1, state: 'wanted' } as CalendarEntry;
+		const now = new Date('2026-12-01T12:00:00Z');
+		const s = cardStatus(e, { title_id: 1, delay_min: 120, samples: 4 }, now);
+		expect(s.what).toBe('S3 E1');
+		expect(s.when).toMatch(/^Gets it at /);
+		expect(cardStatus({ ...e, state: 'in_library' }, undefined, now).when).toBe('Here');
+		expect(cardStatus({ ...e, kind: 'cinema' }, undefined, now).when).toBe('Just so you know');
+		expect(readCalView('month', true)).toBe('list');
+		expect(allDoneBy([], [], now)).toBe('nothing coming');
+	});
+});

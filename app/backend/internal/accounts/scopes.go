@@ -113,6 +113,7 @@ var RoutePerms = map[string]webserver.Perm{
 	"GET /api/v1/harbor/home/tower":                     webserver.PermManageLibrary,
 	"GET /api/v1/harbor/home/report":                    webserver.PermManageLibrary,
 	"GET /api/v1/harbor/missing":                        webserver.PermManageLibrary,
+	"GET /api/v1/harbor/usual-times":                    webserver.NeedSignedIn,
 	"GET /api/v1/harbor/askers":                         webserver.PermApprove,
 	"GET /api/v1/harbor/shrinker":                       webserver.PermManageLibrary,
 	"POST /api/v1/harbor/shrinker/action":               webserver.PermSettings,

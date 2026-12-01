@@ -308,7 +308,7 @@
 					{#each trouble as c (c.key)}
 						<div class="nrow">
 							<a href={to(c.href)} class="nlink">{@render poster(c.poster, 40)}</a>
-							<div class="grow"><span class="nm">{c.name} <span class="pill r"><i class="dot"></i>Problem</span></span><span class="muted">{c.trouble}</span></div>
+							<div class="grow"><a class="nm" href={to('/downloads?show=problems')}>{c.name} <span class="pill r"><i class="dot"></i>Problem</span></a><span class="muted">{c.trouble}</span></div>
 							<a class="btn sm" href={to(c.href)}>Choose a copy</a>
 						</div>
 					{/each}
