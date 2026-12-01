@@ -139,6 +139,7 @@ func (s *Service) Routes(m *http.ServeMux) {
 		writeView(w, s.view())
 	})
 	s.engineRoutes(m)
+	s.gridRoutes(m)
 }
 
 // engineRoutes are the routes that ask the manga engine for something.

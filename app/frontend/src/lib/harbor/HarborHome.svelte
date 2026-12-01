@@ -7,6 +7,7 @@
      week on the right. Replaces HolyArrs's Home (routes/(home)/+page.svelte
      keeps its own rows hidden). -->
 <script lang="ts">
+	import HarborFollowNews from './HarborFollowNews.svelte';
 	import { onMount } from 'svelte';
 	import Icon, { type IconName } from '#lib/ui/Icon.svelte';
 	import { api } from '#lib/core/api.ts';
@@ -430,6 +431,7 @@
 				{/each}
 				{#if !week.length}<p class="empty">Nothing new comes out in the next 7 days.</p>{/if}
 			</div>
+			{#if data.manager}<HarborFollowNews />{/if}
 		</div>
 	</div>
 </section>

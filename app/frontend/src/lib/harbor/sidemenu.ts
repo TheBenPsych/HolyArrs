@@ -118,7 +118,7 @@ export function harborSideMenu(sections: HarborSection[], opts: { manager: boole
 	if (show) lib.push(row('shows', 'Shows', 'tv', '/library?kind=show'));
 	if (movie || show) lib.push(row('anime', 'Anime', 'sparkle', '/library?kind=anime'));
 	if (has('/library?kind=artist')) lib.push(row('music', 'Music', 'music', '/library?kind=artist'));
-	// Books sits between Music and Manga (Ben 2026-11-30). Its page is empty until books are built.
+	// Books sits between Music and Manga (Ben 2026-11-30): ebooks and audiobooks on one page.
 	if (movie || show) lib.push(row('books', 'Books', 'library', '/books'));
 	if (opts.manager) {
 		lib.push(row('manga', 'Manga', 'image', '/library?kind=manga'));
