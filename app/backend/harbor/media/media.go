@@ -68,6 +68,12 @@ type Service struct {
 	mu   sync.Mutex // guards the switch-over file
 	pmu  sync.Mutex // guards the practice file
 	cmu  sync.Mutex // guards the in-charge file
+	// chargeMemo keeps the in-charge file for a few seconds (the feed asks per title).
+	chargeMemo chargeState
+	chargeAt   time.Time
+	lmu        sync.Mutex // guards the link test memo
+	linkMemo   map[string]linkTestApp
+	linkAt     time.Time
 }
 
 func (s *Service) client() *http.Client {
@@ -162,6 +168,9 @@ func (s *Service) Routes(m *http.ServeMux) {
 	m.HandleFunc("GET /api/v1/harbor/practice", s.practice)
 	m.HandleFunc("POST /api/v1/harbor/practice/run", s.practiceRun)
 	m.HandleFunc("GET /api/v1/harbor/link", s.link)
+	m.HandleFunc("GET /api/v1/harbor/switch", s.switchApps)
+	m.HandleFunc("POST /api/v1/harbor/switch/{app}/move", s.switchMove)
+	m.HandleFunc("POST /api/v1/harbor/switch/{app}/back", s.switchBack)
 	m.HandleFunc("GET /api/v1/harbor/following", s.following)
 	m.HandleFunc("POST /api/v1/harbor/following/artist", s.followArtist)
 	m.HandleFunc("POST /api/v1/harbor/following/manga", s.unfollowManga)

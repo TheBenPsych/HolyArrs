@@ -274,6 +274,10 @@ func (s *Searcher) Handle(ctx context.Context, r *jobs.Run) error {
 	if v, ok := r.Job.Params["choose"].(bool); ok && !v {
 		show = true
 	}
+	if !show && !inChargeOf(c.ti.Kind) {
+		r.SetResult(map[string]any{"skipped": oldAppFor(c.ti.Kind) + " still gets these until it is switched over to Harbor"})
+		return nil
+	}
 	from := c.sl.State
 	switch {
 	case show:

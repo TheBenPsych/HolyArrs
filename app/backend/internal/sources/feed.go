@@ -577,6 +577,16 @@ func (s *Searcher) wantedTitleRefs(ctx context.Context) ([]mediafiles.TitleRef, 
 	for _, kind := range []string{"movie", "show", "artist"} {
 		kinds[kind] = kindTags(srcs, kind)
 	}
+	// Harbor: only the kinds Harbor is in charge of are taken from the feed.
+	if HarborInCharge != nil {
+		kept := titles[:0]
+		for _, ti := range titles {
+			if inChargeOf(ti.Kind) {
+				kept = append(kept, ti)
+			}
+		}
+		titles = kept
+	}
 	copies := map[int64]copySources{}
 	refs := titleRefs(titles)
 	for i := range refs {

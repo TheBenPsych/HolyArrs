@@ -183,3 +183,7 @@ export const practiceWords: Record<PracticeResult, string> = {
 /** Glowfin's connection test (fixer pick 2): every call the helper makes, tried on Harbor. */
 export type LinkCheck = { app: string; name: string; ok: boolean; note?: string };
 export type LinkTest = { apps: Record<string, { by: string; checks: LinkCheck[]; ok: boolean; note?: string }>; ran?: string };
+
+/** Switch over one app at a time (fixer pick 3). */
+export type SwitchCheck = { name: string; ok: boolean; line: string; must: boolean; link?: string };
+export type SwitchApp = { app: string; name: string; job: string; state: 'old' | 'moving' | 'harbor' | 'later'; line: string; checks?: SwitchCheck[]; can_move: boolean; can_back: boolean; since?: string };

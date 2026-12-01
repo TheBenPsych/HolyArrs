@@ -7,6 +7,7 @@ import (
 	"time"
 
 	harbormedia "github.com/HolyArrs/holyarrs/app/backend/harbor/media"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/sources"
 )
 
 // Harbor only (not part of HolyArrs): music, books, audiobooks and manga
@@ -48,6 +49,8 @@ func (a *handlers) harborMediaRoutes(m *http.ServeMux) {
 			}
 		}
 		harborMediaSvc = svc
+		// The switch-over gate: Harbor only gets the kinds it is in charge of.
+		sources.HarborInCharge = svc.InChargeOfKind
 		go svc.Run(context.Background())
 	})
 	harborMediaSvc.Routes(m)

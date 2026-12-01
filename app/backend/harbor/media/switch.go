@@ -1,0 +1,587 @@
+package media
+
+// Switch over, one app at a time (fixer pick 3, Ben said yes 2026-11-30).
+// Order from the fixers page: Radarr, then Sonarr, then Prowlarr, Seerr,
+// Cleanuparr, Bazarr, Lidarr last. Each old app is stopped, not deleted, so
+// "Put it back" starts it again.
+//
+// For Radarr, Sonarr and Lidarr the switch-over page shows a short list of
+// checks (practice score, a week of good pretend asks, Glowfin's connection
+// test, sites and a download app switched on in Harbor). Only when every
+// check is green can Ben press the button. Pressing it:
+//  1. asks Tower to set Harbor up again with its media folder writable
+//     (benflix-health.sh does it within a minute; only the first time),
+//  2. once that is done, points Seerr's Radarr or Sonarr at Harbor, so
+//     requests from Glowfin go to Harbor,
+//  3. marks the app as Harbor's job: Glowfin's helper follows within 5
+//     minutes and Harbor's own searches open for that kind,
+//  4. asks Tower to stop the old app.
+//
+// The other old apps move with the fixer that replaces their job (Prowlarr
+// with fixer 10, Cleanuparr with 4, Bazarr with 16, Seerr with Ben's pick).
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"fmt"
+	"io"
+	"net"
+	"net/http"
+	"net/url"
+	"os"
+	"path/filepath"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/HolyArrs/holyarrs/app/backend/harbor/tower"
+)
+
+// pendingSwitch is a switch Ben pressed that is still on its way.
+type pendingSwitch struct {
+	Since string `json:"since"`
+	Step  string `json:"step"` // mode, seerr, stop
+	Note  string `json:"note,omitempty"`
+	Back  bool   `json:"back,omitempty"` // putting it back
+}
+
+// SwitchCheck is one line of an app's list.
+type SwitchCheck struct {
+	Name string `json:"name"`
+	OK   bool   `json:"ok"`
+	Line string `json:"line"`
+	Must bool   `json:"must"` // the button waits for it
+	Link string `json:"link,omitempty"`
+}
+
+// SwitchApp is one old app on the switch-over page.
+type SwitchApp struct {
+	App     string        `json:"app"`
+	Name    string        `json:"name"`
+	Job     string        `json:"job"`
+	State   string        `json:"state"` // old, moving, harbor, later
+	Line    string        `json:"line"`
+	Checks  []SwitchCheck `json:"checks,omitempty"`
+	CanMove bool          `json:"can_move"`
+	CanBack bool          `json:"can_back"`
+	Since   string        `json:"since,omitempty"`
+}
+
+var appJobs = map[string]string{
+	"radarr": "Gets movies", "sonarr": "Gets shows and anime", "lidarr": "Gets music",
+	"prowlarr": "Finds search sites", "seerr": "Holds requests from Glowfin", "cleanuparr": "Clears stuck downloads",
+	"bazarr": "Gets subtitles",
+}
+
+// laterApps move with a later fixer.
+var laterApps = map[string]string{
+	"prowlarr":   "Moves with fixer 10: Glowfin's bonus-video finder still asks Prowlarr. Harbor already has every site Prowlarr had.",
+	"seerr":      "Glowfin's Requests page asks through Seerr. Once Radarr and Sonarr are switched, Seerr sends everything to Harbor.",
+	"cleanuparr": "Moves with fixer 4, when Harbor's own stuck-download rules are switched on.",
+	"bazarr":     "Moves with fixer 16, when Harbor's subtitles take over from Bazarr.",
+}
+
+func (s *Service) chargeSet(fn func(st *chargeState)) error {
+	s.cmu.Lock()
+	defer s.cmu.Unlock()
+	st := s.loadCharge()
+	fn(&st)
+	s.chargeAt = time.Time{}
+	return s.saveCharge(st)
+}
+
+// count runs a small count query; -1 on error.
+func (s *Service) count(ctx context.Context, q string, args ...any) int {
+	if s.Store == nil {
+		return -1
+	}
+	var n int
+	if err := s.Store.Read().QueryRowContext(ctx, q, args...).Scan(&n); err != nil {
+		return -1
+	}
+	return n
+}
+
+// checks lists what must be true before an app moves to Harbor.
+func (s *Service) checks(ctx context.Context, app string, cards []Card, scores map[string]PracticeScore, link map[string]linkTestApp) []SwitchCheck {
+	out := []SwitchCheck{}
+	kinds := map[string][]string{"radarr": {"movies"}, "sonarr": {"shows", "anime"}, "lidarr": {"albums"}}[app]
+	// Practice score (movies and shows only: Lidarr has no score yet).
+	for _, k := range kinds {
+		p, ok := scores[k]
+		if !ok {
+			continue
+		}
+		c := SwitchCheck{Name: "Practice score: " + kindNames[k], OK: p.Ready, Line: p.Line, Must: true}
+		if k == "anime" && p.Scored == 0 {
+			c.OK, c.Must, c.Line = true, false, "No anime downloads this week to compare. That's fine."
+		}
+		out = append(out, c)
+	}
+	for _, c := range cards {
+		for _, k := range kinds {
+			if c.Kind == k {
+				out = append(out, SwitchCheck{Name: "A week of good pretend asks: " + c.Name, OK: c.Green >= GreenNights,
+					Line: fmt.Sprintf("%d of 7 good nights in a row.", min(c.Green, GreenNights)), Must: true})
+			}
+		}
+	}
+	if a, ok := link[app]; ok {
+		line := "Every call Glowfin's fixers make works on Harbor."
+		if !a.OK {
+			bad := []string{}
+			for _, c := range a.Checks {
+				if !c.OK {
+					bad = append(bad, c.Name)
+				}
+			}
+			line = "These don't work on Harbor yet: " + strings.Join(bad, ", ") + "."
+			if a.Note != "" {
+				line = a.Note
+			}
+		}
+		out = append(out, SwitchCheck{Name: "Glowfin's connection", OK: a.OK, Line: line, Must: true})
+	} else {
+		out = append(out, SwitchCheck{Name: "Glowfin's connection", OK: false, Line: "Glowfin's helper hasn't answered the test yet.", Must: true})
+	}
+	n := s.count(ctx, "SELECT count(*) FROM sources WHERE state = 'enabled'")
+	out = append(out, SwitchCheck{Name: "Search sites on in Harbor", OK: n > 0, Must: true, Link: "/settings/sources",
+		Line: map[bool]string{true: plural(n, "site is", "sites are") + " switched on.", false: "No search site is switched on in Harbor yet. Turn them on in Settings › Finding › Search sites."}[n > 0]})
+	d := s.count(ctx, "SELECT count(*) FROM downloaders WHERE state = 'ok'")
+	out = append(out, SwitchCheck{Name: "qBittorrent connected to Harbor", OK: d > 0, Must: true, Link: "/settings/downloaders",
+		Line: map[bool]string{true: "Harbor can hand downloads to qBittorrent.", false: "Type qBittorrent's password once in Settings › Downloading › Download apps, then switch it on."}[d > 0]})
+	// What's new in the old app since the last Import (a warning only).
+	if app == "radarr" || app == "sonarr" {
+		if base, key, ok := s.oldApp(ctx, app); ok {
+			var list []map[string]any
+			path := map[string]string{"radarr": "/api/v3/movie", "sonarr": "/api/v3/series"}[app]
+			if s.oldGet(ctx, base, key, path, url.Values{}, &list) == nil {
+				kind := map[string]string{"radarr": "movie", "sonarr": "show"}[app]
+				have := s.count(ctx, "SELECT count(*) FROM titles WHERE kind = ? AND state != 'removed'", kind)
+				miss := len(list) - have
+				c := SwitchCheck{Name: "Everything from " + appName(app) + " is in Harbor", OK: miss <= 0, Link: "/settings/move",
+					Line: fmt.Sprintf("%s has %d, Harbor has %d.", appName(app), len(list), have)}
+				if miss > 0 {
+					c.Line += fmt.Sprintf(" Press Read again, then Import, on Settings › Import from other apps to bring the %d new ones over first.", miss)
+				}
+				out = append(out, c)
+			}
+		}
+	}
+	return out
+}
+
+type linkTestApp struct {
+	By     string `json:"by"`
+	OK     bool   `json:"ok"`
+	Note   string `json:"note"`
+	Checks []struct {
+		Name string `json:"name"`
+		OK   bool   `json:"ok"`
+	} `json:"checks"`
+}
+
+// linkTest asks the helper to test Harbor's addresses (kept 10 minutes).
+func (s *Service) linkTest(ctx context.Context, fresh bool) map[string]linkTestApp {
+	s.lmu.Lock()
+	defer s.lmu.Unlock()
+	if !fresh && time.Since(s.linkAt) < 10*time.Minute && s.linkMemo != nil {
+		return s.linkMemo
+	}
+	var out struct {
+		Apps map[string]linkTestApp `json:"apps"`
+	}
+	c, cancel := context.WithTimeout(ctx, 3*time.Minute)
+	defer cancel()
+	if err := s.getJSON(c, "link-test", &out); err != nil {
+		return map[string]linkTestApp{}
+	}
+	s.linkMemo, s.linkAt = out.Apps, time.Now()
+	return out.Apps
+}
+
+// Apps builds the switch-over list.
+func (s *Service) Apps(ctx context.Context) []SwitchApp {
+	s.cmu.Lock()
+	st := s.loadCharge()
+	s.cmu.Unlock()
+	cards := s.Cards(ctx)
+	scores := s.Scores(time.Now())
+	link := s.linkTest(ctx, false)
+	out := []SwitchApp{}
+	for _, app := range OldApps {
+		a := SwitchApp{App: app, Name: appName(app), Job: appJobs[app], State: "old"}
+		if e, ok := st.Apps[app]; ok {
+			a.State, a.Since, a.CanBack = "harbor", e.Since, true
+			a.Line = "Harbor does this now. " + appName(app) + " is stopped, not deleted: Put it back starts it again."
+		}
+		if p, ok := st.Pending[app]; ok {
+			a.State, a.Since = "moving", p.Since
+			a.Line = p.Note
+		}
+		if a.State == "old" {
+			if why, later := laterApps[app]; later {
+				a.State, a.Line = "later", why
+			} else {
+				a.Checks = s.checks(ctx, app, cards, scores, link)
+				a.CanMove = true
+				for _, c := range a.Checks {
+					if c.Must && !c.OK {
+						a.CanMove = false
+					}
+				}
+				// One at a time, in order.
+				for _, before := range OldApps {
+					if before == app {
+						break
+					}
+					if _, done := st.Apps[before]; !done && laterApps[before] == "" {
+						a.CanMove = false
+						a.Line = appName(before) + " goes first."
+						break
+					}
+				}
+				if a.Line == "" {
+					a.Line = map[bool]string{true: "Every check is green. Harbor can take over.", false: "Harbor takes over once every check below is green."}[a.CanMove]
+				}
+			}
+		}
+		out = append(out, a)
+	}
+	return out
+}
+
+// tellTower leaves an ask file for benflix-health.sh.
+func (s *Service) tellTower(action, name string) error {
+	if s.ConfigDir == "" {
+		return fmt.Errorf("no config folder")
+	}
+	dir := filepath.Join(s.ConfigDir, "tower-asks")
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return err
+	}
+	body, _ := json.Marshal(map[string]any{"t": time.Now().Unix(), "name": name, "action": action, "by": "Harbor switch-over"})
+	return os.WriteFile(filepath.Join(dir, action+"__"+name+".want"), body, 0o644)
+}
+
+// container finds the old app's container on Tower (tower.json).
+func container(app string) string {
+	dir := tower.HealthDirFromEnv()
+	if dir == "" {
+		return ""
+	}
+	b, err := os.ReadFile(filepath.Join(dir, "tower.json"))
+	if err != nil {
+		return ""
+	}
+	var tf struct {
+		Apps []struct {
+			Name string `json:"name"`
+		} `json:"apps"`
+	}
+	if json.Unmarshal(b, &tf) != nil {
+		return ""
+	}
+	best := ""
+	for _, a := range tf.Apps {
+		n := strings.ToLower(a.Name)
+		if strings.Contains(n, app) && (best == "" || len(a.Name) < len(best)) {
+			best = a.Name
+		}
+	}
+	return best
+}
+
+// containerState is "running", "exited"... from tower.json, or "".
+func containerState(name string) string {
+	dir := tower.HealthDirFromEnv()
+	b, err := os.ReadFile(filepath.Join(dir, "tower.json"))
+	if dir == "" || err != nil {
+		return ""
+	}
+	var tf struct {
+		Apps []struct {
+			Name  string `json:"name"`
+			State string `json:"state"`
+		} `json:"apps"`
+	}
+	_ = json.Unmarshal(b, &tf)
+	for _, a := range tf.Apps {
+		if a.Name == name {
+			return a.State
+		}
+	}
+	return ""
+}
+
+// ---------------------------------------------------------------- Seerr
+
+// harborHostPort is Harbor as Seerr reaches it (HARBOR_ADDRESS's host).
+func harborHostPort() (string, int) {
+	u, err := url.Parse(os.Getenv("HARBOR_ADDRESS"))
+	if err != nil || u.Hostname() == "" {
+		return "", 0
+	}
+	port := 6262
+	if p, err := strconv.Atoi(u.Port()); err == nil && p > 0 {
+		port = p
+	}
+	if ip := net.ParseIP(u.Hostname()); ip == nil && !strings.Contains(u.Hostname(), ".") {
+		return "", 0
+	}
+	return u.Hostname(), port
+}
+
+func (s *Service) seerrDo(ctx context.Context, method, path string, in, out any) error {
+	base, key, ok := s.oldApp(ctx, "seerr")
+	if !ok {
+		return fmt.Errorf("Seerr isn't connected (add it once on Settings › Import from other apps)")
+	}
+	var body io.Reader
+	if in != nil {
+		b, _ := json.Marshal(in)
+		body = bytes.NewReader(b)
+	}
+	req, err := http.NewRequestWithContext(ctx, method, strings.TrimRight(base, "/")+path, body)
+	if err != nil {
+		return err
+	}
+	req.Header.Set("X-Api-Key", key)
+	req.Header.Set("Accept", "application/json")
+	if in != nil {
+		req.Header.Set("Content-Type", "application/json")
+	}
+	res, err := s.client().Do(req)
+	if err != nil {
+		return fmt.Errorf("Seerr didn't answer")
+	}
+	defer res.Body.Close()
+	b, _ := io.ReadAll(io.LimitReader(res.Body, 8<<20))
+	if res.StatusCode >= 300 {
+		return fmt.Errorf("Seerr answered %d", res.StatusCode)
+	}
+	if out != nil {
+		return json.Unmarshal(b, out)
+	}
+	return nil
+}
+
+// seerrPoint points every one of Seerr's servers for app (radarr or sonarr)
+// at Harbor, or back at the saved old ones. It returns the old servers.
+func (s *Service) seerrPoint(ctx context.Context, app string, back []map[string]any) ([]map[string]any, error) {
+	var servers []map[string]any
+	if err := s.seerrDo(ctx, http.MethodGet, "/api/v1/settings/"+app, nil, &servers); err != nil {
+		return nil, err
+	}
+	if back != nil {
+		for _, old := range back {
+			id := intOf(old["id"])
+			if err := s.seerrDo(ctx, http.MethodPut, fmt.Sprintf("/api/v1/settings/%s/%d", app, id), old, nil); err != nil {
+				return nil, err
+			}
+		}
+		return nil, nil
+	}
+	host, port := harborHostPort()
+	if host == "" {
+		return nil, fmt.Errorf("Harbor doesn't know its own address on Tower (HARBOR_ADDRESS)")
+	}
+	key := ""
+	for a, l := range s.Link(ctx) {
+		if a == app {
+			key = l.Key
+		}
+	}
+	if key == "" {
+		return nil, fmt.Errorf("Harbor couldn't make a %s key for Seerr", appName(app))
+	}
+	conn := map[string]any{"hostname": host, "port": port, "apiKey": key, "useSsl": false, "baseUrl": "/" + app}
+	var test struct {
+		Profiles    []map[string]any `json:"profiles"`
+		RootFolders []map[string]any `json:"rootFolders"`
+	}
+	if err := s.seerrDo(ctx, http.MethodPost, "/api/v1/settings/"+app+"/test", conn, &test); err != nil {
+		return nil, fmt.Errorf("Seerr couldn't reach Harbor's %s address: %v", appName(app), err)
+	}
+	pick := func(name string, list []map[string]any, field string) map[string]any {
+		for _, p := range list {
+			if strings.EqualFold(strOf(p[field]), name) {
+				return p
+			}
+		}
+		if len(list) > 0 {
+			return list[0]
+		}
+		return map[string]any{}
+	}
+	for _, sv := range servers {
+		nw := map[string]any{}
+		for k, v := range sv {
+			nw[k] = v
+		}
+		for k, v := range conn {
+			nw[k] = v
+		}
+		p := pick(strOf(sv["activeProfileName"]), test.Profiles, "name")
+		nw["activeProfileId"], nw["activeProfileName"] = intOf(p["id"]), strOf(p["name"])
+		nw["activeDirectory"] = strOf(pick(strOf(sv["activeDirectory"]), test.RootFolders, "path")["path"])
+		if app == "sonarr" {
+			ap := pick(strOf(sv["activeAnimeProfileName"]), test.Profiles, "name")
+			nw["activeAnimeProfileId"], nw["activeAnimeProfileName"] = intOf(ap["id"]), strOf(ap["name"])
+			nw["activeAnimeDirectory"] = strOf(pick(strOf(sv["activeAnimeDirectory"]), test.RootFolders, "path")["path"])
+		}
+		if err := s.seerrDo(ctx, http.MethodPut, fmt.Sprintf("/api/v1/settings/%s/%d", app, intOf(sv["id"])), nw, nil); err != nil {
+			return nil, err
+		}
+	}
+	return servers, nil
+}
+
+func (s *Service) savedSeerr(app string) []map[string]any {
+	if s.ConfigDir == "" {
+		return nil
+	}
+	b, err := os.ReadFile(filepath.Join(s.ConfigDir, "harbor-seerr-"+app+".json"))
+	if err != nil {
+		return nil
+	}
+	var out []map[string]any
+	_ = json.Unmarshal(b, &out)
+	return out
+}
+
+func (s *Service) keepSeerr(app string, servers []map[string]any) {
+	if s.ConfigDir == "" || servers == nil {
+		return
+	}
+	b, _ := json.MarshalIndent(servers, "", "  ")
+	_ = os.WriteFile(filepath.Join(s.ConfigDir, "harbor-seerr-"+app+".json"), b, 0o600)
+}
+
+// ---------------------------------------------------------------- the steps
+
+// advance moves every pressed switch one step on. Run calls it every 10
+// minutes, and the page after each press.
+func (s *Service) advance(ctx context.Context) {
+	s.cmu.Lock()
+	st := s.loadCharge()
+	s.cmu.Unlock()
+	for app, p := range st.Pending {
+		s.step(ctx, app, p)
+	}
+}
+
+func (s *Service) setPending(app string, p *pendingSwitch) {
+	_ = s.chargeSet(func(st *chargeState) {
+		if p == nil {
+			delete(st.Pending, app)
+		} else {
+			st.Pending[app] = *p
+		}
+	})
+}
+
+func (s *Service) step(ctx context.Context, app string, p pendingSwitch) {
+	name := container(app)
+	if p.Back {
+		if app == "radarr" || app == "sonarr" {
+			if saved := s.savedSeerr(app); saved != nil {
+				if _, err := s.seerrPoint(ctx, app, saved); err != nil {
+					p.Note = "Couldn't point Seerr back at " + appName(app) + ": " + err.Error() + ". Harbor tries again in 10 minutes."
+					s.setPending(app, &p)
+					return
+				}
+			}
+		}
+		if name != "" {
+			_ = s.tellTower("start", name)
+		}
+		_ = s.chargeSet(func(st *chargeState) {
+			delete(st.Pending, app)
+			delete(st.Apps, app)
+			st.Back[app] = time.Now().UTC().Format(time.RFC3339)
+		})
+		return
+	}
+	if p.Step == "mode" {
+		if watchOnly() {
+			if since, _ := time.Parse(time.RFC3339, p.Since); time.Since(since) > 30*time.Minute {
+				p.Note = "Tower hasn't set Harbor up again yet. It needs Tower's next hourly update first (Harbor asks again now)."
+			} else {
+				p.Note = "Tower is setting Harbor up again with its media folder writable. This takes a minute or two, and Harbor's page blinks once."
+			}
+			_ = s.tellTower("mode", "full")
+			s.setPending(app, &p)
+			return
+		}
+		p.Step = "seerr"
+	}
+	if p.Step == "seerr" {
+		if app == "radarr" || app == "sonarr" {
+			if _, _, ok := s.oldApp(ctx, "seerr"); ok {
+				old, err := s.seerrPoint(ctx, app, nil)
+				if err != nil {
+					p.Note = "Couldn't point Seerr at Harbor: " + err.Error() + ". Harbor tries again in 10 minutes."
+					s.setPending(app, &p)
+					return
+				}
+				if s.savedSeerr(app) == nil {
+					s.keepSeerr(app, old)
+				}
+			}
+		}
+		p.Step = "stop"
+	}
+	// Harbor takes the job, then the old app stops.
+	_ = s.chargeSet(func(st *chargeState) {
+		delete(st.Pending, app)
+		st.Apps[app] = chargeEntry{Since: time.Now().UTC().Format(time.RFC3339), By: "Ben"}
+	})
+	if name != "" && containerState(name) == "running" {
+		_ = s.tellTower("stop", name)
+	}
+}
+
+func (s *Service) switchApps(w http.ResponseWriter, r *http.Request) {
+	if r.URL.Query().Get("fresh") == "1" {
+		s.linkTest(r.Context(), true)
+	}
+	s.advance(r.Context())
+	writeJSON(w, http.StatusOK, map[string]any{"apps": s.Apps(r.Context()), "watch_only": watchOnly()})
+}
+
+// switchMove starts moving an app to Harbor; switchBack puts it back.
+func (s *Service) switchMove(w http.ResponseWriter, r *http.Request) {
+	app := r.PathValue("app")
+	for _, a := range s.Apps(r.Context()) {
+		if a.App != app {
+			continue
+		}
+		if !a.CanMove {
+			writeErr(w, http.StatusConflict, appName(app)+" can't move yet: "+a.Line)
+			return
+		}
+		p := pendingSwitch{Since: time.Now().UTC().Format(time.RFC3339), Step: "mode"}
+		s.setPending(app, &p)
+		s.step(context.WithoutCancel(r.Context()), app, p)
+		writeJSON(w, http.StatusAccepted, map[string]string{"words": "Moving " + appJobs[app] + " to Harbor. This page shows each step."})
+		return
+	}
+	writeErr(w, http.StatusNotFound, "That isn't one of the old apps.")
+}
+
+func (s *Service) switchBack(w http.ResponseWriter, r *http.Request) {
+	app := r.PathValue("app")
+	s.cmu.Lock()
+	_, done := s.loadCharge().Apps[app]
+	s.cmu.Unlock()
+	if !done {
+		writeErr(w, http.StatusConflict, appName(app)+" already does this job.")
+		return
+	}
+	p := pendingSwitch{Since: time.Now().UTC().Format(time.RFC3339), Back: true, Note: "Putting " + appName(app) + " back…"}
+	s.setPending(app, &p)
+	s.step(context.WithoutCancel(r.Context()), app, p)
+	writeJSON(w, http.StatusAccepted, map[string]string{"words": appName(app) + " starts again within a minute and does its job as before."})
+}
