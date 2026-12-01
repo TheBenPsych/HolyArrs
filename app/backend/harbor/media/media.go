@@ -66,6 +66,8 @@ type Service struct {
 	Arrivals ArrivalDeps
 	// Front moves downloads to the front of a download app's line (fixer 14).
 	Front FrontDeps
+	// Subtitles are the subtitle calls "Get different subtitles" needs (fixer 16).
+	Subtitles SubtitleDeps
 
 	hc   *http.Client
 	once sync.Once
@@ -173,6 +175,7 @@ func (s *Service) Routes(m *http.ServeMux) {
 	m.HandleFunc("POST /api/v1/harbor/practice/run", s.practiceRun)
 	m.HandleFunc("GET /api/v1/harbor/link", s.link)
 	m.HandleFunc("POST /api/v1/harbor/front", s.front)
+	m.HandleFunc("POST /api/v1/harbor/subtitles/better", s.betterSubtitles)
 	m.HandleFunc("GET /api/v1/harbor/switch", s.switchApps)
 	m.HandleFunc("POST /api/v1/harbor/switch/{app}/move", s.switchMove)
 	m.HandleFunc("POST /api/v1/harbor/switch/{app}/back", s.switchBack)

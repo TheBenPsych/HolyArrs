@@ -17,8 +17,9 @@ package media
 //     minutes and Harbor's own searches open for that kind,
 //  4. asks Tower to stop the old app.
 //
-// The other old apps move with the fixer that replaces their job (Prowlarr
-// with fixer 10, Cleanuparr with 4, Bazarr with 16, Seerr with Ben's pick).
+// The other old apps move with the fixer that replaces their job
+// (Cleanuparr with 4, Bazarr with 16, Seerr with Ben's pick; Prowlarr last,
+// since Lidarr and Chaptarr still search through it).
 // Recyclarr and Unpackerr follow Radarr and Sonarr (fixer 6).
 
 import (
@@ -77,9 +78,8 @@ var appJobs = map[string]string{
 
 // laterApps move with a later fixer.
 var laterApps = map[string]string{
-	"prowlarr": "Moves with fixer 10: Glowfin's bonus-video finder still asks Prowlarr. Harbor already has every site Prowlarr had.",
+	"prowlarr": "Moves last: Lidarr and Chaptarr (books) still search through Prowlarr. Glowfin's bonus-video finder already searches with Harbor's sites once Sonarr has moved, and Harbor has every site Prowlarr had.",
 	"seerr":    "Glowfin's Requests page asks through Seerr. Once Radarr and Sonarr are switched, Seerr sends everything to Harbor.",
-	"bazarr":   "Moves with fixer 16, when Harbor's subtitles take over from Bazarr.",
 }
 
 func (s *Service) chargeSet(fn func(st *chargeState)) error {
@@ -108,6 +108,9 @@ func (s *Service) checks(ctx context.Context, app string, cards []Card, scores m
 	out := []SwitchCheck{}
 	if app == "cleanuparr" {
 		return s.cleanupChecks(ctx)
+	}
+	if app == "bazarr" {
+		return s.bazarrChecks(ctx)
 	}
 	kinds := map[string][]string{"radarr": {"movies"}, "sonarr": {"shows", "anime"}, "lidarr": {"albums"}}[app]
 	// Practice score (movies and shows only: Lidarr has no score yet).
@@ -170,6 +173,17 @@ func (s *Service) checks(ctx context.Context, app string, cards []Card, scores m
 				}
 				out = append(out, c)
 			}
+		}
+		if app == "sonarr" {
+			// Fixer 11: Requests (through Seerr) counts seasons the TMDB way.
+			// Harbor's shows follow TMDB unless one was set to another list.
+			n := s.count(ctx, "SELECT count(*) FROM titles WHERE kind = 'show' AND state != 'removed' AND metadata_source != 'tmdb'")
+			c := SwitchCheck{Name: "Seasons count the same as Requests", OK: n == 0,
+				Line: "Every show follows TMDB's seasons, as Requests does, so arcs split into seasons always match."}
+			if n > 0 {
+				c.Line = fmt.Sprintf("%s another list's seasons, so Requests may count their seasons differently. Switch them to TMDB on each show's page if a season looks missing in Requests.", plural(n, "show follows", "shows follow"))
+			}
+			out = append(out, c)
 		}
 		var helpers []string
 		if container("recyclarr") != "" {
@@ -525,6 +539,9 @@ func (s *Service) step(ctx context.Context, app string, p pendingSwitch) {
 		s.stuckRules(ctx, true)
 		p.Step = "stop"
 	}
+	if app == "bazarr" {
+		p.Step = "stop" // Harbor's own subtitles part looks for subtitles from now on
+	}
 	if p.Step == "mode" {
 		if watchOnly() {
 			if since, _ := time.Parse(time.RFC3339, p.Since); time.Since(since) > 30*time.Minute {
@@ -575,6 +592,7 @@ func (s *Service) helperApps(app string, moved bool) {
 	if app != "radarr" && app != "sonarr" {
 		return
 	}
+	s.deleteRule(context.Background(), moved) // fixer 16
 	if c := container("recyclarr"); c != "" {
 		to := "old"
 		if moved {
