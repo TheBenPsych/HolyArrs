@@ -19,6 +19,7 @@
 	import { TILE_DEFAULT, tileOf, type TileId } from './home.ts';
 	import { jobLines } from './tower.ts';
 	import HarborTowerChart from './HarborTowerChart.svelte';
+	import HarborFailingDrive from './HarborFailingDrive.svelte';
 	import { appButton, appLine, dayTile, driveSize, drivesLine, playersLine, sparkPath, tileScale, towerSubtitle, type DayTile, type GamesAnswer, type SpeedView, type TowerPage } from './tower-page.ts';
 
 	const canAct = $derived(session.can('settings') && !session.kid);
@@ -173,7 +174,7 @@
 		<div class="al {a.level === 'red' ? 'r' : 'a'}" data-testid="tower-alert">
 			<span class="ai"><Icon name={ALERT_ICON[a.kind] ?? 'alert'} size={17} /></span>
 			<p><b>{a.title}</b> <span class="muted">{a.text}</span></p>
-			{#if a.kind === 'drive'}<a class="btn sm" href="#drives">See drives</a>{:else if a.do}<a class="btn sm" href="#apps">See apps</a>{:else if a.button && a.href && a.href !== '/tower'}<a class="btn sm" href={to(a.href)}>{a.button}</a>{/if}
+			{#if a.kind === 'drive' && a.key.startsWith('drive:failing:')}<a class="btn sm" href="#failing">See what's on it</a>{:else if a.kind === 'drive'}<a class="btn sm" href="#drives">See drives</a>{:else if a.do}<a class="btn sm" href="#apps">See apps</a>{:else if a.button && a.href && a.href !== '/tower'}<a class="btn sm" href={to(a.href)}>{a.button}</a>{/if}
 		</div>
 	{/each}
 
@@ -198,6 +199,7 @@
 	</div>
 
 	<div class="grid">
+		<HarborFailingDrive />
 		<div class="card" id="drives" data-testid="tower-drives">
 			<div class="card-h">
 				<span class="hic"><Icon name="archive" size={15} /></span>

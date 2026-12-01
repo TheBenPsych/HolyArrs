@@ -129,6 +129,7 @@ func seasonSearchRel(t *testing.T, name string, prep func(showFix)) (showFix, *S
 	t.Helper()
 	ts := &tvServer{answer: func(url.Values) []string { return []string{name} }}
 	f := seedShow(t, ts.start(t), nil)
+	setSetting(t, f.fixture, SettingMultiSeason, "false") // Harbor takes them by default
 	if prep != nil {
 		prep(f)
 	}

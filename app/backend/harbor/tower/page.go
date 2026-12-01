@@ -31,6 +31,8 @@ type towerFile struct {
 	Outside string `json:"outside"`
 	// UpdateLog is the end of Tower's hourly update log (autosetup.log).
 	UpdateLog []string `json:"update_log"`
+	// CopyOff is the last copy off a failing disk (failing.go).
+	CopyOff *copyOff `json:"copy_off"`
 }
 
 type driveRow struct {

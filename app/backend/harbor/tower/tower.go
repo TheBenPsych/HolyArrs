@@ -125,6 +125,8 @@ func (s *Service) Routes(m *http.ServeMux) {
 	m.HandleFunc("GET /api/v1/harbor/tower/page", s.page)
 	m.HandleFunc("GET /api/v1/harbor/tower/day", s.day)
 	m.HandleFunc("POST /api/v1/harbor/tower/apps/{name}/{action}", s.askApp)
+	m.HandleFunc("GET /api/v1/harbor/tower/failing", s.failing)
+	m.HandleFunc("POST /api/v1/harbor/tower/failing/{disk}/copy", s.copyDisk)
 	m.HandleFunc("GET /api/v1/harbor/tower/games", s.games)
 	m.HandleFunc("POST /api/v1/harbor/tower/games/{id}/{action}", s.gameAction)
 	m.HandleFunc("GET /api/v1/harbor/tower/amp", s.getAMP)

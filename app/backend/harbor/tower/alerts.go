@@ -51,6 +51,9 @@ func (s *Service) Alerts() []Alert {
 	if ok {
 		out = append(out, updateTrouble(tf.UpdateLog, now)...)
 	}
+	if ok && now.Sub(time.Unix(tf.T, 0)) < 10*time.Minute {
+		out = append(out, s.failingAlerts(tf)...)
+	}
 	if a := s.outsideAlert(); a != nil {
 		out = append(out, *a)
 	}

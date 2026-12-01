@@ -280,6 +280,9 @@ func (im *Importer) importShow(ctx context.Context, d domain.Download, dr domain
 		if why == "" {
 			why = mismatch
 		}
+		if why == "" && fakes.on && !music && !dryRun {
+			why = arrivalWhy(ctx, plan[i].SourceFile, inspected[plan[i].SourceFile], max(minutes, 0))
+		}
 		if why != "" {
 			for _, id := range plan[i].TargetSlotIDs {
 				slots[id].lie = why

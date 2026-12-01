@@ -42,6 +42,8 @@ func harborTower(store *database.Store, vault *secrets.Vault, configDir string) 
 			for _, a := range harborTowerSvc.Alerts() {
 				out = append(out, health.HarborAlert{Key: a.Key, Level: a.Level, Kind: a.Kind, Title: a.Title, Text: a.Text, Button: a.Button, Href: a.Href, Do: a.Do})
 			}
+			// A copy the arrival check turned down (Harbor finds another by itself).
+			out = append(out, arrivalAlerts(store)...)
 			return out
 		}
 	})
