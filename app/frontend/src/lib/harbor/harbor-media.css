@@ -88,8 +88,8 @@ textarea.hm-input { height: auto; min-height: 96px; padding: 10px 12px; line-hei
 .hm-tick input { width: 18px; height: 18px; accent-color: var(--accent); flex: none; }
 .hm-sw { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-1); }
 .hm-sw input { width: 20px; height: 20px; accent-color: var(--accent); flex: none; }
-.hm-bar { display: block; height: 5px; border-radius: 3px; background: var(--line-strong); overflow: hidden; }
-.hm-bar i { display: block; height: 100%; background: var(--hm-c, var(--accent)); border-radius: 3px; }
+.hm-pbar { display: block; height: 5px; border-radius: 3px; background: var(--line-strong); overflow: hidden; }
+.hm-pbar i { display: block; height: 100%; background: var(--hm-c, var(--accent)); border-radius: 3px; }
 .hm-foot { display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap; }
 
 .hm-kc { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }

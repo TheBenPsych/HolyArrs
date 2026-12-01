@@ -124,7 +124,7 @@
 			<div class="hm-list">
 				{#each mine.slice(0, 12) as p (p.id)}
 					<div class="hm-row">
-						<span class="hm-t"><b>{p.name}</b><span>{p.words}</span><span class="hm-bar"><i style:width="{Math.round(p.bar * 100)}%"></i></span></span>
+						<span class="hm-t"><b>{p.name}</b><span>{p.words}</span><span class="hm-pbar"><i style:width="{Math.round(p.bar * 100)}%"></i></span></span>
 						<span class="hm-end">{#if p.keep}<button type="button" class="hm-btn sm ghost" onclick={() => void keepOff(p)} title="Stop keeping it in step"><Icon name="refresh" size={14} />In step</button>{/if}</span>
 					</div>
 				{/each}

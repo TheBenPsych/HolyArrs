@@ -27,8 +27,8 @@
 	--text: #0a0a0a; --text-muted: #262626; --text-faint: #4d4d4d;
 	--accent: #0a2a7a; --accent-soft: #c9d3ee; --accent-text: #0a2a7a;
 	--accent-fill: #c3c3c3; --accent-fill-hover: #d4d4d4; --accent-ink: #0a0a0a; --text-on-red: #0a0a0a;
-	--ok: #0a7a2a; --wait: #a86a00; --fail: #b00000; --info: #0a2a7a;
-	--ok-text: #0a6a24; --wait-text: #7a4d00; --fail-text: #a00000; --info-text: #0a2a7a;
+	--ok: #0a7a2a; --wait: #8a5800; --fail: #b00000; --info: #0a2a7a;
+	--ok-text: #0a6a24; --wait-text: #6a4300; --fail-text: #a00000; --info-text: #0a2a7a;
 	--ok-fill: #0a7a2a; --ok-fill-hover: #0a6a24;
 	--seg-thumb: #c3c3c3;
 	--harbor-glass: #c3c3c3; --harbor-glass-2: #d4d4d4; --harbor-edge: #808080;
@@ -41,7 +41,12 @@
 	--sea-movies: #0a4a9a; --sea-shows: #0a6a3a; --sea-anime: #8a1a5a; --sea-music: #6a2a8a;
 	--sea-books: #8a4a0a; --sea-manga: #9a3a0a; --sea-missing: #8a5a00; --sea-subtitles: #6a5a00;
 	--sea-downloads: #0a5a7a; --sea-history: #404040; --sea-tower: #404040; --sea-settings: #404040;
+	--harbor-pink: #8a1a5a; --harbor-violet: #5a2a8a; --harbor-aqua: #0a5a5a; --harbor-mint: #0a6a3a;
+	--harbor-sky: #0a4a9a; --harbor-amber: #8a5a00; --harbor-red: #b00000; --harbor-grad: #0a2a7a;
 }
+
+/* Both themes: count badges sit on the (now dark) place colour, so their numbers turn white. */
+html[data-skin] :is(.count, .sp-tabs b, .mi-tabs a.on b.missing) { color: #fff !important; }
 html[data-skin='retro'] body { background: var(--w95-desk); }
 /* Phones have no desktop: the page colour runs edge to edge. */
 @media (max-width: 767px) { html[data-skin] body { background: var(--bg) !important; } }
@@ -168,6 +173,13 @@ html[data-skin='retro'] .harbor-taskbar .start-menu em { background: #b00000; co
 	--ok-text: #1d7a2c; --wait-text: #8a5300; --fail-text: #a82418; --info-text: #1a52a8;
 	--ok-fill: #2a9d3b; --ok-fill-hover: #23862f;
 	--seg-thumb: #ffffff;
+	/* Place colours dark enough to read as text on white (Harbor Sea's are made for a navy page). */
+	--sea-home: #0f7f78; --sea-discover: #6a46c8; --sea-requests: #b8326f; --sea-calendar: #a8650a;
+	--sea-movies: #1a62c4; --sea-shows: #1d8452; --sea-anime: #b8326f; --sea-music: #8a3fc4;
+	--sea-books: #a8580a; --sea-manga: #b8500a; --sea-missing: #a8650a; --sea-subtitles: #8a6d00;
+	--sea-downloads: #0b76a8; --sea-history: #52606e; --sea-tower: #52606e; --sea-settings: #52606e;
+	--harbor-pink: #b8326f; --harbor-violet: #6a46c8; --harbor-aqua: #0f7f78; --harbor-mint: #1d8452;
+	--harbor-sky: #1a62c4; --harbor-amber: #a8650a; --harbor-red: #c42b1c; --harbor-grad: #0f7f78;
 	--harbor-glass: #f7fbff; --harbor-glass-2: #e9f1fa; --harbor-edge: #d5dfe9;
 	--harbor-chip-on: #1e3287; --harbor-chip-on-text: #ffffff;
 	--shadow-card: 0 1px 3px rgb(20 50 80 / 18%); --shadow-lift: 0 6px 18px rgb(20 50 80 / 25%);
@@ -192,8 +204,9 @@ html[data-skin='glass'] .harbor-side .ni { height: 30px; color: var(--text); fon
 html[data-skin='glass'] .harbor-side .ni:hover { background: linear-gradient(#f2f9fd, #e5f3fb); border-color: #b8d6fb; }
 html[data-skin='glass'] .harbor-side .ni.on { background: var(--gl-sel); border-color: #84c3f5; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 70%); }
 html[data-skin='glass'] .harbor-side .count { background: linear-gradient(#f07a6a, #c42b1c); color: #fff; box-shadow: inset 0 1px rgb(255 255 255 / 50%); }
-html[data-skin='glass'] .harbor-side .me { border-top-color: rgb(255 255 255 / 30%); color: #fff; }
-html[data-skin='glass'] .harbor-side .me :is(button, a) { color: #fff; }
+/* Only the border here: the account menu opens inside .me, so a text colour set here would turn its items white on white. */
+html[data-skin='glass'] .harbor-side .me { border-top-color: rgb(255 255 255 / 30%); }
+html[data-skin='glass'] .harbor-side .me .alerts-bell { color: #fff; }
 
 /* The page window: glass frame, title bar, white inside. */
 @media (min-width: 768px) {
