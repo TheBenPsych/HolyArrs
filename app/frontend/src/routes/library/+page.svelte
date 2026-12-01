@@ -29,7 +29,7 @@
 	import { toasts } from '#lib/core/toasts.svelte.ts';
 	import { appLocale, t as tr } from '#lib/core/i18n/i18n.svelte.ts';
 	import { shelfEntries } from '#lib/mediafiles/index.ts';
-	import { HarborShelves, shelfListView } from '#lib/harbor/index.ts'; // Harbor
+	import { HarborLibrary, HarborMissing, shelfListView } from '#lib/harbor/index.ts'; // Harbor
 	let titles = $state<TitleView[]>([]);
 	let loaded = $state(false);
 	let error = $state('');
@@ -689,8 +689,9 @@
 
 <div class="library" class:selecting>
 	<h1 class="sr-only">{kindTitle}</h1>
-	{#if !selecting}<HarborShelves />{/if}<!-- Harbor: shelf tiles, space bar, poster wall -->
-	{#if selecting || shelfListView(page.url.searchParams)}<!-- Harbor: the HolyArrs list sits under "Full list" -->
+	<!-- Harbor (redesign 3, part 2): the new Library pages and the Missing page; HolyArrs's own list sits under "More filters" (?list=1). -->
+	{#if !selecting && !shelfListView(page.url.searchParams)}{#if page.url.searchParams.get('show') === 'missing'}<HarborMissing />{:else}<HarborLibrary />{/if}{/if}
+	{#if selecting || shelfListView(page.url.searchParams)}
 	<LibraryToolbar {phone} {kind} {kindTitle} {loaded} {error} {countText} {shelfItems} sidebarCollapsed={dlTop.collapsed} {sortFilter} {view} {setView} {sizeItems} {posterSize} {density} {listWidth} {filtersOn} bind:sortOpen bind:findOpen {findWords} bind:q {syncUrl} {columns} {cutIds} {libKind} {setColumns} {canManage} shownCount={shown.length} {selecting} {startSelecting} {stopSelecting} {addItems} deletedCount={!partOff('movies') || !partOff('shows') || !partOff('music') ? deletedCount : null}>
 		{#snippet sidebarButton()}<IconButton icon="sidebar" label={tr('library.page.showSidebar')} onclick={() => dlTop.toggle()} data-testid="library-side-btn" />{/snippet}
 		{#snippet find()}<DlFind bind:term={() => q, setQ} shown={shown.length} total={kindTotal} searchKey={dlTop.searchKey} placeholder={findWords} note={loaded && !error ? countText : ''} testid="library-find" />{/snippet}

@@ -4,10 +4,11 @@
 	import { t, appLocale } from '#lib/core/i18n/i18n.svelte.ts';
 	import TitleSection from '#lib/ui/TitleSection.svelte';
 	import Icon from '#lib/ui/Icon.svelte';
-	import { partlyKept } from '#lib/mediafiles/library-state.ts';
+	import { partlyKept } from '#lib/mediafiles/index.ts';
 	import Menu, { type MenuItem } from '#lib/ui/Menu.svelte';
 	import Sheet from '#lib/ui/Sheet.svelte';
 	import TitleTags from './TitleTags.svelte';
+	import { HarborGlyph } from '#lib/harbor/index.ts'; // Harbor: wand and hand
 	import type { OwnedTitle } from './title-owned.svelte.ts';
 	import { addedOn, airWords, epFile, fileLangs as langs, pathEnd, epQuality, epTone, getAllMissingShown, nothingQueuedKey, searchQueued, showOffHint, qOrder, qHints, subsCodes } from './title-library-words.ts'; import SeasonPacksRow from './SeasonPacksRow.svelte'; import TitleLeftovers from './TitleLeftovers.svelte';
 	import { ShowVersions, SeasonToolsSheet, EpisodeSheet, chosenWhy, type SheetEpisode } from '#lib/shows/index.ts';
@@ -401,7 +402,7 @@
 					{#if libHead.pct != null}<div class="lib-bar" role="progressbar" aria-label={t('discover.titleLibrary.downloadProgress')} aria-valuenow={libHead.pct} aria-valuemin="0" aria-valuemax="100"><span style:transform="translateX({libHead.pct - 100}%)"></span></div>{/if}
 				</div>
 				{#if libHead.action}<button type="button" class="lib-btn primary" disabled={busyAction === 'search'} onclick={() => own.ownRun('search')}><Icon name={libHead.action.icon} size={16} />{libHead.action.label}</button>{/if}
-				{#if manage}<button type="button" class="lib-btn" onclick={() => own.openPick(null)}><Icon name="grid" size={16} />{t('discover.titleLibrary.chooseARelease')}</button>{/if}
+				{#if manage}<button type="button" class="lib-btn" onclick={() => own.openPick(null)}><HarborGlyph name="hand" size={16} />{t('discover.titleLibrary.chooseARelease')}</button>{/if}
 			</section>
 
 			{#if o.show}
@@ -409,7 +410,7 @@
 					<h3 class="lib-h">{t('discover.titleLibrary.seasons')}</h3>
 					{#if o.show.episode_group?.name}<span class="lib-fact" data-testid="order-chip">{o.show.episode_group.name}</span>{/if}
 					<span class="lib-head-acts">
-						{#if getAllMissingShown(manage, !!o.keep_up_to_date, o.show.seasons)}<button type="button" class="lib-btn sm" disabled={busyAction === 'all'} onclick={() => epSearch({}, 'all', t('discover.titleLibrary.searchingMissing'))}><Icon name="search" size={15} />{t('discover.titleLibrary.getAllMissing')}</button>{/if}
+						{#if getAllMissingShown(manage, !!o.keep_up_to_date, o.show.seasons)}<button type="button" class="lib-btn sm" disabled={busyAction === 'all'} onclick={() => epSearch({}, 'all', t('discover.titleLibrary.searchingMissing'))}><HarborGlyph name="wand" size={15} />{t('discover.titleLibrary.getAllMissing')}</button>{/if}
 						{#if below || belowOnly}<button type="button" class="lib-btn sm" class:on={belowOnly} aria-pressed={belowOnly} data-testid="below-filter" onclick={() => (belowOnly = !belowOnly)}>{t('shows.list.belowGoodEnough')} · {below}</button>{/if}
 						<button type="button" class="lib-btn sm" onclick={() => toggleAll(o)}>{openSeasons.size ? t('discover.titleLibrary.collapseAll') : t('discover.titleLibrary.expandAll')}</button>
 					</span>
@@ -423,7 +424,7 @@
 								{#if manage}<button type="button" class="lib-keep" class:on={se.keep_up_to_date} aria-pressed={se.keep_up_to_date} title={se.keep_up_to_date ? t('discover.titleLibrary.keptUpToDate') : t('discover.titleLibrary.notKeptUpToDate')} aria-label={t('discover.titleLibrary.keepSeasonUpTo', { number: se.number })} disabled={busyAction === `k${se.number}`} onclick={() => keepSeason(o.id, se.number, !se.keep_up_to_date)}><Icon name="check" size={13} /></button>{/if}
 								<button type="button" class="lib-sr-main" aria-expanded={isOpen} onclick={() => toggleSeason(o.id, se.number)}>
 									<b>{se.number === 0 ? t('discover.titleLibrary.specials') : t('discover.titleLibrary.seasonN', { n: se.number })}</b>
-									<span class="lib-count" class:full class:part={!full && se.in_library > 0} class:none={!se.in_library && se.missing > 0}>{se.in_library} / {se.episodes}</span>
+									<span class="lib-count" class:full class:part={!full && se.in_library > 0} class:none={!se.in_library && se.missing > 0}>{se.in_library} of {se.episodes} here</span>
 									{#if se.downloading}<span class="lib-sr-note dl">{t('discover.titleLibrary.downloading', { downloading: se.downloading })}</span>{/if}
 									{#if se.failed}<span class="lib-sr-note fail">{t('discover.titleLibrary.failed', { failed: se.failed })}</span>{/if}
 									{#if se.next_air_date}<span class="lib-sr-note">{t('discover.titleLibrary.next', { v: airWords(se.next_air_day, se.next_air_date) })}</span>{/if}
@@ -431,8 +432,8 @@
 								</button>
 								{#if manage}
 									<span class="lib-sr-acts">
-										<button type="button" class="lib-ico" title={t('discover.titleLibrary.getTheMissingEpisodes')} aria-label={t('discover.titleLibrary.getTheMissingEpisodes2', { number: se.number })} disabled={!se.missing || busyAction === `s${se.number}`} onclick={() => epSearch({ season: se.number }, `s${se.number}`, t('discover.titleOwned.searchingFor', { name: o.name }), { body: t('discover.titleLibrary.seasonN', { n: se.number }), season: se.number })}><Icon name="search" size={15} /></button>
-										<button type="button" class="lib-ico" title={t('discover.titleLibrary.chooseAReleaseFor')} aria-label={t('discover.titleLibrary.chooseAReleaseFor2', { number: se.number })} onclick={() => own.openPick({ label: se.number === 0 ? t('discover.titleLibrary.specials') : t('discover.titleLibrary.seasonN', { n: se.number }), query: `season=${se.number}`, body: { season: se.number } })}><Icon name="grid" size={15} /></button>
+										{#if se.missing}<button type="button" class="lib-btn sm harbor-get" title={t('discover.titleLibrary.getTheMissingEpisodes2', { number: se.number })} disabled={busyAction === `s${se.number}`} onclick={() => epSearch({ season: se.number }, `s${se.number}`, t('discover.titleOwned.searchingFor', { name: o.name }), { body: t('discover.titleLibrary.seasonN', { n: se.number }), season: se.number })}><HarborGlyph name="wand" size={15} />{t('discover.titleLibrary.getTheMissingEpisodes')}</button>{/if}<!-- Harbor -->
+										<button type="button" class="lib-ico" title={t('discover.titleLibrary.chooseAReleaseFor')} aria-label={t('discover.titleLibrary.chooseAReleaseFor2', { number: se.number })} onclick={() => own.openPick({ label: se.number === 0 ? t('discover.titleLibrary.specials') : t('discover.titleLibrary.seasonN', { n: se.number }), query: `season=${se.number}`, body: { season: se.number } })}><HarborGlyph name="hand" size={15} /></button>
 										<button type="button" class="lib-ico" title={t('discover.titleLibrary.seasonTools')} aria-label={t('discover.titleLibrary.seasonTools2', { number: se.number })} onclick={() => openTools(o.id, se.number)}><Icon name="more" size={15} /></button>
 									</span>
 								{/if}
@@ -456,10 +457,11 @@
 											</button>
 											{#if pts}<span class="lib-ep-pts" data-testid="episode-points" title={pts.label}>{#if pts.text}<small>{t('shows.list.points')}</small>{pts.text}{/if}</span>{/if}
 											<span class="lib-ep-st {aired ? tone : 'future'}"><span class="own-dot {tone}" aria-hidden="true"></span>{aired ? epQuality(e) || (st?.state === 'not_out_yet' ? t('discover.titleLibrary.waitingAfterAir') : '') || serverWords(st?.state_label) || t('discover.titleLibrary.missing') : t('discover.titleLibrary.notOutYet')}</span>
-											{#if manage && st}
-												<span class="lib-ep-acts">
-													<button type="button" class="lib-ico" title={t('discover.titleLibrary.lookForItNow')} aria-label={t('discover.titleLibrary.lookForEpisode', { episode: e.episode })} disabled={tone === 'downloading' || busyAction === `e${e.id}`} onclick={(ev) => { ev.stopPropagation(); void epSearch({ slot_id: st.id }, `e${e.id}`, t('discover.titleOwned.searchingFor', { name: o.name }), { body: episodeWords(se.number, e.episode, e.name), season: se.number }); }}><Icon name="search" size={14} /></button>
-													<button type="button" class="lib-ico" title={t('discover.titleLibrary.chooseAReleaseFor3')} aria-label={t('discover.titleLibrary.chooseAReleaseFor4', { episode: e.episode })} onclick={(ev) => { ev.stopPropagation(); own.openPick({ label: `S${se.number} E${e.episode}`, query: `item_id=${e.id}`, body: { slot_id: st.id } }); }}><Icon name="grid" size={14} /></button>
+											{#if manage && st && aired}
+												<!-- Harbor: plain buttons. Missing or coming: Get it for me and Choose a copy; already here: Choose a copy only on hover. -->
+												<span class="lib-ep-acts" class:harbor-hover={!!st.file}>
+													{#if !st.file}<button type="button" class="lib-btn sm harbor-get" title={t('discover.titleLibrary.lookForEpisode', { episode: e.episode })} disabled={tone === 'downloading' || busyAction === `e${e.id}`} onclick={(ev) => { ev.stopPropagation(); void epSearch({ slot_id: st.id }, `e${e.id}`, t('discover.titleOwned.searchingFor', { name: o.name }), { body: episodeWords(se.number, e.episode, e.name), season: se.number }); }}><HarborGlyph name="wand" size={15} />{t('discover.titleLibrary.lookForItNow')}</button>{/if}
+													<button type="button" class="lib-btn sm harbor-get" title={t('discover.titleLibrary.chooseAReleaseFor4', { episode: e.episode })} onclick={(ev) => { ev.stopPropagation(); own.openPick({ label: `S${se.number} E${e.episode}`, query: `item_id=${e.id}`, body: { slot_id: st.id } }); }}><HarborGlyph name="hand" size={15} />{t('discover.titleLibrary.chooseAReleaseFor3')}</button>
 												</span>
 											{/if}
 										</div>
@@ -702,6 +704,14 @@
 	button.lib-ep-text { padding: 0; border: 0; background: none; color: inherit; text-align: left; font: inherit; cursor: pointer; }
 	button.lib-ep-text::after { content: ''; position: absolute; inset: 0; border-radius: inherit; }
 	.lib-ep .lib-keep, .lib-ep-acts { position: relative; z-index: 1; }
+	/* Harbor: labelled Get it for me / Choose a copy buttons on episode rows. */
+	.lib-ep:has(.harbor-get) { grid-template-columns: 112px minmax(0, 1fr) auto auto; }
+	.lib-btn.harbor-get { margin-top: 0; height: 32px; padding: 0 12px; gap: 6px; font-size: 13px; }
+	.lib-ep-acts:has(.harbor-get) { gap: 6px; align-items: center; }
+	.lib-ep-acts.harbor-hover { opacity: 0; transition: opacity var(--dur-fast) var(--ease-out); }
+	.lib-ep:hover .lib-ep-acts.harbor-hover, .lib-ep:focus-within .lib-ep-acts.harbor-hover { opacity: 1; }
+	@media (hover: none) { .lib-ep-acts.harbor-hover { opacity: 1; } }
+	@media (max-width: 600px) { .lib-btn.harbor-get { padding: 0 9px; font-size: 0; gap: 0; } .lib-ep:has(.harbor-get) { grid-template-columns: 112px minmax(0, 1fr) auto; } }
 	.lib-ep.skel { height: 75px; background: var(--surface-2); animation: pulse 1.2s ease-in-out infinite alternate; }
 	@keyframes pulse { to { opacity: .5; } }
 	.lib-ep-still { position: relative; display: block; aspect-ratio: 16 / 9; border-radius: 10px; overflow: hidden; background: var(--surface-2); }
