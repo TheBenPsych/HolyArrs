@@ -64,16 +64,35 @@
 	let host = $state<HTMLElement>();
 	let home = $state<HTMLElement>();
 	let inWin = $state(false);
+	// Only in the top layer while it holds something: an empty stack is hidden. Password managers (Bitwarden) put their fill-in menu in the top layer too and turn it off on pages that always keep something open there ("This page is interfering with the Bitwarden experience").
 	function raise() {
 		const el = host;
 		if (!el || typeof el.showPopover !== 'function') return;
 		try {
 			if (el.matches(':popover-open')) el.hidePopover();
-			el.showPopover();
+			if (el.childElementCount > 0) el.showPopover();
 		} catch {
 			// Popover unsupported: the fixed layer still shows outside dialogs.
 		}
 	}
+	// A toast that has finished leaving takes the stack out of the top layer once it is empty; one arriving brings it back.
+	function fit() {
+		const el = host;
+		if (!el || typeof el.showPopover !== 'function') return;
+		try {
+			const shown = el.matches(':popover-open');
+			if (el.childElementCount === 0 && shown) el.hidePopover();
+			else if (el.childElementCount > 0 && !shown) el.showPopover();
+		} catch {
+			// Popover unsupported.
+		}
+	}
+	onMount(() => {
+		if (!host) return;
+		const mo = new MutationObserver(fit);
+		mo.observe(host, { childList: true });
+		return () => mo.disconnect();
+	});
 	// A modal <dialog> makes everything outside it inert, a top-layer popover included, so while one is open the toasts move inside it (Undo stays clickable, and a click on a toast never reads as a click on the dialog's backdrop). They move back when it closes.
 	function place() {
 		const el = host;
