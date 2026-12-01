@@ -19,6 +19,7 @@ package media
 //
 // The other old apps move with the fixer that replaces their job (Prowlarr
 // with fixer 10, Cleanuparr with 4, Bazarr with 16, Seerr with Ben's pick).
+// Recyclarr and Unpackerr follow Radarr and Sonarr (fixer 6).
 
 import (
 	"bytes"
@@ -169,6 +170,16 @@ func (s *Service) checks(ctx context.Context, app string, cards []Card, scores m
 				}
 				out = append(out, c)
 			}
+		}
+		var helpers []string
+		if container("recyclarr") != "" {
+			helpers = append(helpers, "Recyclarr starts sending your TRaSH quality rules to Harbor instead")
+		}
+		if container("unpackerr") != "" {
+			helpers = append(helpers, "Unpackerr stops once Radarr and Sonarr have both moved, because Harbor unpacks downloads itself")
+		}
+		if len(helpers) > 0 {
+			out = append(out, SwitchCheck{Name: "Helpers follow", OK: true, Line: strings.Join(helpers, ". ") + "."})
 		}
 	}
 	return out
@@ -507,6 +518,7 @@ func (s *Service) step(ctx context.Context, app string, p pendingSwitch) {
 			delete(st.Apps, app)
 			st.Back[app] = time.Now().UTC().Format(time.RFC3339)
 		})
+		s.helperApps(app, false)
 		return
 	}
 	if app == "cleanuparr" {
@@ -549,6 +561,41 @@ func (s *Service) step(ctx context.Context, app string, p pendingSwitch) {
 	})
 	if name != "" && containerState(name) == "running" {
 		_ = s.tellTower("stop", name)
+	}
+	s.helperApps(app, true)
+}
+
+// helperApps moves the two small helpers of Radarr and Sonarr with them
+// (fixer 6). Recyclarr keeps Ben's TRaSH quality rules in step: it is
+// pointed at Harbor's side instead, so the same rules land in Harbor's Pick
+// rules every night. Unpackerr unpacks downloads for Radarr and Sonarr;
+// Harbor unpacks by itself, so Unpackerr stops once both have moved and
+// starts again when either is put back.
+func (s *Service) helperApps(app string, moved bool) {
+	if app != "radarr" && app != "sonarr" {
+		return
+	}
+	if c := container("recyclarr"); c != "" {
+		to := "old"
+		if moved {
+			to = "harbor"
+		}
+		_ = s.tellTower("recyclarr", app+"-"+to)
+	}
+	c := container("unpackerr")
+	if c == "" {
+		return
+	}
+	s.cmu.Lock()
+	st := s.loadCharge()
+	s.cmu.Unlock()
+	_, r := st.Apps["radarr"]
+	_, so := st.Apps["sonarr"]
+	switch {
+	case r && so && containerState(c) == "running":
+		_ = s.tellTower("stop", c)
+	case !(r && so) && containerState(c) != "running":
+		_ = s.tellTower("start", c)
 	}
 }
 
