@@ -7,6 +7,9 @@ import (
 	"time"
 
 	harbormedia "github.com/HolyArrs/holyarrs/app/backend/harbor/media"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/core/database"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/importer"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/library"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/sources"
 )
 
@@ -48,6 +51,15 @@ func (a *handlers) harborMediaRoutes(m *http.ServeMux) {
 				return out
 			}
 		}
+		im := &importer.Importer{Store: a.s.Store, SavePath: a.s.SavePath, Live: a.s.Live}
+		svc.Arrivals = harbormedia.ArrivalDeps{AnimeMap: a.s.AnimeMap, ImportByHand: im.ImportByHand}
+		if lib := a.s.Library; lib != nil {
+			svc.Arrivals.RemoveMovie = func(ctx context.Context, id int64) error {
+				_, err := lib.Remove(ctx, id, library.RemoveChoice{DeleteFiles: true}, true, database.System)
+				return err
+			}
+		}
+		a.s.Store.OnEvent(svc.OnEvent)
 		harborMediaSvc = svc
 		// The switch-over gate: Harbor only gets the kinds it is in charge of.
 		sources.HarborInCharge = svc.InChargeOfKind

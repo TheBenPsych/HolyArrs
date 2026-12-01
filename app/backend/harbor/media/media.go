@@ -62,6 +62,8 @@ type Service struct {
 	// searches (judged only, never sent). Nil turns the score off.
 	Queue       *jobs.Queue
 	CheckResult func(jobID int64) ([]sources.ReleaseView, bool)
+	// Arrivals is what Harbor does as a file comes in (fixers 9, 12, 13).
+	Arrivals ArrivalDeps
 
 	hc   *http.Client
 	once sync.Once
