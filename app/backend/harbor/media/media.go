@@ -30,7 +30,9 @@ import (
 	"time"
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/database"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/core/jobs"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/secrets"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/sources"
 )
 
 // HelperEnv is the address of Glowfin's helper, for example
@@ -56,9 +58,16 @@ type Service struct {
 	// MangaUnfollow stops keeping up with a title.
 	MangaUnfollow func(title string) error
 
+	// Queue and CheckResult let the practice score run Harbor's own
+	// searches (judged only, never sent). Nil turns the score off.
+	Queue       *jobs.Queue
+	CheckResult func(jobID int64) ([]sources.ReleaseView, bool)
+
 	hc   *http.Client
 	once sync.Once
 	mu   sync.Mutex // guards the switch-over file
+	pmu  sync.Mutex // guards the practice file
+	cmu  sync.Mutex // guards the in-charge file
 }
 
 func (s *Service) client() *http.Client {
@@ -150,6 +159,9 @@ func (s *Service) Routes(m *http.ServeMux) {
 	m.HandleFunc("POST /api/v1/harbor/media/{rest...}", s.pass)
 	m.HandleFunc("GET /api/v1/harbor/switchover", s.switchover)
 	m.HandleFunc("POST /api/v1/harbor/switchover/run", s.switchoverRun)
+	m.HandleFunc("GET /api/v1/harbor/practice", s.practice)
+	m.HandleFunc("POST /api/v1/harbor/practice/run", s.practiceRun)
+	m.HandleFunc("GET /api/v1/harbor/link", s.link)
 	m.HandleFunc("GET /api/v1/harbor/following", s.following)
 	m.HandleFunc("POST /api/v1/harbor/following/artist", s.followArtist)
 	m.HandleFunc("POST /api/v1/harbor/following/manga", s.unfollowManga)

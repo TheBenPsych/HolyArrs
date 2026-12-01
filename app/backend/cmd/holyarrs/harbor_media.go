@@ -20,7 +20,10 @@ var (
 
 func (a *handlers) harborMediaRoutes(m *http.ServeMux) {
 	harborMediaOnce.Do(func() {
-		svc := &harbormedia.Service{Store: a.s.Store, Vault: a.s.Secrets, ConfigDir: a.s.ConfigDir}
+		svc := &harbormedia.Service{Store: a.s.Store, Vault: a.s.Secrets, ConfigDir: a.s.ConfigDir, Queue: a.s.Queue}
+		if sr := a.s.Search; sr != nil {
+			svc.CheckResult = sr.CheckResult
+		}
 		if mg := harborMangaSvc; mg != nil {
 			svc.MangaDir = mg.Lib.Library
 			svc.MangaSearch = mg.SearchCount
