@@ -100,6 +100,7 @@ func Sonarr(d Deps) http.Handler {
 	h := &handler{Deps: d, side: "sonarr", version: SonarrVersion}
 	mux := http.NewServeMux()
 	h.common(mux)
+	h.glowfinRoutes(mux)
 	mux.HandleFunc("GET /languageprofile", h.languageProfiles)
 	mux.HandleFunc("GET /series", h.listSeries)
 	mux.HandleFunc("GET /series/lookup", h.lookupSeries)
@@ -129,6 +130,7 @@ func Radarr(d Deps) http.Handler {
 	h := &handler{Deps: d, side: "radarr", version: RadarrVersion}
 	mux := http.NewServeMux()
 	h.common(mux)
+	h.glowfinRoutes(mux)
 	mux.HandleFunc("GET /movie", h.listMovies)
 	mux.HandleFunc("GET /movie/lookup", h.lookupMovies)
 	mux.HandleFunc("GET /movie/{id}", h.getMovie)

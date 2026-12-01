@@ -331,7 +331,7 @@ func (d *TVDB) Show(ctx context.Context, id string) (Show, error) {
 		for _, e := range eps.Data.Episodes {
 			ep := Episode{Season: e.Season, Number: e.Number, Absolute: e.Absolute, Name: e.Name, Runtime: e.Runtime, ID: strconv.FormatInt(e.ID, 10)}
 			if e.Season == 0 {
-				ep.Absolute = 0
+				ep.SpecialAbsolute, ep.Absolute = e.Absolute, 0
 			}
 			if e.Aired != nil {
 				ep.AirDate, ep.AirDay = dayEnd(*e.Aired)

@@ -359,6 +359,8 @@ func (s *Service) Run(ctx context.Context) {
 		}
 		// Switches Ben pressed move on a step (fixer pick 3).
 		s.advance(ctx)
+		// Folders added by hand, every night at 3 AM (fixer pick 7).
+		s.nightFolders(ctx, now)
 		// The practice score: every 2 hours, the old apps' newest downloads.
 		if s.Queue != nil {
 			s.pmu.Lock()

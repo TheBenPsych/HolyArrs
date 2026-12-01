@@ -91,6 +91,10 @@ type Episode struct {
 	// they agree or nothing is known.
 	AltSeason  int `json:"alt_season,omitempty"`
 	AltEpisode int `json:"alt_episode,omitempty"`
+	// SpecialAbsolute is the running number the source gives a special
+	// (TVDB counts some specials in line with the episodes). Harbor only:
+	// used to read release numbers the way the groups count (fixer 8).
+	SpecialAbsolute int `json:"special_absolute,omitempty"`
 }
 
 // ShowProvider finds shows. Show takes "<kind>:<id>": the source's own id
