@@ -57,6 +57,7 @@ func (a *Handlers) Routes(m *http.ServeMux) {
 	m.HandleFunc("PUT /api/v1/subtitle-sites/{id}", a.editSubtitleSite)
 	m.HandleFunc("DELETE /api/v1/subtitle-sites/{id}", a.deleteSubtitleSite)
 	m.HandleFunc("POST /api/v1/subtitle-sites/{id}/test", a.ServeSiteTest)
+	a.harborRoutes(m) // Harbor
 }
 
 func subtitleError(w http.ResponseWriter, err error) {

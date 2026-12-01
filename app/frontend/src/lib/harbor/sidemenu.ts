@@ -14,7 +14,7 @@ import type { HarborItem, HarborSection } from './nav.ts';
 
 export type RowId =
 	| 'home' | 'discover' | 'requests' | 'calendar'
-	| 'movies' | 'shows' | 'anime' | 'music' | 'books' | 'manga' | 'missing'
+	| 'movies' | 'shows' | 'anime' | 'music' | 'books' | 'manga' | 'missing' | 'subtitles'
 	| 'downloads' | 'history'
 	| 'tower' | 'settings';
 
@@ -68,6 +68,7 @@ export function rowOf(path: string, search: Pick<URLSearchParams, 'get'> = new U
 	if (under('/requests') || under('/board')) return 'requests';
 	if (under('/calendar')) return 'calendar';
 	if (under('/books')) return 'books';
+	if (under('/subtitles') || under('/library/missing-subtitles')) return 'subtitles';
 	if (path === '/library') {
 		if (search.get('show') === 'missing') return 'missing';
 		const k = search.get('kind');
@@ -122,6 +123,8 @@ export function harborSideMenu(sections: HarborSection[], opts: { manager: boole
 	if (opts.manager) {
 		lib.push(row('manga', 'Manga', 'image', '/library?kind=manga'));
 		lib.push(row('missing', 'Missing', 'partOwned', '/library?show=missing'));
+		// The subtitle manager (Ben 2026-11-30): replaces Bazarr.
+		if (movie || show) lib.push(row('subtitles', 'Subtitles', 'subtitle', '/subtitles'));
 	}
 
 	const act: SideRow[] = [];
@@ -195,7 +198,7 @@ export interface SideTabItem { id: string; label: string; icon: string; href?: s
 export function sideTabs(menu: SideMenu, here: RowId | null): SideTabItem[] {
 	const rows = [...menu.groups.flatMap((g) => g.rows), ...menu.bottom];
 	const pick = (id: RowId) => rows.find((r) => r.id === id);
-	const libIds: RowId[] = ['movies', 'shows', 'anime', 'music', 'books', 'manga', 'missing'];
+	const libIds: RowId[] = ['movies', 'shows', 'anime', 'music', 'books', 'manga', 'missing', 'subtitles'];
 	const lib = libIds.map(pick).find(Boolean);
 	const out: SideTabItem[] = [pick('home'), pick('discover'), pick('requests')]
 		.filter((r): r is SideRow => !!r)

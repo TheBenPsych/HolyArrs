@@ -41,7 +41,7 @@ describe('harborSideMenu', () => {
 		const m = harborSideMenu(owner, { manager: true, towerDot: 'red' });
 		expect(m.groups.map((g) => [g.label, g.rows.map((r) => r.label)])).toEqual([
 			[null, ['Home', 'Discover', 'Requests', 'Calendar']],
-			['Library', ['Movies', 'Shows', 'Anime', 'Music', 'Books', 'Manga', 'Missing']],
+			['Library', ['Movies', 'Shows', 'Anime', 'Music', 'Books', 'Manga', 'Missing', 'Subtitles']],
 			['Activity', ['Downloads', 'History']]
 		]);
 		expect(m.bottom.map((r) => r.label)).toEqual(['Tower', 'Settings']);
@@ -83,6 +83,7 @@ describe('sideHere', () => {
 		expect(at('/tower?tab=jobs').tab).toBe('/tower?tab=jobs');
 		expect(at('/settings/alerts').row?.id).toBe('settings');
 		expect(at('/books').row?.id).toBe('books');
+		expect(at('/subtitles').row?.id).toBe('subtitles');
 	});
 	it('knows rows for pages that are not in the menu', () => {
 		expect(rowOf('/title/movie/123')).toBe('movies');

@@ -32,3 +32,5 @@ export { default as HarborGlyph } from './HarborGlyph.svelte';
 export { default as HarborDiscover } from './HarborDiscover.svelte';
 export { default as HarborRequests } from './HarborRequests.svelte';
 export { default as HarborAddBox } from './HarborAddBox.svelte';
+export { default as HarborSubtitles } from './HarborSubtitles.svelte';
+export { default as HarborSubsTab } from './HarborSubsTab.svelte';
