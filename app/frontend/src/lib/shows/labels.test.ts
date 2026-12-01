@@ -90,8 +90,8 @@ describe('shows in the Library filters', () => {
 
 describe('searching episodes', () => {
 	it('words the search button by Slot state', () => {
-		expect(searchWord('wanted')).toBe('Search now');
-		expect(searchWord('not_out_yet')).toBe('Search now');
+		expect(searchWord('wanted')).toBe('Get it for me');
+		expect(searchWord('not_out_yet')).toBe('Get it for me');
 		expect(searchWord('better_wanted')).toBe('Find a better copy');
 		expect(searchWord('in_library')).toBe('');
 		expect(searchWord('downloading')).toBe('');

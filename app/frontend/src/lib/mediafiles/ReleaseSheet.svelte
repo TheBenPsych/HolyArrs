@@ -3,7 +3,7 @@
 	import Sheet from '#lib/ui/Sheet.svelte';
 	import Icon from '#lib/ui/Icon.svelte';
 	import { keyReasons, verdict, verdictTone, sortReleases, releaseSorts, resolutionsOf, resolutionWord, nameMatches, sourcesOf, languagesOf, type ReleaseSort } from './releases.ts';
-	import ReleaseTags from './ReleaseTags.svelte';
+	import { copyGroup, copyHead, copyTone, copyWhy, sharing } from './copy-words.ts';
 	import { toasts } from '#lib/core/toasts.svelte.ts';
 	import { api, message, ApiError } from '#lib/core/api.ts';
 	import { bytes, agoLong } from '#lib/core/format.ts';
@@ -66,6 +66,9 @@
 	const sources = $derived(sourcesOf(releases));
 	const languages = $derived(languagesOf(releases));
 	const hidden = $derived(releases.length - releases.filter((r) => r.passed && r.state !== 'turned_down').length);
+	// Harbor (redesign 3): the drawer's sort chips and the sites the copies came from.
+	const CHIPS: { k: ReleaseSort; label: string }[] = [{ k: 'best', label: 'Best first' }, { k: 'small', label: 'Smallest' }, { k: 'seeders', label: 'Most sharing' }, { k: 'age', label: 'Newest' }];
+	const siteCount = $derived(new Set(releases.map((r) => r.source_name).filter(Boolean)).size);
 
 	$effect(() => {
 		if (open) void load();
@@ -206,20 +209,16 @@
 <Sheet bind:open title={check ? t('discover.titleOwned.checkReleases') : t('mediafiles.releaseSheet.choose')} description={scope ? `${name} · ${scope.label}` : name} size="lg" steady>
 	<div class="rs" data-testid="release-sheet">
 		{@render head?.()}
+		{#if !check}<p class="rs-intro">Harbor already picks the best copy by itself. Use this only to choose by hand.{#if total} Found {total} {total === 1 ? 'copy' : 'copies'}{#if siteCount} on {siteCount} {siteCount === 1 ? 'site' : 'sites'}{/if}.{/if}</p>{/if}
 		<div class="rs-bar">
-			<div class="rs-seg" role="tablist">
-				<button type="button" role="tab" class:on={filter === 'good'} aria-selected={filter === 'good'} onclick={() => (filter = 'good')}>{t('mediafiles.releaseSheet.good')}</button>
-				<button type="button" role="tab" class:on={filter === 'all'} aria-selected={filter === 'all'} onclick={() => (filter = 'all')}>{t('mediafiles.releaseSheet.all')} {total || ''}</button>
+			<div class="rs-chips" role="group" aria-label={t('mediafiles.releaseSheet.sortLabel')} data-testid="release-sort">
+				{#each CHIPS as c (c.k)}<button type="button" class:on={sortBy === c.k} aria-pressed={sortBy === c.k} onclick={() => setSort(c.k)}>{c.label}</button>{/each}
+				<button type="button" class:on={filter === 'good'} aria-pressed={filter === 'good'} onclick={() => (filter = filter === 'good' ? 'all' : 'good')}>Hide skipped{#if hidden}{' '}({hidden}){/if}</button>
 			</div>
-			{#if !partOnly}<button type="button" class="rs-search" disabled={running.length > 0} onclick={search}><Icon name="search" size={15} />{running.length ? t('mediafiles.releaseSheet.searchingDots') : t('mediafiles.releaseSheet.searchAgain')}</button>{/if}
+			{#if !partOnly}<button type="button" class="rs-search" disabled={running.length > 0} onclick={search}><Icon name="refresh" size={15} />{running.length ? t('mediafiles.releaseSheet.searchingDots') : 'Look again'}</button>{/if}
 		</div>
-		{#if releases.length}
+		{#if releases.length > 6}
 			<div class="rs-tools">
-				<label class="rs-sort"><span>{t('mediafiles.releaseSheet.sortLabel')}</span>
-					<select value={sortBy} onchange={(e) => setSort(e.currentTarget.value as ReleaseSort)} data-testid="release-sort">
-						{#each releaseSorts as k (k)}<option value={k}>{t(`mediafiles.releaseSheet.sort.${k}`)}</option>{/each}
-					</select>
-				</label>
 				{#if resolutions.length > 1}
 					<div class="rs-chips" role="group" aria-label={t('mediafiles.releaseSheet.sort.quality')}>
 						<button type="button" class:on={!res} aria-pressed={!res} onclick={() => (res = 0)}>{t('mediafiles.releaseSheet.anyQuality')}</button>
@@ -276,31 +275,25 @@
 			<ul class="rs-list">
 				{#each sorted as r (r.id)}
 					{@const why = deciding(r)}
+					{@const shown = 1}
 					{@const page = releasePage(r.info_url)}
 					{@const best = r.outcome === 'chosen' && r.state !== 'chosen' && r.state !== 'turned_down'}
 					<li class="rs-row" class:best class:off={!r.passed || r.state === 'turned_down'} data-testid="release">
 						<div class="rs-main">
-							<p class="rs-tags">
-								{#if best}<span class="rs-rec">{t('mediafiles.releaseSheet.recommended')}</span>{/if}
-								<ReleaseTags release={r} />
-								{#if !best}<span class="rs-verdict {verdictTone(r)}" data-testid="verdict">{verdict(r)}</span>{/if}
-							</p>
-							<p class="rs-name" title={r.name}>{#if page}<a class="rs-link" href={page} target="_blank" rel="noopener noreferrer" aria-label={t('mediafiles.releaseSheet.openPage', { name: r.name, source: r.source_name })} data-testid="release-page-link">{r.name}<Icon name="arrowUpRight" size={13} /></a>{:else}{r.name}{/if}</p>
+							<p class="rs-head"><b>{copyHead(r)}</b> <span class="muted">· {copyGroup(r)}</span>{#if r.state === 'chosen'}<span class="rs-rec">{t('mediafiles.release.chosen')}</span>{/if}</p>
 							<p class="rs-facts">
 								<span>{bytes(r.size)}</span>
-								{#if r.seeders != null}<span class:low={r.seeders < 5}>{t('mediafiles.release.seeders', { n: r.seeders })}</span>{/if}
+								{#if sharing(r)}<span class:low={r.seeders != null && r.seeders < 5}>{sharing(r)}</span>{/if}
 								<span>{r.source_name}</span>
-								<span>{r.protocol === 'usenet' ? 'Usenet' : 'Torrent'}</span>
-								{#if r.passed || r.points}<span data-testid="release-points">{t('mediafiles.release.points', { n: r.points })}</span>{/if}
 								{#if r.published_at}<span>{age(r.published_at)}</span>{/if}
 							</p>
+							<p class="rs-say {copyTone(r)}" data-testid="verdict">{copyWhy(r)}</p>
+							<p class="rs-name" title={r.name}>{#if page}<a class="rs-link" href={page} target="_blank" rel="noopener noreferrer" aria-label={t('mediafiles.releaseSheet.openPage', { name: r.name, source: r.source_name })} data-testid="release-page-link">{r.name}<Icon name="arrowUpRight" size={13} /></a>{:else}{r.name}{/if}</p>
 							{#if whyId === r.id || confirmId === r.id}
 								<ul class="rs-all" data-testid="release-reasons">{#each r.reasons as w, i (i)}<li class="rs-why {w.effect}">{serverWords(w.text)}</li>{/each}</ul>
-							{:else}
-								{#each why as w, i (i)}<p class="rs-why {w.effect}">{serverWords(w.text)}</p>{/each}
 							{/if}
 							{#if confirmId === r.id}<p class="rs-warn" role="alert">{t('mediafiles.releaseSheet.anywayWarn')}</p>{/if}
-							{#if r.reasons.length > why.length && confirmId !== r.id}<button type="button" class="rs-link rs-whybtn" aria-expanded={whyId === r.id} onclick={() => (whyId = whyId === r.id ? 0 : r.id)}>{whyId === r.id ? t('mediafiles.releaseSheet.whyHide') : t('mediafiles.releaseSheet.whyAll', { n: r.reasons.length })}</button>{/if}
+							{#if r.reasons.length > shown && confirmId !== r.id}<button type="button" class="rs-link rs-whybtn" aria-expanded={whyId === r.id} onclick={() => (whyId = whyId === r.id ? 0 : r.id)}>{whyId === r.id ? t('mediafiles.releaseSheet.whyHide') : t('mediafiles.releaseSheet.whyAll', { n: r.reasons.length })}</button>{/if}
 						</div>
 						<div class="rs-act">
 							{#if r.state === 'chosen'}
@@ -323,12 +316,14 @@
 
 <style>
 	.rs { display: grid; gap: 14px; }
+	.rs-intro { margin: 0; color: var(--text-muted); font: 500 13.5px/1.45 var(--font-ui); }
+	.rs-head { font: 500 14.5px/1.35 var(--font-ui); }
+	.rs-head b { font-weight: 700; }
+	.rs-head .rs-rec { margin-inline-start: 8px; vertical-align: 1px; }
+	.rs-say { font: 600 13px/1.35 var(--font-ui); color: var(--text-muted); }
+	.rs-say.best { color: var(--accent-text); }
+	.rs-say.no { color: var(--fail-text); }
 	.rs-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; row-gap: 8px; }
-	.rs-seg { display: inline-flex; padding: 3px; border-radius: 999px; background: color-mix(in srgb, var(--text) 7%, transparent); }
-	.rs-seg button { height: 30px; padding: 0 14px; border: 0; border-radius: 999px; background: none; color: var(--text); font: 600 13px/1 var(--font-ui); cursor: pointer; white-space: nowrap; }
-	.rs-seg button:focus-visible { outline: none; box-shadow: var(--focus-ring); }
-	@media (pointer: coarse) { .rs-seg button { height: 40px; } }
-	.rs-seg button.on { background: var(--surface-1, var(--bg)); color: var(--text); box-shadow: 0 1px 3px rgb(0 0 0 / 18%); }
 	.rs-search, .rs-primary { display: inline-flex; align-items: center; gap: 7px; height: 34px; padding: 0 14px; border: 0; border-radius: 999px; background: color-mix(in srgb, var(--text) 8%, transparent); color: var(--text); font: 600 13px/1 var(--font-ui); cursor: pointer; white-space: nowrap; }
 	.rs-primary { height: 40px; padding: 0 18px; background: var(--text); color: var(--bg); font-size: 14px; }
 	.rs-run { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 12px; background: color-mix(in srgb, var(--info) 12%, transparent); font: 500 13px/1.3 var(--font-ui); }
@@ -354,7 +349,7 @@
 	.rs-link:hover { text-decoration: underline; text-underline-offset: 3px; }
 	.rs-link:hover :global(svg) { opacity: 1; }
 	.rs-link:focus-visible { outline: none; box-shadow: var(--focus-ring); border-radius: 4px; }
-	.rs-name { font: 600 14px/1.35 var(--font-ui); overflow: hidden; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; }
+	.rs-name { font: 500 12px/1.35 var(--font-ui); color: var(--text-faint, var(--text-muted)); overflow: hidden; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 1; line-clamp: 1; -webkit-box-orient: vertical; }
 	.rs-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
 	.rs-sort { display: inline-flex; align-items: center; gap: 6px; color: var(--text-muted); font: 600 12.5px/1 var(--font-ui); }
 	.rs-sort select, .rs-q { height: 34px; padding: 0 12px; border: 0; border-radius: 999px; background: color-mix(in srgb, var(--text) 7%, transparent); color: var(--text); font: 600 13px/1 var(--font-ui); }

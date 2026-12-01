@@ -425,6 +425,7 @@
   "GET /api/v1/data-packs/{id}/preview",
   "GET /api/v1/harbor/home/new-seasons",
   "GET /api/v1/harbor/home/tiles",
+  "GET /api/v1/harbor/title-more",
   "GET /api/v1/logs/download",
   "GET /api/v1/mcp",
   "GET /api/v1/migrate/checks/{id}",

@@ -83,6 +83,7 @@ var RouteScopes = map[string]string{
 	"GET /api/v1/harbor/home/tiles":                              webserver.ScopeAdmin,
 	"PUT /api/v1/harbor/home/tiles":                              webserver.ScopeAdmin,
 	"GET /api/v1/harbor/home/new-seasons":                        webserver.ScopeAdmin,
+	"GET /api/v1/harbor/title-more":                              webserver.ScopeRead,
 	"GET /api/v1/library/watched-cleanup":                        webserver.ScopeAdmin,
 	"GET /api/v1/settings/watch-history":                         webserver.ScopeAdmin,
 	"GET /api/v1/settings/hands-off":                             webserver.ScopeAdmin,
