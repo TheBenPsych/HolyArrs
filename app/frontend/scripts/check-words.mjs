@@ -5,7 +5,8 @@ import { join, extname } from 'node:path';
 
 const banned = [
 	'Monitored', 'Wanted', 'Cutoff', 'Quality Profile', 'Root Folder', 'Download Client',
-	'Interactive Search', 'Manual Import', 'Grabbed', 'Connections', 'Discover', 'Series'
+	'Interactive Search', 'Manual Import', 'Grabbed', 'Connections', 'Series'
+	// Harbor: 'Discover' is allowed, Ben picked it as a side-menu place (redesign 3).
 ];
 const roots = ['src', 'dist'];
 const exts = new Set(['.svelte', '.ts', '.js', '.html', '.css']);

@@ -18,6 +18,12 @@
 		"path": "../../../../repo/app/frontend/node_modules/@fontsource-variable/oswald"
 	},
 	{
+		"name": "@fontsource-variable/lexend",
+		"version": "5.3.0",
+		"license": "OFL-1.1",
+		"path": "node_modules/@fontsource-variable/lexend"
+	},
+	{
 		"name": "@fontsource-variable/sora",
 		"version": "5.3.0",
 		"license": "OFL-1.1",

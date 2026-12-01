@@ -34,8 +34,7 @@ if (typeof matchMedia !== 'undefined') {
 
 
 function systemTheme(): Theme {
-	if (typeof matchMedia === 'undefined') return 'light';
-	return matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+	return 'dark'; // Harbor: dark unless Light is picked (redesign 3)
 }
 
 function storedChoice(): ThemeChoice {

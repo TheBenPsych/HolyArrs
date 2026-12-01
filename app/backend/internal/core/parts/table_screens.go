@@ -34,6 +34,9 @@ var screenOwners = map[string]Owner{
 	"/library/held":                  Media,
 	"/library/deleted":               Media,
 	"/library/stats":                 Media,
+	"/library/tidy":                  Media, // Harbor
+	"/tower":                         Core,  // Harbor
+	"/books":                         Core,  // Harbor: Books place, empty for now
 	"/library/turned-down":           Media,
 	"/library/import":                Media,
 	"/library/import-files":          Media,
