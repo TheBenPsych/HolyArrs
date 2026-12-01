@@ -43,12 +43,14 @@ type chargeEntry struct {
 
 type chargeState struct {
 	Apps map[string]chargeEntry `json:"apps"`
+	// Pending are switches Ben pressed that are still on their way.
+	Pending map[string]pendingSwitch `json:"pending,omitempty"`
 	// Back keeps the last "put it back" per app, for the page.
 	Back map[string]string `json:"back,omitempty"`
 }
 
 func (s *Service) loadCharge() chargeState {
-	st := chargeState{Apps: map[string]chargeEntry{}, Back: map[string]string{}}
+	st := chargeState{Apps: map[string]chargeEntry{}, Back: map[string]string{}, Pending: map[string]pendingSwitch{}}
 	if s.ConfigDir == "" {
 		return st
 	}
@@ -60,6 +62,9 @@ func (s *Service) loadCharge() chargeState {
 	}
 	if st.Back == nil {
 		st.Back = map[string]string{}
+	}
+	if st.Pending == nil {
+		st.Pending = map[string]pendingSwitch{}
 	}
 	return st
 }
@@ -80,16 +85,26 @@ func (s *Service) saveCharge(st chargeState) error {
 func (s *Service) inCharge(app string) bool {
 	s.cmu.Lock()
 	defer s.cmu.Unlock()
-	_, ok := s.loadCharge().Apps[app]
+	if s.chargeAt.IsZero() || time.Since(s.chargeAt) > 10*time.Second {
+		s.chargeMemo, s.chargeAt = s.loadCharge(), time.Now()
+	}
+	_, ok := s.chargeMemo.Apps[app]
 	return ok
 }
 
 // InChargeOfKind says Harbor does a kind of title itself now: movies after
 // Radarr's switch, shows after Sonarr's, artists after Lidarr's. Other code
 // (the search gate) asks this; a nil Service says no.
+//
+// The gate only works while Harbor runs beside the old apps: in watch mode,
+// or once a switch-over has started (the in-charge file exists). A Harbor
+// on its own (and the tests) gets everything, as HolyArrs does.
 func (s *Service) InChargeOfKind(kind string) bool {
 	if s == nil {
-		return false
+		return true
+	}
+	if !watchOnly() && !s.chargeFileThere() {
+		return true
 	}
 	switch kind {
 	case "movie":
@@ -100,6 +115,14 @@ func (s *Service) InChargeOfKind(kind string) bool {
 		return s.inCharge("lidarr")
 	}
 	return false
+}
+
+func (s *Service) chargeFileThere() bool {
+	if s.ConfigDir == "" {
+		return false
+	}
+	_, err := os.Stat(filepath.Join(s.ConfigDir, chargeFile))
+	return err == nil
 }
 
 // linkSides are the old apps Harbor stands in for at an address of its own.

@@ -354,6 +354,9 @@ func moveSlotTx(tx *sql.Tx, slotID int64, to mediafiles.SlotState, reason string
 
 // settleChosen makes the Release the Slot's pick. It fails with ErrBusy when the Slot, its Title or its copy no longer allows it, and then the Release is marked passed over.
 func (s *Searcher) settleChosen(ctx context.Context, slotID, releaseID int64, name string, by domain.Actor) error {
+	if err := s.slotKindGate(ctx, []int64{slotID}); err != nil {
+		return err
+	}
 	err := s.Store.Write(ctx, func(tx *sql.Tx) error {
 		from, err := choiceStateTx(tx, slotID)
 		if err != nil {

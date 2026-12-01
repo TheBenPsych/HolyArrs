@@ -71,6 +71,9 @@ func (s *Searcher) settleChosenMany(ctx context.Context, slotIDs []int64, releas
 	if len(slotIDs) == 1 {
 		return s.settleChosen(ctx, slotIDs[0], releaseID, name, by)
 	}
+	if err := s.slotKindGate(ctx, slotIDs); err != nil {
+		return err
+	}
 	err := s.Store.Write(ctx, func(tx *sql.Tx) error {
 		for _, id := range slotIDs {
 			from, err := choiceStateTx(tx, id)

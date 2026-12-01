@@ -357,6 +357,8 @@ func (s *Service) Run(ctx context.Context) {
 		if now.Hour() == 3 && now.Minute() >= 30 && ran.Format("2006-01-02") != now.Format("2006-01-02") {
 			s.RunPretend(ctx, now)
 		}
+		// Switches Ben pressed move on a step (fixer pick 3).
+		s.advance(ctx)
 		// The practice score: every 2 hours, the old apps' newest downloads.
 		if s.Queue != nil {
 			s.pmu.Lock()
