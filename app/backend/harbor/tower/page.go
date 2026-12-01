@@ -26,6 +26,11 @@ type towerFile struct {
 	ParCron string      `json:"parity_cron"`
 	Mover   string      `json:"mover_cron"`
 	Asks    []askDone   `json:"asks_done"`
+	// Outside is the internet name Glowfin is reached by away from home
+	// ("https://name.duckdns.org"; Glowfin's helper learns it).
+	Outside string `json:"outside"`
+	// UpdateLog is the end of Tower's hourly update log (autosetup.log).
+	UpdateLog []string `json:"update_log"`
 }
 
 type driveRow struct {

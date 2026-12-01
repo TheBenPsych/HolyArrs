@@ -173,7 +173,7 @@
 		<div class="al {a.level === 'red' ? 'r' : 'a'}" data-testid="tower-alert">
 			<span class="ai"><Icon name={ALERT_ICON[a.kind] ?? 'alert'} size={17} /></span>
 			<p><b>{a.title}</b> <span class="muted">{a.text}</span></p>
-			{#if a.kind === 'drive'}<a class="btn sm" href="#drives">See drives</a>{:else if a.button && a.href && a.href !== '/tower'}<a class="btn sm" href={to(a.href)}>{a.button}</a>{/if}
+			{#if a.kind === 'drive'}<a class="btn sm" href="#drives">See drives</a>{:else if a.do}<a class="btn sm" href="#apps">See apps</a>{:else if a.button && a.href && a.href !== '/tower'}<a class="btn sm" href={to(a.href)}>{a.button}</a>{/if}
 		</div>
 	{/each}
 
@@ -222,7 +222,7 @@
 			{/each}
 		</div>
 
-		<div class="card" data-testid="tower-apps">
+		<div class="card" id="apps" data-testid="tower-apps">
 			<div class="card-h">
 				<span class="hic"><Icon name="play" size={15} /></span>
 				<h2>Apps</h2>

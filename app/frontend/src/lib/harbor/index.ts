@@ -44,3 +44,5 @@ export { default as HarborQualityRule } from './HarborQualityRule.svelte';
 export { CHANGE_KINDS, changeLine, settingsGroups, wasName, whenWords } from './tower-bold.ts';
 export { FILE_PAGES, changeViews, keyWords, readSettingsFile, settingsFileName, type SettingsFile } from './settings-file.ts';
 export type { GamesAnswer, TowerPage } from './tower-page.ts';
+export { TILE_DEFAULT, TILE_NAMES, type TileId } from './home.ts';
+export { homeTiles, loadTiles, saveTiles } from './home-tiles.svelte.ts';

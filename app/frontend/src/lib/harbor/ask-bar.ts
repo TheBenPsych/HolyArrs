@@ -12,14 +12,17 @@ export type AskCommand =
 	| { kind: 'why'; q: string }
 	| { kind: 'pause' }
 	| { kind: 'resume' }
+	| { kind: 'approveAll' }
+	| { kind: 'restart'; q: string }
+	| { kind: 'missing'; q: string }
 	| { kind: 'go'; href: string; label: string };
 
 /** Places and settings you can jump to by name. Several words can lead to one place. */
 export const JUMPS: { words: string[]; href: string; label: string }[] = [
-	{ words: ['today', 'home'], href: '/', label: 'Today' },
-	{ words: ['board'], href: '/board', label: 'the Board' },
-	{ words: ['explore', 'popular', 'trending'], href: '/explore', label: 'Explore' },
-	{ words: ['shelves', 'library'], href: '/library', label: 'Shelves' },
+	{ words: ['today', 'home'], href: '/', label: 'Home' },
+	{ words: ['board'], href: '/board', label: 'the old Board' },
+	{ words: ['discover', 'explore', 'popular', 'trending'], href: '/discover', label: 'Discover' },
+	{ words: ['shelves', 'library'], href: '/library', label: 'the Library' },
 	{ words: ['tower', 'status', 'health'], href: '/tower', label: 'Tower' },
 	{ words: ['jobs', 'tasks'], href: '/tower?tab=jobs', label: 'Tower › Jobs' },
 	{ words: ['rules'], href: '/tower?tab=rules', label: 'Tower › Rules' },
@@ -55,7 +58,12 @@ export function ask(typed: string): AskCommand | null {
 	if (!low) return null;
 	if (/^(pause|stop|hold)( all)?( the)? downloads?\b/.test(low)) return { kind: 'pause' };
 	if (/^(resume|restart|unpause|start)( all)?( the)? downloads?\b/.test(low)) return { kind: 'resume' };
-	let m = /^(?:get|ask for|request|download|add) (.+)$/i.exec(t);
+	if (/^(approve|accept|say yes to) (all|every|everything)( the)?( waiting)?( requests?| asks?)?$/.test(strip(low)) || /^approve (the )?(waiting )?requests$/.test(strip(low))) return { kind: 'approveAll' };
+	let m = /^(?:restart|reboot|start) (?:the )?(.+?)(?: app)?$/i.exec(strip(t));
+	if (m && strip(m[1])) return { kind: 'restart', q: strip(m[1]) };
+	m = /^(?:get|find|look for|search for|grab) (?:the |all )?missing(?: episodes?| seasons?)?(?: for| of| in| from)? (.+)$/i.exec(t);
+	if (m && strip(m[1])) return { kind: 'missing', q: strip(m[1]) };
+	m = /^(?:get|ask for|request|download|add) (.+)$/i.exec(t);
 	if (m && strip(m[1])) return { kind: 'get', q: strip(m[1]) };
 	m = /^(?:why is|why's|why isn't|where is|where's|what happened to|status of|how is|how's) (.+?)(?: missing| not here| not on glowfin| not there| stuck| doing)?\s*\??$/i.exec(t);
 	if (m && strip(m[1])) return { kind: 'why', q: strip(m[1]) };
@@ -69,6 +77,9 @@ export const EXAMPLES: { text: string; does: string }[] = [
 	{ text: 'get dune part three', does: 'Finds it so you can ask for it' },
 	{ text: 'why is one piece missing?', does: 'Answers from its request' },
 	{ text: 'pause downloads', does: 'Handy on game night' },
+	{ text: 'approve all', does: 'Says yes to every waiting request' },
+	{ text: 'restart jellyfin', does: 'Restarts a Tower app' },
+	{ text: 'get missing for one piece', does: 'Looks for everything it is missing' },
 	{ text: 'subtitles', does: 'Jumps to that setting' }
 ];
 

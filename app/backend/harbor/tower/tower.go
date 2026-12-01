@@ -55,6 +55,8 @@ type Service struct {
 	ampAt    time.Time
 	sparkAt  time.Time
 	sparkVal map[string][]Point
+	outMu    sync.Mutex
+	outside  outsideState
 }
 
 // HealthDirFromEnv is where Tower's health files are, or "".
@@ -134,6 +136,7 @@ func (s *Service) Routes(m *http.ServeMux) {
 // Run keeps the pulse log and the nightly speed check going until ctx ends.
 func (s *Service) Run(ctx context.Context) {
 	go s.speedLoop(ctx)
+	go s.outsideLoop(ctx)
 	t := time.NewTicker(pulseEvery)
 	defer t.Stop()
 	first := time.NewTimer(time.Minute)

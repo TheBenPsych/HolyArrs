@@ -103,6 +103,9 @@ type HarborAlert struct {
 	Text   string `json:"text"`
 	Button string `json:"button,omitempty"`
 	Href   string `json:"href,omitempty"`
+	// Do is an API path (under /api/v1) the button posts to instead of
+	// following Href (Start or Restart on a stopped app).
+	Do string `json:"do,omitempty"`
 }
 
 // HarborTiles are the hardware numbers for the tiles (nil: unknown).
@@ -520,6 +523,11 @@ func phoneKinds(as []HarborAlert) []HarborAlert {
 		switch a.Kind {
 		case "power", "heat", "memory", "drive", "crash", "update", "outside":
 			out = append(out, a)
+		case "app":
+			// A Tower app that stopped by itself (harbor/tower); folder checks stay off the phone.
+			if strings.HasPrefix(a.Key, "app:stopped:") {
+				out = append(out, a)
+			}
 		}
 	}
 	return out

@@ -31,13 +31,18 @@ func harborTower(store *database.Store, vault *secrets.Vault, configDir string) 
 		if store != nil {
 			harborTowerSvc.SetFreeSpace(func(ctx context.Context) (int64, int64) { return mediaSpace(ctx, store) })
 		}
-		// A slow or failed nightly internet check shows on Home and the Tower page.
+		// A slow or failed nightly internet check, a stopped app, a failed update and
+		// Glowfin not reachable away from home show on Home and the Tower page.
 		health.HarborExtraAlerts = func() []health.HarborAlert {
-			title, text := harborTowerSvc.SlowInternet()
-			if title == "" {
-				return nil
+			var out []health.HarborAlert
+			if title, text := harborTowerSvc.SlowInternet(); title != "" {
+				out = append(out, health.HarborAlert{Key: "internet", Level: "amber", Kind: "outside", Title: title, Text: text, Button: "Open Tower", Href: "/tower"})
 			}
-			return []health.HarborAlert{{Key: "internet", Level: "amber", Kind: "outside", Title: title, Text: text, Button: "Open Tower", Href: "/tower"}}
+			// An app that stopped (with Start or Restart), an update that went wrong, and Glowfin not reachable away from home.
+			for _, a := range harborTowerSvc.Alerts() {
+				out = append(out, health.HarborAlert{Key: a.Key, Level: a.Level, Kind: a.Kind, Title: a.Title, Text: a.Text, Button: a.Button, Href: a.Href, Do: a.Do})
+			}
+			return out
 		}
 	})
 	return harborTowerSvc

@@ -11,6 +11,8 @@ export interface TowerAlert {
 	text: string;
 	button?: string;
 	href?: string;
+	/** An API path the button posts to (Start or Restart a stopped app) instead of following href. */
+	do?: string;
 }
 
 export interface TowerTiles {
