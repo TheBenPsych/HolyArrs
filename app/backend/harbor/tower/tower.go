@@ -139,6 +139,7 @@ func (s *Service) Routes(m *http.ServeMux) {
 func (s *Service) Run(ctx context.Context) {
 	go s.speedLoop(ctx)
 	go s.outsideLoop(ctx)
+	go s.driveMapLoop(ctx) // fixer 15: which drive each title is on
 	t := time.NewTicker(pulseEvery)
 	defer t.Stop()
 	first := time.NewTimer(time.Minute)
