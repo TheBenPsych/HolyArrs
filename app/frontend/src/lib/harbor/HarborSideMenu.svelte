@@ -3,7 +3,7 @@
      Requests and Calendar; the Library and Activity groups; Tower (with its
      red or green dot) and Settings at the bottom; then you and the bell.
      Replaces the floating top menu (hooked in routes/+layout.svelte). On
-     tablets it shows icons only; phones use the tab bar instead. -->
+     tablets (narrower than 1280 px) it shows icons only; phones use the tab bar instead. -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import Icon, { type IconName } from '#lib/ui/Icon.svelte';
@@ -97,7 +97,9 @@
 	.sbox:hover { color: var(--text-muted); border-color: var(--text-faint); }
 	.sbox:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 
-	.groups { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+	/* Grows, never shrinks: on a short screen the whole menu scrolls instead of rows sliding under you and the bell. */
+	.harbor-side > :global(*) { flex-shrink: 0; }
+	.groups { flex: 1 0 auto; display: flex; flex-direction: column; }
 	ul { display: flex; flex-direction: column; gap: 2px; list-style: none; margin: 0; padding: 0; }
 	.ng { margin: 0; padding: 16px 10px 6px; font: 600 11px/1 var(--font-ui); letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-faint); min-height: 33px; }
 	.spacer { flex: 1; min-height: 16px; }

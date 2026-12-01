@@ -12,133 +12,134 @@ import (
 // RoutePerms says what each route needs. Routes missing here are for the
 // owner only, so a new route is closed until someone decides who may use it.
 var RoutePerms = map[string]webserver.Perm{
-	"GET /api/v1/plugins":                               webserver.NeedOwner,
-	"POST /api/v1/plugin-hooks/artwork":                 webserver.NeedOwner, // a plugin token only; the handler refuses people
-	"POST /api/v1/plugin-hooks/notify":                  webserver.NeedOwner, // a plugin token only; the handler refuses people
-	"GET /api/v1/plugin-hooks/botcheck":                 webserver.NeedOwner, // a plugin token only; the handler refuses people
-	"POST /api/v1/plugin-hooks/botcheck":                webserver.NeedOwner, // a plugin token only; the handler refuses people
-	"GET /api/v1/plugin-hooks/metadata":                 webserver.NeedOwner, // a plugin token only; the handler refuses people
-	"POST /api/v1/plugin-hooks/metadata":                webserver.NeedOwner, // a plugin token only; the handler refuses people
-	"GET /api/v1/plugin-hooks/subtitles":                webserver.NeedOwner, // a plugin token only; the handler refuses people
-	"POST /api/v1/plugin-hooks/subtitles":               webserver.NeedOwner, // a plugin token only; the handler refuses people
-	"GET /api/v1/plugins/{id}/activity":                 webserver.NeedOwner,
-	"GET /api/v1/plugins/{id}/remote/status":            webserver.NeedOwner,
-	"POST /api/v1/plugins/{id}/remote/signout":          webserver.NeedOwner,
-	"POST /api/v1/plugins/{id}/remote/name":             webserver.NeedOwner,
-	"GET /api/v1/plugin-page-files/{token}/{path...}":   webserver.NeedPublic, // a random short-lived token is the key
-	"GET /api/v1/plugin-stream/{token}":                 webserver.NeedSignedIn,
-	"POST /api/v1/plugin-hooks/link":                    webserver.NeedOwner, // a plugin token only; the handler refuses people
-	"GET /api/v1/plugin-hooks/links":                    webserver.NeedOwner, // a plugin token only; the handler refuses people
-	"DELETE /api/v1/plugin-hooks/links/{user}":          webserver.NeedOwner, // a plugin token only; the handler refuses people
-	"GET /api/v1/my/plugin-links":                       webserver.NeedSelf,
-	"POST /api/v1/my/plugin-links":                      webserver.NeedSelf,
-	"DELETE /api/v1/my/plugin-links/{plugin}":           webserver.NeedSelf,
-	"GET /api/v1/plugin-widgets":                        webserver.NeedSignedIn,
-	"GET /api/v1/titles/{id}/plugin-sections":           webserver.NeedSignedIn,
-	"GET /api/v1/plugin-pages":                          webserver.NeedOwner,
-	"POST /api/v1/plugin-pages/{plugin}/{page}/open":    webserver.NeedOwner,
-	"POST /api/v1/plugin-pages/{plugin}/call":           webserver.NeedOwner,
-	"POST /api/v1/plugin-pages/{plugin}/play":           webserver.NeedOwner,
-	"GET /api/v1/plugin-hooks/downloader":               webserver.NeedOwner, // a plugin token only; the handler refuses people
-	"POST /api/v1/plugin-hooks/downloader":              webserver.NeedOwner, // a plugin token only; the handler refuses people
-	"GET /api/v1/plugin-hooks/releases":                 webserver.NeedOwner, // a plugin token only; the handler refuses people
-	"POST /api/v1/plugin-hooks/releases":                webserver.NeedOwner, // a plugin token only; the handler refuses people
-	"GET /api/v1/plugin-hooks/tools":                    webserver.NeedOwner, // a plugin token only; the handler refuses people
-	"POST /api/v1/plugin-hooks/tools":                   webserver.NeedOwner, // a plugin token only; the handler refuses people
-	"PUT /api/v1/plugin-hooks/tools":                    webserver.NeedOwner, // a plugin token only; the handler refuses people
-	"GET /api/v1/plugin-hooks/events":                   webserver.NeedOwner, // a plugin token only; the handler refuses people
-	"GET /api/v1/plugin-hooks/sections":                 webserver.NeedOwner, // a plugin token only; the handler refuses people
-	"POST /api/v1/plugin-hooks/sections":                webserver.NeedOwner, // a plugin token only; the handler refuses people
-	"GET /api/v1/plugin-hooks/pages":                    webserver.NeedOwner, // a plugin token only; the handler refuses people
-	"POST /api/v1/plugin-hooks/pages":                   webserver.NeedOwner, // a plugin token only; the handler refuses people
-	"PUT /api/v1/plugin-hooks/pages":                    webserver.NeedOwner, // a plugin token only; the handler refuses people
-	"PUT /api/v1/plugin-hooks/home-widget":              webserver.NeedOwner, // a plugin token only; the handler refuses people
-	"GET /api/v1/plugin-hooks/users":                    webserver.NeedOwner, // a plugin token only; the handler refuses people
-	"POST /api/v1/plugin-hooks/stream":                  webserver.NeedOwner, // a plugin token only; the handler refuses people
-	"GET /api/v1/plugin-images/{path...}":               webserver.NeedOwner,
-	"POST /api/v1/plugins/refresh":                      webserver.NeedOwner,
-	"POST /api/v1/plugins/{id}/install":                 webserver.NeedOwner,
-	"POST /api/v1/plugins/{id}/start":                   webserver.NeedOwner,
-	"POST /api/v1/plugins/{id}/stop":                    webserver.NeedOwner,
-	"PUT /api/v1/plugins/file-lock":                     webserver.NeedOwner,
-	"PUT /api/v1/plugins/net-lock":                      webserver.NeedOwner,
-	"PUT /api/v1/plugins/dev-mode":                      webserver.NeedOwner,
-	"POST /api/v1/plugins/{id}/dev-install":             webserver.NeedOwner,
-	"POST /api/v1/plugins/{id}/test-event":              webserver.NeedOwner,
-	"PUT /api/v1/plugins/{id}/test-versions":            webserver.NeedOwner,
-	"POST /api/v1/plugins/{id}/approve":                 webserver.NeedOwner,
-	"PUT /api/v1/plugins/{id}/owner-hosts":              webserver.NeedOwner,
-	"DELETE /api/v1/plugins/{id}":                       webserver.NeedOwner,
-	"GET /api/v1/plugins/{id}/settings":                 webserver.NeedOwner,
-	"PUT /api/v1/plugins/{id}/settings":                 webserver.NeedOwner,
-	"GET /api/v1/data-packs":                            webserver.NeedOwner,
-	"GET /api/v1/data-packs/{id}":                       webserver.NeedOwner,
-	"GET /api/v1/data-packs/{id}/preview":               webserver.NeedOwner,
-	"POST /api/v1/data-packs/validate":                  webserver.NeedOwner,
-	"POST /api/v1/data-packs":                           webserver.NeedOwner,
-	"POST /api/v1/data-packs/{id}/apply":                webserver.NeedOwner,
-	"GET /api/v1/titles/{id}/copies":                    webserver.PermManageLibrary,
-	"POST /api/v1/titles/{id}/versions/{vid}/adopt":     webserver.PermManageLibrary,
-	"GET /api/v1/people/search":                         webserver.NeedSignedIn,
-	"GET /api/v1/people/popular":                        webserver.NeedSignedIn,
-	"GET /api/v1/people/shelves":                        webserver.NeedSignedIn,
-	"GET /api/v1/people/shelves/{id}":                   webserver.NeedSignedIn,
-	"GET /api/v1/people/{id}":                           webserver.NeedSignedIn,
-	"GET /api/v1/wiki/{kind}/{id}":                      webserver.NeedSignedIn,
-	"POST /api/v1/people/{id}/movies/review":            webserver.NeedSignedIn,
-	"GET /api/v1/titles/{id}/people":                    webserver.NeedSignedIn,
-	"PUT /api/v1/titles/{id}/files/{fid}/choices":       webserver.PermManageLibrary,
-	"POST /api/v1/titles/{id}/files/{fid}/keep-and-add": webserver.PermManageLibrary,
-	"GET /api/v1/titles/{id}/files/{fid}/save":          webserver.PermSaveFiles, // the file itself, to the person's device
-	"PUT /api/v1/downloads/{id}/edition":                webserver.PermManageLibrary,
-	"GET /api/v1/collections":                           webserver.NeedSignedIn,
-	"GET /api/v1/collections/{id}":                      webserver.NeedSignedIn,
-	"POST /api/v1/collections/{id}/remove/preview":      webserver.PermManageLibrary,
-	"POST /api/v1/collections/{id}/remove":              webserver.PermManageLibrary,
-	"GET /api/v1/library/copies":                        webserver.PermManageLibrary,
-	"POST /api/v1/library/copies/search/preview":        webserver.PermManageLibrary,
-	"POST /api/v1/library/copies/search":                webserver.PermManageLibrary,
-	"GET /api/v1/library/stats":                         webserver.PermManageLibrary,
-	"GET /api/v1/library/unmatched-music":               webserver.PermManageLibrary,
-	"GET /api/v1/library/stats/watched":                 webserver.PermManageLibrary,
-	"GET /api/v1/media-servers/watch-links":             webserver.PermManageLibrary,
-	"GET /api/v1/media-servers/watching":                webserver.PermManageLibrary,
-	"GET /api/v1/harbor/shelves/plays":                  webserver.PermManageLibrary,
-	"GET /api/v1/harbor/shelves/glowfin":                webserver.PermManageLibrary,
-	"GET /api/v1/harbor/finish":                         webserver.NeedSignedIn,
-	"GET /api/v1/harbor/names":                          webserver.NeedSignedIn,
-	"GET /api/v1/harbor/title-files":                    webserver.NeedSignedIn,
-	"GET /api/v1/harbor/tower/week":                     webserver.PermManageLibrary,
-	"GET /api/v1/harbor/tower/pulse":                    webserver.PermManageLibrary,
-	"GET /api/v1/harbor/tower/page":                     webserver.PermManageLibrary,
-	"GET /api/v1/harbor/tower/day":                      webserver.PermManageLibrary,
-	"POST /api/v1/harbor/tower/apps/{name}/{action}":    webserver.PermSettings,
-	"GET /api/v1/harbor/tower/games":                    webserver.PermManageLibrary,
-	"POST /api/v1/harbor/tower/games/{id}/{action}":     webserver.PermSettings,
-	"GET /api/v1/harbor/tower/amp":                      webserver.PermSettings,
-	"PUT /api/v1/harbor/tower/amp":                      webserver.PermSettings,
-	"GET /api/v1/harbor/tower/speed":                    webserver.PermManageLibrary,
-	"POST /api/v1/harbor/tower/speed/run":               webserver.PermSettings,
-	"GET /api/v1/harbor/home/tower":                     webserver.PermManageLibrary,
-	"GET /api/v1/harbor/home/report":                    webserver.PermManageLibrary,
-	"GET /api/v1/harbor/missing":                        webserver.PermManageLibrary,
-	"GET /api/v1/harbor/usual-times":                    webserver.NeedSignedIn,
-	"GET /api/v1/harbor/askers":                         webserver.PermApprove,
-	"GET /api/v1/harbor/shrinker":                       webserver.PermManageLibrary,
-	"POST /api/v1/harbor/shrinker/action":               webserver.PermSettings,
-	"PUT /api/v1/harbor/shrinker/settings":              webserver.PermSettings,
-	"GET /api/v1/my/watched":                            webserver.NeedSignedIn,
-	"GET /api/v1/library/watched-by-anyone":             webserver.NeedUsers,
-	"GET /api/v1/library/watched-cleanup":               webserver.NeedUsers,
-	"GET /api/v1/settings/watch-history":                webserver.NeedOwner,
-	"GET /api/v1/settings/hands-off":                    webserver.NeedOwner,
-	"PUT /api/v1/settings/hands-off":                    webserver.NeedOwner,
-	"PUT /api/v1/settings/watch-history":                webserver.NeedOwner,
-	"GET /api/v1/settings/plex-labels":                  webserver.NeedOwner,
-	"PUT /api/v1/settings/plex-labels":                  webserver.NeedOwner,
-	"POST /api/v1/settings/plex-labels/run":             webserver.NeedOwner,
-	"GET /api/v1/settings/default-tracks":               webserver.NeedOwner,
-	"PUT /api/v1/settings/default-tracks":               webserver.NeedOwner,
+	"GET /api/v1/plugins":                                    webserver.NeedOwner,
+	"POST /api/v1/plugin-hooks/artwork":                      webserver.NeedOwner, // a plugin token only; the handler refuses people
+	"POST /api/v1/plugin-hooks/notify":                       webserver.NeedOwner, // a plugin token only; the handler refuses people
+	"GET /api/v1/plugin-hooks/botcheck":                      webserver.NeedOwner, // a plugin token only; the handler refuses people
+	"POST /api/v1/plugin-hooks/botcheck":                     webserver.NeedOwner, // a plugin token only; the handler refuses people
+	"GET /api/v1/plugin-hooks/metadata":                      webserver.NeedOwner, // a plugin token only; the handler refuses people
+	"POST /api/v1/plugin-hooks/metadata":                     webserver.NeedOwner, // a plugin token only; the handler refuses people
+	"GET /api/v1/plugin-hooks/subtitles":                     webserver.NeedOwner, // a plugin token only; the handler refuses people
+	"POST /api/v1/plugin-hooks/subtitles":                    webserver.NeedOwner, // a plugin token only; the handler refuses people
+	"GET /api/v1/plugins/{id}/activity":                      webserver.NeedOwner,
+	"GET /api/v1/plugins/{id}/remote/status":                 webserver.NeedOwner,
+	"POST /api/v1/plugins/{id}/remote/signout":               webserver.NeedOwner,
+	"POST /api/v1/plugins/{id}/remote/name":                  webserver.NeedOwner,
+	"GET /api/v1/plugin-page-files/{token}/{path...}":        webserver.NeedPublic, // a random short-lived token is the key
+	"POST /api/v1/public/harbor/ask/{id}/{do}/{until}/{sig}": webserver.NeedPublic, // Harbor: a signature in the path is the key
+	"GET /api/v1/plugin-stream/{token}":                      webserver.NeedSignedIn,
+	"POST /api/v1/plugin-hooks/link":                         webserver.NeedOwner, // a plugin token only; the handler refuses people
+	"GET /api/v1/plugin-hooks/links":                         webserver.NeedOwner, // a plugin token only; the handler refuses people
+	"DELETE /api/v1/plugin-hooks/links/{user}":               webserver.NeedOwner, // a plugin token only; the handler refuses people
+	"GET /api/v1/my/plugin-links":                            webserver.NeedSelf,
+	"POST /api/v1/my/plugin-links":                           webserver.NeedSelf,
+	"DELETE /api/v1/my/plugin-links/{plugin}":                webserver.NeedSelf,
+	"GET /api/v1/plugin-widgets":                             webserver.NeedSignedIn,
+	"GET /api/v1/titles/{id}/plugin-sections":                webserver.NeedSignedIn,
+	"GET /api/v1/plugin-pages":                               webserver.NeedOwner,
+	"POST /api/v1/plugin-pages/{plugin}/{page}/open":         webserver.NeedOwner,
+	"POST /api/v1/plugin-pages/{plugin}/call":                webserver.NeedOwner,
+	"POST /api/v1/plugin-pages/{plugin}/play":                webserver.NeedOwner,
+	"GET /api/v1/plugin-hooks/downloader":                    webserver.NeedOwner, // a plugin token only; the handler refuses people
+	"POST /api/v1/plugin-hooks/downloader":                   webserver.NeedOwner, // a plugin token only; the handler refuses people
+	"GET /api/v1/plugin-hooks/releases":                      webserver.NeedOwner, // a plugin token only; the handler refuses people
+	"POST /api/v1/plugin-hooks/releases":                     webserver.NeedOwner, // a plugin token only; the handler refuses people
+	"GET /api/v1/plugin-hooks/tools":                         webserver.NeedOwner, // a plugin token only; the handler refuses people
+	"POST /api/v1/plugin-hooks/tools":                        webserver.NeedOwner, // a plugin token only; the handler refuses people
+	"PUT /api/v1/plugin-hooks/tools":                         webserver.NeedOwner, // a plugin token only; the handler refuses people
+	"GET /api/v1/plugin-hooks/events":                        webserver.NeedOwner, // a plugin token only; the handler refuses people
+	"GET /api/v1/plugin-hooks/sections":                      webserver.NeedOwner, // a plugin token only; the handler refuses people
+	"POST /api/v1/plugin-hooks/sections":                     webserver.NeedOwner, // a plugin token only; the handler refuses people
+	"GET /api/v1/plugin-hooks/pages":                         webserver.NeedOwner, // a plugin token only; the handler refuses people
+	"POST /api/v1/plugin-hooks/pages":                        webserver.NeedOwner, // a plugin token only; the handler refuses people
+	"PUT /api/v1/plugin-hooks/pages":                         webserver.NeedOwner, // a plugin token only; the handler refuses people
+	"PUT /api/v1/plugin-hooks/home-widget":                   webserver.NeedOwner, // a plugin token only; the handler refuses people
+	"GET /api/v1/plugin-hooks/users":                         webserver.NeedOwner, // a plugin token only; the handler refuses people
+	"POST /api/v1/plugin-hooks/stream":                       webserver.NeedOwner, // a plugin token only; the handler refuses people
+	"GET /api/v1/plugin-images/{path...}":                    webserver.NeedOwner,
+	"POST /api/v1/plugins/refresh":                           webserver.NeedOwner,
+	"POST /api/v1/plugins/{id}/install":                      webserver.NeedOwner,
+	"POST /api/v1/plugins/{id}/start":                        webserver.NeedOwner,
+	"POST /api/v1/plugins/{id}/stop":                         webserver.NeedOwner,
+	"PUT /api/v1/plugins/file-lock":                          webserver.NeedOwner,
+	"PUT /api/v1/plugins/net-lock":                           webserver.NeedOwner,
+	"PUT /api/v1/plugins/dev-mode":                           webserver.NeedOwner,
+	"POST /api/v1/plugins/{id}/dev-install":                  webserver.NeedOwner,
+	"POST /api/v1/plugins/{id}/test-event":                   webserver.NeedOwner,
+	"PUT /api/v1/plugins/{id}/test-versions":                 webserver.NeedOwner,
+	"POST /api/v1/plugins/{id}/approve":                      webserver.NeedOwner,
+	"PUT /api/v1/plugins/{id}/owner-hosts":                   webserver.NeedOwner,
+	"DELETE /api/v1/plugins/{id}":                            webserver.NeedOwner,
+	"GET /api/v1/plugins/{id}/settings":                      webserver.NeedOwner,
+	"PUT /api/v1/plugins/{id}/settings":                      webserver.NeedOwner,
+	"GET /api/v1/data-packs":                                 webserver.NeedOwner,
+	"GET /api/v1/data-packs/{id}":                            webserver.NeedOwner,
+	"GET /api/v1/data-packs/{id}/preview":                    webserver.NeedOwner,
+	"POST /api/v1/data-packs/validate":                       webserver.NeedOwner,
+	"POST /api/v1/data-packs":                                webserver.NeedOwner,
+	"POST /api/v1/data-packs/{id}/apply":                     webserver.NeedOwner,
+	"GET /api/v1/titles/{id}/copies":                         webserver.PermManageLibrary,
+	"POST /api/v1/titles/{id}/versions/{vid}/adopt":          webserver.PermManageLibrary,
+	"GET /api/v1/people/search":                              webserver.NeedSignedIn,
+	"GET /api/v1/people/popular":                             webserver.NeedSignedIn,
+	"GET /api/v1/people/shelves":                             webserver.NeedSignedIn,
+	"GET /api/v1/people/shelves/{id}":                        webserver.NeedSignedIn,
+	"GET /api/v1/people/{id}":                                webserver.NeedSignedIn,
+	"GET /api/v1/wiki/{kind}/{id}":                           webserver.NeedSignedIn,
+	"POST /api/v1/people/{id}/movies/review":                 webserver.NeedSignedIn,
+	"GET /api/v1/titles/{id}/people":                         webserver.NeedSignedIn,
+	"PUT /api/v1/titles/{id}/files/{fid}/choices":            webserver.PermManageLibrary,
+	"POST /api/v1/titles/{id}/files/{fid}/keep-and-add":      webserver.PermManageLibrary,
+	"GET /api/v1/titles/{id}/files/{fid}/save":               webserver.PermSaveFiles, // the file itself, to the person's device
+	"PUT /api/v1/downloads/{id}/edition":                     webserver.PermManageLibrary,
+	"GET /api/v1/collections":                                webserver.NeedSignedIn,
+	"GET /api/v1/collections/{id}":                           webserver.NeedSignedIn,
+	"POST /api/v1/collections/{id}/remove/preview":           webserver.PermManageLibrary,
+	"POST /api/v1/collections/{id}/remove":                   webserver.PermManageLibrary,
+	"GET /api/v1/library/copies":                             webserver.PermManageLibrary,
+	"POST /api/v1/library/copies/search/preview":             webserver.PermManageLibrary,
+	"POST /api/v1/library/copies/search":                     webserver.PermManageLibrary,
+	"GET /api/v1/library/stats":                              webserver.PermManageLibrary,
+	"GET /api/v1/library/unmatched-music":                    webserver.PermManageLibrary,
+	"GET /api/v1/library/stats/watched":                      webserver.PermManageLibrary,
+	"GET /api/v1/media-servers/watch-links":                  webserver.PermManageLibrary,
+	"GET /api/v1/media-servers/watching":                     webserver.PermManageLibrary,
+	"GET /api/v1/harbor/shelves/plays":                       webserver.PermManageLibrary,
+	"GET /api/v1/harbor/shelves/glowfin":                     webserver.PermManageLibrary,
+	"GET /api/v1/harbor/finish":                              webserver.NeedSignedIn,
+	"GET /api/v1/harbor/names":                               webserver.NeedSignedIn,
+	"GET /api/v1/harbor/title-files":                         webserver.NeedSignedIn,
+	"GET /api/v1/harbor/tower/week":                          webserver.PermManageLibrary,
+	"GET /api/v1/harbor/tower/pulse":                         webserver.PermManageLibrary,
+	"GET /api/v1/harbor/tower/page":                          webserver.PermManageLibrary,
+	"GET /api/v1/harbor/tower/day":                           webserver.PermManageLibrary,
+	"POST /api/v1/harbor/tower/apps/{name}/{action}":         webserver.PermSettings,
+	"GET /api/v1/harbor/tower/games":                         webserver.PermManageLibrary,
+	"POST /api/v1/harbor/tower/games/{id}/{action}":          webserver.PermSettings,
+	"GET /api/v1/harbor/tower/amp":                           webserver.PermSettings,
+	"PUT /api/v1/harbor/tower/amp":                           webserver.PermSettings,
+	"GET /api/v1/harbor/tower/speed":                         webserver.PermManageLibrary,
+	"POST /api/v1/harbor/tower/speed/run":                    webserver.PermSettings,
+	"GET /api/v1/harbor/home/tower":                          webserver.PermManageLibrary,
+	"GET /api/v1/harbor/home/report":                         webserver.PermManageLibrary,
+	"GET /api/v1/harbor/missing":                             webserver.PermManageLibrary,
+	"GET /api/v1/harbor/usual-times":                         webserver.NeedSignedIn,
+	"GET /api/v1/harbor/askers":                              webserver.PermApprove,
+	"GET /api/v1/harbor/shrinker":                            webserver.PermManageLibrary,
+	"POST /api/v1/harbor/shrinker/action":                    webserver.PermSettings,
+	"PUT /api/v1/harbor/shrinker/settings":                   webserver.PermSettings,
+	"GET /api/v1/my/watched":                                 webserver.NeedSignedIn,
+	"GET /api/v1/library/watched-by-anyone":                  webserver.NeedUsers,
+	"GET /api/v1/library/watched-cleanup":                    webserver.NeedUsers,
+	"GET /api/v1/settings/watch-history":                     webserver.NeedOwner,
+	"GET /api/v1/settings/hands-off":                         webserver.NeedOwner,
+	"PUT /api/v1/settings/hands-off":                         webserver.NeedOwner,
+	"PUT /api/v1/settings/watch-history":                     webserver.NeedOwner,
+	"GET /api/v1/settings/plex-labels":                       webserver.NeedOwner,
+	"PUT /api/v1/settings/plex-labels":                       webserver.NeedOwner,
+	"POST /api/v1/settings/plex-labels/run":                  webserver.NeedOwner,
+	"GET /api/v1/settings/default-tracks":                    webserver.NeedOwner,
+	"PUT /api/v1/settings/default-tracks":                    webserver.NeedOwner,
 
 	// The app's pages and files; the pages themselves ask the API.
 	"GET /":          webserver.NeedSelf,

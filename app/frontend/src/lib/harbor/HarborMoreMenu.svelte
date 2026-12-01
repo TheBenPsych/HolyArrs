@@ -1,0 +1,70 @@
+<!-- Harbor's phone More menu (redesign 3, part 6; approved by Ben
+     2026-11-30). The places that are not on the tab bar, in the same groups as
+     the side menu: Library, then Activity (with Calendar), then Tower and
+     Settings. Each row is a big tap target with its place's colour, a count
+     when there is one, and Tower says how many problems it has. -->
+<script lang="ts">
+	import Icon, { type IconName } from '#lib/ui/Icon.svelte';
+	import { moreGroups } from './sidemenu.ts';
+	import type { RowId, SideMenu, SideRow } from './sidemenu.ts';
+
+	let {
+		menu,
+		here,
+		link,
+		towerProblems = 0,
+		onpick
+	}: {
+		menu: SideMenu;
+		here: RowId | null;
+		link: (href: string) => string;
+		/** Red and amber lines on Tower now. */
+		towerProblems?: number;
+		onpick?: () => void;
+	} = $props();
+
+	const groups = $derived(moreGroups(menu));
+</script>
+
+{#snippet line(r: SideRow)}
+	<li>
+		<a href={link(r.href)} class="row" class:on={here === r.id} style:--c="var(--sea-{r.id})" aria-current={here === r.id ? 'page' : undefined} onclick={() => onpick?.()} data-testid="more-{r.id}">
+			<span class="tile" aria-hidden="true"><Icon name={r.icon as IconName} size={18} /></span>
+			<span class="t">{r.label}</span>
+			{#if r.id === 'tower' && towerProblems > 0}
+				<span class="prob" class:amber={r.dot === 'amber'}><i></i>{towerProblems === 1 ? '1 problem' : `${towerProblems} problems`}</span>
+			{:else if r.badge}
+				<em class="count" aria-label={r.badgeLabel ?? `${r.badge} new`}>{r.badge > 99 ? '99+' : r.badge}</em>
+			{/if}
+			<span class="chev" aria-hidden="true"><Icon name="chevronRight" size={16} /></span>
+		</a>
+	</li>
+{/snippet}
+
+<div class="harbor-more" data-testid="harbor-more">
+	{#each groups as g (g.id)}
+		<section>
+			{#if g.label}<h3>{g.label}</h3>{/if}
+			<ul class="card">
+				{#each g.rows as r (r.id)}{@render line(r)}{/each}
+			</ul>
+		</section>
+	{/each}
+</div>
+
+<style>
+	.harbor-more { display: flex; flex-direction: column; gap: 18px; }
+	h3 { margin: 0 0 8px; padding: 0 2px; font: 600 11px/1 var(--font-ui); letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-faint); }
+	.card { list-style: none; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: 14px; background: var(--surface-1, var(--surface)); overflow: hidden; }
+	.card li + li { border-top: 1px solid var(--line); }
+	.row { display: flex; align-items: center; gap: 14px; min-height: 52px; padding: 0 14px; color: var(--text); text-decoration: none; font: 500 16px/1.2 var(--font-ui); }
+	.row:hover, .row.on { background: var(--surface-2); }
+	.row:focus-visible { outline: none; box-shadow: inset var(--focus-ring); }
+	.tile { width: 30px; height: 30px; flex: none; display: grid; place-items: center; border-radius: 8px; color: var(--c); background: color-mix(in srgb, var(--c) 16%, transparent); }
+	.t { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.count { font-style: normal; min-width: 22px; height: 22px; padding: 0 7px; display: grid; place-items: center; border-radius: 999px; background: var(--c); color: #0b0d10; font: 600 12px/1 var(--font-ui); }
+	.prob { display: inline-flex; align-items: center; gap: 7px; color: var(--fail); font: 500 14px/1 var(--font-ui); }
+	.prob i { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+	.prob.amber { color: var(--wait); }
+	.chev { color: var(--text-faint); display: grid; }
+</style>

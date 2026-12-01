@@ -443,6 +443,7 @@
   "GET /api/v1/parts",
   "GET /api/v1/plugin-images/{path...}",
   "GET /api/v1/plugin-page-files/{token}/{path...}",
+  "POST /api/v1/public/harbor/ask/{id}/{do}/{until}/{sig}",
   "GET /api/v1/plugin-pages",
   "GET /api/v1/plugin-stream/{token}",
   "GET /api/v1/plugin-widgets",

@@ -105,9 +105,19 @@ type Message struct {
 	// Poster is the public https address of the title's picture (a movie
 	// or show poster, an album cover), shown by Discord; "" has none.
 	Poster string
+	// Actions are buttons on the phone alert (Harbor: Approve and Turn down
+	// on a "someone asked" alert). Only ntfy shows them; others leave them out.
+	Actions []Action
 	// head is the word a Library moment's subject starts with ("" is the
 	// moment's own word; an import that replaced a file says Upgraded).
 	head string
+}
+
+// Action is a button on a phone alert: pressing it makes the phone POST to
+// URL (Harbor only; see requests/harbor_alert_buttons.go).
+type Action struct {
+	Label string
+	URL   string
 }
 
 // Report names the problem report a message is about.

@@ -2,10 +2,13 @@ package main
 
 import (
 	"context"
+	"log"
 	"net/http"
 	"sync"
+	"time"
 
 	harbortower "github.com/HolyArrs/holyarrs/app/backend/harbor/tower"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/accounts"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/database"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/secrets"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/health"
@@ -70,4 +73,22 @@ func mediaSpace(ctx context.Context, store *database.Store) (int64, int64) {
 		total += t
 	}
 	return free, total
+}
+
+// harborGlowfinKeyLoop keeps the key Glowfin's helper reads (glowfin-key in
+// the config folder) working: at start and every hour, so it is made soon
+// after the owner signs up for the first time.
+func harborGlowfinKeyLoop(ctx context.Context, store *database.Store, configDir string) {
+	t := time.NewTicker(time.Hour)
+	defer t.Stop()
+	for {
+		if err := accounts.HarborGlowfinKey(ctx, store, configDir); err != nil {
+			log.Printf("harbor: Glowfin key: %v", err)
+		}
+		select {
+		case <-ctx.Done():
+			return
+		case <-t.C:
+		}
+	}
 }

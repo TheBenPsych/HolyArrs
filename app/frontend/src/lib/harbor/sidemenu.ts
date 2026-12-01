@@ -209,3 +209,19 @@ export function sideTabs(menu: SideMenu, here: RowId | null): SideTabItem[] {
 	out.push({ id: 'more', label: 'More', icon: 'menu', href: undefined, current: elsewhere, badge: undefined, ...(pick('tower')?.dot === 'red' ? { dot: true } : {}) });
 	return out;
 }
+
+/**
+ * The phone's More menu (part 6): what the tab bar does not hold, in the side
+ * menu's groups. Home, Discover and Requests are tabs; Calendar joins Activity.
+ */
+export function moreGroups(menu: SideMenu): SideGroup[] {
+	const tabbed = new Set<RowId>(['home', 'discover', 'requests']);
+	const top = menu.groups.find((g) => g.id === 'top')?.rows.filter((r) => !tabbed.has(r.id)) ?? [];
+	const lib = menu.groups.find((g) => g.id === 'library')?.rows ?? [];
+	const act = [...top, ...(menu.groups.find((g) => g.id === 'activity')?.rows ?? [])];
+	const out: SideGroup[] = [];
+	if (lib.length) out.push({ id: 'library', label: 'Library', rows: lib });
+	if (act.length) out.push({ id: 'activity', label: 'Activity', rows: act });
+	if (menu.bottom.length) out.push({ id: 'top', label: null, rows: menu.bottom });
+	return out;
+}

@@ -7,7 +7,7 @@
 	import { to, appPath } from '#lib/core/paths.ts';
 	import '../app.css';
 	import { onMount, tick, type Snippet } from 'svelte';
-	import { watchTitles, harborSearchKey, HarborSideMenu, HarborPageBar, harborSideMenu, sideHere, sideTabs, ownField, towerNow, refreshTowerNow } from '#lib/harbor/index.ts';
+	import { watchTitles, harborSearchKey, HarborSideMenu, HarborMoreMenu, HarborPageBar, harborSideMenu, sideHere, sideTabs, ownField, towerNow, refreshTowerNow } from '#lib/harbor/index.ts';
 	import { navigating, page, updated } from '$app/state';
 	import { afterNavigate, beforeNavigate, goto, onNavigate, preloadCode } from '$app/navigation';
 	import { hideReconnecting, loaderReady, navEnded, navWatch, reconnectWatch, showReconnecting } from '#lib/core/loader.ts';
@@ -51,7 +51,6 @@
 	import { openedAtRoot, openingHere } from './(frame)/opening.ts';
 	import {
 		buildNav,
-		currentHref,
 		homeHref,
 		readSidebarPref,
 		shellMode,
@@ -133,14 +132,7 @@
 		!towerNow.answer ? undefined : towerNow.answer.alerts.some((a) => a.level === 'red') ? 'red' : towerNow.answer.alerts.length ? 'amber' : 'green'
 	);
 	const sideMenu = $derived(harborSideMenu(rawSections, { manager: allowed('manage_library'), towerDot }));
-	// The phone's More sheet lists the same groups.
-	const sections = $derived([
-		...sideMenu.groups.map((g) => ({ id: g.id, label: g.label, items: g.rows.map((r) => ({ href: r.href, label: r.label, icon: r.icon as IconName, need: null, badge: r.badge, badgeLabel: r.badgeLabel })) })),
-		{ id: 'tower', label: null, items: sideMenu.bottom.map((r) => ({ href: r.href, label: r.label, icon: r.icon as IconName, need: null, badge: r.badge, badgeLabel: r.badgeLabel })) }
-	]);
-	const allItems = $derived(sections.flatMap((s) => s.items));
 	const path = $derived(appPath(page.url.pathname));
-	const here = $derived(currentHref(allItems, path, (page.shallow?.url ?? page.url).searchParams));
 	// Harbor: the side-menu row and page tab for this page.
 	const sideNow = $derived(sideHere(sideMenu, path, (page.shallow?.url ?? page.url).searchParams));
 	// Tower's state for the dot and Home, every minute, for people who manage the Library.
@@ -186,7 +178,10 @@
 	let overlayOpen = $state(false);
 	let sidebarToggle = $state<HTMLElement>();
 	let topToggle = $state<HTMLElement>();
-	const collapsed = $derived(mode === 'desktop' ? pref === 'collapsed' : mode === 'tablet' ? !overlayOpen : false);
+	// Harbor (redesign 3, part 6, Ben's pick): on tablets, up to a landscape iPad, the side menu shows icons only.
+	const HARBOR_ICONS_BELOW = 1280;
+	let roomy = $state(typeof window === 'undefined' || window.innerWidth >= HARBOR_ICONS_BELOW);
+	const collapsed = $derived(mode === 'desktop' ? pref === 'collapsed' || !roomy : mode === 'tablet' ? !overlayOpen : false);
 	const overlay = $derived(mode === 'tablet' && overlayOpen);
 
 	async function closeOverlay(returnFocus = true) {
@@ -243,9 +238,10 @@
 	onMount(() => {
 		void session.load();
 		readLibraryResumeLinks();
-		const mq = [matchMedia('(min-width: 768px)'), matchMedia('(min-width: 1024px)')];
+		const mq = [matchMedia('(min-width: 768px)'), matchMedia('(min-width: 1024px)'), matchMedia(`(min-width: ${HARBOR_ICONS_BELOW}px)`)];
 		const sync = () => {
 			mode = shellMode(window.innerWidth);
+			roomy = window.innerWidth >= HARBOR_ICONS_BELOW;
 			if (mode !== 'tablet') overlayOpen = false;
 		};
 		mq.forEach((m) => m.addEventListener('change', sync));
@@ -564,21 +560,13 @@
 		</main>
 	</AppShell>
 
-	<Sheet bind:open={moreOpen} title={manager ? t('frame.nav.manage') : t('frame.layout.more')} size="sm">
+	<Sheet bind:open={moreOpen} title={t('frame.layout.more')} size="sm">
 		<!-- Only while open, so a closed sheet adds no second copy of every place to the page. -->
 		{#if moreOpen}
 		<nav class="more" aria-label={t('frame.layout.allPlaces')}>
 			{#if tabReasons.length}<div class="more-sec"><DotList reasons={tabReasons} {link} card onpick={() => (moreOpen = false)} onalerts={() => (alertsPanel.open = true)} /></div>{/if}
-			{#each sections as s (s.id)}
-				<div class="more-sec">
-					{#if s.label}<h3>{s.label}</h3>{/if}
-					<ul>
-						{#each s.items as item (item.href + item.label)}
-							<li><SidebarItem href={link(item.href)} label={item.label} icon={item.icon} current={here === item.href} badge={item.badge} badgeLabel={item.badgeLabel} onclick={() => (moreOpen = false)} /></li>
-						{/each}
-					</ul>
-				</div>
-			{/each}
+			<!-- Harbor: the phone More menu (redesign 3, part 6): grouped cards like the side menu. -->
+			<HarborMoreMenu menu={sideMenu} here={sideNow.row?.id ?? null} {link} towerProblems={towerNow.answer?.alerts.length ?? 0} onpick={() => (moreOpen = false)} />
 			<div class="more-sec">
 				<ul><li><SidebarItem href="#alerts" label={t('frame.layout.alerts')} icon="bell" current={false} badge={unseenAlerts} badgeLabel={t('frame.layout.newWord')} onclick={(e) => { e.preventDefault(); moreOpen = false; alertsPanel.open = true; }} /></li></ul>
 			</div>

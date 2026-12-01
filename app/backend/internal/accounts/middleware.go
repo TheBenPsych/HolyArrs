@@ -182,6 +182,10 @@ func public(r *http.Request) bool {
 	if rest, ok := strings.CutPrefix(r.URL.Path, "/api/v1/languages/"); ok && r.Method == http.MethodGet && strings.Count(rest, "/") == 1 && strings.HasSuffix(rest, "/pack") {
 		return true
 	}
+	// Harbor: Approve / Turn down on a phone alert; a signature in the path is the key.
+	if strings.HasPrefix(r.URL.Path, "/api/v1/public/harbor/ask/") && r.Method == http.MethodPost {
+		return true
+	}
 	// Plugin page files: a random, short-lived token in the path is the only
 	// key, since a sandboxed page sends no cookies.
 	if rest, ok := strings.CutPrefix(r.URL.Path, "/api/v1/plugin-page-files/"); ok && r.Method == http.MethodGet && strings.Contains(rest, "/") {

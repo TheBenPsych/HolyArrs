@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { HarborSection } from './nav.ts';
-import { harborSideMenu, rowOf, sideHere, sideTabs } from './sidemenu.ts';
+import { harborSideMenu, moreGroups, rowOf, sideHere, sideTabs } from './sidemenu.ts';
 
 // What buildNav gives an owner (routes/(frame)/nav.ts), trimmed to the parts Harbor reads.
 const owner: HarborSection[] = [
@@ -99,5 +99,16 @@ describe('sideTabs', () => {
 		expect(t[4].current).toBe(true);
 		expect(t[4].dot).toBe(true);
 		expect(sideTabs(m, 'music')[3].current).toBe(true);
+	});
+});
+
+describe('moreGroups', () => {
+	it('lists what the tab bar does not: Library, Activity with Calendar, then Tower and Settings', () => {
+		const g = moreGroups(harborSideMenu(owner, { manager: true, towerDot: 'red' }));
+		expect(g.map((x) => [x.label, x.rows.map((r) => r.label)])).toEqual([
+			['Library', ['Movies', 'Shows', 'Anime', 'Music', 'Books', 'Manga', 'Missing', 'Subtitles']],
+			['Activity', ['Calendar', 'Downloads', 'History']],
+			[null, ['Tower', 'Settings']]
+		]);
 	});
 });

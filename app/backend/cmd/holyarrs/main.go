@@ -650,6 +650,7 @@ func serve(ctx context.Context, c config, o runOpts) error {
 	ht.SetWatching(media.WatchingCount)
 	if !c.SafeMode {
 		go ht.Run(ctx)
+		go harborGlowfinKeyLoop(ctx, s, c.ConfigDir) // Harbor: the key Glowfin's helper reads (harbor_tower.go)
 	}
 	optional(jobs.Loop{Name: "pack_watched", Label: "Season packs watched check", Every: 15 * time.Minute, Run: func(ctx context.Context) error {
 		ids, err := downloads.PackTitles(ctx, s.Read())
