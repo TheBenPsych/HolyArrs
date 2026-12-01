@@ -190,7 +190,7 @@ func (h *Handlers) discoverRow(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	services := ""
-	if row == "services" {
+	if row == "services" || row == metadata.HarborNewOnRow { // Harbor: New on <service> rows take one service
 		services, genre = q.Get("services"), strings.ToUpper(q.Get("region"))
 		if !metadata.ServiceIDs(services) || !IsCountry(genre) {
 			webserver.Fail(w, http.StatusBadRequest, "services needs services=<ids joined by |> and region=<country code>")

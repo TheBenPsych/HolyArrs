@@ -29,3 +29,6 @@ export { default as HarborTitleTop } from './HarborTitleTop.svelte';
 export { default as HarborTitleStory } from './HarborTitleStory.svelte';
 export { isAnime as isAnimeTitle } from './shelves.ts';
 export { default as HarborGlyph } from './HarborGlyph.svelte';
+export { default as HarborDiscover } from './HarborDiscover.svelte';
+export { default as HarborRequests } from './HarborRequests.svelte';
+export { default as HarborAddBox } from './HarborAddBox.svelte';

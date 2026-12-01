@@ -54,7 +54,9 @@ type SuggestRow struct {
 	PersonID string `json:"person_id,omitempty"`
 	MBID     string `json:"mbid,omitempty"`
 	Artist   string `json:"artist_mbid,omitempty"`
-	score    float64
+	// Anime: a Japanese animated movie or show (Harbor's one search sorts it under Anime).
+	Anime bool `json:"anime,omitempty"`
+	score float64
 }
 
 // suggestText is how well name matches q: 1 starts with it, 0.8 every word
@@ -291,6 +293,9 @@ func (h *Suggest) suggestLocal(r *http.Request, q, kind string, withMusic bool) 
 				}
 				n++
 				row := SuggestRow{Kind: t.Kind, Name: t.Name, TitleID: t.ID, State: "have"}
+				if v.OriginalLanguage != nil {
+					row.Anime = harborAnime(*v.OriginalLanguage, v.Genres)
+				}
 				if len(v.Artwork) > 0 {
 					row.Art = v.Artwork[0]
 				}
@@ -444,7 +449,7 @@ func (h *Suggest) suggestMovies(ctx context.Context, r *http.Request, q string) 
 		if id == "" || rules.hides("movie", id, m.Genres) {
 			continue
 		}
-		row := SuggestRow{Kind: "movie", Name: m.Name, Sub: "Movie", Art: m.Poster, TMDB: id}
+		row := SuggestRow{Kind: "movie", Name: m.Name, Sub: "Movie", Art: m.Poster, TMDB: id, Anime: harborAnime(m.OriginalLanguage, m.Genres)}
 		if m.Year > 0 {
 			row.Sub += " · " + strconv.Itoa(m.Year)
 		}
@@ -483,7 +488,7 @@ func (h *Suggest) suggestShows(ctx context.Context, r *http.Request, q string) [
 		if id := sh.IDs["tmdb"]; id != "" && rules.hides("show", id, sh.Genres) {
 			continue
 		}
-		row := SuggestRow{Kind: "show", Name: sh.Name, Sub: "Show", Art: sh.Poster, TMDB: sh.IDs["tmdb"]}
+		row := SuggestRow{Kind: "show", Name: sh.Name, Sub: "Show", Art: sh.Poster, TMDB: sh.IDs["tmdb"], Anime: harborAnime(sh.OriginalLanguage, sh.Genres)}
 		if sh.Year > 0 {
 			row.Sub += " · " + strconv.Itoa(sh.Year)
 		}

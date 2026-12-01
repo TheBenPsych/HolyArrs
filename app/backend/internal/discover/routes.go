@@ -127,6 +127,7 @@ func (h *Handlers) Routes(m *http.ServeMux) {
 	m.HandleFunc("GET /api/v1/harbor/names", h.harborNames)            // Harbor
 	m.HandleFunc("GET /api/v1/harbor/title-files", h.harborTitleFiles) // Harbor title pages
 	m.HandleFunc("GET /api/v1/harbor/missing", h.harborMissing)        // Harbor Missing page
+	m.HandleFunc("GET /api/v1/harbor/askers", h.harborAskers)          // Harbor Requests: who asks for what
 	m.HandleFunc("GET /api/v1/watch-services", h.watchServices)
 	m.HandleFunc("GET /api/v1/explore/service-top", h.exploreServiceTop)
 	m.HandleFunc("GET /api/v1/home", h.home)

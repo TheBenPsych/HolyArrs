@@ -20,6 +20,8 @@ func init() {
 	Titles[metadata.HarborAnimeSeasonRow] = "Anime this season"
 	TTL[metadata.HarborStreamingRow] = 12 * time.Hour
 	TTL[metadata.HarborAnimeSeasonRow] = 12 * time.Hour
+	Titles[metadata.HarborNewOnRow] = "New on streaming"
+	TTL[metadata.HarborNewOnRow] = 12 * time.Hour
 }
 
 const (

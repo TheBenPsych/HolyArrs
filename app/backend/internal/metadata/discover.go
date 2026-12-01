@@ -201,7 +201,7 @@ func (t *TMDB) Discover(ctx context.Context, row, kind, ref, genre string) ([]Di
 		q.Set("include_adult", "false")
 	default:
 		// Harbor: its own Explore rows (harbor_rows.go).
-		hp, hq, ok := harborRow(row, kind, time.Now())
+		hp, hq, ok := harborRow(row, kind, ref, genre, time.Now())
 		if !ok {
 			return nil, fmt.Errorf("unknown row %q", row)
 		}
