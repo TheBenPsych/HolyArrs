@@ -21,13 +21,15 @@
 	import { page } from '$app/state';
 	import { afterNavigate, goto, onNavigate } from '$app/navigation';
 	import { to, appPath } from '#lib/core/paths.ts';
-	import { grouped, mayOpen, sectionFor, sections as all, visible } from '#lib/core/settings.ts';
+	import { mayOpen, sectionFor, sections as all, visible } from '#lib/core/settings.ts';
+	import { settingsGroups, wasName } from '#lib/harbor/index.ts';
 	import { session } from '#lib/core/session.svelte.ts';
 
 	// Settings: the home is five group cards over a still, blurred wall of this Library's posters; a page shows its group's name and a row of capsules for the group's pages. The top bar's field searches settings while you are here.
 
 	const sections = $derived(visible(all, session.can).filter((section) => !offPartName(partsNow.answer, section.href)));
-	const groups = $derived(grouped(sections));
+	// Harbor (redesign 3, part 5): the seven groups, the same as the Settings home.
+	const groups = $derived(settingsGroups(sections));
 	const flagged = (href: string) => {
 		const a = settingsNow.answer;
 		if (!a) return false;
@@ -43,7 +45,7 @@
 		const sec = sectionFor(all, current);
 		return !!sec && !mayOpen(sec, session.can);
 	});
-	const currentGroup = $derived(groups.find((g) => g.group.id === currentSection?.group));
+	const currentGroup = $derived(groups.find((g) => g.items.some((i) => i.href === currentSection?.href)));
 	const tiles = $derived(wall(homeArt.posters));
 	let workspace = $state<HTMLElement>();
 	let capsRow = $state<HTMLElement>();
@@ -196,6 +198,21 @@
 			{/if}
 		{/if}
 	{/if}
+	<div class="settings-row" class:with-nav={!home}>
+	{#if !home}
+		<!-- Wide screens: every settings page down the left, by group, each with its old name on hover. -->
+		<nav class="setnav" aria-label="All settings pages" data-testid="settings-side-nav">
+			{#each groups as g (g.group.id)}
+				<p class="sng">{g.group.label}</p>
+				{#each g.items as section (section.href)}
+					<a class="sni" href={to(section.href)} title={wasName(section.href) || section.about} aria-current={currentSection?.href === section.href ? 'page' : undefined}>
+						{section.label}
+						{#if flagged(section.href)}<span class="flag"><span class="sr-only">, {t('settings.layout.needsAttentionLower')}</span></span>{/if}
+					</a>
+				{/each}
+			{/each}
+		</nav>
+	{/if}
 	<div class="settings-workspace" bind:this={workspace}>
 		<div class="settings-content" class:solo={currentGroup?.items.length === 1 && currentGroup.items[0].label === currentGroup.group.label}>
 			{#if blocked}
@@ -223,6 +240,7 @@
 			{/if}
 		</div>
 	</div>
+	</div>
 </div>
 
 <style>
@@ -237,6 +255,20 @@
 	@media (max-width: 767px) { .sx-wall { left: 0; } .sx-wall .tiles { grid-template-columns: repeat(4, 1fr); } }
 
 	.settings-shell { position: relative; isolation: isolate; }
+	/* Harbor: the page list on the left on wide screens; the group's capsules stay for narrower ones. */
+	.settings-row.with-nav { display: flex; gap: 28px; align-items: flex-start; }
+	.settings-row.with-nav .settings-workspace { flex: 1; }
+	.setnav { display: none; flex: none; width: 210px; position: sticky; top: calc(var(--topbar, 0px) + 12px); max-height: calc(100vh - var(--topbar, 0px) - 24px); overflow-y: auto; padding-bottom: 12px; scrollbar-width: thin; }
+	.sng { margin: 14px 0 4px; padding: 0 10px; font: 600 11.5px/1.2 var(--font-ui); letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-faint); }
+	.sng:first-child { margin-top: 0; }
+	.sni { display: flex; align-items: center; gap: 8px; min-height: 34px; padding: 0 10px; border-radius: 8px; color: var(--text-muted); font: 400 14px/1.2 var(--font-ui); text-decoration: none; }
+	.sni:hover { background: var(--surface-2); color: var(--text); }
+	.sni[aria-current='page'] { background: var(--surface-3); color: var(--text); font-weight: 500; }
+	.sni:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+	@media (min-width: 1280px) {
+		.setnav { display: block; }
+		.settings-shell:not(.home) .caps { display: none; }
+	}
 	.settings-workspace { min-width: 0; max-width: 980px; }
 	.settings-shell.home .settings-workspace { max-width: none; }
 	.settings-content { width: 100%; min-width: 0; container: settings / inline-size; }

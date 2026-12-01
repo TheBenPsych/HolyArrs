@@ -173,3 +173,29 @@ func (h *Handlers) watching(w http.ResponseWriter, r *http.Request) {
 	}
 	webserver.WriteJSON(w, http.StatusOK, map[string]any{"watching": out, "servers": asked})
 }
+
+// WatchingCount is how many people are playing something right now on the
+// switched-on Jellyfin or Emby servers, or -1 when none could be asked
+// (Harbor's Tower page notes it every 5 minutes for the Watching tile).
+func (l *Linker) WatchingCount(ctx context.Context) int {
+	ms, err := enabledServers(ctx, l.Store.Read())
+	if err != nil {
+		return -1
+	}
+	n, asked := 0, false
+	for _, m := range ms {
+		if m.Kind != "jellyfin" && m.Kind != "emby" {
+			continue
+		}
+		ss, err := l.sessionsOf(ctx, m)
+		if err != nil {
+			continue
+		}
+		asked = true
+		n += len(watchingFrom(ss))
+	}
+	if !asked {
+		return -1
+	}
+	return n
+}

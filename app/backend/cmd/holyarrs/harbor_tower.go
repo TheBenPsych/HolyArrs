@@ -1,0 +1,73 @@
+package main
+
+import (
+	"context"
+	"net/http"
+	"sync"
+
+	harbortower "github.com/HolyArrs/holyarrs/app/backend/harbor/tower"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/core/database"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/core/secrets"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/health"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/importer"
+)
+
+// Harbor only (not part of HolyArrs): the Tower page (harbor/tower): drives,
+// apps with Restart, Tower's jobs, each tile's last day, game servers from
+// AMP and the nightly internet speed check.
+var (
+	harborTowerOnce sync.Once
+	harborTowerSvc  *harbortower.Service
+)
+
+// harborTower is the one Tower service. The first caller hands it the store,
+// the vault and Harbor's config folder.
+func harborTower(store *database.Store, vault *secrets.Vault, configDir string) *harbortower.Service {
+	harborTowerOnce.Do(func() {
+		harborTowerSvc = &harbortower.Service{Store: store, Vault: vault, ConfigDir: configDir, HealthDir: harbortower.HealthDirFromEnv()}
+		if store != nil {
+			harborTowerSvc.SetFreeSpace(func(ctx context.Context) (int64, int64) { return mediaSpace(ctx, store) })
+		}
+		// A slow or failed nightly internet check shows on Home and the Tower page.
+		health.HarborExtraAlerts = func() []health.HarborAlert {
+			title, text := harborTowerSvc.SlowInternet()
+			if title == "" {
+				return nil
+			}
+			return []health.HarborAlert{{Key: "internet", Level: "amber", Kind: "outside", Title: title, Text: text, Button: "Open Tower", Href: "/tower"}}
+		}
+	})
+	return harborTowerSvc
+}
+
+// harborTowerRoutes registers the Tower page routes.
+func (a *handlers) harborTowerRoutes(m *http.ServeMux) {
+	harborTower(a.s.Store, a.s.Secrets, a.s.ConfigDir).Routes(m)
+}
+
+// mediaSpace is the free and total bytes of the disks the Library folders are
+// on, each disk counted once.
+func mediaSpace(ctx context.Context, store *database.Store) (int64, int64) {
+	rows, err := store.Read().QueryContext(ctx, `SELECT path FROM library_folders`)
+	if err != nil {
+		return 0, 0
+	}
+	defer rows.Close()
+	type disk struct{ free, total int64 }
+	seen := map[disk]bool{}
+	var free, total int64
+	for rows.Next() {
+		var p string
+		if rows.Scan(&p) != nil {
+			continue
+		}
+		f, t := importer.FreeSpace(p), importer.DiskSize(p)
+		if f < 0 || t <= 0 || seen[disk{f, t}] {
+			continue
+		}
+		seen[disk{f, t}] = true
+		free += f
+		total += t
+	}
+	return free, total
+}

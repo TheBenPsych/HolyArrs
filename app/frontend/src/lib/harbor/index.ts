@@ -18,6 +18,7 @@ export { openInGlowfin, glowfinLink } from './glowfin.ts';
 export { default as HarborTidy } from './HarborTidy.svelte';
 export { default as HarborTitleStrip } from './HarborTitleStrip.svelte';
 export { default as HarborTower } from './HarborTower.svelte';
+export { default as HarborTowerPage } from './HarborTowerPage.svelte';
 export { default as HarborSettings } from './HarborSettings.svelte';
 export { default as HarborManga } from './HarborManga.svelte';
 export { default as HarborMangaRow } from './HarborMangaRow.svelte';
@@ -37,3 +38,8 @@ export { default as HarborSubsTab } from './HarborSubsTab.svelte';
 export { default as HarborDownloads } from './HarborDownloads.svelte';
 export { default as HarborHistory } from './HarborHistory.svelte';
 export { default as HarborCalendar } from './HarborCalendar.svelte';
+// Redesign 3, part 5: Settings (seven groups, "was" names, What changed, the settings file) and the quality rule.
+export { default as HarborQualityRule } from './HarborQualityRule.svelte';
+export { CHANGE_KINDS, changeLine, settingsGroups, wasName, whenWords } from './tower-bold.ts';
+export { FILE_PAGES, changeViews, keyWords, readSettingsFile, settingsFileName, type SettingsFile } from './settings-file.ts';
+export type { GamesAnswer, TowerPage } from './tower-page.ts';

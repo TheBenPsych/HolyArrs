@@ -425,6 +425,20 @@ func (e *Engine) harborTowerInput(ctx context.Context) HarborTowerInput {
 	return in
 }
 
+// HarborExtraAlerts adds Harbor's own Tower lines that are not about the
+// hardware (the nightly internet speed check, harbor/tower). Set once at start.
+var HarborExtraAlerts func() []HarborAlert
+
+// harborAlertsNow is every Tower line right now, worst first.
+func harborAlertsNow(in HarborTowerInput) []HarborAlert {
+	out := HarborTowerAlerts(in)
+	if f := HarborExtraAlerts; f != nil {
+		out = append(out, f()...)
+		sort.SliceStable(out, func(i, j int) bool { return out[i].Level == "red" && out[j].Level != "red" })
+	}
+	return out
+}
+
 // ----- the phone -----
 
 // Quiet hours: amber phone messages wait from 10 PM to 9 AM (Ben's pick).
@@ -483,7 +497,7 @@ func (e *Engine) HarborPhone(ctx context.Context, send func(ctx context.Context,
 		case <-first.C:
 		case <-t.C:
 		}
-		as := phoneKinds(HarborTowerAlerts(e.harborTowerInput(ctx)))
+		as := phoneKinds(harborAlertsNow(e.harborTowerInput(ctx)))
 		phoneMu.Lock()
 		due := phoneDue(as, e.now(), phoneTold)
 		phoneMu.Unlock()
@@ -504,7 +518,7 @@ func phoneKinds(as []HarborAlert) []HarborAlert {
 	var out []HarborAlert
 	for _, a := range as {
 		switch a.Kind {
-		case "power", "heat", "memory", "drive", "crash", "update":
+		case "power", "heat", "memory", "drive", "crash", "update", "outside":
 			out = append(out, a)
 		}
 	}
@@ -519,7 +533,7 @@ func (h *Handlers) harborHomeTower(w http.ResponseWriter, r *http.Request) {
 	if in.Status != nil && in.Status.Boot > 0 {
 		up = time.Unix(in.Status.Boot, 0).UTC().Format(time.RFC3339)
 	}
-	alerts := HarborTowerAlerts(in)
+	alerts := harborAlertsNow(in)
 	if alerts == nil {
 		alerts = []HarborAlert{}
 	}

@@ -63,6 +63,8 @@ export const sections: Section[] = [
 	{ href: '/settings/sign-in', group: 'users', tint: 'graphite', get label() { return t('core.settings.signIn.label'); }, icon: 'shield', get about() { return t('core.settings.signIn.about'); } },
 	{ href: '/settings/appearance', group: 'users', tint: 'indigo', get label() { return t('core.settings.appearance.label'); }, icon: 'appearance', get about() { return t('core.settings.appearance.about'); }, need: 'self' },
 
+	// Harbor (redesign 3, part 5): every app Harbor talks to on one page, with game servers (AMP).
+	{ href: '/settings/connections', group: 'connections', tint: 'green', label: 'Connections', icon: 'plug', about: 'Jellyfin, download apps, alerts, helpers and game servers in one place' },
 	{ href: '/settings/media-servers', group: 'connections', tint: 'purple', get label() { return t('core.settings.mediaServers.label'); }, icon: 'tv', get about() { return t('core.settings.mediaServers.about'); } },
 	{ href: '/settings/alerts', group: 'connections', tint: 'red', get label() { return t('core.settings.alerts.label'); }, icon: 'bell', get about() { return t('core.settings.alerts.about'); } },
 	{ href: '/settings/ai', group: 'connections', tint: 'indigo', get label() { return t('core.settings.ai.label'); }, icon: 'sparkle', get about() { return t('core.settings.ai.about'); }, feature: 'ai_apps' },
@@ -71,6 +73,8 @@ export const sections: Section[] = [
 	{ href: '/settings/tmdb', group: 'connections', tint: 'purple', get label() { return t('core.settings.tmdb.label'); }, icon: 'sparkle', get about() { return t('core.settings.tmdb.about'); } },
 
 	{ href: '/settings/health', group: 'system', tint: 'green', get label() { return t('core.settings.health.label'); }, icon: 'check', get about() { return t('core.settings.health.about'); } },
+	// Harbor: every settings change with old and new values and Undo, and all settings as one file.
+	{ href: '/settings/changes', group: 'system', tint: 'gray', label: 'What changed', icon: 'replay', about: 'Every settings change, with Undo, and save all settings as one file' },
 	{ href: '/settings/backups', group: 'system', tint: 'blue', get label() { return t('core.settings.backups.label'); }, icon: 'archive', get about() { return t('core.settings.backups.about'); } },
 	{ href: '/settings/logs', group: 'system', tint: 'gray', get label() { return t('core.settings.logs.label'); }, icon: 'copy', get about() { return t('core.settings.logs.about'); }, need: 'users' },
 	{ href: '/settings/this-app', group: 'system', tint: 'gray', get label() { return t('core.settings.thisApp.label'); }, icon: 'info', get about() { return t('core.settings.thisApp.about'); } },

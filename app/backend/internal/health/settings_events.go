@@ -120,6 +120,11 @@ func (a *SettingsLog) Wrap(h http.Handler) http.Handler {
 		if item && action == "deleted" {
 			name = a.Name(r.Context(), area, id)
 		}
+		// Harbor: what the page held before, for What changed and Undo (harbor_changes.go).
+		var before map[string]any
+		if action == "changed" {
+			before = peekSettings(h, r)
+		}
 		sw := &webserver.StatusWriter{ResponseWriter: w}
 		h.ServeHTTP(sw, r)
 		if sw.Code >= 300 {
@@ -130,6 +135,9 @@ func (a *SettingsLog) Wrap(h http.Handler) http.Handler {
 			name = a.Name(ctx, area, id)
 		}
 		data := map[string]any{"area": area, "action": action}
+		if before != nil {
+			noteChange(data, r.URL.Path, before, peekSettings(h, r.WithContext(ctx)))
+		}
 		if id != 0 {
 			data["id"] = id
 		}

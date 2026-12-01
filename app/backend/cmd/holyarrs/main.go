@@ -645,6 +645,12 @@ func serve(ctx context.Context, c config, o runOpts) error {
 	if !c.SafeMode {
 		media.Watch(ctx)
 	}
+	// Harbor: the Tower page's pulse log (watching and space every 5 minutes) and the nightly speed check.
+	ht := harborTower(s, vault, c.ConfigDir)
+	ht.SetWatching(media.WatchingCount)
+	if !c.SafeMode {
+		go ht.Run(ctx)
+	}
 	optional(jobs.Loop{Name: "pack_watched", Label: "Season packs watched check", Every: 15 * time.Minute, Run: func(ctx context.Context) error {
 		ids, err := downloads.PackTitles(ctx, s.Read())
 		if err != nil {
