@@ -97,6 +97,14 @@ func (s *Service) failingNow(r *http.Request) []FailingDisk {
 	for _, v := range failingDisks(tf.Drives) {
 		d := FailingDisk{Name: v.Name, Label: v.Label, Words: v.Words, Note: v.Note, Titles: []FailingTitle{}, Other: []string{}}
 		folders, listed := on[v.Name]
+		if len(folders) == 0 {
+			// A drive that's gone can't be listed: use Harbor's note from
+			// the last night it was there (fixer 15).
+			if m := s.readDriveMap(); len(m.Disks[v.Name]) > 0 {
+				folders, listed = m.Disks[v.Name], true
+				d.Note = strings.TrimSpace(d.Note + " What was on it comes from Harbor's nightly note of " + m.Day + ".")
+			}
+		}
 		d.Listed, d.Folders = listed, len(folders)
 		if tf.CopyOff != nil && tf.CopyOff.Disk == v.Name {
 			d.Copy = tf.CopyOff
