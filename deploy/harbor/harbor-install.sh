@@ -348,6 +348,7 @@ docker run -d \
   -e TZ="$TZ_NAME" \
   -e HARBOR_WATCH_ONLY="$WATCH_ONLY" \
   -e HOLYARRS_UPDATE_CHECK=off \
+  -e HARBOR_ADDRESS="${HARBOR_PHONE_ADDRESS:-http://$HOST_IP:$PORT}" \
   -v "$CONFIG:/config" \
   -v "$MEDIA_MOUNT" \
   $FLARE_ARGS \

@@ -43,6 +43,16 @@
 
 	let changes = $state<EventRecord[] | null>(null);
 	const now = Date.now();
+	// Phones (part 6, Ben's pick): each group is one row that opens in place.
+	let phone = $state(false);
+	let opened = $state<string | null>(null);
+	onMount(() => {
+		const mq = matchMedia('(max-width: 767px)');
+		const sync = () => (phone = mq.matches);
+		sync();
+		mq.addEventListener('change', sync);
+		return () => mq.removeEventListener('change', sync);
+	});
 	onMount(() => {
 		if (!session.can('settings') && !session.can('users')) return;
 		api.get<EventPage>(`/events?kind=${CHANGE_KINDS}&limit=6`).then(
@@ -91,6 +101,29 @@
 				<p class="none">Nothing called “{query.trim()}”. Try one plain word, like “subtitles” or “backup”.</p>
 			{/if}
 		</section>
+	{:else if phone}
+		<ul class="pgroups card" data-testid="settings-phone-groups">
+			{#each groups as { group, items } (group.id)}
+				{@const gs = answer ? groupState(answer, items.map((i) => i.href)) : null}
+				<li class:open={opened === group.id}>
+					<button type="button" class="prow" aria-expanded={opened === group.id} onclick={() => (opened = opened === group.id ? null : group.id)}>
+						<span class="pic" aria-hidden="true"><Icon name={group.icon} size={18} /></span>
+						<span class="pwords"><strong>{group.label}</strong><span>{items.slice(0, 3).map((i) => i.label).join(', ')}</span></span>
+						{#if gs && (gs.state === 'attention' || gs.state === 'unset') && stateWords(gs)}<i class="pdot {gs.state === 'attention' ? 'fail' : 'wait'}" title={stateWords(gs)}></i>{/if}
+						<span class="pchev" aria-hidden="true"><Icon name={opened === group.id ? 'chevronDown' : 'chevronRight'} size={16} /></span>
+					</button>
+					{#if opened === group.id}
+						<ul class="ppages">
+							{#each items as s (s.href)}
+								{@const was = wasName(s.href)}
+								<li><a href={to(s.href)}><strong>{s.label}</strong><span>{was || s.about}</span><Icon name="chevronRight" size={15} /></a></li>
+							{/each}
+						</ul>
+					{/if}
+				</li>
+			{/each}
+		</ul>
+		<p class="foot">Tower health, drives and jobs live on the <a href={to('/tower')}>Tower page</a>.</p>
 	{:else}
 		<div class="groups">
 			{#each groups as { group, items } (group.id)}
@@ -176,6 +209,25 @@
 	.changes li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; padding: 10px 0; border-top: 1px solid var(--line); font: 400 14.5px/1.4 var(--font-ui); color: var(--text); }
 	.changes time { color: var(--text-muted); font-size: 13px; white-space: nowrap; }
 	.changes .none { padding: 0; }
+
+	/* Phones: one row per group, opening in place (part 6). */
+	.pgroups { list-style: none; margin: 0; padding: 0; overflow: hidden; }
+	.pgroups > li + li { border-top: 1px solid var(--line); }
+	.prow { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 64px; padding: 10px 14px; border: 0; background: transparent; color: var(--text); text-align: start; cursor: pointer; }
+	.prow:focus-visible { outline: none; box-shadow: inset var(--focus-ring); }
+	.pic { width: 34px; height: 34px; flex: none; display: grid; place-items: center; border-radius: 9px; color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, transparent); }
+	.pwords { flex: 1; min-width: 0; display: grid; gap: 3px; }
+	.pwords strong { font: 500 16px/1.2 var(--font-ui); }
+	.pwords span { font: 400 13.5px/1.3 var(--font-ui); color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.pdot { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+	.pdot.fail { background: var(--fail); }
+	.pdot.wait { background: var(--wait); }
+	.pchev { color: var(--text-faint); display: grid; }
+	.ppages { list-style: none; margin: 0; padding: 0 14px 8px 62px; }
+	.ppages a { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px 8px; padding: 10px 0; border-top: 1px solid var(--line); color: var(--text); text-decoration: none; }
+	.ppages a strong { font: 500 15px/1.25 var(--font-ui); grid-column: 1; }
+	.ppages a span { font: 400 12.5px/1.3 var(--font-ui); color: var(--text-muted); grid-column: 1; }
+	.ppages a :global(.icon) { grid-column: 2; grid-row: 1 / span 2; color: var(--text-faint); }
 
 	@media (max-width: 1100px) { .groups { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 	@media (max-width: 767px) {

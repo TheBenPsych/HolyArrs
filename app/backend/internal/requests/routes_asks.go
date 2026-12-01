@@ -53,6 +53,7 @@ func (h *AskHandlers) Routes(m *http.ServeMux) {
 	m.HandleFunc("POST /api/v1/messages/read", h.readMessages)
 	m.HandleFunc("GET /api/v1/my/alerts", h.getMyAlerts)
 	m.HandleFunc("PUT /api/v1/my/alerts", h.putMyAlerts)
+	h.HarborAlertRoutes(m) // Harbor: Approve / Turn down on the phone alert (harbor_alert_buttons.go)
 }
 
 // mayApprove says whether the signed-in person decides asks.

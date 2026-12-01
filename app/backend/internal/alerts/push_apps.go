@@ -177,6 +177,9 @@ func (s *Sender) ntfy(ctx context.Context, a domain.Alert, m Message) error {
 	if link := firstLink(m.Text); link != "" {
 		req.Header.Set("Click", link)
 	}
+	if acts := ntfyActions(m.Actions); acts != "" { // Harbor: Approve / Turn down on the alert
+		req.Header.Set("Actions", acts)
+	}
 	if token != "" {
 		req.Header.Set("Authorization", "Bearer "+token)
 	}
