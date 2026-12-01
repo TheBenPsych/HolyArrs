@@ -288,17 +288,55 @@ export interface SettingsGroup {
 }
 
 export const SETTINGS_GROUPS: SettingsGroup[] = [
-	{ id: 'files', label: 'Where files go', line: 'Folders, file names and what each title keeps', colour: 'pink', icon: 'folder', pages: ['/settings/library-folders', '/settings/title-defaults', '/settings/naming', '/settings/music', '/settings/move'] },
-	{ id: 'finding', label: 'How it finds things', line: 'Search sites, lists, subtitles and posters', colour: 'violet', icon: 'search', pages: ['/settings/sources', '/settings/search', '/settings/outside-lists', '/settings/subtitles', '/settings/tmdb'] },
-	{ id: 'downloading', label: 'Downloading', line: 'Downloaders, quality rules and when jobs run', colour: 'sky', icon: 'download', pages: ['/settings/downloaders', '/settings/pick-rules', '/settings/schedules'] },
-	{ id: 'people', label: 'People and sign-in', line: 'Who comes in and what they can ask for', colour: 'aqua', icon: 'people', pages: ['/settings/users', '/settings/requests', '/settings/sign-in', '/settings/appearance'] },
-	{ id: 'linked', label: 'Linked apps', line: 'Glowfin, alerts and other apps', colour: 'mint', icon: 'tv', pages: ['/settings/media-servers', '/settings/alerts', '/settings/ai', '/settings/api', '/settings/remote-access'] },
-	{ id: 'upkeep', label: 'Upkeep', line: 'Health, backups, logs and the parts of Harbor', colour: 'amber', icon: 'tools', pages: ['/settings/health', '/settings/backups', '/settings/logs', '/settings/this-app', '/settings/parts', '/settings/danger'] }
+	{ id: 'library', label: 'Library', line: 'Folders, file names and what Harbor handles', colour: 'pink', icon: 'folder', pages: ['/settings/library-folders', '/settings/naming', '/settings/title-defaults', '/settings/music', '/settings/parts', '/settings/move'] },
+	{ id: 'quality', label: 'Quality', line: 'Which copies to get, and subtitles', colour: 'amber', icon: 'sliders', pages: ['/settings/pick-rules', '/settings/subtitles'] },
+	{ id: 'finding', label: 'Finding', line: 'Search sites, lists and movie and show info', colour: 'violet', icon: 'search', pages: ['/settings/sources', '/settings/search', '/settings/outside-lists', '/settings/tmdb'] },
+	{ id: 'downloading', label: 'Downloading', line: 'Download apps and when jobs run', colour: 'sky', icon: 'download', pages: ['/settings/downloaders', '/settings/schedules'] },
+	{ id: 'people', label: 'People', line: 'Who comes in, what they can ask for, alerts', colour: 'aqua', icon: 'people', pages: ['/settings/users', '/settings/requests', '/settings/alerts', '/settings/sign-in'] },
+	{ id: 'connections', label: 'Connections', line: 'Jellyfin, game servers and other apps', colour: 'mint', icon: 'plug', pages: ['/settings/connections', '/settings/media-servers', '/settings/remote-access', '/settings/api', '/settings/ai'] },
+	{ id: 'harbor', label: 'Harbor itself', line: 'Backups, logs, look and what changed', colour: 'amber', icon: 'settings', pages: ['/settings/changes', '/settings/backups', '/settings/health', '/settings/logs', '/settings/appearance', '/settings/this-app', '/settings/danger'] }
 ];
 
+/** What each page was called in Sonarr, Radarr, Lidarr, Prowlarr, Bazarr, Seerr and the rest, so old names are easy to find. */
+export const WAS_NAMES: Record<string, string> = {
+	'/settings/library-folders': 'Root folders',
+	'/settings/naming': 'Media Management naming',
+	'/settings/title-defaults': 'Monitoring and series types',
+	'/settings/music': 'Lidarr metadata profiles',
+	'/settings/parts': 'Movies, shows, anime, music, manga',
+	'/settings/move': 'Import from the old apps',
+	'/settings/pick-rules': 'Quality profiles and custom formats',
+	'/settings/subtitles': 'Bazarr languages and providers',
+	'/settings/sources': 'Prowlarr indexers',
+	'/settings/search': 'Indexer and search options',
+	'/settings/outside-lists': 'Import lists',
+	'/settings/tmdb': 'TMDB and TheTVDB',
+	'/settings/downloaders': 'Download clients',
+	'/settings/schedules': 'System tasks',
+	'/settings/users': 'Seerr users',
+	'/settings/requests': 'Seerr request rules',
+	'/settings/alerts': 'Connect and notifications',
+	'/settings/sign-in': 'Security',
+	'/settings/connections': 'Download clients, Media server, Connect',
+	'/settings/media-servers': 'Media server',
+	'/settings/remote-access': 'Network',
+	'/settings/api': 'API keys and plugins',
+	'/settings/backups': 'Backup',
+	'/settings/health': 'System status',
+	'/settings/logs': 'Log files',
+	'/settings/appearance': 'UI',
+	'/settings/this-app': 'About'
+};
+
+/** "was Prowlarr indexers", or "" for a page that is new in Harbor. */
+export function wasName(href: string): string {
+	const w = WAS_NAMES[href];
+	return w ? `was ${w}` : '';
+}
+
 /**
- * settingsGroups puts the pages a person may open into the six groups. A page
- * no group names lands in Upkeep, so nothing is ever lost; My account stays
+ * settingsGroups puts the pages a person may open into the seven groups. A page
+ * no group names lands in Harbor itself, so nothing is ever lost; My account stays
  * in the account menu. Empty groups are left out.
  */
 export function settingsGroups<S extends { href: string }>(sections: S[], groups: SettingsGroup[] = SETTINGS_GROUPS): { group: SettingsGroup; items: S[] }[] {

@@ -1,7 +1,8 @@
-<!-- Harbor's Settings home: one search box and six plain groups (Where files
-     go, How it finds things, Downloading, People and sign-in, Linked apps,
-     Upkeep), every page listed in its group so each is one tap away, and
-     "What changed lately" at the bottom. The search itself is HolyArrs's
+<!-- Harbor's Settings home (redesign 3, part 5): one search box and seven
+     groups (Library, Quality, Finding, Downloading, People, Connections,
+     Harbor itself). Every page says what it was called in the old apps ("was
+     Prowlarr indexers"), and "What changed lately" sits at the bottom with a
+     link to the full list with Undo. The search itself is HolyArrs's
      settings search (the page hands the results in), plus the old apps'
      names. Design: harbor-10 screen 7, harbor-11 idea "changes". -->
 <script lang="ts">
@@ -16,7 +17,7 @@
 	import type { EventPage, EventRecord } from '#lib/core/types.ts';
 	import { groupState, settingsNow, stateWords } from '#lib/alerts/index.ts';
 	import { findOldName } from './tower.ts';
-	import { CHANGE_KINDS, changeLine, settingsGroups, whenWords } from './tower-bold.ts';
+	import { CHANGE_KINDS, changeLine, settingsGroups, wasName, whenWords } from './tower-bold.ts';
 
 	interface Page {
 		href: string;
@@ -53,18 +54,18 @@
 
 <div class="harbor-settings" data-testid="harbor-settings">
 	<header class="top">
+		<span class="ticon"><Icon name="settings" size={20} /></span>
 		<h1>Settings</h1>
-		<p class="lede">Six groups, or just search. Every page is one tap away.</p>
-		<div class="find glass">
-			<Icon name="search" size={20} />
-			<label class="sr-only" for="harbor-settings-find">Search settings</label>
-			<input id="harbor-settings-find" type="search" placeholder="Search settings, like “quality”, “folders” or “Jellyfin”" autocomplete="off" enterkeyhint="search" bind:value={settingsFind.term} data-testid="harbor-settings-find" />
-			{#if query}<button type="button" class="clear" aria-label="Clear the search" onclick={() => (settingsFind.term = '')}><Icon name="x" size={16} /></button>{/if}
-		</div>
 	</header>
+	<div class="find">
+		<Icon name="search" size={19} />
+		<label class="sr-only" for="harbor-settings-find">Search settings</label>
+		<input id="harbor-settings-find" type="search" placeholder="Find a setting, like “subtitles”, “1080p” or “Prowlarr”" autocomplete="off" enterkeyhint="search" bind:value={settingsFind.term} data-testid="harbor-settings-find" />
+		{#if query}<button type="button" class="clear" aria-label="Clear the search" onclick={() => (settingsFind.term = '')}><Icon name="x" size={16} /></button>{/if}
+	</div>
 
 	{#if query.trim()}
-		<section class="results glass" aria-label="Matching settings">
+		<section class="results card" aria-label="Matching settings">
 			{#if results.length || old.length}
 				<ul>
 					{#each results as r (r.key)}
@@ -94,28 +95,31 @@
 		<div class="groups">
 			{#each groups as { group, items } (group.id)}
 				{@const gs = answer ? groupState(answer, items.map((i) => i.href)) : null}
-				<section class="group glass c-{group.colour}" id="group-{group.id}" aria-labelledby="g-{group.id}" data-testid="settings-group">
+				<section class="group card" id="group-{group.id}" aria-labelledby="g-{group.id}" data-testid="settings-group">
 					<div class="gh">
-						<span class="badge" aria-hidden="true"><Icon name={group.icon} size={20} /></span>
-						<div class="gw">
-							<h2 id="g-{group.id}">{group.label}</h2>
-							<p>{group.line}</p>
-						</div>
+						<span class="hic" aria-hidden="true"><Icon name={group.icon} size={15} /></span>
+						<h2 id="g-{group.id}">{group.label}</h2>
 						{#if gs && (gs.state === 'attention' || gs.state === 'unset') && stateWords(gs)}<span class="flag {gs.state === 'attention' ? 'fail' : 'wait'}" data-testid="group-status">{stateWords(gs)}</span>{/if}
 					</div>
 					<ul>
 						{#each items as s (s.href)}
-							<li><a href={to(s.href)}><strong>{s.label}</strong><span>{s.about}</span><Icon name="chevronRight" size={15} /></a></li>
+							{@const was = wasName(s.href)}
+							<li><a href={to(s.href)} title={s.about}><strong>{s.label}</strong><span>{was || s.about}</span><Icon name="chevronRight" size={15} /></a></li>
 						{/each}
 					</ul>
 				</section>
 			{/each}
 		</div>
+		<p class="foot">Each page says what it replaces, so things you know from Sonarr, Radarr and the others are easy to find. Tower health, drives and jobs live on the <a href={to('/tower')}>Tower page</a>.</p>
 	{/if}
 
 	{#if changes}
-		<section class="changes glass" aria-labelledby="changed-h" data-testid="settings-changes">
-			<h2 id="changed-h">What changed lately</h2>
+		<section class="changes card" aria-labelledby="changed-h" data-testid="settings-changes">
+			<div class="gh">
+				<span class="hic" aria-hidden="true"><Icon name="replay" size={15} /></span>
+				<h2 id="changed-h">What changed lately</h2>
+				<a class="more" href={to('/settings/changes')}>All changes and Undo</a>
+			</div>
 			{#if changes.length}
 				<ul>
 					{#each changes as e (e.ID)}<li><span>{changeLine(e)}</span><time datetime={e.At}>{whenWords(e.At, now)}</time></li>{/each}
@@ -128,64 +132,56 @@
 </div>
 
 <style>
-	.harbor-settings { display: grid; gap: 22px; max-width: 1280px; margin: 0 auto; padding: 18px 0 48px; }
-	.glass { border: 1px solid var(--harbor-edge); background: var(--harbor-glass); -webkit-backdrop-filter: blur(18px) saturate(140%); backdrop-filter: blur(18px) saturate(140%); }
-	.top { display: grid; gap: 6px; }
-	h1 { margin: 0; font: 800 clamp(32px, 4vw, 46px)/1.05 var(--font-display); letter-spacing: -0.025em; color: var(--text); }
-	.lede { margin: 0 0 10px; font: 500 16px/1.4 var(--font-ui); color: var(--text-muted); }
-	.find { display: flex; align-items: center; gap: 12px; max-width: 760px; height: 58px; padding: 0 12px 0 20px; border-radius: 99px; color: var(--text-muted); box-shadow: 0 0 0 1px transparent, 0 18px 40px -24px rgb(157 107 255 / 60%); }
-	.find:focus-within { border-color: var(--harbor-violet); box-shadow: 0 0 0 1px var(--harbor-violet), 0 0 34px -8px var(--harbor-violet); }
-	.find input { flex: 1; min-width: 0; height: 100%; border: 0; background: none; color: var(--text); font: 500 17px/1 var(--font-ui); outline: none; }
+	.harbor-settings { display: grid; gap: 18px; max-width: 1280px; margin: 0 auto; padding: 8px 0 48px; }
+	.card { background: var(--surface-1); border: 1px solid var(--line); border-radius: 12px; }
+	.top { display: flex; align-items: center; gap: 14px; }
+	.ticon { width: 44px; height: 44px; border-radius: 10px; display: grid; place-items: center; background: var(--surface-2); border: 1px solid var(--line); color: var(--text-muted); flex: none; }
+	h1 { margin: 0; font: 600 30px/1.15 var(--font-ui); letter-spacing: -0.01em; color: var(--text); }
+	.find { display: flex; align-items: center; gap: 12px; max-width: 760px; height: 52px; padding: 0 10px 0 18px; border-radius: 12px; border: 1px solid var(--line-strong); background: var(--surface-1); color: var(--text-muted); }
+	.find:focus-within { border-color: var(--accent); box-shadow: var(--focus-ring); }
+	.find input { flex: 1; min-width: 0; height: 100%; border: 0; background: none; color: var(--text); font: 400 16px/1 var(--font-ui); outline: none; }
 	.find input::-webkit-search-cancel-button { display: none; }
-	.clear { display: grid; place-items: center; width: 36px; height: 36px; border: 0; border-radius: 50%; background: var(--harbor-glass-2); color: var(--text); cursor: pointer; }
+	.clear { display: grid; place-items: center; width: 34px; height: 34px; border: 0; border-radius: 8px; background: var(--surface-2); color: var(--text); cursor: pointer; }
 
-	.results { padding: 8px; border-radius: 22px; }
+	.results { padding: 6px; }
 	.results ul, .group ul, .changes ul { margin: 0; padding: 0; list-style: none; }
-	.results a { display: flex; align-items: center; gap: 14px; padding: 10px 12px; border-radius: 16px; color: var(--text); text-decoration: none; }
-	.results a:hover, .results a:focus-visible { background: var(--harbor-glass-2); outline: none; }
-	.ico { display: grid; place-items: center; flex: none; width: 28px; height: 28px; border-radius: 8px; background: var(--harbor-glass-2); color: var(--text); }
+	.results a { display: flex; align-items: center; gap: 14px; padding: 10px 12px; border-radius: 9px; color: var(--text); text-decoration: none; }
+	.results a:hover, .results a:focus-visible { background: var(--surface-2); outline: none; }
+	.ico { display: grid; place-items: center; flex: none; width: 28px; height: 28px; border-radius: 8px; background: var(--surface-2); color: var(--text); }
 	.words { display: grid; gap: 2px; flex: 1; min-width: 0; }
-	.words strong { font: 700 15px/1.25 var(--font-ui); }
-	.words span { font: 500 13px/1.3 var(--font-ui); color: var(--text-muted); }
-	.none { margin: 0; padding: 14px; font: 500 15px/1.4 var(--font-ui); color: var(--text-muted); }
+	.words strong { font: 500 15px/1.25 var(--font-ui); }
+	.words span { font: 400 13px/1.3 var(--font-ui); color: var(--text-muted); }
+	.none { margin: 0; padding: 14px; font: 400 15px/1.4 var(--font-ui); color: var(--text-muted); }
 
 	.groups { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: start; }
-	.group { position: relative; display: grid; gap: 10px; padding: 18px 16px 12px; border-radius: 22px; overflow: hidden; scroll-margin-top: calc(var(--topbar) + 16px); }
-	.group::before { content: ''; position: absolute; top: -70px; right: -70px; width: 180px; height: 180px; border-radius: 50%; background: var(--c); filter: blur(70px); opacity: 0.28; pointer-events: none; }
-	.c-pink { --c: var(--harbor-pink); }
-	.c-violet { --c: var(--harbor-violet); }
-	.c-sky { --c: var(--harbor-sky); }
-	.c-aqua { --c: var(--harbor-aqua); }
-	.c-mint { --c: var(--harbor-mint); }
-	.c-amber { --c: var(--harbor-amber); }
-	.gh { position: relative; display: flex; align-items: center; gap: 12px; padding: 0 4px; }
-	.badge { display: grid; place-items: center; flex: none; width: 42px; height: 42px; border-radius: 13px; background: var(--c); color: #0b1220; box-shadow: 0 6px 18px -4px var(--c); }
-	.gw { min-width: 0; }
-	.gw h2 { margin: 0; font: 700 18px/1.2 var(--font-display); letter-spacing: -0.01em; color: var(--text); }
-	.gw p { margin: 2px 0 0; font: 500 13px/1.3 var(--font-ui); color: var(--text-muted); }
-	.flag { margin-left: auto; align-self: flex-start; padding: 5px 9px; border-radius: 99px; font: 700 11px/1 var(--font-ui); white-space: nowrap; }
-	.flag.fail { background: color-mix(in srgb, var(--harbor-red) 22%, transparent); color: var(--fail-text); }
-	.flag.wait { background: color-mix(in srgb, var(--harbor-amber) 22%, transparent); color: var(--wait-text); }
-	.group ul { position: relative; display: grid; }
-	.group li + li { border-top: 1px solid var(--harbor-edge); }
-	.group a { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 1px 8px; padding: 9px 6px; border-radius: 10px; color: var(--text); text-decoration: none; }
-	.group a strong { font: 650 15px/1.25 var(--font-ui); }
-	.group a span { grid-column: 1; font: 500 12.5px/1.3 var(--font-ui); color: var(--text-muted); }
+	.group { display: grid; gap: 4px; padding: 14px 12px 8px; scroll-margin-top: calc(var(--topbar, 0px) + 16px); }
+	.gh { display: flex; align-items: center; gap: 10px; padding: 0 6px 6px; }
+	.hic { width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; flex: none; background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent-text); }
+	.gh h2 { margin: 0; font: 600 17px/1.2 var(--font-ui); color: var(--text); }
+	.flag { margin-left: auto; padding: 5px 9px; border-radius: 99px; font: 600 11.5px/1 var(--font-ui); white-space: nowrap; }
+	.flag.fail { background: color-mix(in srgb, var(--fail) 20%, transparent); color: var(--fail-text); }
+	.flag.wait { background: color-mix(in srgb, var(--wait) 20%, transparent); color: var(--wait-text); }
+	.group li + li { border-top: 1px solid var(--line); }
+	.group a { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 8px; padding: 10px 6px; border-radius: 8px; color: var(--text); text-decoration: none; }
+	.group a strong { font: 500 15px/1.25 var(--font-ui); }
+	.group a span { grid-column: 1; font: 400 13px/1.3 var(--font-ui); color: var(--text-faint); }
 	.group a > :global(.icon) { grid-column: 2; grid-row: 1 / span 2; color: var(--text-faint); }
-	.group a:hover, .group a:focus-visible { background: var(--harbor-glass-2); outline: none; }
-	.group a:hover > :global(.icon) { color: var(--c); }
+	.group a:hover, .group a:focus-visible { background: var(--surface-2); outline: none; }
+	.foot { margin: 0; font: 400 13px/1.45 var(--font-ui); color: var(--text-muted); }
+	.foot a, .more { color: var(--accent-text); }
 
-	.changes { display: grid; gap: 8px; padding: 18px 20px; border-radius: 22px; }
-	.changes h2 { margin: 0 0 4px; font: 700 19px/1.2 var(--font-display); color: var(--text); }
-	.changes li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; padding: 10px 0; border-top: 1px solid var(--harbor-edge); font: 500 14px/1.4 var(--font-ui); color: var(--text); }
+	.changes { display: grid; gap: 4px; padding: 14px 18px; }
+	.more { margin-left: auto; font: 500 14px/1 var(--font-ui); text-decoration: none; white-space: nowrap; }
+	.more:hover { text-decoration: underline; }
+	.changes li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; padding: 10px 0; border-top: 1px solid var(--line); font: 400 14.5px/1.4 var(--font-ui); color: var(--text); }
 	.changes time { color: var(--text-muted); font-size: 13px; white-space: nowrap; }
 	.changes .none { padding: 0; }
 
 	@media (max-width: 1100px) { .groups { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 	@media (max-width: 767px) {
-		.harbor-settings { padding: 12px 0 96px; }
+		.harbor-settings { padding: 4px 0 96px; }
+		h1 { font-size: 24px; }
 		.groups { grid-template-columns: 1fr; }
-		.find { height: 52px; }
 		.find input { font-size: 16px; }
 	}
 </style>

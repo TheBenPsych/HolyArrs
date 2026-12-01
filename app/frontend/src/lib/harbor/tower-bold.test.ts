@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ScheduleRow, StatusRow } from '#lib/health/index.ts';
-import { changeLine, clock, labelRows, cpuWords, dayLine, diskUse, everyWords, graphArea, graphPath, keep, nextUp, orbOf, settingsGroups, sizeWords, weekDots, weekWords, whenWords } from './tower-bold.ts';
+import { changeLine, clock, labelRows, cpuWords, dayLine, diskUse, everyWords, graphArea, graphPath, keep, nextUp, orbOf, settingsGroups, sizeWords, wasName, weekDots, weekWords, whenWords } from './tower-bold.ts';
 
 const row = (p: Partial<StatusRow>): StatusRow => ({ group: 'sources', key: 'k', name: 'Part', tone: 'ok', word: 'Working', reason: '', ...p });
 
@@ -107,10 +107,17 @@ describe('dayLine', () => {
 
 describe('settingsGroups', () => {
 	const s = (href: string) => ({ href });
-	it('puts pages into the six groups, and unknown pages into Upkeep', () => {
+	it('puts pages into the seven groups, and unknown pages into Harbor itself', () => {
 		const g = settingsGroups([s('/settings/sources'), s('/settings/downloaders'), s('/settings/new-thing'), s('/settings/account'), s('/settings/backups')]);
-		expect(g.map((x) => x.group.label)).toEqual(['How it finds things', 'Downloading', 'Upkeep']);
+		expect(g.map((x) => x.group.label)).toEqual(['Finding', 'Downloading', 'Harbor itself']);
 		expect(g[2].items.map((i) => i.href)).toEqual(['/settings/backups', '/settings/new-thing']);
+	});
+});
+
+describe('wasName', () => {
+	it('says what a page was called in the old apps', () => {
+		expect(wasName('/settings/sources')).toBe('was Prowlarr indexers');
+		expect(wasName('/settings/changes')).toBe('');
 	});
 });
 

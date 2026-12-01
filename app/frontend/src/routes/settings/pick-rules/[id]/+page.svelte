@@ -16,6 +16,7 @@
 	import { addBlockedGroup, applySize, applyStepSizes, blankBody, deviceFamilies, checkBody, copyName, fieldKey, frenchVersions, isMusic, isOwnTrait, kindChoices, languages, maxPoints, neverChoices, orderChoices, preferChoices, properChoices, sizeFields, stepLabel, stepSizeRows, tidyBody, toggleKind, traitLabel, traitsFor, usedWords, type RulesKind, type SizeFields, type StepSizeRow } from '#lib/downloads/index.ts';
 	import type { OwnTrait, PickRulesBody, PickRulesDetail, PickRulesUse, TrashProfile, TrashResult } from '#lib/downloads/index.ts';
 	import { tick, untrack } from 'svelte';
+	import { HarborQualityRule } from '#lib/harbor/index.ts';
 	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
 	import { api, ApiError } from '#lib/core/api.ts';
@@ -351,6 +352,9 @@
 	<form class="sc-form" id="pick-rules-form" onsubmit={save} aria-label={t('settings.pickRuleEdit.quality')} novalidate>
 	<fieldset class="group cards" disabled={!mayEdit}>
 	<legend class="sr-only">{mayEdit ? t('settings.pickRuleEdit.quality') : t('settings.pickRuleEdit.qualityReadOnly')}</legend>
+		<!-- Harbor (redesign 3, part 5): the rule in plain words first; every setting, as before, below. -->
+		<HarborQualityRule body={form.body} size={form.size} kinds={form.kinds} {mine} disabled={!mayEdit || preset} synced={!!form.body.synced} />
+		<h2 class="every" data-testid="every-setting">Every setting, as before</h2>
 		<SettingsCard id="rules-name" title={t('settings.pickRuleEdit.nameKinds')}>
 			{#if preset}
 				<p class="ro" data-testid="preset-name"><b>{form.name}</b><span class="muted">{` · ${kindWords}`}</span></p>
@@ -657,6 +661,7 @@
 </PageLoader>
 
 <style>
+	.every { grid-column: 1 / -1; margin: 8px 0 -8px; font: 600 12px/1 var(--font-ui) !important; letter-spacing: 0.08em !important; text-transform: uppercase; color: var(--text-faint); }
 	/* The fieldset only turns the form read only; it adds no box of its own. */
 	.all { display: contents; border: 0; padding: 0; margin: 0; }
 	.synced-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }

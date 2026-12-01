@@ -159,6 +159,19 @@
 		}
 	}
 
+	// Harbor (redesign 3, part 5): "17 sites, 16 fine" and Test all, one site after another.
+	const fine = $derived(sources.filter((x) => healthTone(x.health) === 'ok').length);
+	let testingAll = $state(false);
+	async function testAll() {
+		testingAll = true;
+		for (const x of sources.filter((y) => y.state !== 'disabled')) await test(x);
+		testingAll = false;
+	}
+	function worked(x: SourceView): string {
+		const c = x.summary.calls_24h;
+		return c > 0 ? `${Math.round(((c - x.summary.failures_24h) / c) * 100)}% worked` : '';
+	}
+
 	function until(h: SourceHealth): string {
 		const when = pausedUntil(h);
 		return when ? ` ${when}.` : '';
@@ -167,8 +180,9 @@
 
 <svelte:head><title>{t('settings.sources.title')} · HolyArrs</title></svelte:head>
 
-<PageHeader title={t('settings.sources.title')}>
+<PageHeader title={t('settings.sources.title')} subtitle={sources.length ? `Where Harbor looks for copies. Replaces Prowlarr. ${sources.length} ${sources.length === 1 ? 'site' : 'sites'}, ${fine} fine.` : undefined}>
 	{#snippet actions()}
+		{#if !editing && sources.length > 1}<Button variant="secondary" type="button" disabled={testingAll || testing !== 0} aria-busy={testingAll} onclick={testAll} data-testid="sources-test-all">{testingAll ? 'Testing…' : 'Test all'}</Button>{/if}
 		{#if !editing && sources.length}<Button icon="plus" variant="primary" type="button" onclick={startAdd}>{t('settings.sources.add')}</Button>{/if}
 	{/snippet}
 </PageHeader>
@@ -365,7 +379,7 @@
 							{#if s.tags?.length} · <span data-testid="source-tags">{t('settings.sources.tagsList', { tags: s.tags.join(', ') })}</span>{/if}
 						</div>
 					</div>
-					<div class="num">{#if s.summary.calls_24h > 0 && s.summary.avg_ms_24h}<span class="numin" title={t('settings.sources.lastAnswer', { ago: s.summary.last_success ? ago(s.summary.last_success) : t('settings.sources.never'), failed: s.summary.failures_24h, calls: s.summary.calls_24h })}><b>{ms(s.summary.avg_ms_24h)}</b><small>{t('settings.sources.avg')}</small></span>{/if}</div>
+					<div class="num">{#if s.summary.calls_24h > 0 && s.summary.avg_ms_24h}<span class="numin" title={t('settings.sources.lastAnswer', { ago: s.summary.last_success ? ago(s.summary.last_success) : t('settings.sources.never'), failed: s.summary.failures_24h, calls: s.summary.calls_24h })}><b>{ms(s.summary.avg_ms_24h)}</b><small>{t('settings.sources.avg')}</small>{#if worked(s)}<small class="worked">{worked(s)}</small>{/if}</span>{/if}</div>
 					{#if healthTone(s.health) === 'ok'}<span class="st"><span class="sr-only" data-testid="source-state">{healthWord(s.health)}</span></span>{:else}<span class="st {healthTone(s.health)}"><i></i><span data-testid="source-state">{healthWord(s.health)}</span></span>{/if}
 					<div class="acts">
 						<Button variant="secondary" size="sm" type="button" disabled={testing === s.id} aria-busy={testing === s.id} onclick={() => test(s)}>{t('settings.sources.test')}</Button>
@@ -476,6 +490,7 @@
 	.facts { margin-top: 2px; color: var(--text-muted); font: 400 12px/1.35 var(--font-ui); }
 	.num { display: flex; justify-content: flex-end; min-width: 72px; }
 	.numin { display: flex; align-items: baseline; gap: 4px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+	.numin .worked { margin-left: 6px; color: var(--text-muted); }
 	.num b { font: 600 15px/1 var(--font-ui); } .num small { color: var(--text-muted); font: 400 12px/1 var(--font-ui); }
 	.st { display: inline-flex; align-items: center; gap: 6px; color: var(--text-muted); font: 500 12px/1 var(--font-ui); white-space: nowrap; }
 	.st i { width: 7px; height: 7px; border-radius: 50%; background: var(--text-faint); }

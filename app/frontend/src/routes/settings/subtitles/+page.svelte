@@ -290,6 +290,24 @@
 				<b>{t('settings.subtitles.forcedLabel')}</b> {t('settings.subtitles.forcedText')}
 			</p>{/if}
 	
+			<!-- Harbor (redesign 3, part 5): the pass marks and sound notes in plain words. -->
+			{@const picky = settings.pass_mark_episode >= 100 && settings.pass_mark_movie >= 100 ? 'exact' : settings.pass_mark_episode <= 60 ? 'close' : 'match'}
+			<fieldset class="group picky" data-testid="subs-picky">
+				<legend class="label">How picky</legend>
+				<div class="seg" role="radiogroup" aria-label="How picky">
+					{#each [['close', 'Anything close', 50, 40], ['match', 'Must match my copy or be fixable', 90, 70], ['exact', 'Exact match only', 100, 100]] as const as [v, l, ep, mov] (v)}
+						<button type="button" role="radio" aria-checked={picky === v} class:on={picky === v} onclick={() => { settings!.pass_mark_episode = ep; settings!.pass_mark_movie = mov; }}>{l}</button>
+					{/each}
+				</div>
+				<span class="hint">{picky === 'close' ? 'Takes the nearest subtitle even when it was made for another copy; the timing fixer lines it up.' : picky === 'exact' ? 'Only subtitles made for exactly your copy. Fewer are found.' : 'Subtitles made for your copy, or close enough that the timing fixer can line them up.'}</span>
+			</fieldset>
+			{#if settings.languages.length}
+				<label class="checkline" data-testid="subs-no-sound-notes">
+					<input type="checkbox" checked={settings.languages.every((w) => w.hearing_impaired === 'normal')} onchange={(e) => { const on = e.currentTarget.checked; for (const w of settings!.languages) w.hearing_impaired = on ? 'normal' : 'either'; }} />
+					<span><b>Prefer subtitles without sound notes</b><br /><span class="hint">Skips "[door creaks]" style subtitles when a plain one exists.</span></span>
+				</label>
+			{/if}
+	
 			{#snippet advanced()}
 				<div class="two">
 					<Field id="pm-ep" label={t('settings.subtitles.passEpisodes')} hint={t('settings.subtitles.passHint')}>
@@ -612,6 +630,11 @@
 {/if}
 
 <style>
+	.picky { display: grid; gap: 8px; margin-top: 8px; border: 0; padding: 0; }
+	.picky .seg { display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 2px; border: 1px solid var(--line-strong); border-radius: 9px; justify-self: start; }
+	.picky .seg button { min-height: 32px; padding: 0 12px; border: 0; border-radius: 7px; background: none; color: var(--text-muted); font: 500 13.5px/1.2 var(--font-ui); cursor: pointer; }
+	.picky .seg button.on { background: var(--surface-3); color: var(--text); }
+	.picky .seg button:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 	.testline { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
 	.sec {
 		margin-top: var(--s-6, 32px);
