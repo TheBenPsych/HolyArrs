@@ -164,6 +164,8 @@
 				<a role="menuitem" href={to('/tower?tab=downloads')}>Downloads and safety checks</a>
 				<a role="menuitem" href={to('/tower?tab=rules')}>Everyday rules</a>
 				<a role="menuitem" href={to('/tower?tab=shrinker')}>Shrinker</a>
+				<a role="menuitem" href={to('/tower?tab=switchover')}>Switch-over check</a>
+				<a role="menuitem" href={to('/tower?tab=drops')}>Drop folders</a>
 				<a role="menuitem" href={to('/settings/health')}>Health checks</a>
 			</div>
 		</details>

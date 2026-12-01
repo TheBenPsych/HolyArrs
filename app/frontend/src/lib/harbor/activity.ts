@@ -536,7 +536,7 @@ export const FINISHED_DAYS = 30;
 // ---------- Calendar ----------
 
 export type CalView = 'week' | 'month' | 'list';
-export type CalChip = 'all' | 'movies' | 'shows' | 'anime' | 'music';
+export type CalChip = 'all' | 'movies' | 'shows' | 'anime' | 'music' | 'books' | 'manga';
 
 export function readCalView(v: string | null, phone: boolean): CalView {
 	if (v === 'week' || v === 'month' || v === 'list') return phone ? 'list' : v;

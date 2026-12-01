@@ -59,6 +59,7 @@ func (a *handlers) Routes(rt *webserver.Router) {
 	m := rt.Mux()
 	harborMangaRoutes(m)   // Harbor: the manga lane (harbor_manga.go)
 	a.harborTowerRoutes(m) // Harbor: the Tower page (harbor_tower.go)
+	a.harborMediaRoutes(m) // Harbor: music, books and manga extras (harbor_media.go)
 	m.HandleFunc("GET /api/v1/titles", a.listTitles)
 	if a.s.Store != nil { // some tests build the API without a store
 		(&downloads.TagHandlers{DB: a.s.Store.Read()}).Routes(m)

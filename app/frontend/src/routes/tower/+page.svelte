@@ -3,7 +3,7 @@
      Downloads, Rules and Shrinker stay on the older page (HarborTower). -->
 <script lang="ts">
 	import { page } from '$app/state';
-	import { HarborTower, HarborTowerPage } from '#lib/harbor/index.ts';
+	import { HarborDrops, HarborSwitchover, HarborTower, HarborTowerPage } from '#lib/harbor/index.ts';
 
 	const tab = $derived(page.url.searchParams.get('tab'));
 </script>
@@ -12,6 +12,10 @@
 
 {#if !tab || tab === 'health'}
 	<HarborTowerPage />
+{:else if tab === 'switchover'}
+	<HarborSwitchover />
+{:else if tab === 'drops'}
+	<HarborDrops />
 {:else}
 	<HarborTower />
 {/if}

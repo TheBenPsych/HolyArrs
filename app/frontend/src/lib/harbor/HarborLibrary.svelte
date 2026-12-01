@@ -23,6 +23,8 @@
 	import type { TitleView } from '#lib/core/types.ts';
 	import { deleteBody, libraryGrid, partsNow } from '#lib/mediafiles/index.ts';
 	import type { MangaView } from './manga.ts';
+	import HarborSongs from './HarborSongs.svelte';
+	import HarborPlaylist from './HarborPlaylist.svelte';
 	import { gb, matchesWords, onShelfOf, readShelf, shelvesFor, type ShelfId } from './shelves.ts';
 	import {
 		ADD_WORD, KIND_LOOK, KIND_NAME, LETTERS, LIB_SORT_NAME, chipCounts, chipName, chipsFor, countLine, coverLine, coverTag, hereOf, airedOf, hereWords,
@@ -35,6 +37,8 @@
 	let loaded = $state(false);
 	let failed = $state('');
 	let manga = $state<MangaView | null>(null);
+	let songsOpen = $state(false);
+	let playlistOpen = $state(false);
 	let rules = $state<{ id: number; name: string; kinds: string[] }[]>([]);
 	let folders = $state<{ id: number; path: string; kind: string; label: string }[]>([]);
 	let limit = $state(PAGE);
@@ -236,6 +240,10 @@
 				<button type="button" class:on={view === 'list'} aria-pressed={view === 'list'} title="List" aria-label="List" onclick={() => setView('list')} data-testid="harbor-lib-list"><Icon name="list" size={17} /></button>
 			</div>
 		{/if}
+		{#if manage && kind === 'artist'}
+			<button type="button" class="btn" onclick={() => (songsOpen = true)} data-testid="harbor-just-song"><Icon name="music" size={16} /><span class="add-word">Just this song</span></button>
+			<button type="button" class="btn" onclick={() => (playlistOpen = true)} data-testid="harbor-get-playlist"><Icon name="list" size={16} /><span class="add-word">Get a playlist</span></button>
+		{/if}
 		{#if manage}<a class="btn primary" href={addHref}><Icon name="plus" size={16} /><span class="add-word">{ADD_WORD[kind]}</span></a>{/if}
 	</header>
 
@@ -275,7 +283,7 @@
 		<ul class="hl-wall">
 			{#each mangaShown as s (s.series)}
 				<li class="hl-card">
-					<a class="hl-po" href={to(`/library/manga?q=${encodeURIComponent(s.series)}`)} aria-label={s.series}>
+					<a class="hl-po" href={to(`/library/manga/series?title=${encodeURIComponent(s.series)}`)} aria-label={s.series}>
 						<span class="hl-po-name">{s.series}</span>
 						<img src={mangaCover(s.series)} alt="" loading="lazy" decoding="async" onerror={(e) => ((e.currentTarget as HTMLImageElement).style.display = 'none')} />
 						{#if (s.new ?? 0) > 0}<span class="hl-tag green"><i></i>{s.new} new</span>{:else if s.gaps?.length}<span class="hl-tag amber"><i></i>{s.gaps.length} missing</span>{/if}
@@ -354,6 +362,8 @@
 		</div>
 	{/if}
 </section>
+
+{#if kind === 'artist'}<HarborSongs bind:open={songsOpen} /><HarborPlaylist bind:open={playlistOpen} />{/if}
 
 <style>
 	.hl { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; min-width: 0; padding: 8px 28px 96px 0; }
