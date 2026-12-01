@@ -64,7 +64,7 @@ const HARBOR_PAGES: { row: RowId; href: string; label: string; manager: boolean 
 export function rowOf(path: string, search: Pick<URLSearchParams, 'get'> = new URLSearchParams()): RowId | null {
 	const under = (p: string) => path === p || path.startsWith(p + '/');
 	if (path === '/') return 'home';
-	if (under('/explore') || under('/popular') || under('/search') || under('/ai') || under('/people')) return 'discover';
+	if (under('/discover') || under('/explore') || under('/popular') || under('/search') || under('/ai') || under('/people')) return 'discover';
 	if (under('/requests') || under('/board')) return 'requests';
 	if (under('/calendar')) return 'calendar';
 	if (under('/books')) return 'books';
@@ -100,7 +100,12 @@ export function harborSideMenu(sections: HarborSection[], opts: { manager: boole
 	});
 
 	const top: SideRow[] = [row('home', 'Home', 'home', '/')];
-	if (has('/explore')) top.push(row('discover', 'Discover', 'compass', '/explore'));
+	// Discover opens Harbor's own page (part 3); HolyArrs's Explore stays as a tab.
+	if (has('/explore')) {
+		const d = row('discover', 'Discover', 'compass', '/discover');
+		d.tabs.push({ href: '/explore', label: 'Explore' });
+		top.push(d);
+	}
 	const req = has('/requests');
 	if (req) top.push(row('requests', 'Requests', 'requests', '/requests', req));
 	if (has('/calendar')) top.push(row('calendar', 'Calendar', 'calendar', '/calendar'));

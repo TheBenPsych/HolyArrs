@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { page as harborPage } from '$app/state'; // Harbor
+	import { HarborRequests } from '#lib/harbor/index.ts'; // Harbor
 	import PersonText from '#lib/ui/PersonText.svelte';
 	import { createAskChoices, qualityTag } from '#lib/requests/index.ts';
 	import { serverWords } from '#lib/core/i18n/server-words.ts';
@@ -432,10 +434,14 @@
 		isNew: (id) => fresh.has(id),
 		get reports() { return session.can('manage_library') ? inbox.reports : -1; }
 	};
+	// Harbor: the new Requests page (redesign 3, part 3). HolyArrs's own page stays for one request's story (?ask=) and ?old=1.
+	const harborNew = $derived(!harborPage.url.searchParams.has('ask') && !harborPage.url.searchParams.has('old'));
 </script>
 
 <svelte:head><title>{t('requests.page.title')}</title></svelte:head>
 
+{#if harborNew}<HarborRequests />{/if}
+<div class:harbor-hide={harborNew}><!-- Harbor: HolyArrs's own Requests page, hidden behind Harbor's -->
 <div class="ap-top" class:mem={!approver}>
 <h1 class="sr-only">{t('requests.board.requests')}</h1>
 <!-- Reports: approvers get it in the cards' toolbar; this link covers no toolbar (no approving, or no asks but open reports). An empty board shows no lone chip. -->
@@ -605,6 +611,7 @@
 		{/if}
 			</div>
 {/if}
+</div><!-- Harbor -->
 
 <Sheet
 	bind:open={declineFlow.declineOpen}

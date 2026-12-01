@@ -333,7 +333,7 @@ func (s *Service) tell(ctx context.Context, a domain.Ask, people []person, momen
 }
 
 func (s *Service) tellStaff(ctx context.Context, a domain.Ask, by Person) {
-	s.send(ctx, alerts.Message{Moment: alerts.MomentWaiting, Subject: by.Name + " asked for " + label(a),
+	s.harborTellStaff(ctx, alerts.Message{Moment: alerts.MomentWaiting, Subject: by.Name + " asked for " + label(a), // Harbor: waits during quiet hours
 		Text: by.Name + " asked for " + label(a) + ". Approve or turn it down on the Requests page."})
 }
 
