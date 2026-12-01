@@ -133,6 +133,12 @@
 				if (requested === 'system') localStorage.removeItem('holyarrs-theme');
 				if (t !== 'dark' && t !== 'light') t = 'dark'; // Harbor: dark unless Light is picked
 				document.documentElement.dataset.theme = t;
+				// Harbor's retro themes (lib/accounts/skin.svelte.ts): light pages, set before the first frame.
+				var sk = localStorage.getItem('harbor-skin');
+				if (sk === 'retro' || sk === 'glass') {
+					document.documentElement.dataset.skin = sk;
+					document.documentElement.dataset.theme = 'light';
+				}
 			} catch (e) {}
 			// The minimal look (lib/core/look.svelte.ts): plain headers from the first frame.
 			try {

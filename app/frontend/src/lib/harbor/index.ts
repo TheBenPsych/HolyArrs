@@ -5,6 +5,8 @@ export { harborPlaces, harborTabs, placeHere, type HarborPlace, type PlaceId } f
 export { default as HarborTopMenu } from './HarborTopMenu.svelte';
 export { default as HarborSideMenu } from './HarborSideMenu.svelte';
 export { default as HarborMoreMenu } from './HarborMoreMenu.svelte';
+export { default as HarborTaskbar } from './HarborTaskbar.svelte';
+export { default as HarborTitleBar } from './HarborTitleBar.svelte';
 export { default as HarborPageBar } from './HarborPageBar.svelte';
 export { default as HarborHome } from './HarborHome.svelte';
 export { harborSideMenu, moreGroups, sideHere, sideTabs, rowOf, type SideMenu, type SideRow, type RowId } from './sidemenu.ts';
