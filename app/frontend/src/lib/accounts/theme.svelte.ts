@@ -3,6 +3,8 @@
 export type Theme = 'light' | 'dark';
 export type ThemeChoice = Theme | 'system';
 
+import { applySkin, skin, type Skin } from './skin.svelte.ts';
+
 const KEY = 'holyarrs-theme';
 
 export const theme = $state<{ value: Theme; choice: ThemeChoice }>({
@@ -12,6 +14,8 @@ export const theme = $state<{ value: Theme; choice: ThemeChoice }>({
 
 export function setTheme(t: ThemeChoice) {
 	theme.choice = t;
+	// Picking light or dark means the Harbor Sea look again (the retro themes are light only).
+	if (skin.value !== 'sea') applySkin('sea', () => (t === 'system' ? systemTheme() : t));
 	apply(t === 'system' ? systemTheme() : t);
 	try {
 		if (t === 'system') localStorage.removeItem(KEY);
@@ -21,11 +25,17 @@ export function setTheme(t: ThemeChoice) {
 	}
 }
 
+/** Picks one of Harbor's themes: Harbor Sea (with the light/dark choice), Harbor 95 or Harbor Glass. */
+export function setSkin(s: Skin) {
+	applySkin(s, () => (theme.choice === 'system' ? systemTheme() : theme.choice));
+	theme.value = s === 'sea' ? (theme.choice === 'system' ? systemTheme() : theme.choice) : 'light';
+}
+
 // Follow the system while the person has not picked one.
 if (typeof matchMedia !== 'undefined') {
 	try {
 		matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
-			if (theme.choice === 'system') apply(systemTheme());
+			if (theme.choice === 'system' && skin.value === 'sea') apply(systemTheme());
 		});
 	} catch {
 		// Old browsers without addEventListener on media queries keep the first answer.

@@ -7,7 +7,7 @@
 	import { to, appPath } from '#lib/core/paths.ts';
 	import '../app.css';
 	import { onMount, tick, type Snippet } from 'svelte';
-	import { watchTitles, harborSearchKey, HarborSideMenu, HarborMoreMenu, HarborPageBar, harborSideMenu, sideHere, sideTabs, ownField, towerNow, refreshTowerNow } from '#lib/harbor/index.ts';
+	import { watchTitles, harborSearchKey, HarborSideMenu, HarborMoreMenu, HarborTaskbar, HarborTitleBar, HarborPageBar, harborSideMenu, sideHere, sideTabs, ownField, towerNow, refreshTowerNow } from '#lib/harbor/index.ts';
 	import { navigating, page, updated } from '$app/state';
 	import { afterNavigate, beforeNavigate, goto, onNavigate, preloadCode } from '$app/navigation';
 	import { hideReconnecting, loaderReady, navEnded, navWatch, reconnectWatch, showReconnecting } from '#lib/core/loader.ts';
@@ -18,7 +18,7 @@
 	import Theater from './(frame)/Theater.svelte';
 	import { theater } from '#lib/core/trailer/theater.svelte.ts';
 	import { session } from '#lib/core/session.svelte.ts';
-	import { keepPersonPic, theme, setTheme, type ThemeChoice, backdrop, loadProfile, forgetProfile, profile, LanguagePackNotice } from '#lib/accounts/index.ts';
+	import { keepPersonPic, theme, setTheme, setSkin, skin, type Skin, type ThemeChoice, backdrop, loadProfile, forgetProfile, profile, LanguagePackNotice } from '#lib/accounts/index.ts';
 	import { fetchMissing } from '#lib/core/i18n/language-packs.svelte.ts';
 	import { live } from '#lib/core/live.svelte.ts';
 	import { dlPush, decisions, refreshDecisions, activeDownloads, refreshActiveDownloads, resetActiveDownloads, dlTop } from '#lib/downloads/index.ts';
@@ -341,9 +341,15 @@
 		...(pageAllowed('/health') ? [{ label: t('frame.layout.support'), icon: 'heart' as const, href: to('/health?tab=support') }] : []),
 		{ kind: 'separator' },
 		{ kind: 'heading', label: t('frame.layout.appearance') },
-		{ label: t('frame.layout.light'), checked: theme.choice === 'light', onselect: () => setTheme('light') },
-		{ label: t('frame.layout.dark'), checked: theme.choice === 'dark', onselect: () => setTheme('dark') },
-		{ label: t('frame.layout.system'), checked: theme.choice === 'system', onselect: () => setTheme('system') },
+		{ label: t('frame.layout.light'), checked: theme.choice === 'light' && skin.value === 'sea', onselect: () => setTheme('light') },
+		{ label: t('frame.layout.dark'), checked: theme.choice === 'dark' && skin.value === 'sea', onselect: () => setTheme('dark') },
+		{ label: t('frame.layout.system'), checked: theme.choice === 'system' && skin.value === 'sea', onselect: () => setTheme('system') },
+		{ kind: 'separator' },
+		// Harbor's themes (Ben 2026-12-01): two retro desktop looks beside Harbor Sea.
+		{ kind: 'heading', label: 'Theme' },
+		{ label: 'Harbor Sea', checked: skin.value === 'sea', onselect: () => setSkin('sea') },
+		{ label: 'Harbor 95', checked: skin.value === 'retro', onselect: () => setSkin('retro') },
+		{ label: 'Harbor Glass', checked: skin.value === 'glass', onselect: () => setSkin('glass') },
 		{ kind: 'separator' },
 		{ label: t('frame.layout.switch'), icon: 'user', onselect: () => void switchAccount() },
 		{ label: t('frame.layout.signOut'), icon: 'signout', onselect: () => void signOut() }
@@ -353,6 +359,15 @@
 		{ value: 'dark', label: t('frame.layout.dark') },
 		{ value: 'system', label: t('frame.layout.system') }
 	]);
+	const skinOptions: { value: Skin; label: string }[] = [
+		{ value: 'sea', label: 'Sea' },
+		{ value: 'retro', label: '95' },
+		{ value: 'glass', label: 'Glass' }
+	];
+	let skinChoice = $state<Skin>(skin.value);
+	$effect(() => {
+		skinChoice = skin.value;
+	});
 	let themeChoice = $state<ThemeChoice>(theme.choice);
 	$effect(() => {
 		themeChoice = theme.choice;
@@ -551,8 +566,9 @@
 			<!-- Harbor: the grouped side menu replaces the sidebar and the top bar (lib/harbor/HarborSideMenu). -->
 			<HarborSideMenu menu={sideMenu} here={sideNow.row?.id ?? null} {link} {brandHref} {searchKey} {collapsed} {account} />
 		{/snippet}
-		{#snippet tabbar()}<TabBar items={tabs} />{/snippet}
+		{#snippet tabbar()}<TabBar items={tabs} />{#if skin.value !== 'sea'}<HarborTaskbar menu={sideMenu} here={sideNow.row?.id ?? null} {link} title={sideNow.row?.label ?? 'Harbor'} />{/if}{/snippet}
 		<main id="main" tabindex="-1" class:bleed={path === '/downloads' || (path.startsWith('/downloads/') && path !== '/downloads/history')}>
+			{#if skin.value !== 'sea'}<HarborTitleBar title={sideNow.row?.label ?? 'Harbor'} />{/if}
 			<HarborPageBar row={sideNow.row} tab={sideNow.tab} {link} {searchKey} keepField={ownField(path)} back={detail} />
 			{#if offHere}
 				<section class="part-off" role="status" data-testid="part-off"><h1>{t('frame.layout.partOff')}</h1><p>{t(offHere.includes(' and ') ? 'frame.layout.partsAreOff' : 'frame.layout.partIsOff', { parts: offHere })}</p><p class="muted">{t('frame.layout.partOffHint')}</p></section>
@@ -574,6 +590,7 @@
 				<h3>{t('frame.layout.you')}</h3>
 				<ul><li><SidebarItem href={to('/account')} label={t('frame.layout.accountName', { name: session.s.name })} icon="user" current={path === '/account'} onclick={() => (moreOpen = false)} /></li>{#if pageAllowed('/health')}<li><SidebarItem href={to('/health?tab=support')} label={t('frame.layout.support')} icon="heart" current={false} onclick={() => (moreOpen = false)} /></li>{/if}</ul>
 				<div class="more-theme"><SegmentedControl label={t('frame.layout.appearance')} options={themeOptions} bind:value={themeChoice} onchange={(v) => setTheme(v)} /></div>
+				<div class="more-theme"><SegmentedControl label="Theme" options={skinOptions} bind:value={skinChoice} onchange={(v) => setSkin(v)} /></div>
 				<Button icon="user" full onclick={() => { moreOpen = false; void switchAccount(); }}>{t('frame.layout.switch')}</Button>
 				<Button variant="destructive" icon="signout" full onclick={() => { moreOpen = false; void signOut(); }}>{t('frame.layout.signOut')}</Button>
 			</div>
