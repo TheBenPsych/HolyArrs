@@ -7,12 +7,12 @@
 	import { to, appPath } from '#lib/core/paths.ts';
 	import '../app.css';
 	import { onMount, tick, type Snippet } from 'svelte';
-	import { watchTitles, harborNav, harborTabs, harborPlaces, placeHere, HarborTopMenu, harborSearchKey } from '#lib/harbor/index.ts';
+	import { watchTitles, harborSearchKey, HarborSideMenu, HarborPageBar, harborSideMenu, sideHere, sideTabs, ownField, towerNow, refreshTowerNow } from '#lib/harbor/index.ts';
 	import { navigating, page, updated } from '$app/state';
 	import { afterNavigate, beforeNavigate, goto, onNavigate, preloadCode } from '$app/navigation';
 	import { hideReconnecting, loaderReady, navEnded, navWatch, reconnectWatch, showReconnecting } from '#lib/core/loader.ts';
 	import ReconnectPill from './(frame)/ReconnectPill.svelte';
-	import Icon from '#lib/ui/Icon.svelte';
+	import Icon, { type IconName } from '#lib/ui/Icon.svelte';
 	import Words from '#lib/ui/Words.svelte';
 	import ToastList from './(frame)/ToastList.svelte';
 	import Theater from './(frame)/Theater.svelte';
@@ -114,8 +114,8 @@
 		}
 		void sidebarPluginPages().then((p) => (pluginPages = p));
 	});
-	const sections = $derived(
-		harborNav(buildNav({
+	const rawSections = $derived(
+		buildNav({
 			allowed: (n) => allowed(n),
 			off: (href) => !!offPartName(partsNow.answer, href),
 			kinds,
@@ -126,14 +126,30 @@
 			kid: session.kid,
 			settingsAttention,
 			pluginPages
-		}))
+		})
 	);
+	// Harbor: the grouped side menu (redesign 3). Tower's dot: red when something is wrong, green when fine.
+	const towerDot = $derived<'red' | 'amber' | 'green' | undefined>(
+		!towerNow.answer ? undefined : towerNow.answer.alerts.some((a) => a.level === 'red') ? 'red' : towerNow.answer.alerts.length ? 'amber' : 'green'
+	);
+	const sideMenu = $derived(harborSideMenu(rawSections, { manager: allowed('manage_library'), towerDot }));
+	// The phone's More sheet lists the same groups.
+	const sections = $derived([
+		...sideMenu.groups.map((g) => ({ id: g.id, label: g.label, items: g.rows.map((r) => ({ href: r.href, label: r.label, icon: r.icon as IconName, need: null, badge: r.badge, badgeLabel: r.badgeLabel })) })),
+		{ id: 'tower', label: null, items: sideMenu.bottom.map((r) => ({ href: r.href, label: r.label, icon: r.icon as IconName, need: null, badge: r.badge, badgeLabel: r.badgeLabel })) }
+	]);
 	const allItems = $derived(sections.flatMap((s) => s.items));
 	const path = $derived(appPath(page.url.pathname));
 	const here = $derived(currentHref(allItems, path, (page.shallow?.url ?? page.url).searchParams));
-	// Harbor: the five places and the tabs of the one you are in (top menu and phone tab bar).
-	const places = $derived(harborPlaces(sections));
-	const placeNow = $derived(placeHere(places, path, (page.shallow?.url ?? page.url).searchParams));
+	// Harbor: the side-menu row and page tab for this page.
+	const sideNow = $derived(sideHere(sideMenu, path, (page.shallow?.url ?? page.url).searchParams));
+	// Tower's state for the dot and Home, every minute, for people who manage the Library.
+	$effect(() => {
+		if (!(session.s.state === 'signed_in' && allowed('manage_library'))) return;
+		void refreshTowerNow();
+		const t = setInterval(() => void refreshTowerNow(), 60_000);
+		return () => clearInterval(t);
+	});
 	const brandHref = $derived(to(homeHref()));
 
 	// The Library remembers the last view per kind for this tab.
@@ -308,8 +324,8 @@
 	const settingsItems = $derived(settingsOn ? (settingsNow.answer?.items ?? []) : []);
 	const tabReasons = $derived(dotReasons({ settings: settingsItems, decisions: decisions.count, waiting: inbox.waiting, unseen: toasts.unseen(), manager }));
 	const settingsReasons = $derived(dotReasons({ settings: settingsItems, decisions: 0, waiting: 0, unseen: 0, manager: true }));
-	// Harbor: the phone tab bar holds all five places.
-	const tabs = $derived(harborTabs<Tab>(places, placeNow.place?.id ?? null, to));
+	// Harbor: the phone tab bar: Home, Discover, Requests, Library and More (the whole menu).
+	const tabs = $derived<Tab[]>(sideTabs(sideMenu, sideNow.row?.id ?? null).map((x) => ({ label: x.label, icon: x.icon as IconName, current: x.current, badge: x.badge, dot: x.dot, ...(x.href ? { href: link(x.href) } : { onclick: () => (moreOpen = true) }) })));
 
 	const roleWord = $derived(({ owner: t('frame.layout.owner'), admin: t('frame.layout.admin'), member: t('frame.layout.member') } as Record<string, string>)[session.s.role] ?? t('frame.layout.member'));
 	// The display name from My account when set; else an id-like account name (preview-..., e2e-...) reads as "You".
@@ -491,17 +507,6 @@
 
 {#snippet dotPanel(close: () => void)}<DotList reasons={settingsReasons} {link} lead onpick={() => { close(); void closeOverlay(false); }} />{/snippet}
 
-{#snippet topTools()}
-	<!-- Harbor: alerts and your account, at the right of the top menu. -->
-	<button type="button" class="alerts-bell harbor-bell" data-alerts-open aria-label={unseenAlerts ? t('frame.layout.alertsNew', { n: unseenAlerts }) : t('frame.layout.alerts')} aria-expanded={alertsPanel.open} onclick={() => (alertsPanel.open = !alertsPanel.open)}>
-		<Icon name="bell" size={20} />
-		{#if unseenAlerts}<span class="alerts-count" class:bad={hasFailAlert}>{unseenAlerts > 9 ? '9+' : unseenAlerts}</span>{/if}
-	</button>
-	<Menu label={t('frame.layout.accountMenu', { name: shownName, role: roleWord })} items={accountItems} variant="icon" align="end" placement="below" width={240}>
-		{#snippet trigger()}<Avatar name={shownName} src={session.s.avatar} size={40} />{/snippet}
-	</Menu>
-{/snippet}
-
 {#snippet account()}
 	<Menu label={t('frame.layout.accountMenu', { name: shownName, role: roleWord })} items={accountItems} variant="row" align="start" placement="above" width={240}>
 		{#snippet trigger()}
@@ -547,11 +552,12 @@
 	{#if backdrop.value === 'posters' && path !== '/settings' && !minimalLook()}<PosterWall />{/if}
 	<AppShell {collapsed} {overlay} onscrim={() => closeOverlay()}>
 		{#snippet sidebar()}
-			<!-- Harbor: the floating top menu replaces the sidebar and the top bar (lib/harbor/HarborTopMenu). -->
-			<HarborTopMenu {places} place={placeNow.place} tab={placeNow.tab} {link} {brandHref} history={detail} {searchKey} searchHref={to('/search')} tools={topTools} />
+			<!-- Harbor: the grouped side menu replaces the sidebar and the top bar (lib/harbor/HarborSideMenu). -->
+			<HarborSideMenu menu={sideMenu} here={sideNow.row?.id ?? null} {link} {brandHref} {searchKey} {collapsed} {account} />
 		{/snippet}
 		{#snippet tabbar()}<TabBar items={tabs} />{/snippet}
 		<main id="main" tabindex="-1" class:bleed={path === '/downloads' || (path.startsWith('/downloads/') && path !== '/downloads/history')}>
+			<HarborPageBar row={sideNow.row} tab={sideNow.tab} {link} {searchKey} keepField={ownField(path)} back={detail} />
 			{#if offHere}
 				<section class="part-off" role="status" data-testid="part-off"><h1>{t('frame.layout.partOff')}</h1><p>{t(offHere.includes(' and ') ? 'frame.layout.partsAreOff' : 'frame.layout.partIsOff', { parts: offHere })}</p><p class="muted">{t('frame.layout.partOffHint')}</p></section>
 			{:else}{@render children()}{/if}
@@ -619,8 +625,6 @@
 	.alerts-bell:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 	.alerts-count { position: absolute; top: 2px; right: 0; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; display: grid; place-items: center; font: 700 10px/1 var(--font-ui); font-variant-numeric: tabular-nums; color: #fff; background: var(--text-muted); box-shadow: 0 0 0 2px var(--sidebar-solid, var(--bg)); }
 	.alerts-count.bad { background: var(--fail, #d70015); }
-	.harbor-bell { width: 44px; height: 44px; color: var(--text); background: var(--harbor-glass); border: 1px solid var(--harbor-edge); -webkit-backdrop-filter: blur(22px); backdrop-filter: blur(22px); }
-	.harbor-bell .alerts-count { top: 4px; right: 2px; box-shadow: 0 0 0 2px var(--bg); }
 	.more { display: flex; flex-direction: column; gap: 16px; }
 	.more h3 { padding: 0 12px 4px; color: var(--text-muted); font: 600 12px/1.3 var(--font-ui); }
 	.more ul { display: flex; flex-direction: column; gap: 2px; }

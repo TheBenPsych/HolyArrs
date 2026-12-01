@@ -294,6 +294,19 @@ else
   note "Shrinker: Tdarr is not installed, so the Shrinker tab stays empty"
 fi
 
+# ---------------------------------------------------- Tower health
+# Glowfin's Tower health readings (benflix-health.sh writes them every minute
+# into appdata/benflix-health). Harbor reads them, read-only, for the Tower
+# tiles and problem lines on Home. Harbor never writes there.
+HEALTH_ARGS=""
+TOWER_HEALTH=/mnt/user/appdata/benflix-health
+if [ -d "$TOWER_HEALTH" ]; then
+  HEALTH_ARGS="-v $TOWER_HEALTH:/towerhealth:ro -e HARBOR_TOWERHEALTH_DIR=/towerhealth"
+  ok "Tower health: Harbor can read Tower's readings for Home"
+else
+  note "Tower health: Glowfin's health readings are not on Tower yet, so Home's Tower tiles show a dash"
+fi
+
 # --------------------------------------------- is the spot free?
 OLD_IMAGE="$(docker inspect -f '{{.Config.Image}}' "$NAME" 2>/dev/null)"
 if [ -n "$OLD_IMAGE" ]; then
@@ -341,6 +354,7 @@ docker run -d \
   $DROP_ARGS \
   $MANGA_ARGS \
   $SHRINK_ARGS \
+  $HEALTH_ARGS \
   -l "net.unraid.docker.webui=http://[IP]:[PORT:6262]/" \
   -l "net.unraid.docker.icon=$ICON" \
   -l "harbor.mode=$MODE" \

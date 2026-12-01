@@ -1,0 +1,203 @@
+// Harbor's grouped side menu (redesign 3, concept A "Sidebar", picked by Ben
+// 2026-11-30): Home, Discover, Requests, Calendar on top; a Library group
+// (Movies, Shows, Anime, Music, Books, Manga, Missing); an Activity group
+// (Downloads, History); Tower and Settings at the bottom. Plain names, one
+// soft colour per place.
+//
+// It is built from HolyArrs's own side menu (routes/(frame)/nav.ts), so no
+// permission rule changes: a row only shows when the page it opens is in
+// HolyArrs's menu for this person. Every other HolyArrs page in that menu is
+// kept as a small tab on the row it belongs to, so nothing is lost.
+// Pure, so it is testable without a browser.
+
+import type { HarborItem, HarborSection } from './nav.ts';
+
+export type RowId =
+	| 'home' | 'discover' | 'requests' | 'calendar'
+	| 'movies' | 'shows' | 'anime' | 'music' | 'books' | 'manga' | 'missing'
+	| 'downloads' | 'history'
+	| 'tower' | 'settings';
+
+export interface SideTab {
+	href: string;
+	label: string;
+	badge?: number;
+}
+
+export interface SideRow {
+	id: RowId;
+	label: string;
+	icon: string;
+	href: string;
+	badge?: number;
+	badgeLabel?: string;
+	/** Tower's dot: red when something is wrong, green when all is fine. */
+	dot?: 'red' | 'amber' | 'green';
+	/** The row's own page first, then the other pages that belong to it. */
+	tabs: SideTab[];
+}
+
+export interface SideGroup {
+	id: 'top' | 'library' | 'activity';
+	label: string | null;
+	rows: SideRow[];
+}
+
+export interface SideMenu {
+	groups: SideGroup[];
+	bottom: SideRow[];
+}
+
+const base = (href: string) => href.split('?')[0];
+
+/** Pages Harbor adds itself, by the row they belong to (shown to managers). */
+const HARBOR_PAGES: { row: RowId; href: string; label: string; manager: boolean }[] = [
+	{ row: 'requests', href: '/board', label: 'Board', manager: false },
+	{ row: 'tower', href: '/tower?tab=jobs', label: 'Jobs', manager: true },
+	{ row: 'tower', href: '/tower?tab=shrinker', label: 'Shrinker', manager: true },
+	{ row: 'tower', href: '/tower?tab=rules', label: 'Rules', manager: true },
+	{ row: 'movies', href: '/library/tidy', label: 'Tidy', manager: true },
+	{ row: 'discover', href: '/search', label: 'Search', manager: false }
+];
+
+/** Which row a page belongs to, for pages that are not a row themselves. */
+export function rowOf(path: string, search: Pick<URLSearchParams, 'get'> = new URLSearchParams()): RowId | null {
+	const under = (p: string) => path === p || path.startsWith(p + '/');
+	if (path === '/') return 'home';
+	if (under('/explore') || under('/popular') || under('/search') || under('/ai') || under('/people')) return 'discover';
+	if (under('/requests') || under('/board')) return 'requests';
+	if (under('/calendar')) return 'calendar';
+	if (under('/books')) return 'books';
+	if (path === '/library') {
+		if (search.get('show') === 'missing') return 'missing';
+		const k = search.get('kind');
+		if (k === 'show') return 'shows';
+		if (k === 'anime') return 'anime';
+		if (k === 'artist') return 'music';
+		if (k === 'manga') return 'manga';
+		return 'movies';
+	}
+	if (under('/music')) return 'music';
+	if (under('/library') || under('/title')) return 'movies';
+	if (path === '/downloads/history') return 'history';
+	if (under('/downloads')) return 'downloads';
+	if (under('/tower') || under('/health') || under('/plugins')) return 'tower';
+	if (under('/settings')) return 'settings';
+	return null;
+}
+
+/**
+ * harborSideMenu builds the grouped menu from HolyArrs's sections (the
+ * output of buildNav, before harborNav). manager: may manage the Library.
+ */
+export function harborSideMenu(sections: HarborSection[], opts: { manager: boolean; towerDot?: 'red' | 'amber' | 'green' }): SideMenu {
+	const items = sections.flatMap((s) => s.items);
+	const has = (href: string) => items.find((i) => i.href === href);
+	const hasBase = (p: string) => items.find((i) => base(i.href) === p);
+	const row = (id: RowId, label: string, icon: string, href: string, from?: HarborItem): SideRow => ({
+		id, label, icon, href, tabs: [{ href, label }],
+		...(from?.badge ? { badge: from.badge, badgeLabel: from.badgeLabel } : {})
+	});
+
+	const top: SideRow[] = [row('home', 'Home', 'home', '/')];
+	if (has('/explore')) top.push(row('discover', 'Discover', 'compass', '/explore'));
+	const req = has('/requests');
+	if (req) top.push(row('requests', 'Requests', 'requests', '/requests', req));
+	if (has('/calendar')) top.push(row('calendar', 'Calendar', 'calendar', '/calendar'));
+
+	const lib: SideRow[] = [];
+	const movie = has('/library?kind=movie');
+	const show = has('/library?kind=show');
+	if (movie) lib.push(row('movies', 'Movies', 'film', '/library?kind=movie'));
+	if (show) lib.push(row('shows', 'Shows', 'tv', '/library?kind=show'));
+	if (movie || show) lib.push(row('anime', 'Anime', 'sparkle', '/library?kind=anime'));
+	if (has('/library?kind=artist')) lib.push(row('music', 'Music', 'music', '/library?kind=artist'));
+	// Books sits between Music and Manga (Ben 2026-11-30). Its page is empty until books are built.
+	if (movie || show) lib.push(row('books', 'Books', 'library', '/books'));
+	if (opts.manager) {
+		lib.push(row('manga', 'Manga', 'image', '/library?kind=manga'));
+		lib.push(row('missing', 'Missing', 'partOwned', '/library?show=missing'));
+	}
+
+	const act: SideRow[] = [];
+	const dl = hasBase('/downloads');
+	if (dl) act.push(row('downloads', 'Downloads', 'download', '/downloads', dl));
+	if (has('/downloads/history')) act.push(row('history', 'History', 'clock', '/downloads/history'));
+
+	const bottom: SideRow[] = [];
+	const settings = has('/settings');
+	if (has('/health') || settings) bottom.push({ ...row('tower', 'Tower', 'tools', '/tower'), ...(opts.towerDot ? { dot: opts.towerDot } : {}) });
+	if (settings) bottom.push({ ...row('settings', 'Settings', 'settings', '/settings'), ...(settings.dot ? { dot: 'amber' as const } : {}) });
+
+	const all = [...top, ...lib, ...act, ...bottom];
+	const byId = (id: RowId | null) => all.find((r) => r.id === id);
+	const taken = new Set(all.map((r) => r.href));
+	// Every other HolyArrs page in the menu becomes a tab of its row.
+	for (const i of items) {
+		if (taken.has(i.href)) continue;
+		const q = new URLSearchParams(i.href.split('?')[1] ?? '');
+		const r = byId(rowOf(base(i.href), q)) ?? byId('tower') ?? byId('home');
+		if (r && !r.tabs.some((t) => t.href === i.href)) r.tabs.push({ href: i.href, label: i.label, badge: i.badge || undefined });
+	}
+	for (const p of HARBOR_PAGES) {
+		if (p.manager && !opts.manager) continue;
+		const r = byId(p.row);
+		if (r && !r.tabs.some((t) => t.href === p.href)) r.tabs.push({ href: p.href, label: p.label });
+	}
+
+	const groups: SideGroup[] = [{ id: 'top', label: null, rows: top }];
+	if (lib.length) groups.push({ id: 'library', label: 'Library', rows: lib });
+	if (act.length) groups.push({ id: 'activity', label: 'Activity', rows: act });
+	return { groups, bottom };
+}
+
+function matches(href: string, path: string, search: Pick<URLSearchParams, 'get'>): boolean {
+	const [p, query] = href.split('?');
+	if (query) {
+		if (path !== p) return false;
+		for (const [k, v] of new URLSearchParams(query).entries()) if (search.get(k) !== v) return false;
+		return true;
+	}
+	return p === '/' ? path === '/' : path === p || path.startsWith(p + '/');
+}
+
+/** The row and tab for this page: an exact tab match first, else the row the page belongs to. */
+export function sideHere(menu: SideMenu, path: string, search: Pick<URLSearchParams, 'get'>): { row: SideRow | null; tab: string | null } {
+	const rows = [...menu.groups.flatMap((g) => g.rows), ...menu.bottom];
+	let best: { row: SideRow; href: string } | null = null;
+	for (const r of rows)
+		for (const t of r.tabs) {
+			if (!matches(t.href, path, search)) continue;
+			const better = !best || Number(t.href.includes('?')) > Number(best.href.includes('?')) || (t.href.includes('?') === best.href.includes('?') && t.href.length > best.href.length);
+			if (better) best = { row: r, href: t.href };
+		}
+	if (best) {
+		// The Library's own kind rows win over a tab that only matched by path.
+		const own = rowOf(path, search);
+		if (best.row.id !== own && path === '/library') {
+			const r = rows.find((x) => x.id === own);
+			if (r) return { row: r, tab: r.href };
+		}
+		return { row: best.row, tab: best.href };
+	}
+	const id = rowOf(path, search);
+	return { row: rows.find((r) => r.id === id) ?? null, tab: null };
+}
+
+/** The phone tab bar: Home, Discover, Requests, Library, and More (the whole menu). */
+export interface SideTabItem { id: string; label: string; icon: string; href?: string; current: boolean; badge?: number; dot?: boolean }
+
+export function sideTabs(menu: SideMenu, here: RowId | null): SideTabItem[] {
+	const rows = [...menu.groups.flatMap((g) => g.rows), ...menu.bottom];
+	const pick = (id: RowId) => rows.find((r) => r.id === id);
+	const libIds: RowId[] = ['movies', 'shows', 'anime', 'music', 'books', 'manga', 'missing'];
+	const lib = libIds.map(pick).find(Boolean);
+	const out: SideTabItem[] = [pick('home'), pick('discover'), pick('requests')]
+		.filter((r): r is SideRow => !!r)
+		.map((r) => ({ id: r.id, label: r.label, icon: r.icon, href: r.href, current: r.id === here, badge: r.badge }));
+	if (lib) out.push({ id: 'library', label: 'Library', icon: 'library', href: lib.href, current: !!here && libIds.includes(here), badge: undefined });
+	const shown = new Set<string>(out.map((t) => t.id));
+	const elsewhere = !!here && !shown.has(here) && !libIds.includes(here);
+	out.push({ id: 'more', label: 'More', icon: 'menu', href: undefined, current: elsewhere, badge: undefined, ...(pick('tower')?.dot === 'red' ? { dot: true } : {}) });
+	return out;
+}

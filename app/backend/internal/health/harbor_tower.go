@@ -277,6 +277,8 @@ func cpuNow() int {
 func (h *Handlers) harborRoutes(m *http.ServeMux) {
 	m.HandleFunc("GET /api/v1/harbor/tower/week", h.harborWeek)
 	m.HandleFunc("GET /api/v1/harbor/tower/pulse", h.harborPulse)
+	m.HandleFunc("GET /api/v1/harbor/home/tower", h.harborHomeTower) // harbor_home.go
+	m.HandleFunc("GET /api/v1/harbor/home/report", h.harborWeekReport)
 	h.harborShrinkerRoutes(m)
 }
 
