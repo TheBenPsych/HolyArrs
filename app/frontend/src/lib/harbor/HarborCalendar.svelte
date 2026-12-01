@@ -16,15 +16,40 @@
 	import { addDays, entryDay, entryHref, entryKey, weekStart, ymd } from '#lib/discover/index.ts';
 	import { libraryGrid } from '#lib/mediafiles/index.ts';
 	import { calChipOf, cardStatus, monthGrid, readCalView, weekDays, type CalChip, type CalView, type Usual } from './activity.ts';
+	import type { BookDate, MangaComing } from './media.ts';
+
+	// Books, audiobooks and manga chapters (the music and books pick page,
+	// 2026-11-30) ride along as extra entries: books from Chaptarr through
+	// Glowfin's helper, manga from when each followed title's chapters usually come.
+	type Extra = { key: string; chip: CalChip; what: string; when: string; tone: string; href: string };
+	type CalEntry = CalendarEntry & { extra?: Extra };
+	function bookEntries(list: BookDate[]): CalEntry[] {
+		return list.filter((b) => b.date).map((b, i) => ({
+			title_id: 0, kind: 'digital', name: b.name, date: b.date,
+			extra: { key: `b${i}${b.date}${b.name}`, chip: 'books', what: `${b.author} · ${b.format === 'audiobook' ? 'audiobook' : 'ebook'}`, when: b.here ? 'Here' : 'Gets it that day', tone: b.here ? 'here' : 'soon', href: to('/books') }
+		}));
+	}
+	function mangaEntries(list: MangaComing[]): CalEntry[] {
+		return list.map((m) => ({
+			title_id: 0, kind: 'digital', name: m.title, date: m.date,
+			extra: { key: `m${m.title}${m.date}`, chip: 'manga', what: `Chapter ${m.chapter}`, when: m.usual ? `Expected (${m.usual})` : 'Expected', tone: 'soon', href: to(`/library/manga/series?title=${encodeURIComponent(m.title)}`) }
+		}));
+	}
+	const chipOf = (e: CalEntry, titles: Map<number, TitleView>): CalChip => e.extra?.chip ?? calChipOf(e, titles);
+	const statusOf = (e: CalEntry, u: Usual | undefined) => (e.extra ? { what: e.extra.what, when: e.extra.when, tone: e.extra.tone } : cardStatus(e, u));
+	const hrefOf = (e: CalEntry) => e.extra?.href ?? to(entryHref(e));
+	const keyOf = (e: CalEntry) => (e.extra ? `x${e.extra.key}` : entryKey(e));
 
 	const CHIPS: { id: CalChip; label: string }[] = [
 		{ id: 'all', label: 'Everything I follow' },
 		{ id: 'movies', label: 'Movies' },
 		{ id: 'shows', label: 'Shows' },
 		{ id: 'anime', label: 'Anime' },
-		{ id: 'music', label: 'Music' }
+		{ id: 'music', label: 'Music' },
+		{ id: 'books', label: 'Books' },
+		{ id: 'manga', label: 'Manga' }
 	];
-	const CHIP_COLOR: Record<CalChip, string> = { all: 'var(--sea-calendar)', movies: 'var(--sea-movies)', shows: 'var(--sea-shows)', anime: 'var(--sea-anime)', music: 'var(--sea-music)' };
+	const CHIP_COLOR: Record<CalChip, string> = { all: 'var(--sea-calendar)', movies: 'var(--sea-movies)', shows: 'var(--sea-shows)', anime: 'var(--sea-anime)', music: 'var(--sea-music)', books: 'var(--sea-books)', manga: 'var(--sea-manga)' };
 
 	let phone = $state(false);
 	const params = $derived(page.url.searchParams);
@@ -33,7 +58,7 @@
 	const today = new Date();
 	let anchor = $state(new Date(today.getFullYear(), today.getMonth(), today.getDate()));
 
-	let entries = $state<CalendarEntry[]>([]);
+	let entries = $state<CalEntry[]>([]);
 	let usual = $state(new Map<number, Usual>());
 	let titles = $state(new Map<number, TitleView>());
 	let loaded = $state(false);
@@ -53,14 +78,16 @@
 
 	async function load(from: Date, to: Date) {
 		try {
-			const [c, ts] = await Promise.all([
+			const [c, ts, bk, mg] = await Promise.all([
 				api.get<{ dates: CalendarEntry[] | null }>(`/calendar?from=${ymd(addDays(from, -1))}&to=${ymd(addDays(to, 1))}`),
-				titles.size ? Promise.resolve(null) : libraryGrid().catch(() => [] as TitleView[])
+				titles.size ? Promise.resolve(null) : libraryGrid().catch(() => [] as TitleView[]),
+				api.get<{ dates: BookDate[] }>(`/harbor/media/calendar?from=${ymd(addDays(from, -1))}&to=${ymd(addDays(to, 1))}`).catch(() => ({ dates: [] as BookDate[] })),
+				api.get<{ coming: MangaComing[] }>('/harbor/manga/coming').catch(() => ({ coming: [] as MangaComing[] }))
 			]);
-			entries = c.dates ?? [];
+			entries = [...(c.dates ?? []), ...bookEntries(bk.dates ?? []), ...mangaEntries(mg.coming ?? [])];
 			if (ts) titles = new Map(ts.map((t) => [t.id, t]));
 			failed = '';
-			const ids = [...new Set(entries.filter((e) => e.kind === 'episode').map((e) => e.title_id))].filter((id) => !usual.has(id));
+			const ids = [...new Set(entries.filter((e) => e.kind === 'episode' && !e.extra).map((e) => e.title_id))].filter((id) => !usual.has(id));
 			if (ids.length) {
 				const u = await api.get<{ times: Usual[] }>(`/harbor/usual-times?titles=${ids.slice(0, 300).join(',')}`).catch(() => ({ times: [] as Usual[] }));
 				const m = new Map(usual);
@@ -90,9 +117,9 @@
 		return () => (mq.removeEventListener('change', on), offs.forEach((o) => o()), clearTimeout(soon));
 	});
 
-	const shown = $derived(entries.filter((e) => chip === 'all' || calChipOf(e, titles) === chip));
+	const shown = $derived(entries.filter((e) => chip === 'all' || chipOf(e, titles) === chip));
 	const byDayMap = $derived.by(() => {
-		const m = new Map<string, CalendarEntry[]>();
+		const m = new Map<string, CalEntry[]>();
 		for (const e of shown) {
 			const k = entryDay(e);
 			m.set(k, [...(m.get(k) ?? []), e]);
@@ -118,8 +145,8 @@
 	const rangeWords = $derived(
 		view === 'month' ? fmt(anchor, { month: 'long', year: 'numeric' }) : `${fmt(range.from, { month: 'short', day: 'numeric' })} to ${fmt(addDays(range.to, -1), { month: 'short', day: 'numeric' })}`
 	);
-	const colorOf = (e: CalendarEntry) => CHIP_COLOR[calChipOf(e, titles)];
-	const artOf = (e: CalendarEntry) => e.still || e.backdrop || e.poster;
+	const colorOf = (e: CalEntry) => CHIP_COLOR[chipOf(e, titles)];
+	const artOf = (e: CalEntry) => e.still || e.backdrop || e.poster;
 	const listDays = $derived([...byDayMap.keys()].filter((k) => k >= ymd(range.from) && k < ymd(range.to)).sort());
 	const dayLabel = (k: string) => {
 		const d = new Date(`${k}T12:00:00`);
@@ -129,9 +156,9 @@
 	};
 </script>
 
-{#snippet card(e: CalendarEntry, big: boolean)}
-	{@const st = cardStatus(e, usual.get(e.title_id))}
-	<a class="cc" class:big href={to(entryHref(e))} style:--c={colorOf(e)} data-testid="harbor-cal-card">
+{#snippet card(e: CalEntry, big: boolean)}
+	{@const st = statusOf(e, usual.get(e.title_id))}
+	<a class="cc" class:big href={hrefOf(e)} style:--c={colorOf(e)} data-testid="harbor-cal-card">
 		{#if big}
 			{#if artOf(e)}<img src={sized(artOf(e)!, 'backdrop', 300)} alt="" loading="lazy" decoding="async" />{:else}<span class="blank"></span>{/if}
 		{/if}
@@ -175,7 +202,7 @@
 				{@const k = ymd(d)}
 				<div class="col" class:today={k === todayKey}>
 					<h2><b>{fmt(d, { weekday: 'short' })}</b> {k === todayKey ? 'Today' : fmt(d, { month: 'short', day: 'numeric' })}</h2>
-					{#each byDayMap.get(k) ?? [] as e (entryKey(e))}{@render card(e, true)}{/each}
+					{#each byDayMap.get(k) ?? [] as e (keyOf(e))}{@render card(e, true)}{/each}
 				</div>
 			{/each}
 		</div>
@@ -188,7 +215,7 @@
 				{@const items = byDayMap.get(k) ?? []}
 				<div class="mday" class:other={d.getMonth() !== anchor.getMonth()} class:today={k === todayKey}>
 					<span class="dn">{d.getDate()}</span>
-					{#each items.slice(0, 3) as e (entryKey(e))}{@const st = cardStatus(e, usual.get(e.title_id))}<a class="mi" href={to(entryHref(e))} style:--c={colorOf(e)} title="{e.name} · {st.what} · {st.when}"><i class={st.tone}></i>{e.name}</a>{/each}
+					{#each items.slice(0, 3) as e (keyOf(e))}{@const st = statusOf(e, usual.get(e.title_id))}<a class="mi" href={hrefOf(e)} style:--c={colorOf(e)} title="{e.name} · {st.what} · {st.when}"><i class={st.tone}></i>{e.name}</a>{/each}
 					{#if items.length > 3}<a class="mmore" href={setHref('view', 'list')}>+{items.length - 3} more</a>{/if}
 				</div>
 			{/each}
@@ -198,9 +225,9 @@
 		{#each listDays as k (k)}
 			<h2 class="sec" class:today={k === todayKey}>{dayLabel(k)}</h2>
 			<div class="box">
-				{#each byDayMap.get(k) ?? [] as e (entryKey(e))}
-					{@const st = cardStatus(e, usual.get(e.title_id))}
-					<a class="lrow" href={to(entryHref(e))} style:--c={colorOf(e)}>
+				{#each byDayMap.get(k) ?? [] as e (keyOf(e))}
+					{@const st = statusOf(e, usual.get(e.title_id))}
+					<a class="lrow" href={hrefOf(e)} style:--c={colorOf(e)}>
 						{#if e.poster}<img src={sized(e.poster, 'poster', 92)} alt="" loading="lazy" decoding="async" />{:else}<span class="pblank"></span>{/if}
 						<span class="lmain"><b>{e.name}</b><span class="muted">{st.what}</span></span>
 						<span class="when {st.tone}"><i></i>{st.when}</span>

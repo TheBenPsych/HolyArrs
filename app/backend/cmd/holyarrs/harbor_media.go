@@ -1,0 +1,51 @@
+package main
+
+import (
+	"context"
+	"net/http"
+	"sync"
+	"time"
+
+	harbormedia "github.com/HolyArrs/holyarrs/app/backend/harbor/media"
+)
+
+// Harbor only (not part of HolyArrs): music, books, audiobooks and manga
+// extras (harbor/media): the Books place, audiobook checks, single songs and
+// playlists through Glowfin's helper, following, Drop folders and the
+// switch-over check with its nightly pretend asks.
+var (
+	harborMediaOnce sync.Once
+	harborMediaSvc  *harbormedia.Service
+)
+
+func (a *handlers) harborMediaRoutes(m *http.ServeMux) {
+	harborMediaOnce.Do(func() {
+		svc := &harbormedia.Service{Store: a.s.Store, Vault: a.s.Secrets, ConfigDir: a.s.ConfigDir}
+		if mg := harborMangaSvc; mg != nil {
+			svc.MangaDir = mg.Lib.Library
+			svc.MangaSearch = mg.SearchCount
+			svc.MangaFollowing = mg.FollowingTitles
+			svc.MangaUnfollow = func(title string) error {
+				_, err := mg.Unfollow(title)
+				return err
+			}
+			harbormedia.MangaNews = func(since time.Time) []harbormedia.NewsItem {
+				out := []harbormedia.NewsItem{}
+				for _, c := range mg.NewChapters(since) {
+					line := "Chapter " + c.Chapter
+					if c.Count > 1 {
+						line = "Chapters up to " + c.Chapter
+					}
+					if c.Source != "" {
+						line += " · from " + c.Source
+					}
+					out = append(out, harbormedia.NewsItem{Kind: "manga", Name: c.Title, Title: c.Title, Line: line, Here: true, At: c.At.UTC().Format(time.RFC3339)})
+				}
+				return out
+			}
+		}
+		harborMediaSvc = svc
+		go svc.Run(context.Background())
+	})
+	harborMediaSvc.Routes(m)
+}
