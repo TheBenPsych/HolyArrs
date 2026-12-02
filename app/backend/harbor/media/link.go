@@ -182,6 +182,11 @@ func (s *Service) Link(ctx context.Context) map[string]LinkApp {
 				a.Key = k
 			}
 		}
+		if app == "seerr" {
+			// Harbor's Requests door (requests_door.go): Glowfin's Requests
+			// talk to it once Seerr is moved.
+			a.Path, a.Key = "/seerr", s.doorKey()
+		}
 		out[app] = a
 	}
 	return out
