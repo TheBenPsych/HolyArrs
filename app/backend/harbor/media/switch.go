@@ -79,7 +79,6 @@ var appJobs = map[string]string{
 // laterApps move with a later fixer.
 var laterApps = map[string]string{
 	"prowlarr": "Moves last: Lidarr and Chaptarr (books) still search through Prowlarr. Glowfin's bonus-video finder already searches with Harbor's sites once Sonarr has moved, and Harbor has every site Prowlarr had.",
-	"seerr":    "Glowfin's Requests page asks through Seerr. Once Radarr and Sonarr are switched, Seerr sends everything to Harbor.",
 }
 
 func (s *Service) chargeSet(fn func(st *chargeState)) error {
@@ -111,6 +110,9 @@ func (s *Service) checks(ctx context.Context, app string, cards []Card, scores m
 	}
 	if app == "bazarr" {
 		return s.bazarrChecks(ctx)
+	}
+	if app == "seerr" {
+		return s.seerrChecks(ctx, link)
 	}
 	kinds := map[string][]string{"radarr": {"movies"}, "sonarr": {"shows", "anime"}, "lidarr": {"albums"}}[app]
 	// Practice score (movies and shows only: Lidarr has no score yet).
@@ -242,6 +244,10 @@ func (s *Service) Apps(ctx context.Context) []SwitchApp {
 		if e, ok := st.Apps[app]; ok {
 			a.State, a.Since, a.CanBack = "harbor", e.Since, true
 			a.Line = "Harbor does this now. " + appName(app) + " is stopped, not deleted: Put it back starts it again."
+			if _, req := st.Apps["seerr"]; req && (app == "radarr" || app == "sonarr") {
+				a.CanBack = false
+				a.Line = "Harbor does this now. Put Seerr back first: Requests go straight to Harbor while Seerr is moved."
+			}
 		}
 		if p, ok := st.Pending[app]; ok {
 			a.State, a.Since = "moving", p.Since
@@ -533,6 +539,13 @@ func (s *Service) step(ctx context.Context, app string, p pendingSwitch) {
 			st.Back[app] = time.Now().UTC().Format(time.RFC3339)
 		})
 		s.helperApps(app, false)
+		if app == "seerr" {
+			s.requestsFollow(ctx) // Glowfin's Requests go back to Seerr
+		}
+		return
+	}
+	if app == "seerr" {
+		s.seerrMove(ctx, p) // Glowfin's Requests talk to Harbor (requests_door.go)
 		return
 	}
 	if app == "cleanuparr" {
@@ -653,6 +666,12 @@ func (s *Service) switchBack(w http.ResponseWriter, r *http.Request) {
 	if !done {
 		writeErr(w, http.StatusConflict, appName(app)+" already does this job.")
 		return
+	}
+	for _, a := range s.Apps(r.Context()) {
+		if a.App == app && !a.CanBack && a.State == "harbor" {
+			writeErr(w, http.StatusConflict, a.Line)
+			return
+		}
 	}
 	p := pendingSwitch{Since: time.Now().UTC().Format(time.RFC3339), Back: true, Note: "Putting " + appName(app) + " back…"}
 	s.setPending(app, &p)
