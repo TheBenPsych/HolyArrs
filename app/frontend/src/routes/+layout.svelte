@@ -345,9 +345,9 @@
 		{ label: t('frame.layout.dark'), checked: theme.choice === 'dark' && skin.value === 'sea', onselect: () => setTheme('dark') },
 		{ label: t('frame.layout.system'), checked: theme.choice === 'system' && skin.value === 'sea', onselect: () => setTheme('system') },
 		{ kind: 'separator' },
-		// Harbor's themes (Ben 2026-12-01): two retro desktop looks beside Harbor Sea.
+		// Harbor's themes (Ben 2026-12-01): two retro desktop looks beside Harbor Calm.
 		{ kind: 'heading', label: 'Theme' },
-		{ label: 'Harbor Sea', checked: skin.value === 'sea', onselect: () => setSkin('sea') },
+		{ label: 'Harbor Calm', checked: skin.value === 'sea', onselect: () => setSkin('sea') },
 		{ label: 'Harbor 95', checked: skin.value === 'retro', onselect: () => setSkin('retro') },
 		{ label: 'Harbor Glass', checked: skin.value === 'glass', onselect: () => setSkin('glass') },
 		{ kind: 'separator' },
@@ -360,7 +360,7 @@
 		{ value: 'system', label: t('frame.layout.system') }
 	]);
 	const skinOptions: { value: Skin; label: string }[] = [
-		{ value: 'sea', label: 'Sea' },
+		{ value: 'sea', label: 'Calm' },
 		{ value: 'retro', label: '95' },
 		{ value: 'glass', label: 'Glass' }
 	];

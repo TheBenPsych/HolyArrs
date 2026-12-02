@@ -1,5 +1,6 @@
-/* Harbor Sea (redesign 3, approved by Ben 2026-11-30): a calm navy look with
-   one sea-green main colour and one soft colour per place in the side menu.
+/* Harbor Calm (Ben 2026-12-02, replaces the brighter Harbor Sea colours of
+   redesign 3): soft charcoal, one gentle sea green, softer place colours and
+   grey side-menu icons (only the page you are on keeps its colour).
    No glows, no glass, no gradients. Lexend for everything (Glowfin's font).
    Loaded last in app.css, with HolyArrs's own variable names, so every page
    picks it up without its own file changing. Dark is the default: only a
@@ -31,32 +32,32 @@
 	--topbar: 0px;
 
 	/* One colour per place (the dot on each side-menu icon, card headers on Home). */
-	--sea-home: #3fd0c4;
-	--sea-discover: #a78bfa;
-	--sea-requests: #f472b6;
-	--sea-calendar: #f5b84a;
-	--sea-movies: #62a8ff;
-	--sea-shows: #4ad295;
-	--sea-anime: #f472b6;
-	--sea-music: #c084fc;
-	--sea-books: #fbbf77;
-	--sea-manga: #fb923c;
-	--sea-missing: #f5b84a;
-	--sea-subtitles: #e8c35a;
-	--sea-downloads: #38bdf8;
-	--sea-history: #a5b4c8;
-	--sea-tower: #a5b4c8;
-	--sea-settings: #a5b4c8;
+	--sea-home: #6cc3b8;
+	--sea-discover: #a99fe0;
+	--sea-requests: #d79cc0;
+	--sea-calendar: #d6b46e;
+	--sea-movies: #88afe0;
+	--sea-shows: #7cc29f;
+	--sea-anime: #d79cc0;
+	--sea-music: #b39de0;
+	--sea-books: #d6b07e;
+	--sea-manga: #d69c7a;
+	--sea-missing: #d6b46e;
+	--sea-subtitles: #cdbd7d;
+	--sea-downloads: #80b8d8;
+	--sea-history: #a3aab4;
+	--sea-tower: #a3aab4;
+	--sea-settings: #a3aab4;
 
 	/* Older Harbor pages still name these: calm, solid stand-ins. */
-	--harbor-pink: #f472b6;
-	--harbor-violet: #a78bfa;
-	--harbor-aqua: #3fd0c4;
-	--harbor-mint: #4ad295;
-	--harbor-sky: #62a8ff;
-	--harbor-amber: #f5b84a;
-	--harbor-red: #ff6b6b;
-	--harbor-grad: #3fd0c4;
+	--harbor-pink: #d79cc0;
+	--harbor-violet: #a99fe0;
+	--harbor-aqua: #6cc3b8;
+	--harbor-mint: #7cc29f;
+	--harbor-sky: #88afe0;
+	--harbor-amber: #d6b46e;
+	--harbor-red: #e58a84;
+	--harbor-grad: #6cc3b8;
 	--harbor-glow-a: transparent;
 	--harbor-glow-b: transparent;
 	--harbor-glow-c: transparent;
@@ -65,36 +66,36 @@
 /* Dark (the default, and "System"). */
 :root, :root[data-theme='dark'], [data-theme='dark'] {
 	color-scheme: dark;
-	--bg: #0c1420;
-	--sidebar-bg: #121c2a;
-	--sidebar-solid: #121c2a;
-	--surface-1: #121c2a;
-	--surface-2: #172334;
-	--surface-3: #1c2a3e;
-	--line: #22324a;
-	--line-strong: #2c3f5a;
-	--text: #f4f7fb;
-	--text-muted: #c3ccd8;
-	--text-faint: #8e9cb0;
-	--accent: #3fd0c4;
-	--accent-soft: rgb(63 208 196 / 16%);
-	--accent-text: #5fe0d5;
-	--accent-fill: #3fd0c4;
-	--accent-fill-hover: #5fe0d5;
-	--accent-ink: #04201d;
-	--ok: #4ad295; --wait: #f5b84a; --fail: #ff6b6b; --info: #62a8ff;
-	--ok-text: #4ad295; --wait-text: #f5b84a; --fail-text: #ff7a7a; --info-text: #62a8ff;
-	--ok-fill: #2fa874;
-	--ok-fill-hover: #27935f;
-	--scrim: rgb(5 9 15 / 62%);
-	--seg-thumb: #2c3f5a;
-	--harbor-glass: #172334;
-	--harbor-glass-2: #1c2a3e;
-	--harbor-edge: #22324a;
-	--harbor-chip-on: #f4f7fb;
-	--harbor-chip-on-text: #0c1420;
-	--shadow-card: 0 1px 2px rgb(0 0 0 / 25%);
-	--shadow-lift: 0 8px 24px rgb(0 0 0 / 35%);
+	--bg: #131619;
+	--sidebar-bg: #1a1e23;
+	--sidebar-solid: #1a1e23;
+	--surface-1: #1f232a;
+	--surface-2: #262b33;
+	--surface-3: #2e343d;
+	--line: #323943;
+	--line-strong: #3a414c;
+	--text: #e8eaed;
+	--text-muted: #b9bec6;
+	--text-faint: #8f959e;
+	--accent: #6cc3b8;
+	--accent-soft: rgb(108 195 184 / 14%);
+	--accent-text: #8fd3c9;
+	--accent-fill: #2f7a72;
+	--accent-fill-hover: #36877e;
+	--accent-ink: #ffffff;
+	--ok: #7cc29f; --wait: #d6b46e; --fail: #e58a84; --info: #88afe0;
+	--ok-text: #8ccfae; --wait-text: #e0c084; --fail-text: #ee9993; --info-text: #9cbde6;
+	--ok-fill: #2f7a5a;
+	--ok-fill-hover: #368766;
+	--scrim: rgb(8 10 13 / 62%);
+	--seg-thumb: #3a414c;
+	--harbor-glass: #262b33;
+	--harbor-glass-2: #2e343d;
+	--harbor-edge: #323943;
+	--harbor-chip-on: #e8eaed;
+	--harbor-chip-on-text: #14171c;
+	--shadow-card: 0 1px 2px rgb(0 0 0 / 30%);
+	--shadow-lift: 0 8px 24px rgb(0 0 0 / 40%);
 }
 
 /* Light, only when picked. */
@@ -156,6 +157,16 @@ html .ui-shell main .toolbar.topbar:not(.stuck) { background: var(--bg); }
 	html nav.ui-tabbar.tabbar .tab.active .icon { color: var(--accent); }
 	:root { --tabbar: 60px; }
 }
+
+/* Calm main buttons: a soft tinted block instead of a bright slab. The
+   Harbor 95 and Harbor Glass themes (html[data-skin]) keep their own. */
+html:not([data-skin]) .ui-btn.primary { background: var(--accent-soft); color: var(--accent-text); border: 1px solid rgb(108 195 184 / 32%); box-shadow: none; }
+html:not([data-skin]) .ui-btn.primary:hover:not(:disabled) { background: rgb(108 195 184 / 22%); filter: none; }
+html:not([data-skin])[data-theme='light'] .ui-btn.primary { background: var(--accent-fill); color: var(--accent-ink); border-color: var(--accent-fill); }
+
+/* Side menu: grey icons; the place's colour only on the page you are on. */
+html:not([data-skin]) a.ni[data-testid^='side-']:not(.on) .icon { color: var(--text-faint); }
+html:not([data-skin]) a.ni[data-testid^='side-'] .count { background: var(--surface-3); color: var(--text); }
 
 /* HolyArrs parts Harbor's own pages replace (the old Home rows). */
 .harbor-hide { display: none !important; }
