@@ -146,13 +146,14 @@ type SlotItem struct {
 	TitleID  int64
 	ItemKind string
 	Season   *int
-	HasFile  bool // the Slot holds a file already (an upgrade is on its way)
+	HasFile  bool  // the Slot holds a file already (an upgrade is on its way)
+	PartID   int64 // the item's season or album; 0 for a movie
 }
 
 // SlotItems reads the items of the given Slots, leaving out those of removed
 // titles.
 func SlotItems(ctx context.Context, q database.Lister, slotIDs []int64) ([]SlotItem, error) {
-	rows, err := q.QueryContext(ctx, `SELECT s.id, s.state, i.id, i.title_id, i.kind, json_extract(i.numbers, '$.season'), s.file_id IS NOT NULL FROM slots s
+	rows, err := q.QueryContext(ctx, `SELECT s.id, s.state, i.id, i.title_id, i.kind, json_extract(i.numbers, '$.season'), s.file_id IS NOT NULL, COALESCE(i.part_id, 0) FROM slots s
 		JOIN items i ON i.id = s.item_id JOIN titles t ON t.id = i.title_id WHERE t.state != 'removed' AND s.id IN `+idTuple(slotIDs))
 	if err != nil {
 		return nil, err
@@ -161,7 +162,7 @@ func SlotItems(ctx context.Context, q database.Lister, slotIDs []int64) ([]SlotI
 	var out []SlotItem
 	for rows.Next() {
 		var s SlotItem
-		if err := rows.Scan(&s.SlotID, &s.State, &s.ItemID, &s.TitleID, &s.ItemKind, &s.Season, &s.HasFile); err != nil {
+		if err := rows.Scan(&s.SlotID, &s.State, &s.ItemID, &s.TitleID, &s.ItemKind, &s.Season, &s.HasFile, &s.PartID); err != nil {
 			return nil, err
 		}
 		out = append(out, s)

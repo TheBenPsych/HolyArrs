@@ -112,6 +112,8 @@ type releaseRow struct {
 	MovieID        int64 `json:"movieId,omitempty"`
 	MappedMovieID  int64 `json:"mappedMovieId,omitempty"`
 	MovieRequested *bool `json:"movieRequested,omitempty"`
+	// Lidarr
+	ArtistID int64 `json:"artistId,omitempty"`
 }
 
 // releaseSearch is what one GET /release asks for: the Jobs it started
@@ -194,6 +196,32 @@ func (h *handler) startReleaseSearch(ctx context.Context, r *http.Request) (*rel
 			return nil, http.StatusNotFound, ""
 		}
 		return nil, http.StatusInternalServerError, err.Error()
+	}
+	if h.side == "lidarr" {
+		// One album, listed but not sent: Glowfin reads why nothing was
+		// taken from the turned-down copies.
+		if query(r, "albumId") == "" {
+			return nil, 0, ""
+		}
+		ps, err := h.albumParts(ctx, "id = ?", atoi64(query(r, "albumId")))
+		if err != nil {
+			return failed(err)
+		}
+		if len(ps) == 0 {
+			return nil, http.StatusNotFound, ""
+		}
+		s.titleID = ps[0].TitleID
+		vs, err := database.Select[mediafiles.Version](ctx, db, "versions", "title_id = ? ORDER BY is_main DESC, id", s.titleID)
+		if err != nil {
+			return failed(err)
+		}
+		for _, v := range vs {
+			params := map[string]any{"version_id": v.ID}
+			if err := enqueue(jobs.KindSearchAlbum, &domain.Subject{Type: "part", ID: ps[0].ID}, params, fmt.Sprintf("show_album:%d:%d", ps[0].ID, v.ID)); err != nil {
+				return failed(err)
+			}
+		}
+		return s, 0, ""
 	}
 	if h.side == "radarr" {
 		if query(r, "movieId") == "" {
@@ -303,6 +331,11 @@ func (h *handler) releaseRows(ctx context.Context, rels []domain.Release, titleI
 	now := h.now()
 	for _, x := range rels {
 		row := h.releaseRow(x, names[x.SourceID], now)
+		if h.side == "lidarr" {
+			row.ArtistID = titleID
+			out = append(out, row)
+			continue
+		}
 		if h.side == "radarr" {
 			row.MovieID, row.MappedMovieID, row.MovieRequested = titleID, titleID, ptr(true)
 		} else {

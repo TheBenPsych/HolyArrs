@@ -64,8 +64,9 @@ func TestLidarrSide_ProwlarrMakesMusicSource(t *testing.T) {
 		t.Fatalf("list: %d %s", rec.Code, rec.Body)
 	}
 
-	// Only what Prowlarr needs is answered: no library, no v3 path.
-	for _, p := range []string{"/lidarr/api/v1/artist", "/lidarr/api/v1/movie", "/lidarr/api/v1/qualityprofile"} {
+	// Only Lidarr's own calls are answered (Harbor adds the music ones,
+	// harbor_lidarr_test.go): no movies, no v3 path.
+	for _, p := range []string{"/lidarr/api/v1/movie", "/lidarr/api/v1/series"} {
 		if rec = send("GET", p, nil); rec.Code != 404 {
 			t.Fatalf("%s: %d, want 404", p, rec.Code)
 		}

@@ -47,6 +47,9 @@ type historyRow struct {
 	EpisodeID           int64          `json:"episodeId,omitempty"`
 	SeriesID            int64          `json:"seriesId,omitempty"`
 	MovieID             int64          `json:"movieId,omitempty"`
+	ArtistID            int64          `json:"artistId,omitempty"` // Lidarr
+	AlbumID             int64          `json:"albumId,omitempty"`
+	TrackID             int64          `json:"trackId,omitempty"`
 	SourceTitle         string         `json:"sourceTitle"`
 	Languages           []language     `json:"languages"`
 	Quality             map[string]any `json:"quality"`
@@ -120,7 +123,7 @@ func historyNumber(side, t string) string {
 
 // historyRows reads this side's rows, newest first.
 func (h *handler) historyRows(ctx context.Context) ([]historyRow, error) {
-	kind := map[string]string{"sonarr": "show", "radarr": "movie"}[h.side]
+	kind := map[string]string{"sonarr": "show", "radarr": "movie", "lidarr": "artist"}[h.side]
 	db := h.Store.Read()
 	kinds, err := mediafiles.TitleKinds(ctx, db)
 	if err != nil {
@@ -144,6 +147,16 @@ func (h *handler) historyRows(ctx context.Context) ([]historyRow, error) {
 	items, err := mediafiles.SlotItems(ctx, db, slots)
 	if err != nil {
 		return nil, err
+	}
+	albums := map[int64]int64{}
+	if kind == "artist" {
+		var ids []int64
+		for _, it := range items {
+			ids = append(ids, it)
+		}
+		if albums, err = itemAlbums(ctx, db, ids); err != nil {
+			return nil, err
+		}
 	}
 	var dls []int64
 	for _, e := range evs {
@@ -177,6 +190,15 @@ func (h *handler) historyRows(ctx context.Context) ([]historyRow, error) {
 			row.SeriesID = *e.TitleID
 			if e.SlotID != nil {
 				row.EpisodeID = items[*e.SlotID]
+			}
+		} else if kind == "artist" {
+			row.ArtistID = *e.TitleID
+			if e.SlotID != nil {
+				row.TrackID = items[*e.SlotID]
+				row.AlbumID = albums[row.TrackID]
+			}
+			if row.AlbumID == 0 {
+				row.AlbumID = int64Of(e.Data["part_id"])
 			}
 		} else {
 			row.MovieID = *e.TitleID
@@ -233,6 +255,9 @@ func historyData(d map[string]any, e database.Event, release string, r historyRe
 // qualityOfRelease names a release's quality the way mediaFileOf names a
 // file's, from what the release name says.
 func qualityOfRelease(side, name string) map[string]any {
+	if side == "lidarr" {
+		return musicQuality(name, "", 0)
+	}
 	p := releasename.Parse(name, releasename.Hints{})
 	return fullQuality(side, qualityName(p.Source.Value, p.Resolution.Value), p.Resolution.Value)
 }
@@ -240,6 +265,9 @@ func qualityOfRelease(side, name string) map[string]any {
 // historyInclude fills the episode, series or movie of each row when the
 // caller asks for them.
 func (h *handler) historyInclude(ctx context.Context, r *http.Request, rows []historyRow) error {
+	if h.side == "lidarr" {
+		return nil
+	}
 	if h.side == "radarr" {
 		if !queryBool(r, "includeMovie") {
 			return nil

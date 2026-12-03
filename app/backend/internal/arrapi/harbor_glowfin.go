@@ -322,16 +322,32 @@ func (h *handler) deleteMovieFile(w http.ResponseWriter, r *http.Request) {
 	removeOutcome(w, err)
 }
 
+// removeEpisodeFile moves one episode file to the holding folder. The
+// episodes it filled stay kept up to date as they were, so Harbor looks
+// for a new copy (Sonarr keeps watching an episode whose file is deleted).
 func (h *handler) removeEpisodeFile(ctx context.Context, id int64, by domain.Actor) error {
-	tid, kind, err := h.fileTitle(ctx, id)
-	if err == nil && kind != "show" {
-		err = sql.ErrNoRows
-	}
+	tid, items, err := h.fileItems(ctx, id, "show")
 	if err != nil {
 		return err
 	}
-	_, err = h.Library.RemoveEpisodes(ctx, tid, library.RemoveScope{FileID: &id}, library.RemoveChoice{DeleteFiles: true}, true, by)
-	return err
+	ids, kept := make([]int64, 0, len(items)), []int64{}
+	for it, keep := range items {
+		ids = append(ids, it)
+		if keep {
+			kept = append(kept, it)
+		}
+	}
+	if _, err := h.Library.RemoveEpisodes(ctx, tid, library.RemoveScope{EpisodeIDs: ids}, library.RemoveChoice{DeleteFiles: true}, true, by); err != nil {
+		return err
+	}
+	if len(kept) == 0 {
+		return nil
+	}
+	return h.Store.Write(ctx, func(tx *sql.Tx) error {
+		_, err := tx.Exec("UPDATE items SET keep_up_to_date = 1, updated_at = ?, updated_by = ? WHERE id IN "+idList(kept),
+			database.FormatTime(h.now()), library.ActorText(by))
+		return err
+	})
 }
 
 func (h *handler) deleteEpisodeFile(w http.ResponseWriter, r *http.Request) {
@@ -372,7 +388,12 @@ func (h *handler) downloadClients(w http.ResponseWriter, r *http.Request) {
 	for _, d := range ds {
 		cat := d.Category
 		field := "movieCategory"
-		if h.side == "sonarr" {
+		if h.side == "lidarr" {
+			field = "musicCategory"
+			if d.CategoryMusic != "" {
+				cat = d.CategoryMusic
+			}
+		} else if h.side == "sonarr" {
 			field = "tvCategory"
 			if d.CategoryShows != "" {
 				cat = d.CategoryShows

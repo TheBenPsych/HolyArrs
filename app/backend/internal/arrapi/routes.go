@@ -150,10 +150,10 @@ func Radarr(d Deps) http.Handler {
 	return h.serve(mux)
 }
 
-// Lidarr serves the Lidarr side, under /lidarr/, for Prowlarr only: its
-// status and the indexer calls, under /api/v1 as Lidarr has them. What
-// Prowlarr writes here becomes a music Source. Nothing else of
-// Lidarr is answered.
+// Lidarr serves the Lidarr side, under /lidarr/, under /api/v1 as Lidarr
+// has them: its status and the indexer calls for Prowlarr (what Prowlarr
+// writes here becomes a music Source), and in Harbor the music calls
+// Glowfin's helper makes (harbor_lidarr.go).
 func Lidarr(d Deps) http.Handler {
 	h := &handler{Deps: d, side: "lidarr", version: LidarrVersion}
 	mux := http.NewServeMux()
@@ -165,6 +165,7 @@ func Lidarr(d Deps) http.Handler {
 	mux.HandleFunc("PUT /indexer/{id}", h.putIndexer)
 	mux.HandleFunc("DELETE /indexer/{id}", h.deleteIndexer)
 	mux.HandleFunc("POST /indexer/test", h.testIndexer)
+	h.lidarrMusicRoutes(mux)
 	mux.HandleFunc("/", func(w http.ResponseWriter, _ *http.Request) { notFound(w) })
 	return h.serve(mux)
 }
@@ -298,6 +299,19 @@ type utc time.Time
 // MarshalJSON writes the time in UTC with whole seconds and a Z.
 func (t utc) MarshalJSON() ([]byte, error) {
 	return []byte(`"` + time.Time(t).UTC().Format("2006-01-02T15:04:05Z") + `"`), nil
+}
+
+// UnmarshalJSON reads a time an app sends back, such as an "added" date in
+// a whole object it PUTs. A value that is not a time reads as zero.
+func (t *utc) UnmarshalJSON(b []byte) error {
+	var s string
+	if json.Unmarshal(b, &s) != nil {
+		return nil
+	}
+	if v, err := time.Parse(time.RFC3339, s); err == nil {
+		*t = utc(v)
+	}
+	return nil
 }
 
 func utcPtr(t *time.Time) *utc {

@@ -36,6 +36,11 @@ type commandIn struct {
 	EpisodeIDs   []int64 `json:"episodeIds"`
 	MovieIDs     []int64 `json:"movieIds"`
 	MovieID      int64   `json:"movieId"`
+	// Lidarr
+	AlbumIDs  []int64  `json:"albumIds"`
+	ArtistID  int64    `json:"artistId"`
+	ArtistIDs []int64  `json:"artistIds"`
+	Folders   []string `json:"folders"`
 }
 
 // commandNames maps the lower-case names each side answers to their
@@ -46,6 +51,8 @@ var commandNames = map[string]map[string]string{
 		"refreshseries": "RefreshSeries", "rescanseries": "RescanSeries"},
 	"radarr": {"moviessearch": "MoviesSearch", "refreshmonitoreddownloads": "RefreshMonitoredDownloads",
 		"refreshmovie": "RefreshMovie", "rescanmovie": "RescanMovie"},
+	"lidarr": {"albumsearch": "AlbumSearch", "artistsearch": "ArtistSearch", "missingalbumsearch": "MissingAlbumSearch",
+		"refreshmonitoreddownloads": "RefreshMonitoredDownloads", "refreshartist": "RefreshArtist", "rescanfolders": "RescanFolders"},
 }
 
 // command queues the Jobs a command stands for and answers with its
@@ -86,7 +93,7 @@ func (h *handler) command(w http.ResponseWriter, r *http.Request) {
 	_ = json.Unmarshal(raw, &body)
 	body["name"] = name
 	rec := h.commandRecord(r.Context(), ids, name, body)
-	w.Header().Set("Location", "/"+h.side+"/api/v3/command/"+itoa(rec.ID))
+	w.Header().Set("Location", "/"+h.side+"/api/"+h.apiVersion()+"/command/"+itoa(rec.ID))
 	writeJSON(w, http.StatusCreated, rec)
 }
 
@@ -131,6 +138,49 @@ func (h *handler) runCommand(ctx context.Context, name string, in commandIn, by 
 	switch name {
 	case "RefreshMonitoredDownloads":
 		return nil, nil
+	case "AlbumSearch":
+		if len(in.AlbumIDs) == 0 {
+			return nil, nil
+		}
+		return h.searchAlbums(ctx, in.AlbumIDs, by)
+	case "MissingAlbumSearch":
+		return ids, enqueue(jobs.KindSearchMissing, nil, map[string]any{"which": "missing"}, "search_missing:missing")
+	case "ArtistSearch", "RefreshArtist":
+		targets := append(slices.Clone(in.ArtistIDs), in.ArtistID)
+		targets = slices.DeleteFunc(targets, func(id int64) bool { return id == 0 })
+		if len(targets) == 0 && name == "RefreshArtist" {
+			return ids, enqueue(library.KindRefreshArtists, nil, map[string]any{"by_hand": true}, library.KindRefreshArtists)
+		}
+		for _, id := range targets {
+			if _, err := h.title(ctx, id, "artist"); err != nil {
+				return nil, err
+			}
+			if name == "ArtistSearch" {
+				if err := enqueue(library.KindScanTitle, &domain.Subject{Type: "title", ID: id}, map[string]any{"then": []any{"search_wanted"}},
+					"scan_then_search:"+itoa(id)); err != nil {
+					return nil, err
+				}
+				continue
+			}
+			if err := enqueue(library.KindRefreshTitle, &domain.Subject{Type: "title", ID: id}, map[string]any{"by_hand": true}, library.KindRefreshTitle+":"+itoa(id)); err != nil {
+				return nil, err
+			}
+		}
+	case "RescanFolders":
+		// Each artist whose folder holds (or is under) a folder sent is
+		// looked at again; with none matched, the whole music Library.
+		matched, err := h.artistsInFolders(ctx, in.Folders)
+		if err != nil {
+			return nil, err
+		}
+		if len(matched) == 0 {
+			return ids, enqueue(library.KindRescan, nil, nil, library.KindRescan)
+		}
+		for _, id := range matched {
+			if err := enqueue(library.KindRescanTitle, &domain.Subject{Type: "title", ID: id}, nil, library.KindRescanTitle+":"+itoa(id)); err != nil {
+				return nil, err
+			}
+		}
 	case "SeriesSearch", "MissingEpisodeSearch":
 		if in.SeriesID == 0 && name == "MissingEpisodeSearch" {
 			// The whole missing list, the same way the daily missing search
@@ -355,6 +405,19 @@ func (h *handler) getCommand(w http.ResponseWriter, r *http.Request) {
 // jobCommandName names the command a Job kind stands for when polled. It
 // is "" for a kind no command queues.
 func jobCommandName(kind, side string) string {
+	if side == "lidarr" {
+		switch kind {
+		case jobs.KindSearchAlbum, jobs.KindSearchSlot:
+			return "AlbumSearch"
+		case jobs.KindSearchMissing:
+			return "MissingAlbumSearch"
+		case library.KindRefreshTitle, library.KindRefreshArtists:
+			return "RefreshArtist"
+		case library.KindScanTitle, library.KindRescanTitle, library.KindRescan:
+			return "RescanFolders"
+		}
+		return ""
+	}
 	switch kind {
 	case jobs.KindSearchSlot, jobs.KindSearchSeason:
 		if side == "radarr" {
