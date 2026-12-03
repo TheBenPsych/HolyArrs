@@ -156,9 +156,7 @@ func (s *Service) checks(ctx context.Context, app string, cards []Card, scores m
 	n := s.count(ctx, "SELECT count(*) FROM sources WHERE state = 'enabled'")
 	out = append(out, SwitchCheck{Name: "Search sites on in Harbor", OK: n > 0, Must: true, Link: "/settings/sources",
 		Line: map[bool]string{true: plural(n, "site is", "sites are") + " switched on.", false: "No search site is switched on in Harbor yet. Turn them on in Settings › Finding › Sources (Link Prowlarr there)."}[n > 0]})
-	d := s.count(ctx, "SELECT count(*) FROM downloaders WHERE state = 'ok'")
-	out = append(out, SwitchCheck{Name: "qBittorrent connected to Harbor", OK: d > 0, Must: true, Link: "/settings/downloaders",
-		Line: map[bool]string{true: "Harbor can hand downloads to qBittorrent.", false: "Type qBittorrent's password once in Settings › Downloading › Downloaders, then switch it on."}[d > 0]})
+	out = append(out, s.downloaderCheck(ctx))
 	// What's new in the old app since the last Import (a warning only).
 	if app == "radarr" || app == "sonarr" {
 		if base, key, ok := s.oldApp(ctx, app); ok {
@@ -171,7 +169,7 @@ func (s *Service) checks(ctx context.Context, app string, cards []Card, scores m
 				c := SwitchCheck{Name: "Everything from " + appName(app) + " is in Harbor", OK: miss <= 0, Link: "/settings/move",
 					Line: fmt.Sprintf("%s has %d, Harbor has %d.", appName(app), len(list), have)}
 				if miss > 0 {
-					c.Line += fmt.Sprintf(" Press Read again, then Import, on Settings › Import from other apps to bring the %d new ones over first.", miss)
+					c.Line += fmt.Sprintf(" On Settings › Import from other apps, press Edit on %s to read it again, then go to Choose and Import to bring the %d new ones over first.", appName(app), miss)
 				}
 				out = append(out, c)
 			}
@@ -648,6 +646,9 @@ func (s *Service) switchMove(w http.ResponseWriter, r *http.Request) {
 		if !a.CanMove {
 			writeErr(w, http.StatusConflict, appName(app)+" can't move yet: "+a.Line)
 			return
+		}
+		if app == "radarr" || app == "sonarr" {
+			s.resumeDownloaders(r.Context())
 		}
 		p := pendingSwitch{Since: time.Now().UTC().Format(time.RFC3339), Step: "mode"}
 		s.setPending(app, &p)

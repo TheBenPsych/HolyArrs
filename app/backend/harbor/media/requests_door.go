@@ -87,7 +87,7 @@ func (s *Service) seerrChecks(ctx context.Context, link map[string]linkTestApp) 
 			c := SwitchCheck{Name: "Open requests are in Harbor", OK: have >= open, Link: "/settings/move",
 				Line: "Seerr has " + plural(open, "open request", "open requests") + ", Harbor has " + strconv.Itoa(have) + "."}
 			if have < open {
-				c.Line += " Press Read again, then Import, on Settings › Import from other apps first, so nobody's request is left behind."
+				c.Line += " On Settings › Import from other apps, press Edit on Seerr to read it again, then go to Choose and Import, so nobody's request is left behind."
 			}
 			out = append(out, c)
 		}
