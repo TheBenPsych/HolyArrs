@@ -78,6 +78,9 @@ func (h *handler) folderKind() string {
 	if h.side == "sonarr" {
 		return "show"
 	}
+	if h.side == "lidarr" {
+		return "music"
+	}
 	return "movie"
 }
 

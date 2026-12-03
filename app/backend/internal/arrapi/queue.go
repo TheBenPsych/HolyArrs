@@ -30,6 +30,8 @@ type queueRow struct {
 	Series                  *series        `json:"series,omitempty"`
 	MovieID                 int64          `json:"movieId,omitempty"`
 	Movie                   *movie         `json:"movie,omitempty"`
+	ArtistID                int64          `json:"artistId,omitempty"` // Lidarr
+	AlbumID                 int64          `json:"albumId,omitempty"`
 	Languages               []language     `json:"languages"`
 	Quality                 map[string]any `json:"quality"`
 	CustomFormats           []any          `json:"customFormats"`
@@ -123,6 +125,7 @@ type queueSlot struct {
 	itemKind string
 	season   *int
 	hasFile  bool
+	partID   int64
 }
 
 // queueDefaultSize is the page size when the caller sends none. The old
@@ -247,7 +250,7 @@ func (h *handler) queueRows(ctx context.Context, withEpisode bool) ([]queueRow, 
 	}
 	var items []int64
 	for _, si := range slotItems {
-		slots[si.SlotID] = queueSlot{state: si.State, itemID: si.ItemID, titleID: si.TitleID, itemKind: si.ItemKind, season: si.Season, hasFile: si.HasFile}
+		slots[si.SlotID] = queueSlot{state: si.State, itemID: si.ItemID, titleID: si.TitleID, itemKind: si.ItemKind, season: si.Season, hasFile: si.HasFile, partID: si.PartID}
 		items = append(items, si.ItemID)
 	}
 	eps := map[int64]episode{}
@@ -304,7 +307,7 @@ func (h *handler) queueRows(ctx context.Context, withEpisode bool) ([]queueRow, 
 			done := utc(now.Add(time.Duration(*base.eta) * time.Second))
 			base.EstimatedCompletionTime = &done
 		}
-		seen := map[int64]bool{}
+		seen, seenAlbum := map[int64]bool{}, map[int64]bool{}
 		for n, id := range d.slots {
 			q, ok := slots[id]
 			if !ok || seen[q.itemID] {
@@ -322,6 +325,16 @@ func (h *handler) queueRows(ctx context.Context, withEpisode bool) ([]queueRow, 
 				if e, ok := eps[q.itemID]; ok {
 					row.Episode = &e
 				}
+				out = append(out, row)
+				continue
+			}
+			if h.side == "lidarr" {
+				// One row per album of the download, as Lidarr has it.
+				if q.itemKind != "track" || seenAlbum[q.partID] {
+					continue
+				}
+				seenAlbum[q.partID] = true
+				row.ArtistID, row.AlbumID = q.titleID, q.partID
 				out = append(out, row)
 				continue
 			}
