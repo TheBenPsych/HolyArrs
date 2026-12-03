@@ -154,8 +154,16 @@ func (s *Service) checks(ctx context.Context, app string, cards []Card, scores m
 		out = append(out, SwitchCheck{Name: "Glowfin's connection", OK: false, Line: "Glowfin's helper hasn't answered the test yet.", Must: true})
 	}
 	n := s.count(ctx, "SELECT count(*) FROM sources WHERE state = 'enabled'")
-	out = append(out, SwitchCheck{Name: "Search sites on in Harbor", OK: n > 0, Must: true, Link: "/settings/sources",
-		Line: map[bool]string{true: plural(n, "site is", "sites are") + " switched on.", false: "No search site is switched on in Harbor yet. Turn them on in Settings › Finding › Sources (Link Prowlarr there)."}[n > 0]})
+	sites := SwitchCheck{Name: "Search sites on in Harbor", OK: n > 0, Must: true, Link: "/settings/sources",
+		Line: plural(n, "site is", "sites are") + " switched on."}
+	if n <= 0 {
+		sites.Line = "No search site is switched on in Harbor yet. Link Prowlarr in Settings › Finding › Sources."
+		// Sites from Prowlarr arrive paused, so a person turns them on.
+		if p := s.count(ctx, "SELECT count(*) FROM sources"); p > 0 {
+			sites.Line = fmt.Sprintf("%s here but paused, as sites from Prowlarr arrive. Press Resume on each in Settings › Finding › Sources.", plural(p, "site is", "sites are"))
+		}
+	}
+	out = append(out, sites)
 	out = append(out, s.downloaderCheck(ctx))
 	// What's new in the old app since the last Import (a warning only).
 	if app == "radarr" || app == "sonarr" {

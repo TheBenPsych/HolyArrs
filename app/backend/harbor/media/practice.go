@@ -527,7 +527,7 @@ func (s *Service) RunPractice(ctx context.Context, now time.Time) {
 	// would turn the score red for a week. Wait for sites instead.
 	if s.Store != nil && s.count(ctx, "SELECT count(*) FROM sources WHERE state = 'enabled'") == 0 {
 		st.SitesOn = ""
-		st.Note = "No search site is switched on in Harbor yet, so practice waits. Turn them on in Settings › Finding › Sources (Link Prowlarr there)."
+		st.Note = "No search site is switched on in Harbor yet, so practice waits. Link Prowlarr in Settings › Finding › Sources, then press Resume on its sites there."
 		st.Ran = now.UTC().Format(time.RFC3339)
 		s.savePractice(st)
 		return
