@@ -7,6 +7,8 @@
 .hm-top h1 { margin: 0; font: 600 30px/1.15 var(--font-ui); letter-spacing: -0.01em; }
 .hm-top .hm-sub { color: var(--text-muted); font-size: 15px; }
 .hm-grow { flex: 1; min-width: 0; }
+/* On a phone the title keeps its width and the button drops below it. */
+.hm-top .hm-grow { flex: 1 1 220px; }
 .hm-ico { width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; flex: none; background: color-mix(in srgb, var(--hm-c, var(--accent)) 18%, transparent); color: var(--hm-c, var(--accent)); }
 .hm-muted { color: var(--text-muted); }
 .hm-small { font-size: 13.5px; }

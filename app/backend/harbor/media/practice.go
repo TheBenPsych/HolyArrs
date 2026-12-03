@@ -82,6 +82,9 @@ type practiceState struct {
 	Ran     string          `json:"ran,omitempty"`
 	Note    string          `json:"note,omitempty"`
 	Started string          `json:"started,omitempty"`
+	// SitesOn is when a run first saw a search site switched on. Empty
+	// while none is on: a "found nothing" then says nothing about Harbor.
+	SitesOn string `json:"sites_on,omitempty"`
 }
 
 func (s *Service) loadPractice() practiceState {
@@ -520,6 +523,30 @@ func (s *Service) RunPractice(ctx context.Context, now time.Time) {
 	since := now.Add(-practiceWeek)
 	notes := []string{}
 	started := 0
+	// With no search site switched on, Harbor can only find nothing, which
+	// would turn the score red for a week. Wait for sites instead.
+	if s.Store != nil && s.count(ctx, "SELECT count(*) FROM sources WHERE state = 'enabled'") == 0 {
+		st.SitesOn = ""
+		st.Note = "No search site is switched on in Harbor yet, so practice waits. Turn them on in Settings › Finding › Search sites."
+		st.Ran = now.UTC().Format(time.RFC3339)
+		s.savePractice(st)
+		return
+	}
+	if st.SitesOn == "" {
+		// Sites just came on: forget every "found nothing" so far, so the
+		// loop below reads those downloads again from the old app and
+		// Harbor searches with its sites this time.
+		st.SitesOn = now.UTC().Format(time.RFC3339)
+		keep := st.Rows[:0]
+		for _, r := range st.Rows {
+			if r.Result == ResNothing {
+				delete(st.Seen, r.Key)
+				continue
+			}
+			keep = append(keep, r)
+		}
+		st.Rows = keep
+	}
 	for _, app := range []string{"radarr", "sonarr"} {
 		if s.inCharge(app) {
 			continue // Harbor does this kind now: nothing to compare with
