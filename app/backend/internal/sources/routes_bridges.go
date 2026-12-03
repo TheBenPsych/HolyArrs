@@ -333,6 +333,15 @@ func (h *Handlers) addBridge(w http.ResponseWriter, r *http.Request) {
 			sides[i].Key = k
 			continue
 		}
+		// Harbor: a key Harbor made for Glowfin is reused, never replaced.
+		if hk, ok := h.OldApps.(interface {
+			HarborKey(context.Context, string) string
+		}); ok && have[side] && !in.NewKeys {
+			if k := hk.HarborKey(ctx, side); k != "" {
+				sides[i].Key = k
+				continue
+			}
+		}
 		if have[side] && !in.NewKeys {
 			replace = append(replace, side)
 		}
