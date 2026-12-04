@@ -339,10 +339,13 @@ chown 99:100 "$CONFIG" 2>/dev/null
 
 [ -z "$OLD_IMAGE" ] || docker rm -f "$NAME" >/dev/null 2>&1
 
+# 4 GB memory limit (2026-12-04): if Harbor ever runs away, Docker stops and restarts just Harbor
+# instead of the whole of Tower running short. It normally uses far less.
 # shellcheck disable=SC2086
 docker run -d \
   --name "$NAME" \
   --restart unless-stopped \
+  --memory 4g \
   -p "$PORT:6262" \
   -e PUID=99 -e PGID=100 -e UMASK=022 \
   -e TZ="$TZ_NAME" \
