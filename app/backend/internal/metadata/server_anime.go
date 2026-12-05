@@ -56,6 +56,10 @@ type AnimeTitle struct {
 	Romaji  string `json:"romaji,omitempty"`
 	English string `json:"english,omitempty"`
 	Native  string `json:"native,omitempty"`
+	// Harbor: MAL and Also are set when the names came from MyAnimeList
+	// first (harbor_mal.go); Also holds AniList's names and other names.
+	MAL  int64    `json:"mal,omitempty"`
+	Also []string `json:"also,omitempty"`
 }
 
 // AnimeMap is the metadata server's anime ID mapping for one title.
@@ -111,6 +115,7 @@ func (s *Service) AnimeMap(ctx context.Context, by, id string) (AnimeMap, error)
 	if json.NewDecoder(io.LimitReader(resp.Body, 1<<20)).Decode(&out) != nil {
 		return AnimeMap{}, ErrServiceInvalid
 	}
+	preferMAL(ctx, &out) // Harbor: MyAnimeList's names first
 	return out, nil
 }
 
@@ -133,7 +138,7 @@ func (m AnimeMap) AltNames(name string) []string {
 	seen := map[string]bool{strings.ToLower(strings.TrimSpace(name)): true}
 	out := []string{}
 	for _, t := range m.Titles {
-		for _, v := range []string{t.Romaji, t.English, t.Native} {
+		for _, v := range append([]string{t.Romaji, t.English, t.Native}, t.Also...) {
 			k := strings.ToLower(strings.TrimSpace(v))
 			if k != "" && !seen[k] {
 				seen[k] = true

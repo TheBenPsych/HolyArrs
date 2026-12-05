@@ -1,7 +1,8 @@
 import { t } from '../core/i18n/i18n.svelte.ts';
 
 // Anime mapping types and helpers that turn them into labels.
-export type AnimeTitle = { anilist: number; romaji?: string; english?: string; native?: string };
+// Harbor: names come from MyAnimeList first when it knows the title (mal set); also = AniList's and other names.
+export type AnimeTitle = { anilist: number; romaji?: string; english?: string; native?: string; mal?: number; also?: string[] };
 export type AnimeSeasonPart = { anilist?: number; offset: number; title?: AnimeTitle };
 export type AnimeSeason = {
 	number: number;

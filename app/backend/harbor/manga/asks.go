@@ -14,7 +14,7 @@ import (
 // an API key:
 //
 //   - Manga/.harbor/asks.json is Glowfin's: the manga Ben said yes to, with
-//     the names AniList knows them by. Harbor only reads it.
+//     its names, MyAnimeList's first and AniList's after. Harbor only reads it.
 //   - Manga/.harbor/asks-done.json is Harbor's: what happened to each one
 //     (got it and following, couldn't find it on any site, or trouble).
 //     Glowfin only reads it.
@@ -28,6 +28,7 @@ import (
 type Ask struct {
 	ID      string   `json:"id"`
 	AniList int      `json:"anilist,omitempty"`
+	MAL     int      `json:"mal,omitempty"`
 	Title   string   `json:"title"`
 	Titles  []string `json:"titles,omitempty"`
 	Asked   string   `json:"asked,omitempty"`
@@ -204,7 +205,7 @@ func (s *Service) handleAsks(ctx context.Context, eng searcher, get func(context
 			if failed == len(names) {
 				d.State, d.Note = "trouble", "The manga engine didn't answer"
 			} else {
-				d.State, d.Note = "notfound", "None of the switched-on sites has it under the names AniList knows"
+				d.State, d.Note = "notfound", "None of the switched-on sites has it under any of its names (MyAnimeList or AniList)"
 			}
 		}
 		done[a.ID] = d
