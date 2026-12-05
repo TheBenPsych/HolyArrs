@@ -1,0 +1,164 @@
+name: Harbor - Weekly HolyArrs update
+
+# Harbor's own workflow (not part of HolyArrs). Batch list 1, C2 (Ben 2026-12-04: yes).
+#
+# Once a week, when HolyArrs has published a newer version, this merges that
+# version into Harbor (a merge commit, never a squash, so the next merge stays
+# small), checks it the same way a pull request is checked (Go build, Go vet
+# and the full image build), and only then puts it on main and builds the
+# image Tower pulls. When the merge has a clash or a check fails, nothing on
+# main changes: it opens (or updates) one issue labelled "upstream-update"
+# saying what needs a hand.
+#
+# GitHub switches scheduled workflows off in forks, so besides the schedule it
+# also starts on every push to main and simply stops when the last HolyArrs
+# merge is less than 7 days old or there is no newer version.
+
+on:
+  schedule:
+    - cron: "17 9 * * 1"
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      force:
+        description: Ignore the 7-day wait
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: harbor-upstream
+  cancel-in-progress: false
+
+env:
+  UPSTREAM: https://github.com/HolyArrs/HolyArrs.git
+
+jobs:
+  update:
+    name: Merge the newest HolyArrs version
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: write
+      issues: write
+      actions: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+          ref: main
+
+      - name: Is there a newer HolyArrs version, and has a week passed?
+        id: look
+        env:
+          FORCE: ${{ inputs.force }}
+        run: |
+          set -euo pipefail
+          git remote add upstream "$UPSTREAM"
+          tag="$(git ls-remote --tags --refs upstream 'v*' | awk '{print $2}' | sed 's#refs/tags/##' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1)"
+          if [ -z "$tag" ]; then echo "No HolyArrs versions found."; echo "go=no" >> "$GITHUB_OUTPUT"; exit 0; fi
+          git fetch --quiet --no-tags upstream "refs/tags/$tag:refs/tags/$tag"
+          if git merge-base --is-ancestor "$tag" HEAD; then
+            echo "Harbor already has HolyArrs $tag."; echo "go=no" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          last="$(git log -1 --format=%ct --grep='HolyArrs' --merges || true)"
+          now="$(date +%s)"
+          if [ "${FORCE:-false}" != "true" ] && [ -n "$last" ] && [ $((now - last)) -lt $((7 * 86400)) ]; then
+            echo "The last HolyArrs merge is less than a week old; waiting."; echo "go=no" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "version=${tag#v}" >> "$GITHUB_OUTPUT"
+          echo "go=yes" >> "$GITHUB_OUTPUT"
+
+      - name: Merge it
+        id: merge
+        if: steps.look.outputs.go == 'yes'
+        env:
+          TAG: ${{ steps.look.outputs.tag }}
+          VERSION: ${{ steps.look.outputs.version }}
+        run: |
+          set -uo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git merge --no-ff --no-edit -m "Pull in this week's HolyArrs updates (version $VERSION)" "$TAG" > merge.log 2>&1; then
+            # Files Harbor removed on purpose stay removed (HARBOR.md rule 3)
+            for f in .github/workflows/cla.yml .github/workflows/scorecard.yml .github/CODEOWNERS; do
+              if [ -e "$f" ]; then git rm -q "$f"; fi
+            done
+            git diff --cached --quiet || git commit -q --amend --no-edit
+            echo "ok=yes" >> "$GITHUB_OUTPUT"
+          else
+            git diff --name-only --diff-filter=U > clashes.txt || true
+            git merge --abort || true
+            echo "ok=no" >> "$GITHUB_OUTPUT"
+          fi
+          cat merge.log
+
+      - name: Set up Go
+        if: steps.merge.outputs.ok == 'yes'
+        uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version-file: go.mod
+
+      - name: Check it (Go build, Go vet, image build)
+        id: check
+        if: steps.merge.outputs.ok == 'yes'
+        run: |
+          set -uo pipefail
+          ok=yes
+          { go build -trimpath -o /dev/null ./app/backend/cmd/holyarrs && go vet ./... ; } > check.log 2>&1 || ok=no
+          if [ "$ok" = yes ]; then
+            docker build -q -f deploy/Dockerfile --build-arg VERSION="$(tr -d '[:space:]' < VERSION)" --build-arg GOFLAGS=-tags=noupdater . >> check.log 2>&1 || ok=no
+          fi
+          tail -60 check.log
+          echo "ok=$ok" >> "$GITHUB_OUTPUT"
+
+      - name: Put it on main and build Tower's image
+        if: steps.check.outputs.ok == 'yes'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git push origin HEAD:main
+          # A push made by this workflow doesn't start other workflows by itself
+          gh workflow run harbor-image.yml --ref main
+          gh issue list --label upstream-update --state open --json number --jq '.[].number' | while read -r n; do
+            gh issue close "$n" --comment "HolyArrs ${{ steps.look.outputs.version }} is in Harbor now." || true
+          done
+
+      - name: Ask for a hand
+        if: steps.look.outputs.go == 'yes' && (steps.merge.outputs.ok == 'no' || steps.check.outputs.ok == 'no')
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.look.outputs.version }}
+          CLASHED: ${{ steps.merge.outputs.ok == 'no' }}
+        run: |
+          set -uo pipefail
+          gh label create upstream-update --color 1d76db --description "The weekly HolyArrs update needs a hand" 2>/dev/null || true
+          {
+            echo "The weekly robot couldn't bring HolyArrs $VERSION into Harbor by itself, so main was left as it was."
+            echo
+            if [ "$CLASHED" = "true" ]; then
+              echo "These files changed on both sides (merge clash):"
+              echo
+              sed 's/^/- `/; s/$/`/' clashes.txt
+            else
+              echo "The merge went in cleanly but a check failed. Last lines:"
+              echo
+              echo '```'
+              tail -40 check.log
+              echo '```'
+            fi
+            echo
+            echo "Run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          } > body.md
+          n="$(gh issue list --label upstream-update --state open --json number --jq '.[0].number' || true)"
+          if [ -n "$n" ]; then
+            gh issue comment "$n" --body-file body.md
+          else
+            gh issue create --title "Weekly HolyArrs update needs a hand ($VERSION)" --label upstream-update --body-file body.md
+          fi
