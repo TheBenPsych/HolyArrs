@@ -137,6 +137,20 @@ What HolyArrs checks, so a plugin can't widen what a Source reaches:
 
 The FlareSolverr plugin ([holyarrs-flaresolverr](https://github.com/wozniakpawel/holyarrs-flaresolverr), listed in [HolyArrs-Plugins](https://github.com/HolyArrs/HolyArrs-Plugins)) does this; see [Get past bot checks with FlareSolverr](../downloads/flaresolverr.md). It needs one setting, the FlareSolverr address (such as `http://flaresolverr.home.arpa:8191`), and that host added by the owner on the Plugins page, since only hosts the owner adds may reach the LAN. For each job it sends FlareSolverr `POST /v1` with `{"cmd": "request.get", "url": <url>, "maxTimeout": 60000, "proxy": <proxy>}` and maps the answer's `solution` (`url`, `status`, `response`, `cookies`, `userAgent`) to the answer above. When FlareSolverr's `status` is not `"ok"`, it answers with `error` set to its `message`, any address taken out. It also answers with `error` when FlareSolverr does not answer (it then leaves FlareSolverr alone for 10 seconds, doubling up to 2 minutes), takes over 68 seconds, or ends on the check page still. It opens up to 3 pages at once, and when HolyArrs does not answer the poll it waits 1 second, doubling up to a minute.
 
+## Import check hook
+
+A plugin can look at a finished download before it is imported and say pass, review or reject: a music check that the files decode and the track count matches, a virus scan, an audio-language check.
+
+The plugin asks for the `sources.import-check` action. The Plugins page shows it with the "Can stop imports" warning. It works for every download, including ones another plugin brought.
+
+- `GET /api/v1/plugin-hooks/import-check` waits up to 25 seconds and answers `200` with a job, or `204` when none came. Ask again.
+- The job's `payload` has `download_id`, `release_id`, `protocol`, `kind` (`movie`, `show` or `album`), `title`; for an album also `artist`, `album` and `tracks` (`disc`, `number`, `title`, `seconds` when known, in order); and `files`: each file as `folder` and `path`, only where it sits in a folder the owner gave this plugin (the `access.folders` setting). A file outside every approved folder is not listed.
+- `POST /api/v1/plugin-hooks/import-check` with `{"job": "<id>", "data": {"answer": "pass" | "review" | "reject", "reason": "<short why>"}}`, or `{"job": "<id>", "error": "<why>"}`.
+
+`pass` imports as usual. `review` leaves the files where they are and puts the download in Review with the reason; a person importing it again skips the check. `reject` turns the Release down and searches again, like any other rejected import, and the reason names the plugin. With several plugins the strictest answer wins (reject, then review, then pass).
+
+Every plugin is asked at once, and an import waits up to 10 minutes for the answers. When a plugin is stopped, too slow, or answers with an error or anything else, Health shows a warning for that plugin until its next good answer, and the import goes on unchecked. The owner can turn on **Hold downloads when it can't check them** for the plugin on the Plugins page; the download then waits in Review instead.
+
 ## Subtitle site hook
 
 A plugin can be a subtitle site that HolyArrs searches, scores and saves from like any other, for example one that writes subtitles from the video's audio with a Whisper server the owner runs.
@@ -191,6 +205,13 @@ What HolyArrs does with it:
 - An `error` answer, or no answer within the hour, ends the Job for good: HolyArrs searches again without the plugin and leaves that language for a day. A plugin that stops or restarts mid-make (saving its settings restarts it), or isn't polling yet, is asked again about once a minute until it's back. After a day, HolyArrs stops asking for that make.
 - If HolyArrs restarts mid-make, the Job runs again by itself and the plugin is asked for the same `key` once it polls again. Keep finished files in the data folder by `key` and `file_id` for a while, so a second ask answers at once.
 - The site's **Downloads per day** caps how many made files HolyArrs takes. A make that found the plugin not running doesn't count.
+- Searches queue at most 3 makes at a time, so a large backlog doesn't line up in front of one GPU; the rest wait for a later search. While the scheduled search for missing subtitles runs, the makes it queued wait until it's done. An offer the owner picks in **Choose** is never held back.
+
+To line up a saved subtitle with the audio, a plugin with `files.subtitles.change` calls `POST /api/v1/subtitles/{id}/sync` with one `offset_ms`, or with `breaks` when the offset changes partway through, as it does for an extended cut or a recording with ad gaps. See [Subtitles](../library/subtitles.md#for-experts) for the rules. `POST /api/v1/subtitles/{id}/sync/undo` takes a fix back.
+
+## Plugin pages
+
+A plugin with the `pages.add` scope can add its own pages; each opens in a sandboxed frame. The frame fills the whole area under the top bar, edge to edge, and on phones it runs down to the tab bar. HolyArrs adds no padding around it, so give your page its own padding, and let the page itself scroll when its content is taller than the window.
 
 ## The sandbox
 
@@ -204,7 +225,9 @@ Plugins run only when HolyArrs runs on Linux, which includes the Docker image. E
 
 How the network lock works: a seccomp user-notify filter catches every `connect()`. HolyArrs opens its own socket to the plugin's proxy (or to the app's address, for a plugin handed it), puts it in place of the plugin's socket (`SECCOMP_IOCTL_NOTIF_ADDFD`) and reports success. The address the plugin passed is only read as a hint, so swapping it during the call changes nothing. This needs Linux 5.9 or newer and works in Docker's and Podman's default security profiles, rootless included, with no extra capabilities. Without it, plugins that list websites stay stopped unless the owner turns the network lock off on the Plugins page; UDP and raw sockets stay blocked even then.
 
-The memory, processor and process caps need cgroups v2 on the host. When the plugin stops, everything it started stops too.
+The memory, processor and process caps need cgroups v2 and a cgroup HolyArrs may write to. Docker's default setup mounts `/sys/fs/cgroup` read-only inside the container, so there the caps are not applied: the log says so at startup and each plugin's page shows it under the caps it asks for. Don't mount the host's `/sys/fs/cgroup` read-write to get around this: that hands the container the whole host's cgroup tree. The other locks (files, network, the process group stop) work either way.
+
+Stopping: HolyArrs sends the plugin's process group SIGTERM and waits up to 5 seconds, so it can finish writing its files and exit. Anything still running after that is killed with SIGKILL, along with everything it started. Handle SIGTERM in your plugin.
 
 ## Developer mode
 

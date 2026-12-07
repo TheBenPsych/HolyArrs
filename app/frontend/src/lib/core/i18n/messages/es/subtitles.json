@@ -88,6 +88,10 @@
 	"subtitles.panel.syncFor": "Corrección de sincronía para {name}",
 	"subtitles.panel.syncIntro": "Desplaza todas las líneas, cambia la velocidad de fotogramas, o ambas cosas. El archivo antiguo va a la carpeta de espera.",
 	"subtitles.panel.timingFixed": "Sincronía corregida",
+	"subtitles.panel.syncUndone": "Sincronía restaurada",
+	"subtitles.panel.undoFailed": "No se pudo deshacer la corrección de sincronía",
+	"subtitles.panel.undoSync": "Deshacer sincronía",
+	"subtitles.panel.undoSyncFor": "Deshacer la corrección de sincronía de {name}",
 	"subtitles.panel.title": "Subtítulos",
 	"subtitles.panel.titleOf": "Subtítulos de {label}",
 	"subtitles.panel.turnDown": "Descartar",
@@ -173,5 +177,7 @@
 	"subtitles.panel.cleanAll": "Limpiar todo",
 	"subtitles.panel.cleanedCount": "Subtítulos limpiados: {n}",
 	"subtitles.panel.cleanFailed": "No se pudo limpiar el subtítulo",
-	"subtitles.panel.nothingToClean": "Nada que limpiar"
+	"subtitles.panel.nothingToClean": "Nada que limpiar",
+	"subtitles.panel.cleanFoundAsk": "Otra aplicación guardó este subtítulo. ¿Limpiarlo de todos modos? El original va a la carpeta de espera.",
+	"subtitles.panel.cleanAllFoundAsk": "Subtítulos guardados por otra aplicación: {n}. ¿Limpiarlos también? Sus originales van a la carpeta de espera."
 }

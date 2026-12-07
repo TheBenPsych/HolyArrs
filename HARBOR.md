@@ -34,8 +34,10 @@ merges clean, Harbor follows three rules:
    the change is kept to a few lines that hook in the Harbor code.
 3. **Removed on purpose.** These HolyArrs files are deleted here and stay
    deleted when an update touches them: `.github/workflows/cla.yml`,
-   `.github/workflows/scorecard.yml`, `.github/CODEOWNERS`. They only make
-   sense in the original repository.
+   `.github/workflows/scorecard.yml`, `.github/CODEOWNERS`,
+   `.github/workflows/desk.yml` and the `.github/desk/` folder (the HolyArrs
+   issue bot; it needs HolyArrs's own bot key). They only make sense in the
+   original repository.
 
 The HolyArrs release workflows (`release.yml`, `sign.yml`, `linux.yml`,
 `synology.yml`) are left untouched and unused. They only start from a version

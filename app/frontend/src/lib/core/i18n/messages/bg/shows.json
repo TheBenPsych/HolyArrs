@@ -1,4 +1,6 @@
 {
+	"shows.seasonChoice.pilot": "Само пилотния епизод (S01E01)",
+	"shows.seasonChoice.pilotHelp": "Само първият епизод от сезон 1. Новите сезони остават изключени; можете да включите още епизоди по-късно.",
 	"shows.seasonChoice.all": "Всички сезони",
 	"shows.seasonChoice.allHelp": "Всеки епизод от всеки сезон (специалните остават изключени).",
 	"shows.seasonChoice.future": "Само бъдещи сезони",
@@ -91,6 +93,11 @@
 	"shows.versions.folderHint": "В папката на основния вариант папката на сериала получава името на варианта в скоби.",
 	"shows.versions.keep": "Поддържане актуално",
 	"shows.versions.keepHint": "HolyArrs търси епизодите на този вариант и по-добри копия.",
+	"shows.versions.newEpisodes": "Епизоди, обявени по-късно",
+	"shows.versions.newEpisodesFollow": "Според сериала и тази версия",
+	"shows.versions.newEpisodesWant": "Търси ги",
+	"shows.versions.newEpisodesSkip": "Не ги търси",
+	"shows.versions.newEpisodesHint": "За епизодите, които сериалът обяви отсега нататък, само в тази версия.",
 	"shows.versions.cancel": "Отказ",
 	"shows.versions.save": "Запазване",
 	"shows.versions.addButton": "Добавяне на вариант",

@@ -117,6 +117,8 @@ for (const width of [1366, 375]) {
 			await expect(find).toBeFocused();
 		}
 		await find.fill('two lines');
+		// The words stay readable once typed: the clear button never squeezes the field shut.
+		expect((await find.boundingBox())!.width).toBeGreaterThan(120);
 		await expect(rows).toHaveCount(1);
 		await find.fill('nothing like this');
 		await expect(rows).toHaveCount(0);
@@ -184,8 +186,12 @@ for (const width of [1366, 375]) {
 		await page.keyboard.press('ArrowRight');
 		await expect(row('old-thing').getByRole('button', { name: 'Open Old thing' })).toBeFocused();
 
-		// Install from the card: the button shows the steps, then Running.
+		// Install from the card opens the details first (#1425): nothing installs until Install there.
 		await row('a-plugin-with-a-really-quite-long-name-to-wrap').getByTestId('plugin-card-install').click();
+		await expect(page.getByTestId('plugin-detail').getByTestId('plugin-reach')).toBeVisible();
+		expect(calls.filter((c) => c.endsWith('/install'))).toEqual([]);
+		await page.getByTestId('plugin-detail').getByTestId('plugin-main-install').click();
+		await page.keyboard.press('Escape');
 		await expect.poll(() => calls).toContain('POST /api/v1/plugins/a-plugin-with-a-really-quite-long-name-to-wrap/install');
 		await expect(row('a-plugin-with-a-really-quite-long-name-to-wrap').getByTestId('plugin-step')).toHaveText('Running');
 
@@ -301,11 +307,14 @@ for (const [width, height] of [[1366, 768], [1280, 800], [375, 844]]) {
 		const row = (id: string) => page.locator(`[data-testid="plugin-row"][data-id="${id}"]`);
 		const id = 'tailscale';
 		await row(id).getByTestId('plugin-card-install').click();
+		await page.getByTestId('plugin-detail').getByTestId('plugin-main-install').click();
 		await expect.poll(() => calls).toContain(`POST /api/v1/plugins/${id}/install`);
-		await expect(page.getByTestId('plugin-detail')).toHaveCount(0);
+		await expect(page.getByTestId('plugin-detail').getByTestId('plugin-main-install')).toHaveCount(0);
+		await page.keyboard.press('Escape');
+		await expect(page.getByTestId('plugin-detail')).toBeHidden();
 		await row(id).getByTestId('plugin-card-stop').click();
 		await expect.poll(() => calls).toContain(`POST /api/v1/plugins/${id}/stop`);
-		await expect(page.getByTestId('plugin-detail')).toHaveCount(0);
+		await expect(page.getByTestId('plugin-detail')).toBeHidden();
 		await row(id).getByTestId('plugin-card-start').click();
 		await expect.poll(() => calls).toContain(`POST /api/v1/plugins/${id}/start`);
 		await expect(row(id).getByTestId('plugin-card-stop')).toBeVisible();
@@ -342,17 +351,24 @@ for (const [width, height] of [[1366, 768], [1280, 800], [375, 844]]) {
 		await expect(row('mcp-server').getByTestId('plugin-new')).toHaveCount(0);
 		await expect(row('old-thing').getByTestId('plugin-downloads')).toHaveCount(0);
 		await expect(row('old-thing').getByTestId('plugin-trending')).toHaveCount(0);
-		// One toolbar row: Add first, then the search box, Filter and Update 1.
+		// One tools row: Add first, then Filter and Update 1. From 768px the search box sits in that row;
+		// on a phone it gets its own full-width line above the tools, so typed words have room.
+		const search = width >= 768 ? page.getByTestId('search-box') : page.locator('.ptools .dlfind');
 		const parts = width >= 768
-			? [page.getByTestId('plugins-add'), page.getByTestId('search-box'), page.getByTestId('plugins-filter'), page.getByTestId('plugins-update-all')]
-			: [page.getByTestId('plugins-add'), page.locator('.ptools .dlfind'), page.getByTestId('plugins-filter'), page.getByTestId('plugins-update-all')];
+			? [page.getByTestId('plugins-add'), search, page.getByTestId('plugins-filter'), page.getByTestId('plugins-update-all')]
+			: [page.getByTestId('plugins-add'), page.getByTestId('plugins-filter'), page.getByTestId('plugins-update-all')];
 		const boxes = [];
 		for (const x of parts) boxes.push((await x.boundingBox())!);
+		const sb = (await search.boundingBox())!;
 		for (let i = 1; i < boxes.length; i++) {
 			expect(boxes[i].x).toBeGreaterThan(boxes[i - 1].x);
 			expect(Math.abs(boxes[i].y + boxes[i].height / 2 - (boxes[0].y + boxes[0].height / 2))).toBeLessThan(8);
 			// Every tool is as tall as the search box.
-			expect(Math.abs(boxes[i].height - boxes[1].height)).toBeLessThanOrEqual(1);
+			expect(Math.abs(boxes[i].height - sb.height)).toBeLessThanOrEqual(1);
+		}
+		if (width < 768) {
+			expect(sb.y + sb.height).toBeLessThanOrEqual(boxes[0].y);
+			expect(sb.width).toBeGreaterThan(width - 80);
 		}
 		await expect(page.getByTestId('plugins-view')).toHaveCount(0);
 		await pick(page, 'Trending');
@@ -414,8 +430,7 @@ for (const [width, height] of [[1366, 768], [1280, 800], [375, 844]]) {
 			await expect(row('needs-newer').getByTestId('plugin-card-update')).toHaveCount(0);
 			await expect(row('needs-newer').getByTestId('plugin-card-stop')).toBeVisible();
 			await expect(row('not-yet')).toContainText('Needs HolyArrs 9.9.0 or newer');
-			await expect(row('failed-start').getByTestId('plugin-card-start')).toBeDisabled();
-			await expect(row('failed-start').getByTestId('plugin-card-start')).toHaveAttribute('title', /stopped on its own/);
+			await expect(row('failed-start').getByTestId('plugin-card-start')).toBeEnabled();
 			await expect(row('stopped').getByTestId('plugin-card-start')).toBeEnabled();
 			// Just installed, its required folder not chosen: the server refuses to start it, so Start says why.
 			await expect(row('needs-folder').getByTestId('plugin-card-start')).toBeDisabled();
@@ -468,8 +483,9 @@ for (const [width, height] of [[1366, 768], [1280, 800], [375, 844]]) {
 		await expect(panel.getByTestId('plugin-main-update')).toBeEnabled();
 		await page.evaluate(() => (location.hash = 'failed-start'));
 		await expect(panel).toHaveAttribute('data-id', 'failed-start');
-		await expect(panel.getByTestId('plugin-main-start')).toBeDisabled();
+		await expect(panel.getByTestId('plugin-main-start')).toBeEnabled();
 		await expect(panel.getByTestId('plugin-hint')).toContainText('stopped on its own');
+		await expect(panel.getByRole('link', { name: 'Logs' })).toHaveAttribute('href', '/settings/logs?q=failed-start');
 		await noSidewaysScroll(page);
 		await page.screenshot({ path: test.info().outputPath(`states-dialog-${width}.png`) });
 		// Folders: Start waits for the required one, which offers the Library's folders, and the why sits on its own line.
@@ -528,6 +544,51 @@ test('plugins: approving sends every folder it asked for', async ({ browser }) =
 	await expect.poll(() => sent).not.toBe('');
 	expect(JSON.parse(sent).folders).toEqual({ media: '/data/movies', cache: '/data/shared', extra: '' });
 	await page.context().close();
+});
+
+// An import-check plugin: the red "Can stop imports" warning shows where access is approved, with the
+// switch to hold downloads when it can't check them; it reads the saved choice and sends the new one.
+// Other plugins show neither. Checked at 1280 and on a phone.
+test('plugins: import check warning and hold switch', async ({ browser }) => {
+	test.setTimeout(120_000);
+	for (const width of [1280, 390]) {
+		const page = await (await browser.newContext({ viewport: { width, height: 844 } })).newPage();
+		await signIn(page, owner());
+		const checker = {
+			id: 'fingerprint', name: 'Album fingerprint check', version: '1.0.0', installed: true, installed_version: '1.0.0', running: true, enabled: true,
+			access: { hosts: ['api.acoustid.org'], folders: [{ name: 'music', mode: 'read', required: true }], actions: ['sources.import-check'] },
+			scope_groups: [{ id: 'sources', change: true, scopes: ['sources.import-check'], warnings: ['import-check'] }],
+			grants: { music: { path: '/data/music', mode: 'read' } }
+		};
+		const other = { id: 'reader', version: '1.0.0', installed: true, installed_version: '1.0.0', running: true, enabled: true, access: { hosts: [], folders: [], actions: ['library.read'] } };
+		let sent = '';
+		await page.route('**/api/v1/plugins**', (route) => {
+			const r = route.request();
+			if (r.method() === 'POST' && new URL(r.url()).pathname.endsWith('/approve')) {
+				sent = r.postData() ?? '';
+				return route.fulfill({ json: { ok: true } });
+			}
+			return route.fulfill({ json: { ...fake, plugins: [checker, other] } });
+		});
+		await page.route('**/api/v1/library-folders', (route) => route.fulfill({ json: { library_folders: [{ label: 'Music', path: '/data/music' }] } }));
+		await page.goto('/plugins#fingerprint');
+		const panel = page.getByTestId('plugin-detail');
+		await expect(panel.getByTestId('approve-warning').filter({ hasText: 'Can stop imports' })).toBeVisible();
+		const hold = panel.getByTestId('plugin-import-check-hold');
+		await expect(hold).toBeVisible();
+		await expect(hold.locator('input')).not.toBeChecked();
+		await hold.click();
+		await panel.getByTestId('plugin-approve-save').click();
+		await expect.poll(() => sent).not.toBe('');
+		expect(JSON.parse(sent).import_check_hold).toBe(true);
+		// Nothing runs off the side of a phone.
+		expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+		await hold.scrollIntoViewIfNeeded();
+		await page.screenshot({ path: test.info().outputPath(`import-check-${width}.png`), fullPage: true });
+		await page.goto('/plugins#reader');
+		await expect(page.getByTestId('plugin-detail').getByTestId('plugin-import-check-hold')).toHaveCount(0);
+		await page.context().close();
+	}
 });
 
 // Settings: a toggle with no default reads off and saves; a save whose restart fails says the plugin
@@ -725,6 +786,30 @@ test('plugins: one file lock choice for the install', async ({ browser }) => {
 	await expect(page.getByTestId('plugin-nolock')).toHaveCount(0);
 	await page.context().close();
 });
+
+// No delegated cgroup (Docker's default read-only /sys/fs/cgroup): the plugin's window says the caps it asks for aren't in force (#1072).
+for (const width of [1280, 390]) {
+	test(`plugins: caps not in force note at ${width}`, async ({ browser }) => {
+		const page = await (await browser.newContext({ viewport: { width, height: 844 } })).newPage();
+		await signIn(page, owner());
+		let noCaps = false;
+		const withCaps = { ...fake, blocklist_stale: false, plugins: fake.plugins.map((p) => (p.id === 'mcp-server' ? { ...p, resources: { memory_mib: 512 } } : p)) };
+		await page.route('**/api/v1/plugins', (route) => route.fulfill({ json: { ...withCaps, no_caps: noCaps } }));
+		for (const on of [false, true]) {
+			noCaps = on;
+			await page.goto('/plugins');
+			await page.getByRole('button', { name: 'Open MCP Server' }).click();
+			const scopes = page.getByTestId('plugin-detail').getByTestId('plugin-scopes');
+			await expect(scopes).toContainText('Asks for 512 MiB of memory');
+			await expect(scopes.getByTestId('plugin-no-caps')).toHaveCount(on ? 1 : 0);
+			if (on) await expect(scopes.getByTestId('plugin-no-caps')).toContainText("These limits aren't in force");
+			await page.getByTestId('plugin-detail').getByTestId('plugin-scopes').scrollIntoViewIfNeeded();
+			await page.screenshot({ path: test.info().outputPath(`caps-${on ? 'off' : 'on'}-${width}.png`) });
+			await page.keyboard.press('Escape');
+		}
+		await page.context().close();
+	});
+}
 
 // Settings > Remote access without Tailscale: one line and a button to Plugins.
 for (const width of [1280, 375]) {
@@ -1016,6 +1101,18 @@ for (const [width, height, fits] of [[1440, 900, true], [1280, 800, true], [390,
 	});
 }
 
+// The plugin window's Logs button opens Settings > Logs filtered on the plugin id (#1473): the id matches both the
+// plugin's own output (plugin <id>: ...) and the app's note on why it stopped (plugins: <id> stopped on its own ...).
+test('plugins: Logs opens filtered on the plugin id', async ({ browser }) => {
+	const page = await (await browser.newContext({ viewport: { width: 390, height: 844 } })).newPage();
+	await signIn(page, owner());
+	const asked = page.waitForRequest((r) => r.url().includes('/api/v1/logs?') && new URL(r.url()).searchParams.get('q') === 'failed-start');
+	await page.goto('/settings/logs?q=failed-start');
+	await asked;
+	await expect(page.locator('#lg-q')).toHaveValue('failed-start');
+	await page.context().close();
+});
+
 // Guard: every plugin window fits one desktop screen. A heavy plugin (long description, many scopes, folders,
 // approvals and settings) opens each window at 1440x900 and 1280x800; nothing in the open window may scroll.
 // New plugin windows use the shared fit layout (app.css .fit-grid / .fit-clamp), so this test covers them too.
@@ -1123,11 +1220,58 @@ for (const [width, height] of [[1280, 800], [390, 844]]) {
 		});
 		await page.goto('/plugins');
 		await page.locator('[data-testid="plugin-row"][data-id="subtitle-log"]').getByTestId('plugin-card-install').click();
+		await page.getByTestId('plugin-detail').getByTestId('plugin-main-install').click();
 		await expect.poll(() => calls).toContain('POST /api/v1/plugins/subtitle-log/dev-install');
 		expect(calls).not.toContain('POST /api/v1/plugins/subtitle-log/install');
 		// One whose files can't be read can't be installed from the card either.
 		await expect(page.locator('[data-testid="plugin-row"][data-id="broken-dev"]').getByTestId('plugin-card-install')).toBeDisabled();
 		await noSidewaysScroll(page);
+		await page.context().close();
+	});
+}
+
+// #1453: a running plugin's page opens from its card (the sidebar never lists plugin pages), and the
+// button follows install, stop and start without a reload.
+for (const [width, height] of [[1280, 800], [390, 844]]) {
+	test(`plugins: a running plugin's page opens from its card at ${width}`, async ({ browser }) => {
+		test.setTimeout(120_000);
+		const page = await (await browser.newContext({ viewport: { width, height } })).newPage();
+		await signIn(page, owner());
+		const calls: string[] = [];
+		await withFake(page, calls);
+		let running = false;
+		page.on('request', (r) => {
+			const u = new URL(r.url()).pathname;
+			if (r.method() === 'POST' && u.endsWith('/tailscale/install')) running = true;
+			if (r.method() === 'POST' && u.endsWith('/tailscale/stop')) running = false;
+			if (r.method() === 'POST' && u.endsWith('/tailscale/start')) running = true;
+		});
+		await page.route('**/api/v1/plugin-pages', (route) => route.fulfill({ json: { pages: running ? [{ plugin: 'tailscale', id: 'status', title: 'Status' }] : [] } }));
+		await page.goto('/plugins');
+		const row = page.locator('[data-testid="plugin-row"][data-id="tailscale"]');
+		const open = row.getByTestId('plugin-card-open');
+		await expect(open).toHaveCount(0);
+		await row.getByTestId('plugin-card-install').click();
+		await page.getByTestId('plugin-detail').getByTestId('plugin-main-install').click();
+		await expect(open).toBeVisible();
+		await page.keyboard.press('Escape');
+		await expect(page.getByTestId('plugin-detail')).toBeHidden();
+		// Open and Stop sit side by side in the card's corner, inside the card.
+		const [o, st, c] = await Promise.all([open.boundingBox(), row.getByTestId('plugin-card-stop').boundingBox(), row.boundingBox()]);
+		expect(Math.abs(o!.y - st!.y)).toBeLessThanOrEqual(1);
+		expect(o!.x).toBeGreaterThanOrEqual(c!.x);
+		await noSidewaysScroll(page);
+		await page.screenshot({ path: test.info().outputPath(`open-${width}.png`) });
+		await row.getByTestId('plugin-card-stop').click();
+		await expect(open).toHaveCount(0);
+		await row.getByTestId('plugin-card-start').click();
+		await expect(open).toBeVisible();
+		// The sidebar never gets the page.
+		await expect(page.locator('a[href$="/plugins/tailscale/status"]').and(page.locator('[aria-label="Sidebar"] a'))).toHaveCount(0);
+		await open.click();
+		await expect(page).toHaveURL(/\/plugins\/tailscale\/status$/);
+		await expect(page.getByTestId('plugin-page')).toBeVisible();
+		await page.screenshot({ path: test.info().outputPath(`page-${width}.png`) });
 		await page.context().close();
 	});
 }

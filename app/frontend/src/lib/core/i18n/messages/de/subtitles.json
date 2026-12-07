@@ -88,6 +88,10 @@
 	"subtitles.panel.syncFor": "Synchronisation korrigieren für {name}",
 	"subtitles.panel.syncIntro": "Verschieb jede Zeile, ändere die Bildrate oder beides. Die alte Datei kommt in den Ordner für Zurückgehaltenes.",
 	"subtitles.panel.timingFixed": "Timing korrigiert",
+	"subtitles.panel.syncUndone": "Timing zurückgesetzt",
+	"subtitles.panel.undoFailed": "Synchronisationskorrektur konnte nicht rückgängig gemacht werden",
+	"subtitles.panel.undoSync": "Synchronisation rückgängig",
+	"subtitles.panel.undoSyncFor": "Synchronisationskorrektur für {name} rückgängig machen",
 	"subtitles.panel.title": "Untertitel",
 	"subtitles.panel.titleOf": "Untertitel von {label}",
 	"subtitles.panel.turnDown": "Verwerfen",
@@ -173,5 +177,7 @@
 	"subtitles.panel.cleanAll": "Alle bereinigen",
 	"subtitles.panel.cleanedCount": "Untertitel bereinigt: {n}",
 	"subtitles.panel.cleanFailed": "Untertitel konnte nicht bereinigt werden",
-	"subtitles.panel.nothingToClean": "Nichts zu bereinigen"
+	"subtitles.panel.nothingToClean": "Nichts zu bereinigen",
+	"subtitles.panel.cleanFoundAsk": "Eine andere App hat diesen Untertitel gespeichert. Trotzdem bereinigen? Das Original kommt in den Ordner für Zurückgehaltenes.",
+	"subtitles.panel.cleanAllFoundAsk": "Von einer anderen App gespeicherte Untertitel: {n}. Auch diese bereinigen? Ihre Originale kommen in den Ordner für Zurückgehaltenes."
 }

@@ -29,6 +29,8 @@ type Library struct {
 	On    bool     `json:"on"`
 	// Count is how many movies, shows or artists the library holds; nil when the server did not say.
 	Count *int `json:"count,omitempty"`
+	// Owned says the owner counts the library's titles as owned.
+	Owned bool `json:"owned,omitempty"`
 }
 
 // countLibraries fills each library's Count, all at once; a count the
@@ -48,6 +50,9 @@ func (l *Linker) countLibraries(ctx context.Context, m domain.MediaServer, libs 
 }
 
 func (l *Linker) libraryCount(ctx context.Context, m domain.MediaServer, lib Library) (int, bool) {
+	if m.Kind == "silo" {
+		return 0, false // Silo's library list gives no count
+	}
 	if m.Kind == "plex" {
 		b, err := l.do(ctx, m, http.MethodGet, "/library/sections/"+url.PathEscape(lib.Key)+"/all?X-Plex-Container-Start=0&X-Plex-Container-Size=0", nil)
 		if err != nil {
@@ -128,6 +133,8 @@ func (l *Linker) Libraries(ctx context.Context, m domain.MediaServer) ([]Library
 			}
 			out = append(out, Library{Key: f.ItemID, Title: f.Name, Kind: kind, Paths: paths})
 		}
+	case "silo":
+		return l.siloLibraries(ctx, m)
 	default:
 		return nil, errors.New("this kind of server has no libraries to pick")
 	}
@@ -136,6 +143,9 @@ func (l *Linker) Libraries(ctx context.Context, m domain.MediaServer) ([]Library
 
 // Scan asks the server to look through the given libraries again.
 func (l *Linker) Scan(ctx context.Context, m domain.MediaServer, keys []string) error {
+	if m.Kind == "silo" {
+		return l.siloScan(ctx, m, keys)
+	}
 	for _, k := range keys {
 		var err error
 		if m.Kind == "plex" {
@@ -179,10 +189,17 @@ func (h *Handlers) libraries(w http.ResponseWriter, r *http.Request) {
 	}
 	h.Linker.countLibraries(ctx, m, libs)
 	picked := pickedLibraries(r.Context(), h.Store.Read(), id)
+	owned := ownedLibraries(r.Context(), h.Store.Read(), id)
 	for i := range libs {
 		libs[i].On = slices.Contains(picked, libs[i].Key)
+		libs[i].Owned = slices.Contains(owned, libs[i].Key)
 	}
-	webserver.WriteJSON(w, http.StatusOK, map[string]any{"libraries": libs})
+	sum, err := ownedSummary(r.Context(), h.Store.Read(), id)
+	if err != nil {
+		internalError(w, err)
+		return
+	}
+	webserver.WriteJSON(w, http.StatusOK, map[string]any{"libraries": libs, "owned": sum})
 }
 
 // pickLibraries saves which libraries are on and, with scan, asks the

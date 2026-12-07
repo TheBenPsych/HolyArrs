@@ -88,6 +88,10 @@
 	"subtitles.panel.syncFor": "Исправление синхронизации: {name}",
 	"subtitles.panel.syncIntro": "Сдвиньте все строки, измените частоту кадров или сделайте и то и другое. Старый файл попадёт в папку отложенных.",
 	"subtitles.panel.timingFixed": "Синхронизация исправлена",
+	"subtitles.panel.syncUndone": "Синхронизация возвращена",
+	"subtitles.panel.undoFailed": "Не удалось отменить исправление синхронизации",
+	"subtitles.panel.undoSync": "Отменить синхронизацию",
+	"subtitles.panel.undoSyncFor": "Отменить исправление синхронизации для {name}",
 	"subtitles.panel.title": "Субтитры",
 	"subtitles.panel.titleOf": "Субтитры: {label}",
 	"subtitles.panel.turnDown": "Отбросить",
@@ -173,5 +177,7 @@
 	"subtitles.panel.cleanAll": "Очистить все",
 	"subtitles.panel.cleanedCount": "Очищено субтитров: {n}",
 	"subtitles.panel.cleanFailed": "Не удалось очистить субтитры",
-	"subtitles.panel.nothingToClean": "Нечего очищать"
+	"subtitles.panel.nothingToClean": "Нечего очищать",
+	"subtitles.panel.cleanFoundAsk": "Этот субтитр сохранило другое приложение. Всё равно очистить? Оригинал попадёт в папку отложенных.",
+	"subtitles.panel.cleanAllFoundAsk": "Субтитры, сохранённые другим приложением: {n}. Очистить и их? Их оригиналы попадут в папку отложенных."
 }

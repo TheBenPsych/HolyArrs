@@ -1,4 +1,6 @@
 {
+	"shows.seasonChoice.pilot": "Лише пілотна серія (S01E01)",
+	"shows.seasonChoice.pilotHelp": "Лише перша серія сезону 1. Нові сезони залишаються вимкненими; інші серії можна ввімкнути пізніше.",
 	"shows.seasonChoice.all": "Усі сезони",
 	"shows.seasonChoice.allHelp": "Кожна серія кожного сезону (спецвипуски лишаються вимкненими).",
 	"shows.seasonChoice.future": "Лише майбутні сезони",
@@ -91,6 +93,11 @@
 	"shows.versions.folderHint": "Якщо це тека основного Варіанта, тека серіалу отримує назву Варіанта в дужках.",
 	"shows.versions.keep": "Стежити за оновленнями",
 	"shows.versions.keepHint": "HolyArrs шукає серії цього Варіанта й кращі копії.",
+	"shows.versions.newEpisodes": "Серії, оголошені пізніше",
+	"shows.versions.newEpisodesFollow": "Як у серіалу та цієї версії",
+	"shows.versions.newEpisodesWant": "Шукати їх",
+	"shows.versions.newEpisodesSkip": "Не шукати їх",
+	"shows.versions.newEpisodesHint": "Для серій, які серіал оголосить відтепер, лише в цій версії.",
 	"shows.versions.cancel": "Скасувати",
 	"shows.versions.save": "Зберегти",
 	"shows.versions.addButton": "Додати Варіант",

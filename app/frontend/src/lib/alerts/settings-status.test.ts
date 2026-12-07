@@ -144,7 +144,7 @@ describe('every setting a search finds is on its page', () => {
 				names.split(',').map((n) => join(root, 'lib', m, n.trim() + '.svelte'))
 			);
 			const text = [file, ...parts.map((f) => join(dirname(file), f)), ...fromModules.filter((f) => existsSync(f))].map((f) => readFileSync(f, 'utf8')).join('\n');
-			const way = e.anchor.match(/^(plex|jellyfin|emby)-card$/);
+			const way = e.anchor.match(/^(plex|jellyfin|emby|silo)-card$/);
 			const found = text.includes(`id="${e.anchor}"`) || text.includes(`id: '${e.anchor}'`) || (way && text.includes('id="{w}-card"'));
 			if (!found) missing.push(`${e.href}#${e.anchor}`);
 		}
@@ -169,5 +169,19 @@ describe('needsAttention (#786)', () => {
 	it('a warning or an error lights it', () => {
 		expect(needsAttention(fromServer(answer({ items: [item('info'), item('warning')] })))).toBe(true);
 		expect(needsAttention(fromServer(answer({ items: [item('error')] })))).toBe(true);
+	});
+});
+
+describe('info items do not need attention (#1192)', () => {
+	const note = { group: 'library', page: '/settings/tmdb', text: 'Details come from your own keys; some rows are off on this install', severity: 'info' as const };
+	const a = () => fromServer(answer({ items: [note], known: ['/settings/tmdb'] }));
+	it('a page with only a note is ok, not attention', () => {
+		expect(pageState(a(), '/settings/tmdb')).toEqual({ state: 'ok', count: 0 });
+		expect(groupState(a(), ['/settings/tmdb'])).toEqual({ state: 'ok', count: 0 });
+	});
+	it('a warning next to a note counts once', () => {
+		const w = { ...note, text: 'w', severity: 'warning' as const };
+		const b = fromServer(answer({ items: [note, w], known: ['/settings/tmdb'] }));
+		expect(pageState(b, '/settings/tmdb')).toEqual({ state: 'attention', count: 1 });
 	});
 });

@@ -2,11 +2,11 @@
 	import { ask } from '#lib/ui/ask.svelte.ts';
 	// Card and dialog for a show's Versions: list, add, change and remove.
 	import Button from '#lib/ui/Button.svelte';
-	import Menu from '#lib/ui/Menu.svelte';
+	import Menu, { type MenuItem } from '#lib/ui/Menu.svelte';
 	import TitleSection from '#lib/ui/TitleSection.svelte';
 	import { shortFolder } from '#lib/ui/TitleHero.svelte';
 	import Icon from '#lib/ui/Icon.svelte';
-	import { secondVersion } from '../mediafiles/index.ts';
+	import { RelinkFolder, secondVersion } from '../mediafiles/index.ts';
 	import { api, message } from '../core/api.ts';
 	import { toasts } from '../core/toasts.svelte.ts';
 	import { t } from '#lib/core/i18n/i18n.svelte.ts';
@@ -15,6 +15,7 @@
 	let { title, staff, onchange }: { title: TitleView; staff: boolean; onchange: () => void | Promise<void> } = $props();
 
 	let dialog: HTMLDialogElement | undefined = $state();
+	let relinker: RelinkFolder | undefined = $state();
 	// Shows every Version instead of only the lead one.
 	let all = $state(false);
 	let rules = $state<PickRulesView[]>([]);
@@ -26,6 +27,7 @@
 	let vRules = $state(0);
 	let vFolder = $state(0);
 	let vKeep = $state(true);
+	let vNew = $state<VersionView['new_episodes']>('follow');
 	let vError = $state('');
 	let vBusy = $state(false);
 
@@ -45,6 +47,7 @@
 			vRules = sv.pick_rules_id;
 			vFolder = sv.library_folder_id || showFolders[0]?.id || 0;
 			vKeep = true;
+			vNew = 'follow';
 			vAudio = '';
 		} catch (e) {
 			vError = message(e);
@@ -58,6 +61,7 @@
 		vLabel = v.label;
 		vRules = v.pick_rules_id;
 		vKeep = v.keep_up_to_date;
+		vNew = v.new_episodes ?? 'follow';
 		vAudio = v.audio_languages?.join(', ') ?? '';
 		try {
 			await choices();
@@ -74,10 +78,10 @@
 		const label = vLabel.trim();
 		try {
 			if (editing) {
-				await api.put(`/titles/${title.id}/versions/${editing.id}`, { label, pick_rules_id: vRules, keep_up_to_date: vKeep, audio_languages: vAudio.split(/[,\s]+/).filter(Boolean) });
+				await api.put(`/titles/${title.id}/versions/${editing.id}`, { label, pick_rules_id: vRules, keep_up_to_date: vKeep, new_episodes: vNew, audio_languages: vAudio.split(/[,\s]+/).filter(Boolean) });
 				toasts.push(t('shows.versions.saved', { label }), 'ok');
 			} else {
-				await api.post(`/titles/${title.id}/versions`, { label, pick_rules_id: vRules, library_folder_id: vFolder, keep_up_to_date: vKeep, audio_languages: vAudio.split(/[,\s]+/).filter(Boolean) });
+				await api.post(`/titles/${title.id}/versions`, { label, pick_rules_id: vRules, library_folder_id: vFolder, keep_up_to_date: vKeep, new_episodes: vNew, audio_languages: vAudio.split(/[,\s]+/).filter(Boolean) });
 				all = true;
 			}
 			dialog?.close();
@@ -132,9 +136,7 @@
 					<details class="xs muted"><summary>{t('shows.versions.details')}</summary><span class="mono path">{v.folder_path}</span></details>
 					<div class="row">
 						<Button variant="plain" onclick={() => openEdit(v)} aria-label={t('shows.versions.changeThe', { label: v.label })}>{t('shows.versions.change')}</Button>
-						{#if !v.main}
-							<Menu label={t('shows.versions.actionsFor', { label: v.label })} items={[{ label: t('shows.versions.remove', { label: v.label }), icon: 'trash', destructive: true, onselect: () => remove(v) }]} width={220} align="start" />
-						{/if}
+						<Menu label={t('shows.versions.actionsFor', { label: v.label })} items={[{ label: t('mediafiles.copy.relink'), icon: 'folder', onselect: () => relinker?.open(v) }, ...(v.main ? [] : [{ label: t('shows.versions.remove', { label: v.label }), icon: 'trash', destructive: true, onselect: () => remove(v) }])] as MenuItem[]} width={260} align="start" />
 					</div>
 				{/if}
 			</li>
@@ -145,6 +147,8 @@
 	{/if}
 </TitleSection>
 {/if}
+
+<RelinkFolder bind:this={relinker} titleId={title.id} {onchange} />
 
 <dialog bind:this={dialog} aria-labelledby="show-version-title" class="modal">
 	<form onsubmit={save}>
@@ -178,6 +182,15 @@
 			<input type="checkbox" bind:checked={vKeep} />
 			<span><b>{t('shows.versions.keep')}</b><br /><span class="hint">{t('shows.versions.keepHint')}</span></span>
 		</label>
+		<div class="field">
+			<label for="sv-new">{t('shows.versions.newEpisodes')}</label>
+			<select id="sv-new" class="input" bind:value={vNew}>
+				<option value="follow">{t('shows.versions.newEpisodesFollow')}</option>
+				<option value="want">{t('shows.versions.newEpisodesWant')}</option>
+				<option value="skip">{t('shows.versions.newEpisodesSkip')}</option>
+			</select>
+			<span class="hint">{t('shows.versions.newEpisodesHint')}</span>
+		</div>
 		{#if vError}<p class="form-error" role="alert">{vError}</p>{/if}
 		<div class="row modal-actions">
 			<Button variant="plain" onclick={() => dialog?.close()}>{t('shows.versions.cancel')}</Button>

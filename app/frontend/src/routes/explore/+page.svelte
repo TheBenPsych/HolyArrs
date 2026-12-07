@@ -91,11 +91,11 @@
 			{ value: 'movies', label: t('discover.explore.movies'), icon: 'film' },
 			{ value: 'shows', label: t('discover.explore.tvShows'), icon: 'tv' },
 			{ value: 'music', label: t('discover.explore.music'), icon: 'music' }
-		] as { value: ExploreType; label: string; icon: IconName }[]).filter((o) => o.value !== 'music' || musicOn)
+		] as { value: ExploreType; label: string; icon: IconName }[]).filter((o) => (o.value === 'music' ? musicOn : o.value === 'all' || !partOff(o.value)))
 	);
-	// Music turned off while picked falls back to All.
+	// A part turned off while its tab is picked falls back to All.
 	$effect(() => {
-		if (type === 'music' && !musicKept) setType('all');
+		if ((type === 'music' && !musicKept) || ((type === 'movies' || type === 'shows') && partOff(type))) setType('all');
 	});
 
 	function setType(t: ExploreType) {
@@ -452,9 +452,9 @@
 		return to(`/search?q=${encodeURIComponent(c.name)}${kind}`);
 	}
 
-	// Ask is one tap (no sheet); Add opens its sheet (folder and Pick rules).
+	// Ask is one tap (no sheet) unless the person may pick a quality; Add opens its sheet (folder and Pick rules).
 	// Harbor: + Get is one tap for everyone and follows the household's quality rules (lib/harbor/get.svelte.ts); it never opens a sheet.
-	const quick = (c: ExploreCard, _act: 'add' | 'ask') => void ((c.kind === 'movie' || c.kind === 'show') && cardTmdb(c) ? harborGet(c.kind, cardTmdb(c), c.name) : flow?.open(c, _act));
+	const quick = (c: ExploreCard, act: 'add' | 'ask') => void ((c.kind === 'movie' || c.kind === 'show') && cardTmdb(c) ? harborGet(c.kind, cardTmdb(c), c.name) : act === 'ask' ? flow?.askNow(c) : flow?.open(c, act));
 
 	/** Movies and shows draw wide title cards; artists keep their square cards. */
 	const wideKind = (k: string): boolean => k === 'movie' || k === 'show';
@@ -517,7 +517,7 @@
 				{@const c = live(raw)}
 				{@const act = cardAction(c, { manage, ask: mayAsk })}
 				{@const mark = ownedMark(c, ownedTitle(c, owned), who)}
-				<WideCard cover title={c.name} href={cardHref(c)} image={c.wide ?? c.image} art={c.art} kind={c.kind} badges={c.badges} badgesAt="bottom" vtName={c.vtName} fresh={c.fresh} owned={mark} typed row={row.type} preview={cardTmdb(c) ? { kind: c.kind as 'movie' | 'show', tmdb: cardTmdb(c), year: c.year, titleId: c.titleId } : undefined}
+				<WideCard cover title={c.name} href={cardHref(c)} image={c.wide} poster={c.image} art={c.art} kind={c.kind} badges={c.badges} badgesAt="bottom" vtName={c.vtName} fresh={c.fresh} owned={mark} typed row={row.type} preview={cardTmdb(c) ? { kind: c.kind as 'movie' | 'show', tmdb: cardTmdb(c), year: c.year, titleId: c.titleId } : undefined}
 					growService={c.streaming ? { name: c.streaming.name, logo: servicesView.services.find((s) => s.id === c.streaming?.service)?.logo } : null}
 					growContext={contextLine({ state: mark?.state, label: mark?.label, mine: c.mine, fresh: c.fresh }, { rowType: row.type, rowTitle: row.title, fresh: c.fresh, streaming: c.streaming })}
 					followTmdb={!c.titleId && c.kind === 'show'}>
@@ -661,7 +661,7 @@
 						{@const act = cardAction(c, { manage, ask: mayAsk })}
 						{@const mark = ownedMark(c, ownedTitle(c, owned), who)}
 						{#if row.wide || wideKind(c.kind)}
-							<WideCard cover title={c.name} href={cardHref(c)} image={c.wide ?? c.image} art={c.art} kind={c.kind} subtitle={c.subtitle} badges={c.badges} badgesAt="bottom" vtName={c.vtName} fresh={c.fresh} owned={mark} typed row={row.type} preview={cardTmdb(c) && (c.kind === 'movie' || c.kind === 'show') ? { kind: c.kind, tmdb: cardTmdb(c), year: c.year, titleId: c.titleId } : undefined}
+							<WideCard cover title={c.name} href={cardHref(c)} image={c.wide} poster={c.image} art={c.art} kind={c.kind} subtitle={c.subtitle} badges={c.badges} badgesAt="bottom" vtName={c.vtName} fresh={c.fresh} owned={mark} typed row={row.type} preview={cardTmdb(c) && (c.kind === 'movie' || c.kind === 'show') ? { kind: c.kind, tmdb: cardTmdb(c), year: c.year, titleId: c.titleId } : undefined}
 									growService={c.streaming ? { name: c.streaming.name, logo: servicesView.services.find((s) => s.id === c.streaming?.service)?.logo } : null}
 									growContext={contextLine({ state: mark?.state, label: mark?.label, mine: c.mine, fresh: c.fresh }, { rowType: row.type, rowTitle: row.title, fresh: c.fresh, streaming: c.streaming })}
 									followTmdb={followsByTmdb(c)}>

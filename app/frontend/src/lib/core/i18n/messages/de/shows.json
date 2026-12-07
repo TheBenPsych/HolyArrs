@@ -1,4 +1,6 @@
 {
+	"shows.seasonChoice.pilot": "Nur die Pilotfolge (S01E01)",
+	"shows.seasonChoice.pilotHelp": "Nur die erste Folge von Staffel 1. Neue Staffeln bleiben ausgeschaltet; weitere Folgen kannst du später einschalten.",
 	"shows.seasonChoice.all": "Alle Staffeln",
 	"shows.seasonChoice.allHelp": "Jede Folge jeder Staffel (Specials bleiben aus).",
 	"shows.seasonChoice.future": "Nur künftige Staffeln",
@@ -91,6 +93,11 @@
 	"shows.versions.folderHint": "Im Ordner der Hauptvariante bekommt der Serienordner den Namen der Variante in Klammern.",
 	"shows.versions.keep": "Aktuell halten",
 	"shows.versions.keepHint": "HolyArrs sucht die Folgen dieser Variante und bessere Kopien.",
+	"shows.versions.newEpisodes": "Später gelistete Folgen",
+	"shows.versions.newEpisodesFollow": "Der Serie und dieser Variante folgen",
+	"shows.versions.newEpisodesWant": "Danach suchen",
+	"shows.versions.newEpisodesSkip": "Nicht danach suchen",
+	"shows.versions.newEpisodesHint": "Für die Folgen, die die Serie ab jetzt listet, nur in dieser Variante.",
 	"shows.versions.cancel": "Abbrechen",
 	"shows.versions.save": "Speichern",
 	"shows.versions.addButton": "Variante hinzufügen",

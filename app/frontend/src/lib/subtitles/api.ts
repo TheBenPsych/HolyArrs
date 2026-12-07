@@ -327,6 +327,11 @@ export function ours(s: Pick<SubtitleRow, 'place' | 'origin' | 'state'>): boolea
 	return s.place === 'beside' && s.state === 'present' && (s.origin === 'fetched' || s.origin === 'by_hand');
 }
 
+// An SRT another app left beside the video, such as Bazarr's: Clean works on it only when the owner asks.
+export function foundSrt(s: Pick<SubtitleRow, 'place' | 'origin' | 'state' | 'relative_path'>): boolean {
+	return s.place === 'beside' && s.state === 'present' && s.origin === 'found' && !!s.relative_path?.toLowerCase().endsWith('.srt');
+}
+
 export function present(rows: SubtitleRow[]): SubtitleRow[] {
 	const order = { built_in: 0, beside: 1, wish: 2 };
 	return rows.filter((r) => r.state === 'present').sort((a, b) => order[a.place] - order[b.place] || a.language.localeCompare(b.language));
@@ -445,6 +450,12 @@ export function syncBody(offsetMs: number, fps: { on: boolean; from: number; to:
 		b.to_fps = Number(fps.to);
 	}
 	return b;
+}
+
+// A Sync fix can be undone while the text from before waits in the holding folder; the server checks it is still there.
+export function canUndoSync(s: Pick<SubtitleRow, 'sync'>): boolean {
+	const o = s.sync?.original;
+	return typeof o === 'string' && o !== '';
 }
 
 export function offsetWords(ms: number): string {

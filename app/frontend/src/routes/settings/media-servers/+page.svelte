@@ -14,7 +14,7 @@
 	import Icon from '#lib/ui/Icon.svelte';
 	import IconButton from '#lib/ui/IconButton.svelte';
 	import TestTag from '#lib/ui/TestTag.svelte';
-	import { PlexServerPick, type MediaServerView } from '#lib/mediaservers/index.ts';
+	import { OwnedLibraries, PlexServerPick, ownsKind, type MediaServerView } from '#lib/mediaservers/index.ts';
 	import { onMount } from 'svelte';
 	import { api } from '#lib/core/api.ts';
 	import { recheckSettingsStatus } from '#lib/alerts/index.ts';
@@ -24,8 +24,8 @@
 	import { session } from '#lib/core/session.svelte.ts';
 
 	type Kind = MediaServerView['kind'];
-	const kindWord: Record<Kind, string> = { plex: 'Plex', jellyfin: 'Jellyfin', emby: 'Emby', subsonic: 'Navidrome / Subsonic', kodi: 'Kodi' };
-	const portHint: Record<Kind, string> = { plex: 'http://192.168.1.10:32400', jellyfin: 'http://192.168.1.10:8096', emby: 'http://192.168.1.10:8096', subsonic: 'http://192.168.1.10:4533', kodi: 'http://192.168.1.10:8080' };
+	const kindWord: Record<Kind, string> = { plex: 'Plex', jellyfin: 'Jellyfin', emby: 'Emby', subsonic: 'Navidrome / Subsonic', kodi: 'Kodi', silo: 'Silo' };
+	const portHint: Record<Kind, string> = { plex: 'http://192.168.1.10:32400', jellyfin: 'http://192.168.1.10:8096', emby: 'http://192.168.1.10:8096', subsonic: 'http://192.168.1.10:4533', kodi: 'http://192.168.1.10:8080', silo: 'http://192.168.1.10:8090' };
 
 	let servers = $state<MediaServerView[]>([]);
 	let loaded = $state(false);
@@ -301,6 +301,7 @@
 						<option value="emby">Emby</option>
 						<option value="subsonic">Navidrome / Subsonic</option>
 						<option value="kodi">Kodi</option>
+						<option value="silo">Silo</option>
 					</select>
 				</Field>
 			{/if}
@@ -328,7 +329,9 @@
 							? t('settings.mediaServers.subsonicHint')
 							: form.kind === 'kodi'
 								? t('settings.mediaServers.kodiHint')
-								: t('settings.mediaServers.apiKeyHint')}
+								: form.kind === 'silo'
+									? t('settings.mediaServers.siloHint')
+									: t('settings.mediaServers.apiKeyHint')}
 				</span>
 			</Field>
 			{/if}
@@ -405,6 +408,7 @@
 				{:else if m.last_ok_at}
 					<p class="small muted" data-testid="media-result">{t('settings.mediaServers.lastChecked', { ago: ago(m.last_ok_at) })}</p>
 				{/if}
+				{#if ownsKind(m.kind) && m.token}<OwnedLibraries server={m} />{/if}
 				<div class="row actions">
 					<Button type="button" disabled={testing === m.id} aria-busy={testing === m.id} onclick={() => test(m)}>{t('settings.mediaServers.test')}</Button>
 					<Button variant="secondary" type="button" data-edit-change onclick={() => startChange(m)}>{t('settings.mediaServers.changeButton')}</Button>

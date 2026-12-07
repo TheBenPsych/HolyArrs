@@ -272,7 +272,7 @@ func (im *Importer) ScanByHand(ctx context.Context, root string) (ByHandScan, er
 		// is listed as that file (a streaming drive's download folder holds
 		// only links into its mount); any other link is left out.
 		linked, isLink := LinkedFile(p)
-		if d.IsDir() || d.Type()&fs.ModeSymlink != 0 && !isLink {
+		if d.IsDir() || IsAppleDouble(d.Name()) || d.Type()&fs.ModeSymlink != 0 && !isLink {
 			return nil
 		}
 		ext := strings.ToLower(filepath.Ext(p))
@@ -453,8 +453,13 @@ func (im *Importer) importOneByHand(ctx context.Context, db *sql.DB, ns mediafil
 		return refuse("mode is copy or move")
 	}
 	sfi, err := os.Lstat(src)
-	if _, isLink := LinkedFile(src); err != nil || !sfi.Mode().IsRegular() && !isLink {
+	linkInfo, isLink := LinkedFile(src)
+	if err != nil || !sfi.Mode().IsRegular() && !isLink {
 		return refuse("not a plain file")
+	}
+	size := sfi.Size()
+	if isLink {
+		size = linkInfo.Size()
 	}
 	ext := strings.ToLower(filepath.Ext(src))
 	if !videoExt[ext] && !audioExt[ext] {
@@ -527,7 +532,7 @@ func (im *Importer) importOneByHand(ctx context.Context, db *sql.DB, ns mediafil
 	if ti.Year != nil {
 		year = *ti.Year
 	}
-	p := releasename.Parse(filepath.Base(src), releasename.Hints{Size: sfi.Size(), Show: item.Kind == "episode"})
+	p := releasename.Parse(filepath.Base(src), releasename.Hints{Size: size, Show: item.Kind == "episode"})
 	folder := safeName(ver.FolderName)
 	var target string
 	switch item.Kind {
@@ -536,7 +541,7 @@ func (im *Importer) importOneByHand(ctx context.Context, db *sql.DB, ns mediafil
 			return refuse(err.Error())
 		}
 	case "movie":
-		folder = movieFolder(ver, lf, ti.Name, year)
+		folder = movieFolder(ns, ver, lf, ti.Name, year)
 		t := Target{TitleName: ti.Name, Year: year, IDs: ti.SourceIDs, Naming: &ns, Edition: ver.Edition}
 		target = filepath.Join(lf.Path, folder, t.fileName(p, src))
 	default:
@@ -657,7 +662,7 @@ func (im *Importer) recordByHand(ctx context.Context, r *ByHandResult, src, targ
 		size = fi.Size()
 	}
 	facts := InspectFacts(target)
-	info := map[string]any{"step": mediafiles.StepFor(p)}
+	info := byHandInfo(ctx, im.Store.Read(), p, rec.download)
 	for k, v := range facts {
 		info[k] = v
 	}
@@ -778,6 +783,9 @@ func (im *Importer) recordByHand(ctx context.Context, r *ByHandResult, src, targ
 			GroupKey: "slot:" + strconv.FormatInt(slotID, 10)}
 		if im.Store.AddEvent(ctx, replaced) == nil {
 			im.publish("event", replaced)
+		}
+		if im.OnReplaced != nil {
+			im.OnReplaced(ctx, lf.Path, rec.old.RelativePath)
 		}
 		if rec.held != "" {
 			held := &domain.Event{Actor: by, Kind: domain.EventFileHeld, TitleID: &titleID, Summary: "Moved " + path + " to the holding folder",

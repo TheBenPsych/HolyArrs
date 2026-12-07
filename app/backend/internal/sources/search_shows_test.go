@@ -734,7 +734,8 @@ func TestHandleSeason_AsksReleaseSeasons(t *testing.T) {
 			}
 			continue
 		}
-		if !slices.Equal(seasons, []string{"1", "1", "3"}) {
+		// Season 3's id answer is topped up by words: a person's search.
+		if !slices.Equal(seasons, []string{"1", "1", "3", "3"}) {
 			t.Fatalf("seasons asked %v", seasons)
 		}
 		r := relByName(t, f.fixture, "Copper.Valley.S03.1080p.WEB-DL.H.264-QUILL")
@@ -854,5 +855,69 @@ func TestHandleSeason_UndatedStillBlocks(t *testing.T) {
 		if _, skipped := j.Result["skipped"]; !queued && !skipped || slices.ContainsFunc(ts.queries, func(q url.Values) bool { return !q.Has("ep") }) {
 			t.Fatalf("%s: searched as a whole: %+v %v", name, j.Result, ts.queries)
 		}
+	}
+}
+
+func TestPilotOnlyRejectsPacksAndMultipleEpisodes(t *testing.T) {
+	ts := &tvServer{answer: func(url.Values) []string {
+		return []string{
+			"Copper.Valley.S01.1080p.WEB-DL.H.264-QUILL",
+			"Copper.Valley.S01E01E02.1080p.WEB-DL.H.264-QUILL",
+			"Copper.Valley.S01E01.1080p.WEB-DL.H.264-QUILL",
+		}
+	}}
+	f := seedShow(t, ts.start(t), nil)
+	if err := f.s.Write(context.Background(), func(tx *sql.Tx) error {
+		if _, err := tx.Exec("UPDATE titles SET season_choice = 'pilot', new_parts_policy = 'none' WHERE id = ?", f.titleID); err != nil {
+			return err
+		}
+		_, err := tx.Exec("UPDATE items SET keep_up_to_date = (id = ?) WHERE title_id = ?", f.items["S01E01"], f.titleID)
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	setSetting(t, f.fixture, SettingPackUpgrade, "any")
+	setSetting(t, f.fixture, SettingPackPrefer, "always")
+	runKind(t, f.fixture, &Searcher{Store: f.s}, jobs.KindFeedCheck, nil, nil)
+	for _, name := range []string{"Copper.Valley.S01.1080p.WEB-DL.H.264-QUILL", "Copper.Valley.S01E01E02.1080p.WEB-DL.H.264-QUILL"} {
+		if r := relByName(t, f.fixture, name); !hasCode(r, "match.pilot_only") {
+			t.Errorf("%s: %s %v", name, r.State, reasonCodes(r))
+		}
+	}
+	if st := f.state(t, "S01E01"); st != mediafiles.SlotChosen {
+		t.Fatalf("pilot: %s", st)
+	}
+	if st := f.state(t, "S01E02"); st == mediafiles.SlotChosen {
+		t.Fatal("second episode chosen")
+	}
+
+	if err := f.s.Write(context.Background(), func(tx *sql.Tx) error {
+		_, err := tx.Exec("UPDATE items SET keep_up_to_date = 1 WHERE title_id = ? AND id = ?", f.titleID, f.items["S01E02"])
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	runKind(t, f.fixture, &Searcher{Store: f.s}, jobs.KindFeedCheck, nil, nil)
+	if r := relByName(t, f.fixture, "Copper.Valley.S01E01E02.1080p.WEB-DL.H.264-QUILL"); hasCode(r, "match.pilot_only") {
+		t.Errorf("double episode still refused after S01E02 was turned on: %v", reasonCodes(r))
+	}
+}
+
+// A show named by one short word is also asked for with its year, by name
+// only (#1500: "You S01" found only other shows).
+func TestYearQueryShortName(t *testing.T) {
+	y := 2018
+	q := showQuery(mediafiles.Title{Name: "You", Year: &y, SourceIDs: map[string]string{"tvdb": "349256"}}, 1, nil)
+	yq, ok := yearQuery(mediafiles.Title{Name: "You", Year: &y}, q)
+	if !ok || yq.Title != "You 2018" || yq.Words != "S01" || yq.Season != 1 || yq.TVDB != 0 {
+		t.Fatalf("yearQuery(You) = %+v, %v", yq, ok)
+	}
+	for _, name := range []string{"Breaking Bad", "Severance", "M*A*S*H"} {
+		if _, ok := yearQuery(mediafiles.Title{Name: name, Year: &y}, q); ok {
+			t.Fatalf("yearQuery(%q) asked again", name)
+		}
+	}
+	if _, ok := yearQuery(mediafiles.Title{Name: "You"}, q); ok {
+		t.Fatal("yearQuery without a year asked")
 	}
 }

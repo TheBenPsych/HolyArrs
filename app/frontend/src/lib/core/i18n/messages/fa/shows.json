@@ -1,4 +1,6 @@
 {
+	"shows.seasonChoice.pilot": "فقط قسمت اول (S01E01)",
+	"shows.seasonChoice.pilotHelp": "فقط قسمت اول فصل ۱. فصل‌های جدید غیرفعال می‌مانند؛ می‌توانید بعداً قسمت‌های بیشتری را فعال کنید.",
 	"shows.seasonChoice.all": "همه فصل‌ها",
 	"shows.seasonChoice.allHelp": "همه قسمت‌های همه فصل‌ها (ویژه‌ها خاموش می‌مانند).",
 	"shows.seasonChoice.future": "فقط فصل‌های آینده",
@@ -91,6 +93,11 @@
 	"shows.versions.folderHint": "در پوشه نسخه اصلی، پوشه سریال نام نسخه را داخل پرانتز می‌گیرد.",
 	"shows.versions.keep": "به‌روز نگه داشتن",
 	"shows.versions.keepHint": "HolyArrs دنبال قسمت‌های این نسخه و نسخه‌های بهتر می‌گردد.",
+	"shows.versions.newEpisodes": "قسمت‌هایی که بعداً اعلام می‌شوند",
+	"shows.versions.newEpisodesFollow": "پیروی از سریال و این نسخه",
+	"shows.versions.newEpisodesWant": "جست‌وجوی آن‌ها",
+	"shows.versions.newEpisodesSkip": "جست‌وجو نکردن آن‌ها",
+	"shows.versions.newEpisodesHint": "برای قسمت‌هایی که سریال از این پس اعلام می‌کند، فقط در این نسخه.",
 	"shows.versions.cancel": "انصراف",
 	"shows.versions.save": "ذخیره",
 	"shows.versions.addButton": "افزودن نسخه",

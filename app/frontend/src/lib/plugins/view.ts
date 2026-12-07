@@ -21,6 +21,16 @@ export function pluginState(p: Plugin): PluginState {
 	return p.running ? 'running' : 'stopped';
 }
 
+/** Whether Start is offered for an off plugin: the owner stopped it, it exited on its own (a retry, for example
+ * after its settings are corrected), or the owner allowed it to run without the missing lock. */
+export function canStart(p: Plugin, ov: PluginOverview | null): boolean {
+	const reason = p.disabled_reason;
+	return !reason || reason === 'stopped by the owner' || reason === 'signed out by the owner'
+		|| reason === 'stopped on its own' || reason.startsWith('stopped on its own (')
+		|| (!!ov?.allow_no_file_lock && reason.includes('(Landlock)'))
+		|| (!!ov?.allow_no_net_lock && reason.includes('(seccomp user-notify)'));
+}
+
 /** Why a plugin is off, in plain words: the backend's lock errors name kernel features, so they get the app's own wording. */
 export function offReason(reason: string): string {
 	if (reason.includes('(seccomp user-notify)')) return t('plugins.noNetCardTitle');
@@ -107,9 +117,8 @@ export const showsNoLockTag = (ov: Pick<PluginOverview, 'can_run' | 'no_file_loc
 
 const known = new Set(['tailscale']);
 
-/** Whether the owner may add servers of their own for the plugin: Tailscale (a self-hosted Headscale), a bot-check plugin (their FlareSolverr) and a subtitle site plugin (their Whisper server). */
-export const takesOwnerHosts = (p: Pick<Plugin, 'id' | 'access'>): boolean =>
-	p.id === 'tailscale' || !!p.access?.actions?.some((a) => a === 'sources.botcheck' || a === 'sources.subtitles');
+/** Whether the owner may add servers of their own for the plugin: every plugin may (#1272), e.g. a self-hosted Headscale, FlareSolverr, Whisper, media server or downloader. The box stays empty by default. */
+export const takesOwnerHosts = (_p: Pick<Plugin, 'id' | 'access'>): boolean => true;
 
 /** The plugin's description: our own words for plugins we ship, else the signed manifest's. */
 export function pluginAbout(p: Plugin): string {
@@ -248,6 +257,27 @@ export function signOutNotice(res: { removed_remotely?: boolean } | null | undef
 
 export type PluginSort = 'name' | 'new' | 'trending';
 export type PluginView = 'grid' | 'list';
+/** The Plugins page look: List, Cards or Large. */
+export type PluginsLook = 'list' | 'cards' | 'large';
+
+/** The look kept in this browser; an old Compact pick opens as Cards. */
+export function readPluginsLook(): PluginsLook {
+	try {
+		const v = localStorage.getItem('plugins.view');
+		return v === 'list' || v === 'large' ? v : 'cards';
+	} catch {
+		return 'cards';
+	}
+}
+
+/** Keeps the look in this browser; in a private window the pick lasts this visit. */
+export function savePluginsLook(v: PluginsLook): void {
+	try {
+		localStorage.setItem('plugins.view', v);
+	} catch {
+		/* private window */
+	}
+}
 
 /** Plugins whose name or description holds every word typed. */
 export function findPlugins(list: Plugin[], q: string): Plugin[] {
@@ -410,3 +440,10 @@ export function pluginBadge(p: Plugin): string {
 
 /** The Signed chip: plugins from the signed list only. A developer-folder plugin is unsigned and shows its Unsigned chip instead. */
 export const showsSigned = (p: Pick<Plugin, 'dev'>): boolean => !p.dev;
+
+// What the Your choices card would save, as one string, so the card can tell when something changed since it was loaded or saved.
+// Spaces around a folder and how the hosts are split don't count as changes; neither does an empty limit box versus one never filled.
+// A number box hands back a number, or null once emptied, so each limit is read as text first.
+export function approveSnapshot(folders: string[], hosts: string, hold: boolean, limits: (string | number | null | undefined)[]): string {
+	return JSON.stringify({ f: folders.map((x) => x.trim()), h: hosts.split(/[\s,]+/).filter(Boolean), hold, l: limits.map((x) => String(x ?? '').trim()) });
+}

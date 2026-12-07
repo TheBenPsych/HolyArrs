@@ -1,4 +1,6 @@
 {
+	"shows.seasonChoice.pilot": "僅首集（S01E01）",
+	"shows.seasonChoice.pilotHelp": "僅第 1 季第 1 集。新季保持關閉；之後可以啟用更多集數。",
 	"shows.seasonChoice.all": "所有季",
 	"shows.seasonChoice.allHelp": "每一季的每一集（特別篇不含）。",
 	"shows.seasonChoice.future": "僅未來的季",
@@ -91,6 +93,11 @@
 	"shows.versions.folderHint": "在主版本的資料夾中，影集資料夾名稱後會用括號加上版本名。",
 	"shows.versions.keep": "持續追蹤",
 	"shows.versions.keepHint": "HolyArrs 會尋找此版本的單集以及更好的副本。",
+	"shows.versions.newEpisodes": "之後公布的集數",
+	"shows.versions.newEpisodesFollow": "依照影集和此版本",
+	"shows.versions.newEpisodesWant": "搜尋它們",
+	"shows.versions.newEpisodesSkip": "不搜尋它們",
+	"shows.versions.newEpisodesHint": "適用於該影集此後公布的集數，僅限此版本。",
 	"shows.versions.cancel": "取消",
 	"shows.versions.save": "儲存",
 	"shows.versions.addButton": "新增版本",

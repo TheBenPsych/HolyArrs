@@ -5,12 +5,12 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
-	"net/url"
 	"strings"
 	"sync"
 	"time"
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/database"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/core/outbound"
 )
 
 // setupKeyHold keeps the API key that a Jellyfin or Emby first-run sign-in
@@ -56,6 +56,11 @@ func (a *Auth) makeSetupKey(ctx context.Context, kind, addr, authz, session stri
 			key = it.AccessToken // the newest is last
 		}
 	}
+	a.holdSetupKey(kind, addr, key)
+}
+
+// holdSetupKey keeps a key a first-run sign-in made, for the Connect step.
+func (a *Auth) holdSetupKey(kind, addr, key string) {
 	if key == "" {
 		return
 	}
@@ -65,7 +70,7 @@ func (a *Auth) makeSetupKey(ctx context.Context, kind, addr, authz, session stri
 	h.mu.Unlock()
 }
 
-// MediaSignInKey is the API key the owner's first-run Jellyfin or Emby
+// MediaSignInKey is the API key the owner's first-run Jellyfin, Emby or Silo
 // sign-in made, for that same server only.
 func (a *Auth) MediaSignInKey(_ context.Context, kind, rawURL string) (string, error) {
 	h := a.setupKeyHold()
@@ -77,13 +82,7 @@ func (a *Auth) MediaSignInKey(_ context.Context, kind, rawURL string) (string, e
 	return h.key, nil
 }
 
-func keyOrigin(raw string) string {
-	u, err := url.Parse(strings.TrimSpace(raw))
-	if err != nil {
-		return ""
-	}
-	return strings.ToLower(u.Scheme + "://" + u.Host)
-}
+func keyOrigin(raw string) string { return outbound.Origin(strings.TrimSpace(raw)) }
 
 // dropSetupKey forgets the kept key of one kind (the owner unlinked it).
 func (a *Auth) dropSetupKey(kind string) {

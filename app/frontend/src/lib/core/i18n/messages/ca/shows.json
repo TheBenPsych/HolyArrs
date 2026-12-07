@@ -1,4 +1,6 @@
 {
+	"shows.seasonChoice.pilot": "Només el pilot (S01E01)",
+	"shows.seasonChoice.pilotHelp": "Només el primer episodi de la temporada 1. Les temporades noves queden desactivades; podeu activar més episodis més endavant.",
 	"shows.seasonChoice.all": "Totes les temporades",
 	"shows.seasonChoice.allHelp": "Tots els episodis de totes les temporades (els especials es queden desactivats).",
 	"shows.seasonChoice.future": "Només temporades futures",
@@ -91,6 +93,11 @@
 	"shows.versions.folderHint": "A la carpeta de la Versió principal, la carpeta de la sèrie rep el nom de la Versió entre parèntesis.",
 	"shows.versions.keep": "Mantén al dia",
 	"shows.versions.keepHint": "HolyArrs cerca els episodis d'aquesta Versió i còpies millors.",
+	"shows.versions.newEpisodes": "Episodis anunciats més tard",
+	"shows.versions.newEpisodesFollow": "Seguir la sèrie i aquesta versió",
+	"shows.versions.newEpisodesWant": "Cercar-los",
+	"shows.versions.newEpisodesSkip": "No cercar-los",
+	"shows.versions.newEpisodesHint": "Per als episodis que la sèrie anunciï a partir d'ara, només en aquesta versió.",
 	"shows.versions.cancel": "Cancel·la",
 	"shows.versions.save": "Desa",
 	"shows.versions.addButton": "Afegeix la versió",

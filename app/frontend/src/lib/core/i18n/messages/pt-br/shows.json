@@ -1,4 +1,6 @@
 {
+	"shows.seasonChoice.pilot": "Somente o piloto (S01E01)",
+	"shows.seasonChoice.pilotHelp": "Somente o primeiro episódio da temporada 1. Novas temporadas ficam desativadas; você pode ativar mais episódios depois.",
 	"shows.seasonChoice.all": "Todas as temporadas",
 	"shows.seasonChoice.allHelp": "Todos os episódios de todas as temporadas (os especiais ficam de fora).",
 	"shows.seasonChoice.future": "Só temporadas futuras",
@@ -91,6 +93,11 @@
 	"shows.versions.folderHint": "Na pasta da Versão principal, a pasta da série recebe o nome da Versão entre colchetes.",
 	"shows.versions.keep": "Manter em dia",
 	"shows.versions.keepHint": "O HolyArrs busca os episódios desta Versão e cópias melhores.",
+	"shows.versions.newEpisodes": "Episódios anunciados depois",
+	"shows.versions.newEpisodesFollow": "Seguir a série e esta versão",
+	"shows.versions.newEpisodesWant": "Procurá-los",
+	"shows.versions.newEpisodesSkip": "Não procurá-los",
+	"shows.versions.newEpisodesHint": "Para os episódios que a série anunciar a partir de agora, só nesta versão.",
 	"shows.versions.cancel": "Cancelar",
 	"shows.versions.save": "Salvar",
 	"shows.versions.addButton": "Adicionar versão",

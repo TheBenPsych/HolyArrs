@@ -45,6 +45,10 @@ type TitleRef struct {
 	TagsOnly bool
 	// RuleTags are the tags of the Pick rules its looking Slots use; a tagged Source sharing one also serves the title.
 	RuleTags []string
+	// SeasonNames are the names of the show's seasons that are real names
+	// ("Rising"), by season number; "Season 2" and "Specials" are left out.
+	// Releases may name a season this way instead of "S02".
+	SeasonNames map[int]string
 }
 
 // Match is the result of matching a parse to the library.
@@ -61,6 +65,12 @@ type Current struct {
 	Group      string
 	Fix        int
 	ImportedAt time.Time
+	// Download is the name of the download the file came from ("": not
+	// known); a Release of the same name is never better (sameRelease).
+	Download string
+	// Protocol is the protocol the file was downloaded on ("": not known,
+	// such as files from before it was stored or added by hand).
+	Protocol string
 	// parse is the file's name as read, kept so Judge can score it again
 	// once it knows the title (its original language and year).
 	parse *releasename.Result
@@ -184,6 +194,14 @@ func MatchTitle(p releasename.Result, lib []TitleRef) Match {
 	if w := releasename.AmpReading(name); w != "" {
 		sides = append(sides, w)
 	}
+	// "[Group] Title (2005)": an anime movie name puts its group first. The
+	// parse keeps that bracket in the title, as a title may be bracketed
+	// itself ("[REC]"), so the name without the group is a second name to try.
+	if g := releasename.CleanName(p.Group.Value); g != "" {
+		if rest, ok := strings.CutPrefix(name, g+" "); ok {
+			sides = append(sides, rest)
+		}
+	}
 	var cands []*TitleRef
 	for i := range lib {
 		t := &lib[i]
@@ -295,7 +313,7 @@ var leadTags = map[string]bool{"ita": true, "eng": true, "multi": true, "fre": t
 	"rus": true, "pol": true, "sub": true, "subita": true}
 
 // safetyTraits are checked by the safety step, so the never step leaves them out.
-var safetyTraits = map[string]bool{"sample": true, "executable": true, "password_protected": true, "disc_image": true}
+var safetyTraits = map[string]bool{"sample": true, "executable": true, "password_protected": true, "disc_image": true, "packed": true}
 
 // traitMatches says whether a named Trait matches. Points Traits need a sure
 // field (a "likely" web_dl from a bare "WEB" earns nothing).

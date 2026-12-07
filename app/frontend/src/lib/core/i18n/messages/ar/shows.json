@@ -1,4 +1,6 @@
 {
+	"shows.seasonChoice.pilot": "الحلقة الأولى فقط (S01E01)",
+	"shows.seasonChoice.pilotHelp": "الحلقة الأولى من الموسم الأول فقط. تبقى المواسم الجديدة معطّلة؛ يمكنك تفعيل المزيد من الحلقات لاحقًا.",
 	"shows.seasonChoice.all": "كل المواسم",
 	"shows.seasonChoice.allHelp": "كل حلقة من كل موسم (تبقى الحلقات الخاصة متوقفة).",
 	"shows.seasonChoice.future": "المواسم المستقبلية فقط",
@@ -91,6 +93,11 @@
 	"shows.versions.folderHint": "في مجلد النسخة الرئيسية، يحصل مجلد المسلسل على اسم النسخة بين قوسين.",
 	"shows.versions.keep": "مواكبة الجديد",
 	"shows.versions.keepHint": "يبحث HolyArrs عن حلقات هذه النسخة وعن نسخ أفضل.",
+	"shows.versions.newEpisodes": "الحلقات المعلنة لاحقًا",
+	"shows.versions.newEpisodesFollow": "اتبع المسلسل وهذا الإصدار",
+	"shows.versions.newEpisodesWant": "ابحث عنها",
+	"shows.versions.newEpisodesSkip": "لا تبحث عنها",
+	"shows.versions.newEpisodesHint": "للحلقات التي يعلنها المسلسل من الآن فصاعدًا، في هذا الإصدار فقط.",
 	"shows.versions.cancel": "إلغاء",
 	"shows.versions.save": "حفظ",
 	"shows.versions.addButton": "أضف النسخة",

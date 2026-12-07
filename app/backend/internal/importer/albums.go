@@ -49,6 +49,10 @@ var audioExt = map[string]bool{".flac": true, ".mp3": true, ".m4a": true, ".aac"
 	".wv": true, ".ape": true, ".aiff": true, ".aif": true, ".alac": true, ".dsf": true, ".dff": true, ".wma": true, ".mka": true, ".tak": true}
 
 // IsAudio reports whether ext is a known audio extension.
+// IsAppleDouble reports whether a file name is a macOS "._" companion file,
+// which holds only Mac metadata and is never media.
+func IsAppleDouble(name string) bool { return strings.HasPrefix(name, "._") }
+
 func IsAudio(ext string) bool { return audioExt[strings.ToLower(ext)] }
 
 var (
@@ -295,7 +299,7 @@ func PlanTracks(cands []Candidate, t AlbumTarget) []mediafiles.PlanStep {
 		id := steps[i].TargetSlotIDs[0]
 		if taken[id] {
 			steps[i].Method, steps[i].TargetPath = "skip", ""
-			steps[i].Why = append(steps[i].Why, "a bigger file in the same download holds the same track")
+			steps[i].Why = append(steps[i].Why, biggerTrackWhy)
 			continue
 		}
 		taken[id] = true

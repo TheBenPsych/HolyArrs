@@ -13,9 +13,9 @@
 	import LoadError from '#lib/ui/LoadError.svelte';
 	import Sheet from '#lib/ui/Sheet.svelte';
 	import MoreOptions from '#lib/ui/MoreOptions.svelte';
-	import { choosePreset, presetOf, presetOptions, type Mix, Sessions, UserMediaLink, DeletePersonAsk, focusAfterAsk, InviteLinks, NewPeopleCard, type NewPeople, type Invite, kidLabel, ratingChoices } from '#lib/accounts/index.ts';
-	import type { AskSettings, LimitKind, PersonLimit, PersonQualities, QualityLine } from '#lib/requests/index.ts';
-	import { QualityPicker, kindAsks } from '#lib/requests/index.ts';
+	import { choosePreset, presetOf, presetOptions, tickPerm, type Mix, Sessions, UserMediaLink, DeletePersonAsk, focusAfterAsk, InviteLinks, InviteMediaPicker, NewPeopleCard, PermLine, type NewPeople, type Invite, kidLabel, ratingChoices } from '#lib/accounts/index.ts';
+	import type { AskSettings, LimitKind, LimitRow, PersonQualities, QualityLine } from '#lib/requests/index.ts';
+	import { PersonFolders, QualityPicker, kindAsks } from '#lib/requests/index.ts';
 	import { onMount } from 'svelte';
 	import { afterNavigate } from '$app/navigation';
 	import { to } from '#lib/core/paths.ts';
@@ -47,6 +47,7 @@
 
 	const permWord = $derived<Record<Perm, string>>({
 		ask: t('settings.users.permAsk'),
+		ask_four_k: t('settings.users.permAsk4k'),
 		auto_approve: t('settings.users.permAuto'),
 		auto_approve_four_k: t('settings.users.permAuto4k'),
 		approve: t('settings.users.permApprove'),
@@ -55,22 +56,16 @@
 		save_files: t('settings.users.permSaveFiles')
 	});
 	const defaults: Record<'admin' | 'member', Perm[]> = {
-		admin: ['ask', 'auto_approve', 'approve', 'manage_library'],
+		admin: ['ask', 'ask_four_k', 'auto_approve', 'approve', 'manage_library'],
 		member: ['ask']
 	};
 	// What new people start with, set in the New people card; the invite form opens with it.
-	let newPeople = $state<NewPeople>({ perms: [...defaults.member], options: ['ask', 'auto_approve', 'auto_approve_four_k'], to_change: 0 });
+	let newPeople = $state<NewPeople>({ perms: [...defaults.member], options: ['ask', 'ask_four_k', 'auto_approve', 'auto_approve_four_k'], to_change: 0 });
 	const memberDefaults = $derived(newPeople.perms.filter((p) => session.can(p)));
 	const roleWord = $derived<Record<string, string>>({ owner: t('settings.users.owner'), admin: t('settings.users.admin'), member: t('settings.users.member') });
-	const providerWord: Record<string, string> = { plex: 'Plex', jellyfin: 'Jellyfin', emby: 'Emby' };
+	const providerWord: Record<string, string> = { plex: 'Plex', jellyfin: 'Jellyfin', emby: 'Emby', silo: 'Silo' };
 
 	// Weekly ask limits, one per kind, from Request rules (absent when it is off).
-	interface LimitRow extends PersonLimit {
-		user_id: number;
-		used: Record<LimitKind, number>;
-		no_limit: boolean;
-		qualities?: PersonQualities;
-	}
 	const limitFields = $derived([
 		{ kind: 'movies', key: 'movies_per_week', label: t('settings.users.movieReq') },
 		{ kind: 'shows', key: 'shows_per_week', label: t('settings.users.showReq') },
@@ -80,6 +75,7 @@
 	// Every line of what people can ask for, and the edited person's own choice of them.
 	let qualityLines = $state<{ movie: QualityLine[]; show: QualityLine[] } | null>(null);
 	let editQualities = $state<PersonQualities>({ movie: null, show: null });
+	let editFolders = $state({ movie: 0, show: 0, music: 0 });
 	let defaultsPerWeek = $state<Partial<Record<LimitKind, number>>>({});
 	let editLimits = $state<Record<LimitKind, string>>({ movies: '', shows: '', music: '' });
 
@@ -99,13 +95,12 @@
 
 	let users = $state<User[]>([]);
 	let invites = $state<Invite[]>([]);
-	let allPerms = $state<Perm[]>(['ask', 'auto_approve', 'auto_approve_four_k', 'approve', 'manage_library', 'settings', 'save_files']);
+	let allPerms = $state<Perm[]>(['ask', 'ask_four_k', 'auto_approve', 'auto_approve_four_k', 'approve', 'manage_library', 'settings', 'save_files']);
 	let loaded = $state(false);
 	let error = $state('');
 	let hasData = $state(false);
 
-	// New invite.
-	let role = $state<'admin' | 'member'>('member');
+	let role = $state<'admin' | 'member'>('member'); // new invite
 	let perms = $state<Perm[]>([...defaults.member]);
 	let maxRating = $state('');
 	let note = $state('');
@@ -116,6 +111,7 @@
 	let link = $state('');
 	// Whether the link just made takes one person only, for the line above it.
 	let linkOnce = $state(true);
+	let mediaPick = $state<{ media_server: number; media_libraries?: string[] } | null>(null), mediaBlocked = $state(false); // owner only: the Jellyfin or Emby account a member link makes (null: none)
 	// Only the owner may make a link with no end date or no limit; an admin's member links are counted and end.
 	const standing = $derived(role === 'member' && session.can('owner'));
 
@@ -219,7 +215,7 @@
 	}
 
 	function toggle(list: Perm[], p: Perm, on: boolean): Perm[] {
-		return on ? [...new Set([...list, p])] : list.filter((x) => x !== p);
+		return tickPerm(list, p, on);
 	}
 
 	function savedNewPeople(next: NewPeople) {
@@ -234,7 +230,7 @@
 		e.preventDefault();
 		making = true;
 		try {
-			const r = await api.post<{ path: string; max_uses: number }>('/users/invites', { role, perms, note: note.trim(), days, max_uses: uses, max_rating: maxRating, rating_country: 'US' });
+			const r = await api.post<{ path: string; max_uses: number }>('/users/invites', { role, perms, note: note.trim(), days, max_uses: uses, max_rating: maxRating, rating_country: 'US', ...(role === 'member' && mediaPick ? mediaPick : {}) });
 			link = location.origin + to(r.path);
 			linkOnce = r.max_uses === 1;
 			note = '';
@@ -308,6 +304,7 @@
 			music: l?.music_per_week == null ? '' : String(l.music_per_week)
 		};
 		editQualities = { movie: l?.qualities?.movie ?? null, show: l?.qualities?.show ?? null };
+		editFolders = { movie: l?.folders?.movie ?? 0, show: l?.folders?.show ?? 0, music: l?.folders?.music ?? 0 };
 		dialog?.showModal();
 	}
 
@@ -336,8 +333,8 @@
 		if (row) {
 			// People who approve have no weekly limit to edit: their stored values go back as they are, beside the qualities.
 			const own = row.no_limit
-				? { movies_per_week: row.movies_per_week, shows_per_week: row.shows_per_week, music_per_week: row.music_per_week, qualities: editQualities }
-				: { movies_per_week: limitValue(editLimits.movies), shows_per_week: limitValue(editLimits.shows), music_per_week: limitValue(editLimits.music), qualities: editQualities };
+				? { movies_per_week: row.movies_per_week, shows_per_week: row.shows_per_week, music_per_week: row.music_per_week, qualities: editQualities, folders: editFolders }
+				: { movies_per_week: limitValue(editLimits.movies), shows_per_week: limitValue(editLimits.shows), music_per_week: limitValue(editLimits.music), qualities: editQualities, folders: editFolders };
 			if (Object.values(own).includes(undefined)) {
 				toasts.push(t('settings.users.limitInvalid'), 'fail', { body: t('settings.users.limitInvalidBody') });
 				return;
@@ -602,10 +599,7 @@
 			<fieldset class="field">
 				<legend class="label">{t('settings.users.may')}</legend>
 				{#each grantable as p (p)}
-					<label class="checkline"
-						><input type="checkbox" checked={editPerms.includes(p)} onchange={(e) => { const next = toggle(editPerms, p, e.currentTarget.checked); switched('edit-preset', editPerms, next, editMax); editPerms = next; }} />
-						{permWord[p]}</label
-					>
+					<PermLine perms={editPerms} {p} {permWord} onchange={(on) => { const next = toggle(editPerms, p, on); switched('edit-preset', editPerms, next, editMax); editPerms = next; }} />
 				{/each}
 			</fieldset>
 			{#if limits[editing.id] && !limits[editing.id].no_limit}
@@ -632,8 +626,9 @@
 			{:else if limits[editing.id]?.no_limit}
 				<p class="hint">{t('settings.users.noWeeklyLimit', { name: editing.name })}</p>
 			{/if}
-			{#if limits[editing.id] && qualityLines}
-				<QualityPicker lines={qualityLines} bind:value={editQualities} />
+			{#if limits[editing.id]}
+				<PersonFolders bind:value={editFolders} />
+				{#if qualityLines}<QualityPicker lines={qualityLines} bind:value={editQualities} noFourK={!editPerms.includes('ask_four_k')} needs={t('settings.users.needs', { what: permWord.ask_four_k })} />{/if}
 			{/if}
 			<HiddenCard people={names} userId={editing.id} />
 			<div class="row end">
@@ -662,10 +657,7 @@
 			<fieldset class="field">
 				<legend class="label">{t('settings.users.may')}</legend>
 				{#each grantable as p (p)}
-					<label class="checkline"
-						><input type="checkbox" checked={perms.includes(p)} onchange={(e) => { const next = toggle(perms, p, e.currentTarget.checked); switched('invite-preset', perms, next, maxRating); perms = next; }} />
-						{permWord[p]}</label
-					>
+					<PermLine {perms} {p} {permWord} onchange={(on) => { const next = toggle(perms, p, on); switched('invite-preset', perms, next, maxRating); perms = next; }} />
 				{/each}
 			</fieldset>
 			<div class="row">
@@ -684,9 +676,10 @@
 					<Field id="inv-uses" label={t('settings.users.uses')} hint={standing ? t('settings.users.zeroNoLimit') : undefined}>
 						<input id="inv-uses" class="input" type="number" min={standing ? 0 : 1} max="1000" bind:value={uses} aria-describedby={standing ? 'inv-uses-hint' : undefined} style="max-width: 120px" />
 					</Field>
+					{#if isOwner}<InviteMediaPicker bind:pick={mediaPick} bind:blocked={mediaBlocked} />{/if}
 				</MoreOptions>
 			{/if}
-			<Button icon="plus" variant="primary" type="submit" disabled={making} aria-busy={making}>{t('settings.users.makeInvite')}</Button>
+			<Button icon="plus" variant="primary" type="submit" disabled={making || (role === 'member' && mediaBlocked)} aria-busy={making}>{t('settings.users.makeInvite')}</Button>
 		</form>
 	</div>
 </Sheet>

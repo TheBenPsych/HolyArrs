@@ -95,13 +95,14 @@
 	let logoFailed = $state(false);
 	let failed = $state(false);
 	let pickFailed = $state(false);
+	let wideFailed = $state(false);
 	let tall = $state(false);
 	let cw = $state(0);
 	let loaded = $state(false);
 
 	const shownLogo = $derived(logoFailed ? null : sized(logo ?? null, 'poster') || null);
 	const tpl = $derived(cover ? cardTemplate(pick, { backdrop: image, logo: logo ?? null }, { art: pickFailed, logo: logoFailed }) : null);
-	const src = $derived((tpl ? tpl.image : image) || poster || null);
+	const src = $derived((!wideFailed && (tpl ? tpl.image : image)) || poster || null);
 	// A poster is used as the fill only when the card is small, so a tall image is not stretched wide.
 	const posterFill = $derived(!!src && src === poster && src !== image && cw > 0 && cw * (globalThis.devicePixelRatio || 1) <= 500);
 	const art = $derived(src ? sized(src, posterFill ? 'poster' : 'backdrop', cw) : null);
@@ -182,10 +183,13 @@
 		);
 		(after ?? hit)?.focus();
 	}
-	// The picked art falls back to the plain image once before the card gives up.
+	// The picked art falls back to the plain image, and a broken wide picture to the poster, before the card gives up.
 	function artError() {
 		if (cover && pick?.art && src === pick.art && !pickFailed) {
 			pickFailed = true;
+			loaded = false;
+		} else if (!wideFailed && poster && src !== poster) {
+			wideFailed = true;
 			loaded = false;
 		} else failed = true;
 	}
@@ -196,6 +200,8 @@
 	<svelte:element this={href ? 'a' : 'div'} class="hit" href={href} role={href ? undefined : 'group'} bind:this={hit} use:press={'card'} aria-label={cover ? [title, typedWord, sub, stripWords].filter(Boolean).join(', ') : undefined} title={cover ? title : undefined}>
 		<span class="art" class:low={badgesAt === 'bottom' && (badges.length || status)} use:viewTransitionName={vtName} bind:this={artEl}>
 			{#if !src || failed || !loaded}<ArtPlaceholder name={title} shape="wide" loading={!!src && !failed && near() && !loaded} />{/if}
+			<!-- A tall poster with no wide picture is shown whole over a blurred copy, never cut (#1174). -->
+			{#if tall && loaded && src && !failed}<img class="fill in" src={art} alt="" aria-hidden="true" decoding="async" />{/if}
 			{#if src && !failed && near()}{#key art}<img src={art} class:in={loaded} class:tall alt="" loading="lazy" decoding="async" use:whenLoaded={(e) => { tall = !!e && e.naturalHeight > e.naturalWidth; loaded = true; }} onerror={artError} />{/key}{/if}
 			<!-- Only a logo goes on the art: the name is already written under the card, so a plain-word title there would say it twice. -->
 			{#if tpl && coverLogo && (tpl.variant !== 'titled' || !loaded)}
@@ -246,14 +252,17 @@
 	.hit:focus-visible { outline: none; }
 	.hit:focus-visible .art { box-shadow: var(--focus-ring); }
 	.art { position: relative; display: block; container: art / inline-size; aspect-ratio: var(--wide-ratio); margin-bottom: 8px; border-radius: var(--r-card); overflow: hidden; background: var(--surface-2); box-shadow: var(--shadow-card); transition: transform var(--dur) var(--ease-out), box-shadow var(--dur) var(--ease-out); }
-	img.tall { object-position: center 30%; }
+	.art img.tall:not(.logo) { object-fit: contain; }
+	.art img.fill:not(.logo) { filter: blur(20px) brightness(0.5); transform: scale(1.2); }
 	img:not(.logo) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity var(--dur) var(--ease-out), transform var(--dur-slow) var(--ease-out); }
 	img.in:not(.logo) { opacity: 1; }
 	@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
 		a.hit:hover .art { transform: translateY(var(--lift)); box-shadow: var(--shadow-lift); }
 		a.hit:hover img { transform: scale(1.03); }
+		a.hit:hover img.fill { transform: scale(1.2); }
 		/* Minimal: the still does not zoom. */
 		:global(html[data-look='minimal']) a.hit:hover img { transform: none; }
+		:global(html[data-look='minimal']) a.hit:hover img.fill { transform: scale(1.2); }
 	}
 	.over { position: absolute; left: 8px; top: 8px; right: 8px; display: flex; flex-wrap: wrap; gap: 4px; }
 	.over.bottom { top: auto; bottom: 8px; }

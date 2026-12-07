@@ -1,4 +1,6 @@
 {
+	"shows.seasonChoice.pilot": "Iba pilotná epizóda (S01E01)",
+	"shows.seasonChoice.pilotHelp": "Iba prvá epizóda 1. série. Nové série zostanú vypnuté; ďalšie epizódy môžete zapnúť neskôr.",
 "shows.seasonChoice.all": "Všetky série",
 "shows.seasonChoice.allHelp": "Každá epizóda každej série (špeciály zostanú vypnuté).",
 "shows.seasonChoice.future": "Iba budúce série",
@@ -91,6 +93,11 @@
 "shows.versions.folderHint": "V priečinku hlavnej Verzie dostane priečinok seriálu názov Verzie v zátvorkách.",
 "shows.versions.keep": "Udržiavať aktuálne",
 "shows.versions.keepHint": "HolyArrs hľadá epizódy tejto Verzie a lepšie kópie.",
+"shows.versions.newEpisodes": "Diely ohlásené neskôr",
+"shows.versions.newEpisodesFollow": "Podľa seriálu a tejto verzie",
+"shows.versions.newEpisodesWant": "Hľadať ich",
+"shows.versions.newEpisodesSkip": "Nehľadať ich",
+"shows.versions.newEpisodesHint": "Pre diely, ktoré seriál ohlási odteraz, len v tejto verzii.",
 "shows.versions.cancel": "Zrušiť",
 "shows.versions.save": "Uložiť",
 "shows.versions.addButton": "Pridať Verziu",

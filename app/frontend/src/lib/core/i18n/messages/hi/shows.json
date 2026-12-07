@@ -1,4 +1,6 @@
 {
+	"shows.seasonChoice.pilot": "केवल पहला एपिसोड (S01E01)",
+	"shows.seasonChoice.pilotHelp": "केवल सीज़न 1 का पहला एपिसोड। नए सीज़न बंद रहेंगे; आप बाद में और एपिसोड चालू कर सकते हैं।",
 	"shows.seasonChoice.all": "सभी सीज़न",
 	"shows.seasonChoice.allHelp": "हर सीज़न का हर एपिसोड (स्पेशल बंद रहते हैं)।",
 	"shows.seasonChoice.future": "सिर्फ़ आने वाले सीज़न",
@@ -91,6 +93,11 @@
 	"shows.versions.folderHint": "मुख्य वर्ज़न के फ़ोल्डर में शो फ़ोल्डर के नाम में कोष्ठक के अंदर वर्ज़न का नाम जुड़ता है।",
 	"shows.versions.keep": "अप-टू-डेट रखें",
 	"shows.versions.keepHint": "HolyArrs इस वर्ज़न के एपिसोड और बेहतर कॉपियाँ खोजता है।",
+	"shows.versions.newEpisodes": "बाद में घोषित एपिसोड",
+	"shows.versions.newEpisodesFollow": "सीरीज़ और इस संस्करण के अनुसार",
+	"shows.versions.newEpisodesWant": "उन्हें खोजें",
+	"shows.versions.newEpisodesSkip": "उन्हें न खोजें",
+	"shows.versions.newEpisodesHint": "उन एपिसोड के लिए जो सीरीज़ अब से घोषित करे, केवल इस संस्करण में।",
 	"shows.versions.cancel": "रद्द करें",
 	"shows.versions.save": "सेव करें",
 	"shows.versions.addButton": "वर्ज़न जोड़ें",

@@ -25,7 +25,7 @@ type Handlers struct {
 	// PlexServerToken is the token of the owner's own Plex server at an
 	// address (accounts); nil turns the Plex sign-in shortcut off.
 	PlexServerToken func(ctx context.Context, url string) (string, error)
-	// MediaSignInKey is the API key the owner's first-run Jellyfin or Emby
+	// MediaSignInKey is the API key the owner's first-run Jellyfin, Emby or Silo
 	// sign-in made on that server.
 	MediaSignInKey func(ctx context.Context, kind, url string) (string, error)
 	// NameCase gives a server name the computer's own spelling (Windows
@@ -34,6 +34,8 @@ type Handlers struct {
 	// AskedBy lists, per title, the people who asked for it (requests), so
 	// the watched clean-up list keeps those titles until they watched.
 	AskedBy func(ctx context.Context) (map[int64][]int64, error)
+	// Cleanup runs the clean-up rules; nil leaves their previews off.
+	Cleanup *Cleanup
 }
 
 // Routes registers the media server routes. Without a vault there is
@@ -49,6 +51,7 @@ func (h *Handlers) Routes(m *http.ServeMux) {
 	m.HandleFunc("POST /api/v1/media-servers/{id}/test", h.Test)
 	m.HandleFunc("GET /api/v1/media-servers/{id}/libraries", h.libraries)
 	m.HandleFunc("PUT /api/v1/media-servers/{id}/libraries", h.pickLibraries)
+	m.HandleFunc("PUT /api/v1/media-servers/{id}/owned", h.pickOwned)
 	m.HandleFunc("GET /api/v1/settings/watch-history", h.getWatchHistory)
 	m.HandleFunc("PUT /api/v1/settings/watch-history", h.putWatchHistory)
 	m.HandleFunc("GET /api/v1/library/stats/watched", h.watched)
@@ -65,6 +68,7 @@ func (h *Handlers) Routes(m *http.ServeMux) {
 	m.HandleFunc("POST /api/v1/settings/plex-labels/run", h.runLabels)
 	m.HandleFunc("GET /api/v1/settings/default-tracks", h.getTracks)
 	m.HandleFunc("PUT /api/v1/settings/default-tracks", h.putTracks)
+	h.cleanupRoutes(m)
 }
 
 func (h *Handlers) list(w http.ResponseWriter, r *http.Request) {
@@ -275,7 +279,7 @@ func (h *Handlers) plexSignInToken(r *http.Request, in *Input, keepURL string) {
 	if u == "" {
 		u = keepURL
 	}
-	if (in.Kind == "jellyfin" || in.Kind == "emby") && h.MediaSignInKey != nil {
+	if (in.Kind == "jellyfin" || in.Kind == "emby" || in.Kind == "silo") && h.MediaSignInKey != nil {
 		if key, err := h.MediaSignInKey(r.Context(), in.Kind, u); err == nil {
 			in.Token = key
 		}
