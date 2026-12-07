@@ -88,6 +88,10 @@
 	"subtitles.panel.syncFor": "إصلاح التزامن لـ {name}",
 	"subtitles.panel.syncIntro": "أزح كل الأسطر، أو غيّر معدل الإطارات، أو افعل الاثنين. يذهب الملف القديم إلى مجلد الاحتفاظ.",
 	"subtitles.panel.timingFixed": "تم إصلاح التوقيت",
+	"subtitles.panel.syncUndone": "أُعيد التوقيت",
+	"subtitles.panel.undoFailed": "تعذّر التراجع عن إصلاح التزامن",
+	"subtitles.panel.undoSync": "تراجع عن التزامن",
+	"subtitles.panel.undoSyncFor": "تراجع عن إصلاح التزامن لـ {name}",
 	"subtitles.panel.title": "الترجمات",
 	"subtitles.panel.titleOf": "ترجمات {label}",
 	"subtitles.panel.turnDown": "استبعاد",
@@ -173,5 +177,7 @@
 	"subtitles.panel.cleanAll": "تنظيف الكل",
 	"subtitles.panel.cleanedCount": "الترجمات المنظفة: {n}",
 	"subtitles.panel.cleanFailed": "تعذّر تنظيف الترجمة",
-	"subtitles.panel.nothingToClean": "لا شيء للتنظيف"
+	"subtitles.panel.nothingToClean": "لا شيء للتنظيف",
+	"subtitles.panel.cleanFoundAsk": "حفظ تطبيق آخر هذه الترجمة. هل تريد تنظيفها على أي حال؟ ينتقل الأصل إلى مجلد الاحتفاظ.",
+	"subtitles.panel.cleanAllFoundAsk": "ترجمات حفظها تطبيق آخر: {n}. هل تريد تنظيفها أيضًا؟ تنتقل أصولها إلى مجلد الاحتفاظ."
 }

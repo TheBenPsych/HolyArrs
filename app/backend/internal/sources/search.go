@@ -279,6 +279,17 @@ func (s *Searcher) Handle(ctx context.Context, r *jobs.Run) error {
 		return nil
 	}
 	from := c.sl.State
+	// Only an automatic search about to look for an empty episode is held.
+	if !handSearch && !show && (from == mediafiles.SlotWanted || from == mediafiles.SlotStalled || from == mediafiles.SlotFailed ||
+		from == mediafiles.SlotRejected || from == mediafiles.SlotNotOutYet && skipGate) {
+		if held, err := s.leftoverHolds(ctx, c); err != nil {
+			return err
+		} else if held != "" {
+			s.touchSearched(ctx, c.it.ID)
+			r.SetResult(map[string]any{"skipped": held})
+			return nil
+		}
+	}
 	switch {
 	case show:
 	case from == mediafiles.SlotNotOutYet && (handSearch || skipGate),
@@ -316,6 +327,8 @@ func (s *Searcher) Handle(ctx context.Context, r *jobs.Run) error {
 	}
 
 	now := time.Now().UTC()
+	words := searchWords(r)
+	withWords(&c.ti, words)
 	ti := c.ti
 	q := Query{Title: ti.Name, IMDb: ti.SourceIDs["imdb"], Aliases: ti.Aliases}
 	if ti.Year != nil {
@@ -340,7 +353,9 @@ func (s *Searcher) Handle(ctx context.Context, r *jobs.Run) error {
 		q = showQuery(ti, ep.ref.Season, ep)
 	}
 	q.other = s.nameAsk(ctx, ti, handSearch)
-	withWanted(&q, wantedNames(ti, c.ver.AudioLanguages, s.titleLanguage(ctx)))
+	wanted, english := wantedNames(ti, c.ver.AudioLanguages, s.titleLanguage(ctx))
+	withWanted(&q, wanted, english)
+	pinWords(&q, words)
 	q.drops = &dropTally{}
 	jobID := r.Job.ID
 	var rels []mediafiles.ReleaseFacts
@@ -390,13 +405,32 @@ func (s *Searcher) Handle(ctx context.Context, r *jobs.Run) error {
 		}
 		// Absolute order also searches by title and running number; a Source
 		// that failed or was skipped is said once.
-		if aq, ok := absoluteQuery(ti, ep); isShow && ok {
+		if aq, ok := absoluteQuery(ti, ep); isShow && ok && words == "" {
 			aq.drops = q.drops
 			more, _, n, _, _, err := s.askAll(ctx, r, aq, handSearch, true, ti, c.ver.ID, c.pr.Body.Tags)
 			if err != nil {
 				return err
 			}
 			all, answered = append(all, more...), max(answered, n)
+		}
+		// A show named by one short word is also asked for with its year.
+		if yq, ok := yearQuery(ti, q); isShow && ok && words == "" {
+			more, _, n, _, _, err := s.askAll(ctx, r, yq, handSearch, true, ti, c.ver.ID, c.pr.Body.Tags)
+			if err != nil {
+				return err
+			}
+			all, answered = append(all, more...), max(answered, n)
+		}
+		// A season with a name of its own is also asked for by it ("Some Show Rising").
+		if isShow {
+			if nq, ok := seasonNameQuery(shows, ep.ref.Season); ok {
+				nq.drops = q.drops
+				more, _, n, _, _, err := s.askAll(ctx, r, nq, handSearch, true, ti, c.ver.ID, c.pr.Body.Tags)
+				if err != nil {
+					return err
+				}
+				all, answered = append(all, more...), max(answered, n)
+			}
 		}
 
 		if reason, data, ok, failed := noAnswer(failures, answered, skipped); ok {
@@ -567,7 +601,14 @@ func (s *Searcher) recovered(ctx context.Context, src domain.Source) {
 	if need, err := sourceNeedsRecovery(ctx, s.Store.Read(), src.ID); err != nil || !need {
 		return
 	}
-	_ = s.Store.Write(ctx, func(tx *sql.Tx) error { return recoverSourceTx(tx, ctx, src.ID) })
+	if s.Store.Write(ctx, func(tx *sql.Tx) error { return recoverSourceTx(tx, ctx, src.ID) }) != nil {
+		return
+	}
+	// An open Sources page turns green without a reload, as it turns red on a pause.
+	var x domain.Source
+	if database.Get(ctx, s.Store.Read(), "sources", src.ID, &x) == nil {
+		s.publish("source", map[string]any{"id": x.ID, "health": HealthOf(x)})
+	}
 }
 
 // SweepSearching puts Slots left searching longer than olderThan back to
@@ -609,4 +650,32 @@ func refusedData(found int, blocked string) map[string]any {
 		return nil
 	}
 	return map[string]any{"found": found}
+}
+
+// leftoverHolds says, for an episode with no file, that a leftover file in
+// its Version's folder names it ("" when none does): an automatic search
+// then leaves it alone, so no second copy lands beside a file that may be
+// that episode. A person's own search still runs.
+func (s *Searcher) leftoverHolds(ctx context.Context, c slotCtx) (string, error) {
+	if c.ti.Kind != "show" || c.it.Kind != "episode" || c.sl.FileID != nil {
+		return "", nil
+	}
+	db := s.Store.Read()
+	refs := func() ([]mediafiles.EpisodeRef, error) {
+		its, err := mediafiles.EpisodesOfTitle(ctx, db, c.ti.ID)
+		out := make([]mediafiles.EpisodeRef, len(its))
+		for i, it := range its {
+			out[i] = mediafiles.RefOf(it)
+		}
+		return out, err
+	}
+	order := "aired"
+	if c.ti.EpisodeOrder != nil {
+		order = *c.ti.EpisodeOrder
+	}
+	held, err := mediafiles.LeftoverEpisodes(ctx, db, c.ver.ID, order, refs)
+	if err != nil || !held[c.it.ID] {
+		return "", err
+	}
+	return "a leftover file in the folder names " + mediafiles.RefOf(c.it).Label() + ": match it to the episode or dismiss it first", nil
 }

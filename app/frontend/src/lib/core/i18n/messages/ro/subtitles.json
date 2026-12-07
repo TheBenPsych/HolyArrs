@@ -88,6 +88,10 @@
 	"subtitles.panel.syncFor": "Reparare sincronizare pentru {name}",
 	"subtitles.panel.syncIntro": "Decalează fiecare linie, schimbă rata de cadre sau ambele. Fișierul vechi merge în dosarul de păstrare.",
 	"subtitles.panel.timingFixed": "Sincronizare reparată",
+	"subtitles.panel.syncUndone": "Sincronizare readusă",
+	"subtitles.panel.undoFailed": "Repararea sincronizării nu a putut fi anulată",
+	"subtitles.panel.undoSync": "Anulează sincronizarea",
+	"subtitles.panel.undoSyncFor": "Anulează repararea sincronizării pentru {name}",
 	"subtitles.panel.title": "Subtitrări",
 	"subtitles.panel.titleOf": "Subtitrările pentru {label}",
 	"subtitles.panel.turnDown": "Respinge",
@@ -173,5 +177,7 @@
 	"subtitles.panel.cleanAll": "Curăță tot",
 	"subtitles.panel.cleanedCount": "Subtitrări curățate: {n}",
 	"subtitles.panel.cleanFailed": "Subtitrarea nu a putut fi curățată",
-	"subtitles.panel.nothingToClean": "Nimic de curățat"
+	"subtitles.panel.nothingToClean": "Nimic de curățat",
+	"subtitles.panel.cleanFoundAsk": "O altă aplicație a salvat această subtitrare. O curăță oricum? Originalul merge în dosarul de păstrare.",
+	"subtitles.panel.cleanAllFoundAsk": "Subtitrări salvate de o altă aplicație: {n}. Le curăță și pe ele? Originalele lor merg în dosarul de păstrare."
 }

@@ -88,6 +88,10 @@
 	"subtitles.panel.syncFor": "Ispravak sinkronizacije za {name}",
 	"subtitles.panel.syncIntro": "Pomakni svaki redak, promijeni brzinu sličica ili oboje. Stara datoteka ide u mapu za zadržavanje.",
 	"subtitles.panel.timingFixed": "Vrijeme je ispravljeno",
+	"subtitles.panel.syncUndone": "Vrijeme je vraćeno",
+	"subtitles.panel.undoFailed": "Ispravak sinkronizacije nije moguće poništiti",
+	"subtitles.panel.undoSync": "Poništi sinkronizaciju",
+	"subtitles.panel.undoSyncFor": "Poništi ispravak sinkronizacije za {name}",
 	"subtitles.panel.title": "Titlovi",
 	"subtitles.panel.titleOf": "Titlovi: {label}",
 	"subtitles.panel.turnDown": "Odbaci",
@@ -173,5 +177,7 @@
 	"subtitles.panel.cleanAll": "Očisti sve",
 	"subtitles.panel.cleanedCount": "Očišćeni titlovi: {n}",
 	"subtitles.panel.cleanFailed": "Titl nije moguće očistiti",
-	"subtitles.panel.nothingToClean": "Nema se što očistiti"
+	"subtitles.panel.nothingToClean": "Nema se što očistiti",
+	"subtitles.panel.cleanFoundAsk": "Ovaj titl spremila je druga aplikacija. Ipak ga očistiti? Izvornik ide u mapu za zadržavanje.",
+	"subtitles.panel.cleanAllFoundAsk": "Titlovi koje je spremila druga aplikacija: {n}. Očistiti i njih? Njihovi izvornici idu u mapu za zadržavanje."
 }

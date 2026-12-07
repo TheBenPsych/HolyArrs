@@ -2,14 +2,19 @@ package library
 
 import (
 	"context"
+	"crypto/sha256"
 	"database/sql"
+	"encoding/hex"
 	"errors"
 	"fmt"
+	"log"
 	"os"
 	"path"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/mediafiles"
 
@@ -125,7 +130,7 @@ func (s *Service) applyRenameLocked(ctx context.Context, plan []RenameStep, jobI
 	}
 	done, failed := 0, 0
 	var firstErr error
-	emptied := map[[2]string]bool{} // root and old path of each moved file
+	emptied := map[[2]string]string{} // root and old path of each moved file -> its new path
 	for i, r := range rows {
 		if progress != nil && i > 0 {
 			progress(i, len(rows))
@@ -152,7 +157,7 @@ func (s *Service) applyRenameLocked(ctx context.Context, plan []RenameStep, jobI
 		}
 		plan[idx[r.st.FileID]].Result = "renamed"
 		done++
-		emptied[[2]string{r.st.root, r.st.From}] = true
+		emptied[[2]string{r.st.root, r.st.From}] = r.st.To
 		step := &plan[idx[r.st.FileID]]
 		k := 0
 		for i, m := range step.Subtitles {
@@ -191,13 +196,19 @@ func (s *Service) applyRenameLocked(ctx context.Context, plan []RenameStep, jobI
 	if progress != nil && len(rows) > 0 {
 		progress(len(rows), len(rows))
 	}
-	for k := range emptied {
-		removeEmptiedFolders(k[0], k[1])
-		// A movie folder Group by genre moved away from, now empty.
-		if top, _, _ := strings.Cut(k[1], "/"); top != k[1] && path.Dir(k[1]) == top {
-			if d := filepath.Join(k[0], top); importer.InsideReal(k[0], d) && isPlainDir(d) {
-				_ = os.Remove(d) // only when empty
-			}
+	for k, to := range emptied {
+		root, od := k[0], path.Dir(k[1])
+		nd := filepath.Join(root, filepath.FromSlash(path.Dir(to)))
+		removeEmptiedFolders(root, k[1])
+		// A movie folder that moved as a whole (Group by genre, or a new
+		// name from the pattern), now holding only HolyArrs' own ID files
+		// (written again in the new folder). The same folder under another
+		// case (a case-only rename) is the live one and stays.
+		if od == "." || od == path.Dir(to) {
+			continue
+		}
+		if d := filepath.Join(root, filepath.FromSlash(od)); importer.InsideReal(root, d) {
+			s.emptyOldMovieFolder(ctx, d, nd, to, false)
 		}
 	}
 	if failed > 0 {
@@ -341,9 +352,9 @@ func (s *Service) finishRename(ctx context.Context, stepID, fileID int64, from, 
 			toRel, database.FormatTime(s.now()), ActorText(by), fileID); err != nil {
 			return err
 		}
-		// Group by genre moved the movie's whole folder: the Version's
-		// folder follows it.
-		if od, nd := path.Dir(f.RelativePath), path.Dir(toRel); od != nd && path.Base(od) == path.Base(nd) {
+		// The movie's whole folder moved (Group by genre, or a new folder
+		// name from the pattern): the Version's folder follows it.
+		if od, nd := path.Dir(f.RelativePath), path.Dir(toRel); od != nd && (path.Base(od) == path.Base(nd) || path.Dir(od) == path.Dir(nd)) {
 			if _, err := tx.Exec("UPDATE versions SET folder_name = ? WHERE id = ? AND folder_name = ?", nd, f.VersionID, od); err != nil {
 				return err
 			}
@@ -449,6 +460,7 @@ func (s *Service) recoverRenamesLocked(ctx context.Context, by domain.Actor) (in
 		}
 		n++
 	}
+	s.catchUpMovieFolders(ctx)
 	return n, firstErr
 }
 
@@ -463,12 +475,28 @@ func (s *Service) Rename(ctx context.Context, titleIDs, fileIDs []int64, planHas
 	for _, id := range fileIDs {
 		fs = append(fs, id)
 	}
-	key := "rename_files"
-	if len(titleIDs) == 1 {
-		key += ":" + strconv.FormatInt(titleIDs[0], 10)
-	}
-	id, _, err := s.Queue.Enqueue(ctx, KindRename, nil, map[string]any{"title_ids": ts, "file_ids": fs, "plan_hash": planHash}, key, by)
+	id, _, err := s.Queue.Enqueue(ctx, KindRename, nil, map[string]any{"title_ids": ts, "file_ids": fs, "plan_hash": planHash}, renameKey(titleIDs), by)
 	return id, err
+}
+
+// renameKey is the Job's dedupe key: the whole Library, one Title, or one
+// set of Titles. A set never shares a key with another set or the whole
+// Library, so a rename is never folded into a Job for other files.
+func renameKey(titleIDs []int64) string {
+	ids := slices.Clone(titleIDs)
+	slices.Sort(ids)
+	ids = slices.Compact(ids)
+	switch len(ids) {
+	case 0:
+		return "rename_files"
+	case 1:
+		return "rename_files:" + strconv.FormatInt(ids[0], 10)
+	}
+	h := sha256.New()
+	for _, id := range ids {
+		fmt.Fprintf(h, "%d,", id)
+	}
+	return "rename_files:set:" + hex.EncodeToString(h.Sum(nil))[:16]
 }
 
 func idsParam(v any) []int64 {
@@ -532,4 +560,121 @@ func nullID(id int64) any {
 func isPlainDir(d string) bool {
 	fi, err := os.Lstat(d)
 	return err == nil && fi.IsDir()
+}
+
+// emptyOldMovieFolder moves what is left in a movie's old folder (d) to
+// its new one (nd) once its video moved there, then removes d when empty.
+// It acts only when the Version's folder is now nd (the movie folder moved
+// as a whole) and d is a real folder other than nd. With onlyLeftovers
+// (the catch-up after a cut-off run) it also needs d to hold nothing that
+// keeps a folder (another video, a link), so a folder used again since is
+// left alone.
+func (s *Service) emptyOldMovieFolder(ctx context.Context, d, nd, toRel string, onlyLeftovers bool) {
+	var lfID int64
+	var root string
+	if s.Store.Read().QueryRowContext(ctx, `SELECT v.library_folder_id, lf.path FROM files f JOIN versions v ON v.id = f.version_id
+		JOIN library_folders lf ON lf.id = v.library_folder_id
+		WHERE lower(f.relative_path) = lower(?) AND f.relative_path = ? AND v.folder_name = ? AND lf.kind = 'movie' LIMIT 1`,
+		toRel, toRel, path.Dir(toRel)).Scan(&lfID, &root) != nil {
+		return
+	}
+	if !importer.InsideReal(root, d) || !isPlainDir(d) || !isPlainDir(nd) {
+		return
+	}
+	if a, err := os.Stat(d); err == nil {
+		if b, err := os.Stat(nd); err == nil && os.SameFile(a, b) {
+			return
+		}
+	}
+	if onlyLeftovers {
+		ents, err := os.ReadDir(d)
+		if err != nil {
+			return
+		}
+		for _, e := range ents {
+			if ok, _ := movesWithMovie(d, e); !ok {
+				return
+			}
+		}
+	}
+	// Files the library still lists in the old folder (a subtitle whose own
+	// rename failed) stay where their rows say they are.
+	rel, err := filepath.Rel(root, d)
+	if err != nil {
+		return
+	}
+	rel = filepath.ToSlash(rel)
+	tracked := map[string]bool{}
+	esc := strings.NewReplacer(`!`, `!!`, "%", `!%`, "_", `!_`).Replace(rel)
+	rows, err := s.Store.Read().QueryContext(ctx, `SELECT f.relative_path FROM files f JOIN versions v ON v.id = f.version_id
+		WHERE v.library_folder_id = ? AND lower(f.relative_path) LIKE lower(?) ESCAPE '!'`, lfID, esc+"/%")
+	if err != nil {
+		return
+	}
+	for rows.Next() {
+		var p string
+		if rows.Scan(&p) == nil {
+			if top, _, _ := strings.Cut(strings.TrimPrefix(p, rel+"/"), "/"); top != "" {
+				tracked[strings.ToLower(top)] = true
+			}
+		}
+	}
+	rows.Close()
+	moveSidecars(d, nd, tracked)
+	removeIDFiles(d)
+	_ = os.Remove(d) // only when empty
+}
+
+// catchUpMovieFolders finishes the folder moves a cut-off rename left half
+// done: the video moved to its new movie folder (its step is done), but
+// the app stopped before the rest of the old folder followed (#1502). Only
+// the last 2000 steps of the last week are looked at (a key range, so it
+// stays quick on a big library), and only old folders still there.
+func (s *Service) catchUpMovieFolders(ctx context.Context) {
+	rows, err := s.Store.Read().QueryContext(ctx, `SELECT from_path, to_path, to_rel FROM rename_steps
+		WHERE id > (SELECT COALESCE(MAX(id), 0) - 2000 FROM rename_steps) AND state = 'done' AND part = 'video' AND created_at >= ?`,
+		database.FormatTime(s.now().Add(-7*24*time.Hour)))
+	if err != nil {
+		return
+	}
+	type step struct{ from, to, rel string }
+	var ss []step
+	for rows.Next() {
+		var st step
+		if rows.Scan(&st.from, &st.to, &st.rel) == nil {
+			ss = append(ss, st)
+		}
+	}
+	rows.Close()
+	for _, st := range ss {
+		d, nd := filepath.Dir(st.from), filepath.Dir(st.to)
+		if d == nd || filepath.Dir(filepath.ToSlash(st.rel)) == "." || !isPlainDir(d) {
+			continue
+		}
+		s.emptyOldMovieFolder(ctx, d, nd, st.rel, true)
+	}
+}
+
+// moveSidecars carries the rest of a movie folder (.nfo, artwork, an
+// Extras folder, notes; see movesWithMovie) from its old folder to the new
+// one after the video moved (#1502). Another video, a link, HolyArrs' own
+// ID files and anything whose name is already taken in the new folder
+// stay, so the old folder is then kept.
+func moveSidecars(from, to string, keep map[string]bool) {
+	ents, err := os.ReadDir(from)
+	if err != nil {
+		return
+	}
+	for _, e := range ents {
+		if ok, _ := movesWithMovie(from, e); !ok || keep[strings.ToLower(e.Name())] || isOwnIDFile(filepath.Join(from, e.Name())) {
+			continue
+		}
+		dst := filepath.Join(to, e.Name())
+		if _, err := os.Lstat(dst); err == nil {
+			continue
+		}
+		if err := os.Rename(filepath.Join(from, e.Name()), dst); err != nil {
+			log.Printf("rename: %s stays in %s: %v", e.Name(), from, err)
+		}
+	}
 }

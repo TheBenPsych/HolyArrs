@@ -32,7 +32,6 @@
 	import { installPersonPrefetch, installHeroAhead, checkHero, installScrollBar, showBar, arrived, leaving } from '#lib/discover/index.ts';
 	import { forgetMusicPrefetch, installMusicPrefetch, prefetchMusicOnScreen, installArtistVideoPrefetch } from '#lib/music/index.ts';
 	import { installHeroPrefetch } from '#lib/metadata/index.ts';
-	import { sidebarPluginPages, type SidebarPluginPage } from '#lib/ui/plugin-cards.ts';
 	import { idlePages, installRowAhead } from '#lib/core/smart-preload.ts';
 	import { preloadHero } from '#lib/core/tmdb-image.ts';
 	import { minimalLook } from '#lib/core/look.svelte.ts';
@@ -104,15 +103,6 @@
 			.filter(([, part]) => partsNow.answer?.parts.find((p) => p.part === part)?.on !== false)
 			.map(([k]) => k)
 	);
-	// Pages running plugins add, listed under Plugins for the owner (the only one who may open them).
-	let pluginPages = $state<SidebarPluginPage[]>([]);
-	$effect(() => {
-		if (session.s.role !== 'owner') {
-			pluginPages = [];
-			return;
-		}
-		void sidebarPluginPages().then((p) => (pluginPages = p));
-	});
 	const rawSections = $derived(
 		buildNav({
 			allowed: (n) => allowed(n),
@@ -123,8 +113,7 @@
 			active: activeDownloads,
 			unread: inbox.unread,
 			kid: session.kid,
-			settingsAttention,
-			pluginPages
+			settingsAttention
 		})
 	);
 	// Harbor: the grouped side menu (redesign 3). Tower's dot: red when something is wrong, green when fine.
@@ -567,7 +556,7 @@
 			<HarborSideMenu menu={sideMenu} here={sideNow.row?.id ?? null} {link} {brandHref} {searchKey} {collapsed} {account} />
 		{/snippet}
 		{#snippet tabbar()}<TabBar items={tabs} />{#if skin.value !== 'sea'}<HarborTaskbar menu={sideMenu} here={sideNow.row?.id ?? null} {link} title={sideNow.row?.label ?? 'Harbor'} />{/if}{/snippet}
-		<main id="main" tabindex="-1" class:bleed={path === '/downloads' || (path.startsWith('/downloads/') && path !== '/downloads/history')}>
+		<main id="main" tabindex="-1" class:bleed={path === '/downloads' || (path.startsWith('/downloads/') && path !== '/downloads/history') || /^\/plugins\/[^/]+\/[^/]+$/.test(path)}>
 			{#if skin.value !== 'sea'}<HarborTitleBar title={sideNow.row?.label ?? 'Harbor'} />{/if}
 			<HarborPageBar row={sideNow.row} tab={sideNow.tab} {link} {searchKey} keepField={ownField(path)} back={detail} />
 			{#if offHere}

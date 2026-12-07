@@ -168,7 +168,7 @@ func public(r *http.Request) bool {
 		"POST /api/v1/auth/oidc/start", "GET /api/v1/auth/oidc/callback", "POST /api/v1/auth/oidc/finish",
 		"POST /api/v1/auth/forward/login", "GET /api/v1/public/signin-art",
 		"POST /api/v1/auth/plex/start", "POST /api/v1/auth/plex/finish",
-		"POST /api/v1/auth/media-server/jellyfin", "POST /api/v1/auth/media-server/emby",
+		"POST /api/v1/auth/media-server/jellyfin", "POST /api/v1/auth/media-server/emby", "POST /api/v1/auth/media-server/silo",
 		"POST /api/v1/auth/setup/plex/start", "POST /api/v1/auth/setup/plex/finish",
 		"POST /api/v1/auth/setup/media-server/jellyfin", "POST /api/v1/auth/setup/media-server/emby",
 		"GET /api/v1/auth/setup/discover", "GET /api/v1/public/languages",
@@ -276,9 +276,10 @@ func (a *Auth) strictLocal(r *http.Request) bool {
 		return false
 	}
 	// The container's own gateway is how LAN visits arrive on a Docker
-	// bridge; it counts while the skip is on (local_gateway.go).
+	// bridge, but a published port shows every visitor as that address too,
+	// so it counts only when the owner listed it (local_gateway.go).
 	if ownGateway(ip) {
-		return true
+		return a.isLocal(ip.String())
 	}
 	return !a.seenProxy(ip) && a.isLocal(ip.String())
 }
@@ -300,6 +301,12 @@ func anyForwardHeader(r *http.Request) bool {
 func (a *Auth) behindHTTPS(r *http.Request) bool {
 	if r.TLS != nil {
 		return true
+	}
+	// The browser says its page is plain http: a Secure cookie would be
+	// dropped and every sign-in would land back on the sign-in page, even
+	// when a proxy claims https (#1350).
+	if o := r.Header.Get("Origin"); len(o) >= 7 && strings.EqualFold(o[:7], "http://") {
+		return false
 	}
 	if !strings.EqualFold(r.Header.Get("X-Forwarded-Proto"), "https") {
 		return false

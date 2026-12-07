@@ -16,7 +16,17 @@ import (
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/releasename"
 )
 
-// EditionFileName adds the edition to a file name.
+// NameWithEdition adds the edition to a name the naming pattern made, unless
+// the pattern places it itself ({Edition Tags} in any form), as Radarr does.
+func NameWithEdition(ns mediafiles.NamingSettings, name, edition string) string {
+	if mediafiles.UsesWord(ns.FilePattern, "edition") {
+		return name
+	}
+	return EditionFileName(name, mediafiles.CleanWith(ns, edition))
+}
+
+// EditionFileName adds the edition to the end of a file name, unless the
+// name already holds it.
 func EditionFileName(name, edition string) string {
 	if edition == "" {
 		return name
@@ -24,11 +34,16 @@ func EditionFileName(name, edition string) string {
 	ext := filepath.Ext(name)
 	base := strings.TrimSuffix(name, ext)
 	tag := " {edition-" + edition + "}"
-	if strings.Contains(base, "{edition-") {
-		if start := strings.Index(base, "{edition-"); start >= 0 {
-			if end := strings.Index(base[start:], "}"); end >= 0 {
-				base = strings.TrimSpace(base[:start] + base[start+end+1:])
+	if strings.Contains(base, tag[1:]) {
+		return base + strings.ToLower(ext)
+	}
+	if start := strings.Index(base, "{edition-"); start >= 0 {
+		if end := strings.Index(base[start:], "}"); end >= 0 {
+			left, right := strings.TrimRight(base[:start], " "), strings.TrimLeft(base[start+end+1:], " ")
+			if left != "" && right != "" {
+				left += " "
 			}
+			base = left + right
 		}
 	}
 	return base + tag + strings.ToLower(ext)
@@ -75,9 +90,9 @@ func InspectFacts(file string) map[string]any {
 
 // FactsVersion is bumped when the stored fact keys change or the reader
 // learns a new container (4: AVI and MPEG-TS/M2TS; 5: untagged Matroska
-// tracks read as eng), so old facts get
+// tracks read as eng; 6: a cover stored as a video track is skipped), so old facts get
 // read again.
-const FactsVersion = 5
+const FactsVersion = 6
 
 // HeaderFactKeys lists the fact keys that come from the file header.
 var HeaderFactKeys = []string{"resolution", "width", "height", "display_width", "runtime_seconds", "audio_channels", "audio_codec",

@@ -185,6 +185,9 @@ func (a *handlers) pluginHookRoutes(m *http.ServeMux) {
 		reg = hooks.NewRegistry(hooks.NewBroker()) // no plugins: every hook answers that none provides it
 	}
 	h := &hooks.Handlers{Reg: reg, ValidScope: accounts.ValidPluginScope}
+	if a.s.Plugins != nil {
+		h.HostOK = a.s.Plugins.LinkHostOK // widget rows may link to the websites the owner approved
+	}
 	if a.s.Auth != nil {
 		h.Users = func(ctx context.Context) ([]hooks.User, error) {
 			ps, err := a.s.Auth.PeopleNames(ctx)
@@ -275,8 +278,40 @@ func (p pluginTools) List(who webserver.Caller) []map[string]any {
 		if in == nil {
 			in = map[string]any{"type": "object"}
 		}
-		out = append(out, map[string]any{"name": t.Name, "description": hooks.UntrustedNote + " " + t.About, "inputSchema": in,
-			"annotations": map[string]any{"readOnlyHint": false, "openWorldHint": true}})
+		about := hooks.UntrustedNote + " " + t.About
+		changes := p.reg.ToolChanges(t.Name)
+		if changes {
+			in = withConfirmToken(in)
+			about += " " + pluginConfirmNote
+		}
+		out = append(out, map[string]any{"name": t.Name, "description": about, "inputSchema": in,
+			"annotations": map[string]any{"readOnlyHint": !changes, "openWorldHint": true}})
+	}
+	return out
+}
+
+func (p pluginTools) Changes(name string) bool { return p.reg.ToolChanges(name) }
+
+// pluginConfirmNote tells the AI app how a changing plugin tool runs.
+const pluginConfirmNote = "This tool changes things: the first call returns a confirm_token and an approve_at link; call again with the same arguments and the token after the person approves it there."
+
+// withConfirmToken is a copy of a tool's input schema that also takes
+// confirm_token, so AI apps that check arguments against it can send it.
+func withConfirmToken(in map[string]any) map[string]any {
+	out := make(map[string]any, len(in)+1)
+	for k, v := range in {
+		out[k] = v
+	}
+	props := map[string]any{}
+	if old, ok := in["properties"].(map[string]any); ok {
+		for k, v := range old {
+			props[k] = v
+		}
+	}
+	props["confirm_token"] = map[string]any{"type": "string", "description": "Leave out on the first call. Send the confirm_token from the first answer after the person approved it at the approve_at link."}
+	out["properties"] = props
+	if out["type"] == nil {
+		out["type"] = "object"
 	}
 	return out
 }

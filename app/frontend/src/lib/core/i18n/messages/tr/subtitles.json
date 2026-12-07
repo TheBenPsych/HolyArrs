@@ -88,6 +88,10 @@
 	"subtitles.panel.syncFor": "{name} için senkron düzeltme",
 	"subtitles.panel.syncIntro": "Her satırı kaydır, kare hızını değiştir ya da ikisini birden yap. Eski dosya bekletme klasörüne gider.",
 	"subtitles.panel.timingFixed": "Zamanlama düzeltildi",
+	"subtitles.panel.syncUndone": "Zamanlama geri alındı",
+	"subtitles.panel.undoFailed": "Senkron düzeltme geri alınamadı",
+	"subtitles.panel.undoSync": "Senkronu geri al",
+	"subtitles.panel.undoSyncFor": "{name} için senkron düzeltmeyi geri al",
 	"subtitles.panel.title": "Altyazı",
 	"subtitles.panel.titleOf": "{label} altyazıları",
 	"subtitles.panel.turnDown": "Reddet",
@@ -173,5 +177,7 @@
 	"subtitles.panel.cleanAll": "Hepsini temizle",
 	"subtitles.panel.cleanedCount": "Temizlenen altyazılar: {n}",
 	"subtitles.panel.cleanFailed": "Altyazı temizlenemedi",
-	"subtitles.panel.nothingToClean": "Temizlenecek bir şey yok"
+	"subtitles.panel.nothingToClean": "Temizlenecek bir şey yok",
+	"subtitles.panel.cleanFoundAsk": "Bu altyazıyı başka bir uygulama kaydetti. Yine de temizlensin mi? Orijinali bekletme klasörüne gider.",
+	"subtitles.panel.cleanAllFoundAsk": "Başka bir uygulamanın kaydettiği altyazılar: {n}. Bunlar da temizlensin mi? Orijinalleri bekletme klasörüne gider."
 }

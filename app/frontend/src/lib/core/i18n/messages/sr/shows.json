@@ -1,4 +1,6 @@
 {
+	"shows.seasonChoice.pilot": "Само пилот епизода (S01E01)",
+	"shows.seasonChoice.pilotHelp": "Само прва епизода 1. сезоне. Нове сезоне остају искључене; касније можете укључити још епизода.",
 	"shows.seasonChoice.all": "Све сезоне",
 	"shows.seasonChoice.allHelp": "Свака епизода сваке сезоне (специјали остају искључени).",
 	"shows.seasonChoice.future": "Само будуће сезоне",
@@ -91,6 +93,11 @@
 	"shows.versions.folderHint": "У фасцикли главне Верзије, фасцикла серије добија назив Верзије у заградама.",
 	"shows.versions.keep": "Одржавај ажурним",
 	"shows.versions.keepHint": "HolyArrs тражи епизоде ове Верзије и боље копије.",
+	"shows.versions.newEpisodes": "Епизоде најављене касније",
+	"shows.versions.newEpisodesFollow": "Према серији и овој верзији",
+	"shows.versions.newEpisodesWant": "Тражи их",
+	"shows.versions.newEpisodesSkip": "Не тражи их",
+	"shows.versions.newEpisodesHint": "За епизоде које серија најави од сада, само у овој верзији.",
 	"shows.versions.cancel": "Откажи",
 	"shows.versions.save": "Сачувај",
 	"shows.versions.addButton": "Додај верзију",

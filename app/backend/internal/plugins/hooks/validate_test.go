@@ -27,8 +27,48 @@ func TestCheckCardTable(t *testing.T) {
 		{"empty title", `{"title":"","rows":[]}`, false},
 		{"too many rows", `{"title":"x","rows":[` + strings.Repeat(`{"text":"a"},`, 20) + `{"text":"a"}]}`, false},
 		{"not json", `<html>`, false},
+		{"value", `{"title":"x","rows":[{"value":"1,234","text":"to look at","link":"/library/movies"}]}`, true},
+		{"value with a unit", `{"title":"x","rows":[{"value":"12 TB","text":"on disk"}]}`, true},
+		{"value at the limit", `{"title":"x","rows":[{"value":"` + strings.Repeat("9", 12) + `","text":"a"}]}`, true},
+		{"value too long", `{"title":"x","rows":[{"value":"` + strings.Repeat("9", 13) + `","text":"a"}]}`, false},
+		{"value with markup", `{"title":"x","rows":[{"value":"<b>1</b>","text":"a"}]}`, false},
+		{"value on two lines", `{"title":"x","rows":[{"value":"1\n2","text":"a"}]}`, false},
+		{"value only spaces", `{"title":"x","rows":[{"value":"   ","text":"a"}]}`, false},
+		{"value without text", `{"title":"x","rows":[{"value":"1"}]}`, false},
 	} {
 		_, err := CheckCard([]byte(c.in))
+		if (err == nil) != c.ok {
+			t.Errorf("%s: err = %v, want ok %v", c.name, err, c.ok)
+		}
+	}
+}
+
+func TestCheckCardHostTable(t *testing.T) {
+	approved := func(host string) bool { return host == "media.example.com" || host == "media.example.com:8443" }
+	long := strings.Repeat("a", 490)
+	for _, c := range []struct {
+		name   string
+		in     string
+		hostOK func(host string) bool
+		ok     bool
+	}{
+		{"internal link, no hostOK", `{"title":"x","rows":[{"text":"a","link":"/library/movies"}]}`, nil, true},
+		{"api link, hostOK set", `{"title":"x","rows":[{"text":"a","link":"/api/v1/titles"}]}`, approved, false},
+		{"external link, hostOK nil", `{"title":"x","rows":[{"text":"a","link":"https://media.example.com/now"}]}`, nil, false},
+		{"approved host", `{"title":"x","rows":[{"text":"a","link":"https://media.example.com/now"}]}`, approved, true},
+		{"approved host with its port", `{"title":"x","rows":[{"text":"a","link":"http://media.example.com:8443/"}]}`, approved, true},
+		{"unapproved host", `{"title":"x","rows":[{"text":"a","link":"https://other.example.com/"}]}`, approved, false},
+		{"subdomain of an approved host", `{"title":"x","rows":[{"text":"a","link":"https://a.media.example.com/"}]}`, approved, false},
+		{"uppercase host is lowered before the check", `{"title":"x","rows":[{"text":"a","link":"https://MEDIA.example.com/now"}]}`, approved, true},
+		{"userinfo in the URL", `{"title":"x","rows":[{"text":"a","link":"https://user:pass@media.example.com/"}]}`, approved, false},
+		{"javascript scheme", `{"title":"x","rows":[{"text":"a","link":"javascript:alert(1)"}]}`, approved, false},
+		{"ftp scheme", `{"title":"x","rows":[{"text":"a","link":"ftp://media.example.com/"}]}`, approved, false},
+		{"protocol-relative", `{"title":"x","rows":[{"text":"a","link":"//media.example.com/"}]}`, approved, false},
+		{"no host", `{"title":"x","rows":[{"text":"a","link":"http:///now"}]}`, approved, false},
+		{"link over the length", `{"title":"x","rows":[{"text":"a","link":"https://media.example.com/` + long + `"}]}`, approved, false},
+		{"two rows, one bad", `{"title":"x","rows":[{"text":"a","link":"/library"},{"text":"b","link":"https://other.example.com/"}]}`, approved, false},
+	} {
+		_, err := CheckCardHost([]byte(c.in), c.hostOK)
 		if (err == nil) != c.ok {
 			t.Errorf("%s: err = %v, want ok %v", c.name, err, c.ok)
 		}

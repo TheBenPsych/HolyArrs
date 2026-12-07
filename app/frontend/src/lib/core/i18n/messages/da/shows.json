@@ -1,4 +1,6 @@
 {
+	"shows.seasonChoice.pilot": "Kun pilotafsnittet (S01E01)",
+	"shows.seasonChoice.pilotHelp": "Kun det første afsnit af sæson 1. Nye sæsoner forbliver slået fra; du kan slå flere afsnit til senere.",
 	"shows.seasonChoice.all": "Alle sæsoner",
 	"shows.seasonChoice.allHelp": "Alle episoder i alle sæsoner (specialer holdes ude).",
 	"shows.seasonChoice.future": "Kun fremtidige sæsoner",
@@ -91,6 +93,11 @@
 	"shows.versions.folderHint": "I hovedversionens mappe får seriemappen Versionens navn i parentes.",
 	"shows.versions.keep": "Hold opdateret",
 	"shows.versions.keepHint": "HolyArrs leder efter denne Versions episoder og efter bedre kopier.",
+	"shows.versions.newEpisodes": "Afsnit annonceret senere",
+	"shows.versions.newEpisodesFollow": "Følg serien og denne version",
+	"shows.versions.newEpisodesWant": "Søg efter dem",
+	"shows.versions.newEpisodesSkip": "Søg ikke efter dem",
+	"shows.versions.newEpisodesHint": "For de afsnit serien annoncerer fra nu af, kun i denne version.",
 	"shows.versions.cancel": "Annullér",
 	"shows.versions.save": "Gem",
 	"shows.versions.addButton": "Tilføj Version",

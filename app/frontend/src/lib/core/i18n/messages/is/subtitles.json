@@ -88,6 +88,10 @@
 	"subtitles.panel.syncFor": "Samstillingarlagfæring fyrir {name}",
 	"subtitles.panel.syncIntro": "Færðu hverja línu, breyttu rammatíðni, eða hvort tveggja. Gamla skráin fer í biðmöppuna.",
 	"subtitles.panel.timingFixed": "Tímasetning löguð",
+	"subtitles.panel.syncUndone": "Tímasetning sett aftur",
+	"subtitles.panel.undoFailed": "Ekki tókst að afturkalla samstillingarlagfæringuna",
+	"subtitles.panel.undoSync": "Afturkalla samstillingu",
+	"subtitles.panel.undoSyncFor": "Afturkalla samstillingarlagfæringu fyrir {name}",
 	"subtitles.panel.title": "Skjátextar",
 	"subtitles.panel.titleOf": "Skjátextar {label}",
 	"subtitles.panel.turnDown": "Hafna",
@@ -173,5 +177,7 @@
 	"subtitles.panel.cleanAll": "Hreinsa alla",
 	"subtitles.panel.cleanedCount": "Skjátextar hreinsaðir: {n}",
 	"subtitles.panel.cleanFailed": "Ekki tókst að hreinsa skjátextann",
-	"subtitles.panel.nothingToClean": "Ekkert að hreinsa"
+	"subtitles.panel.nothingToClean": "Ekkert að hreinsa",
+	"subtitles.panel.cleanFoundAsk": "Annað forrit vistaði þennan skjátexta. Hreinsa samt? Upprunalega skráin fer í biðmöppuna.",
+	"subtitles.panel.cleanAllFoundAsk": "Skjátextar sem annað forrit vistaði: {n}. Hreinsa þá líka? Upprunalegu skrárnar fara í biðmöppuna."
 }

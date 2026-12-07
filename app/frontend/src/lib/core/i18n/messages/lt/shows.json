@@ -1,4 +1,6 @@
 {
+	"shows.seasonChoice.pilot": "Tik bandomasis epizodas (S01E01)",
+	"shows.seasonChoice.pilotHelp": "Tik pirmasis 1 sezono epizodas. Nauji sezonai lieka išjungti; vėliau galite įjungti daugiau epizodų.",
 	"shows.seasonChoice.all": "Visi sezonai",
 	"shows.seasonChoice.allHelp": "Kiekvienas kiekvieno sezono epizodas (specialieji lieka išjungti).",
 	"shows.seasonChoice.future": "Tik būsimi sezonai",
@@ -91,6 +93,11 @@
 	"shows.versions.folderHint": "Pagrindinės Versijos aplanke serialo aplankas gauna Versijos pavadinimą skliaustuose.",
 	"shows.versions.keep": "Laikyti naujausią",
 	"shows.versions.keepHint": "HolyArrs ieško šios Versijos epizodų ir geresnių kopijų.",
+	"shows.versions.newEpisodes": "Vėliau paskelbtos serijos",
+	"shows.versions.newEpisodesFollow": "Sekti serialą ir šią versiją",
+	"shows.versions.newEpisodesWant": "Ieškoti jų",
+	"shows.versions.newEpisodesSkip": "Neieškoti jų",
+	"shows.versions.newEpisodesHint": "Serijoms, kurias serialas paskelbs nuo dabar, tik šioje versijoje.",
 	"shows.versions.cancel": "Atšaukti",
 	"shows.versions.save": "Išsaugoti",
 	"shows.versions.addButton": "Pridėti versiją",

@@ -1,4 +1,6 @@
 {
+	"shows.seasonChoice.pilot": "첫 에피소드만 (S01E01)",
+	"shows.seasonChoice.pilotHelp": "시즌 1의 첫 번째 에피소드만 선택합니다. 새 시즌은 비활성화된 상태로 유지되며, 나중에 다른 에피소드를 활성화할 수 있습니다.",
 	"shows.seasonChoice.all": "모든 시즌",
 	"shows.seasonChoice.allHelp": "모든 시즌의 모든 에피소드(스페셜 제외).",
 	"shows.seasonChoice.future": "앞으로 나올 시즌만",
@@ -91,6 +93,11 @@
 	"shows.versions.folderHint": "기본 버전과 같은 폴더를 쓰면 시리즈 폴더 이름 뒤에 버전 이름이 괄호로 붙습니다.",
 	"shows.versions.keep": "최신 상태 유지",
 	"shows.versions.keepHint": "HolyArrs가 이 버전의 에피소드와 더 좋은 사본을 찾습니다.",
+	"shows.versions.newEpisodes": "나중에 발표되는 에피소드",
+	"shows.versions.newEpisodesFollow": "시리즈와 이 버전을 따름",
+	"shows.versions.newEpisodesWant": "찾기",
+	"shows.versions.newEpisodesSkip": "찾지 않기",
+	"shows.versions.newEpisodesHint": "앞으로 시리즈가 발표하는 에피소드에 대해, 이 버전에만 적용됩니다.",
 	"shows.versions.cancel": "취소",
 	"shows.versions.save": "저장",
 	"shows.versions.addButton": "버전 추가",

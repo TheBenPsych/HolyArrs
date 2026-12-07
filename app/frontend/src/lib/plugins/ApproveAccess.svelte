@@ -2,13 +2,14 @@
 	// What an installed plugin may reach that the owner chooses: a real folder for each folder it asks for, hosts of the owner's own
 	// (Tailscale: a self-hosted Headscale; a bot-check plugin: their FlareSolverr; a subtitle site plugin: their Whisper server), and the OK for an update
 	// that asks for more. Nothing is granted until saved.
+	import { untrack } from 'svelte';
 	import { t } from '#lib/core/i18n/i18n.svelte.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import Icon from '#lib/ui/Icon.svelte';
 	import { api } from '#lib/core/api.ts';
 	import { plainMessage as message } from '#lib/core/settings.ts';
 	import { toasts } from '#lib/core/toasts.svelte.ts';
-	import { folderChoices, folderLabel, needLabel, scopeWarnings, takesOwnerHosts } from './view.ts';
+	import { approveSnapshot, folderChoices, folderLabel, needLabel, scopeWarnings, takesOwnerHosts } from './view.ts';
 	import type { Plugin, PluginResources } from './types.ts';
 
 	let { p, reload }: { p: Plugin; reload: () => Promise<void> } = $props();
@@ -17,6 +18,9 @@
 	const needs = $derived(p.needs_approval ?? []);
 	const warns = $derived(scopeWarnings(p.scope_groups));
 	const ownHosts = $derived(takesOwnerHosts(p));
+	// An import-check plugin: the owner chooses what happens when it cannot answer.
+	const checksImports = $derived(!!p.access?.actions?.includes('sources.import-check'));
+	let hold = $state(false);
 	// The select's answer for each folder: a Library path, an empty choice, or the typed path; the typed boxes live apart.
 	const other = '#other';
 	let picks = $state<Record<string, string>>({});
@@ -26,6 +30,8 @@
 	let library = $state<{ label?: string; path: string }[]>([]);
 	let hosts = $state('');
 	let busy = $state(false);
+	// What was loaded or last saved, so Save turns red only once something changed, as on the pages with a save bar.
+	let saved = $state('');
 	// The owner's caps for this plugin; an empty box keeps what it asks for.
 	const limitKeys = [['memory_mib', 'plugins.limitMemory'], ['cpus', 'plugins.limitCpus'], ['processes', 'plugins.limitProcesses'], ['open_files', 'plugins.limitOpenFiles']] as const;
 	let limits = $state<Record<string, string>>({});
@@ -54,9 +60,13 @@
 		picks = next;
 		typed = boxes;
 		hosts = (p.owner_hosts ?? []).join(', ');
+		hold = !!p.import_check_hold;
 		limits = Object.fromEntries(limitKeys.map(([k]) => [k, String(p.owner_limits?.[k] ?? '')]));
+		saved = untrack(snapshot);
 	});
 	const value = (name: string) => (picks[name] === other ? (typed[name] ?? '') : (picks[name] ?? ''));
+	const snapshot = () => approveSnapshot(folders.map((f) => value(f.name)), ownHosts ? hosts : '', checksImports && hold, limitKeys.map(([k]) => limits[k] ?? ''));
+	const dirty = $derived(saved !== '' && snapshot() !== saved);
 	const missing = $derived(folders.some((f) => f.required && !value(f.name).trim()));
 	// Required folders and folders that already have a grant stay on screen; optional ones wait behind Add folder.
 	const open = $derived(folders.filter((f) => f.required || p.grants?.[f.name]?.path || added[f.name]));
@@ -69,10 +79,13 @@
 	async function save() {
 		if (busy || missing) return;
 		busy = true;
+		// What this save sends; a box changed while it is on the way stays unsaved.
+		const sent = snapshot();
 		try {
 			// Every folder is sent, so a cleared one is cleared on the server rather than left as it was.
 			const chosen = Object.fromEntries(folders.map((f) => [f.name, value(f.name)]));
-			const body: { folders: Record<string, string>; owner_hosts?: string[]; limits?: PluginResources } = { folders: chosen };
+			const body: { folders: Record<string, string>; owner_hosts?: string[]; limits?: PluginResources; import_check_hold?: boolean } = { folders: chosen };
+			if (checksImports) body.import_check_hold = hold;
 			if (ownHosts) body.owner_hosts = hosts.split(/[\s,]+/).filter(Boolean);
 			const own: PluginResources = {};
 			for (const [k] of limitKeys) {
@@ -81,6 +94,7 @@
 			}
 			body.limits = own;
 			await api.post(`/plugins/${encodeURIComponent(p.id)}/approve`, body);
+			saved = sent;
 			toasts.push(t('plugins.accessSaved'), 'ok');
 		} catch (e) {
 			toasts.push(t('plugins.accessFailed'), 'fail', { body: message(e) });
@@ -123,15 +137,22 @@
 			</div>
 		{/each}
 		{#if spare.length}
-			<div class="row add"><Button variant="plain" size="sm" onclick={addAll} data-testid="plugin-folder-add">{t('plugins.folderAdd')}</Button></div>
+			<div class="row add"><Button icon="plus" onclick={addAll} data-testid="plugin-folder-add">{t('plugins.folderAdd')}</Button></div>
 		{/if}
 		{#if ownHosts}
 			<label class="row wide">
 				<span class="small lab">{t('plugins.ownerHosts')}<span class="xs muted"> · {t('plugins.ownerHostsHelp')}</span></span>
-				<input class="input" type="text" dir="ltr" spellcheck="false" autocomplete="off" placeholder={p.id === 'tailscale' ? 'headscale.example.com:8080' : p.access?.actions?.includes('sources.subtitles') ? 'whisper:9000' : 'flaresolverr:8191'} bind:value={hosts} data-testid="plugin-owner-hosts" />
+				<input class="input" type="text" dir="ltr" spellcheck="false" autocomplete="off" placeholder={p.id === 'tailscale' ? 'headscale.example.com:8080' : p.access?.actions?.includes('sources.subtitles') ? 'whisper:9000' : p.access?.actions?.includes('sources.botcheck') ? 'flaresolverr:8191' : 'server:port'} bind:value={hosts} data-testid="plugin-owner-hosts" />
 			</label>
 		{/if}
 		</div>{/if}
+		{#if checksImports}
+			<label class="switch" data-testid="plugin-import-check-hold">
+				<input type="checkbox" bind:checked={hold} />
+				<span class="sw" aria-hidden="true"></span>
+				<span class="hold"><span class="small">{t('plugins.importCheckHold')}</span><span class="xs muted">{t('plugins.importCheckHoldHelp')}</span></span>
+			</label>
+		{/if}
 		<fieldset class="limits boxes">
 			<legend class="small lab">{t('plugins.limitsTitle')}</legend>
 			{#each limitKeys as [k, label] (k)}
@@ -142,7 +163,7 @@
 			{/each}
 			{#if p.installed}
 			<div class="acts">
-				<Button variant={needs.length ? 'primary' : 'plain'} busy={busy} disabled={busy || missing} onclick={save} data-testid="plugin-approve-save">{missing ? t('plugins.chooseFolders') : needs.length ? t('plugins.accessApprove') : t('plugins.accessSave')}</Button>
+				<Button variant={needs.length || dirty ? 'primary' : 'secondary'} busy={busy} disabled={busy || missing} onclick={save} data-testid="plugin-approve-save">{missing ? t('plugins.chooseFolders') : needs.length ? t('plugins.accessApprove') : t('plugins.accessSave')}</Button>
 			</div>
 		{/if}
 		</fieldset>
@@ -188,4 +209,6 @@
 	.head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; min-width: 0; }
 	.warn { display: flex; gap: var(--s-2); align-items: flex-start; margin: 0; color: var(--fail-text, var(--fail)); }
 	.warn :global(svg) { flex: none; margin-top: 2px; }
+	/* The hold switch: its name, and under it what it does. */
+	.hold { display: grid; gap: 2px; min-width: 0; }
 </style>

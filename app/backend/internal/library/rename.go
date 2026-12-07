@@ -52,7 +52,10 @@ type RenameStep struct {
 	// Subtitles are the subtitle files beside the video
 	// (name.lang[.hi|.forced].ext); they follow it to its new name.
 	Subtitles []SubtitleMove `json:"subtitles,omitempty"`
-	root      string
+	// FolderKept says why a movie folder the naming pattern would rename
+	// keeps its old name (#1502); the file itself may still be renamed.
+	FolderKept string `json:"folder_kept,omitempty"`
+	root       string
 }
 
 // SubtitleMove is one subtitle file that follows its video in a rename.
@@ -189,30 +192,25 @@ func planSubtitles(root, from, to string, taken map[string]bool) []SubtitleMove 
 // "after_move") as if the process died there.
 var renameCrash func(stage string) error
 
-// addMediaLabels fills an audio codec or HDR kind the release name left out
-// from what the media inspection read: a hash-named file says nothing in its
-// name, and the inspection still knows. A label the release name gave stays,
-// as it is the finer of the two (DTS-HD MA against the inspection's DTS).
+// addMediaLabels fills an audio codec, channel count or HDR kind the release
+// name left out from what the media inspection read: a hash-named file says
+// nothing in its name, and a mono release rarely writes 1.0, while the
+// inspection still knows. A label the release name gave stays, as it is the
+// finer of the two (DTS-HD MA against the inspection's DTS).
 func addMediaLabels(f mediafiles.File, fa *mediafiles.NameFacts) {
-	if fa.Audio == "" {
-		if ac, ok := f.MediaInfo["audio_codec"].(string); ok && ac != "" {
-			fa.Audio = mediafiles.AudioLabel(ac)
-		}
-	}
-	if fa.HDR == "" {
-		if h, ok := f.MediaInfo["hdr"].(string); ok && h != "" {
-			fa.HDR = mediafiles.HDRLabel(h)
-		}
-	}
+	fa.AddMedia(f.MediaInfo)
 	if v, ok := f.MediaInfo["french_version"].(string); ok {
 		fa.AddFrenchVersion(v)
+	}
+	if tn, ok := f.MediaInfo["torrent_name"].(string); ok {
+		fa.Torrent = tn // the name of the download the file came in ({release_torrent})
 	}
 }
 
 // fileFacts are the naming facts for a File already in the Library: the
 // same ones its import used (the release name and its quality step), except
-// an audio codec or HDR kind the release name left out, which the
-// inspection fills (see addMediaLabels).
+// an audio codec, channel count or HDR kind the release name left out, which
+// the inspection fills (see addMediaLabels).
 func fileFacts(t mediafiles.Title, f mediafiles.File) mediafiles.NameFacts {
 	release := ""
 	if f.ReleaseName != nil {
@@ -416,6 +414,7 @@ func planRename(ctx context.Context, db Reader, ns mediafiles.NamingSettings, ti
 			return nil, err
 		}
 		taken := map[string]bool{}
+		claimed := map[string]int64{} // new movie folder -> the Version moving into it
 		albums := map[int64]albumFacts{}
 		for _, f := range files {
 			var v mediafiles.Version
@@ -432,12 +431,21 @@ func planRename(ctx context.Context, db Reader, ns mediafiles.NamingSettings, ti
 			st := RenameStep{FileID: f.ID, TitleID: t.ID, TitleName: t.Name, VersionID: v.ID, LibraryFolderID: lf.ID, Origin: f.Origin,
 				From: f.RelativePath, root: lf.Path}
 			facts := fileFacts(t, f)
-			to := path.Join(path.Dir(f.RelativePath), importer.EditionFileName(mediafiles.FileName(ns, facts), facts.Edition))
+			to := path.Join(path.Dir(f.RelativePath), importer.NameWithEdition(ns, mediafiles.FileName(ns, facts), facts.Edition))
 			if path.Dir(f.RelativePath) == "." {
-				to = path.Join(v.FolderName, importer.EditionFileName(mediafiles.FileName(ns, facts), facts.Edition))
+				to = path.Join(v.FolderName, importer.NameWithEdition(ns, mediafiles.FileName(ns, facts), facts.Edition))
 			}
 			if t.Kind == "movie" {
-				to = genreMove(ns, t, v, lf.Path, f.RelativePath, to)
+				moved, why := movieFolderMove(ns, t, v, lf.Path, f.RelativePath, to, facts)
+				st.FolderKept = why
+				if moved != to {
+					// Two Versions never move into one new folder.
+					k := strings.ToLower(lf.Path + "|" + path.Dir(moved))
+					if other, ok := claimed[k]; !ok || other == v.ID {
+						claimed[k] = v.ID
+						to = moved
+					}
+				}
 			}
 			if t.Kind == "show" {
 				// An episode file: show folder, season folder, episode name,
@@ -467,8 +475,10 @@ func planRename(ctx context.Context, db Reader, ns mediafiles.NamingSettings, ti
 			fromAbs := filepath.Join(lf.Path, filepath.FromSlash(f.RelativePath))
 			toAbs := filepath.Join(lf.Path, filepath.FromSlash(to))
 			switch {
-			case to == f.RelativePath:
+			case to == f.RelativePath && st.FolderKept == "":
 				continue
+			case to == f.RelativePath:
+				st.Skip = st.FolderKept // only the folder would change, and it cannot
 			case f.Origin != "imported" && f.Origin != "adopted":
 				st.Skip = "found on disk, not imported or adopted; HolyArrs never renames it"
 			case !filepath.IsLocal(filepath.FromSlash(to)) || !filepath.IsLocal(filepath.FromSlash(f.RelativePath)):
@@ -512,24 +522,129 @@ func (s *Service) ApplyRename(ctx context.Context, plan []RenameStep, jobID int6
 	return s.applyRenameLocked(ctx, plan, jobID, by, nil)
 }
 
-// genreMove is where a movie's file goes when Group by genre or Group by
-// first letter is on: its folder moves into that group folder. Only a
-// movie folder at the top that holds nothing but this video and its subtitles moves, so
-// no extra is left behind; any other file keeps the name to.
-func genreMove(ns mediafiles.NamingSettings, t mediafiles.Title, v mediafiles.Version, root, from, to string) string {
-	g := mediafiles.MovieGroupFolder(ns, t.Name, firstGenre(t.Genres))
-	if g == "" || strings.Contains(v.FolderName, "/") || path.Dir(from) != v.FolderName || path.Dir(to) != v.FolderName {
-		return to
+// movieFolderMove is where a movie's file goes when its folder moves: into
+// the Group by genre / first letter folder, or to the folder name the
+// folder pattern gives now that the file is known (the pattern holds words
+// from the file, such as {quality}). The folder moves with this video, its
+// subtitles, HolyArrs' own ID files and everything else in it (.nfo,
+// artwork, an Extras folder, notes; see movesWithMovie). When it cannot
+// move (a folder with that name is already there, or the folder holds
+// another video or a link), it returns to and why, so the preview and the log
+// can say it. A pattern with no file words never renames a folder (an
+// adopted folder keeps its own name).
+func movieFolderMove(ns mediafiles.NamingSettings, t mediafiles.Title, v mediafiles.Version, root, from, to string, facts mediafiles.NameFacts) (string, string) {
+	dir := v.FolderName
+	if dir == "" {
+		return to, ""
 	}
-	ents, err := os.ReadDir(filepath.Join(root, filepath.FromSlash(v.FolderName)))
-	if err != nil {
-		return to
+	parent, base := path.Dir(dir), path.Base(dir)
+	facts.Genre = firstGenre(t.Genres)
+	if nb := mediafiles.Folder(ns, facts); nb != mediafiles.Folder(ns, mediafiles.NameFacts{Title: facts.Title, Year: facts.Year, TMDB: facts.TMDB, TVDB: facts.TVDB, IMDB: facts.IMDB, Genre: facts.Genre}) {
+		base = nb // the pattern holds words from the file
 	}
-	base := strings.TrimSuffix(path.Base(from), path.Ext(from))
-	for _, e := range ents {
-		if n := e.Name(); n != path.Base(from) && (!e.Type().IsRegular() || !subtitleNames().IsBeside(base, n)) {
-			return to
+	if parent == "." {
+		if g := mediafiles.MovieGroupFolderFor(ns, facts); g != "" {
+			parent = g
 		}
 	}
-	return path.Join(g, v.FolderName, path.Base(to))
+	nd := path.Join(parent, base)
+	if nd == dir {
+		return to, ""
+	}
+	keep := "the folder keeps its name " + path.Base(dir) + ": "
+	if path.Dir(from) != dir || path.Dir(to) != dir {
+		return to, keep + "the file is not straight inside its movie folder"
+	}
+	if other, err := os.Stat(filepath.Join(root, filepath.FromSlash(nd))); err == nil {
+		if self, _ := os.Stat(filepath.Join(root, filepath.FromSlash(dir))); !os.SameFile(self, other) {
+			return to, keep + "a folder named " + path.Base(nd) + " is already there"
+		}
+	}
+	ents, err := os.ReadDir(filepath.Join(root, filepath.FromSlash(dir)))
+	if err != nil {
+		return to, keep + "the folder cannot be read"
+	}
+	stem := strings.TrimSuffix(path.Base(from), path.Ext(from))
+	for _, e := range ents {
+		n := e.Name()
+		if n == path.Base(from) || e.Type().IsRegular() && (subtitleNames().IsBeside(stem, n) || isOwnIDFile(filepath.Join(root, filepath.FromSlash(dir), n))) {
+			continue
+		}
+		if ok, why := movesWithMovie(filepath.Join(root, filepath.FromSlash(dir)), e); !ok {
+			return to, keep + why
+		}
+	}
+	return path.Join(nd, path.Base(to)), ""
+}
+
+// extraVideoDirs are the extras folders media servers (Plex, Jellyfin,
+// Emby, Kodi) know beside a movie: videos inside them are extras.
+var extraVideoDirs = map[string]bool{
+	"extras": true, "featurettes": true, "behind the scenes": true, "deleted scenes": true, "interviews": true,
+	"scenes": true, "shorts": true, "trailers": true, "other": true, "clips": true, "sample": true, "samples": true,
+	"backdrops": true, "theme-music": true, "extrafanart": true, "extrathumbs": true, ".actors": true,
+}
+
+// extraVideoEnds are the name endings media servers read as an extra video
+// beside a movie (Jellyfin and Emby's -trailer, -sample...).
+var extraVideoEnds = []string{"-trailer", ".trailer", "-sample", ".sample", "-scene", "-clip", "-interview",
+	"-behindthescenes", "-deleted", "-deletedscene", "-featurette", "-short", "-other", "-extra"}
+
+// isExtraVideo says a video file's name marks it as an extra of the movie.
+func isExtraVideo(name string) bool {
+	stem := strings.ToLower(strings.TrimSuffix(name, path.Ext(name)))
+	if stem == "sample" || stem == "trailer" {
+		return true
+	}
+	for _, e := range extraVideoEnds {
+		if strings.HasSuffix(stem, e) {
+			return true
+		}
+	}
+	return false
+}
+
+// movesWithMovie says whether an entry of a movie folder moves with the
+// folder (#1502), the way Radarr moves the whole folder: every file and
+// folder does, except another video (a second movie or version that is
+// not named as an extra), a folder holding one outside the known extras
+// folders, and links (they may point anywhere). dir is the folder's path.
+// It returns the reason when the entry keeps the folder where it is.
+func movesWithMovie(dir string, e os.DirEntry) (bool, string) {
+	n := e.Name()
+	switch {
+	case e.Type()&os.ModeSymlink != 0 || !e.IsDir() && !e.Type().IsRegular():
+		return false, "it also holds " + n + ", a link"
+	case e.IsDir():
+		if extraVideoDirs[strings.ToLower(n)] {
+			return true, ""
+		}
+		if v := firstVideo(filepath.Join(dir, n)); v != "" {
+			return false, "it also holds " + path.Join(n, v) + ", another video"
+		}
+		return true, ""
+	case importer.IsVideo(path.Ext(n)) && !isExtraVideo(n):
+		return false, "it also holds " + n + ", another video"
+	}
+	return true, ""
+}
+
+// firstVideo returns the first video (or link) found under d, relative to
+// it, or "" when there is none. It stops after a few thousand entries and
+// then answers as if one was found, so a huge folder stays put.
+func firstVideo(d string) string {
+	found, seen := "", 0
+	_ = filepath.WalkDir(d, func(p string, e os.DirEntry, err error) error {
+		if seen++; err != nil || seen > 5000 {
+			found = "a folder too large to check"
+			return filepath.SkipAll
+		}
+		if p != d && (e.Type()&os.ModeSymlink != 0 || !e.IsDir() && importer.IsVideo(path.Ext(e.Name()))) {
+			found, _ = filepath.Rel(d, p)
+			found = filepath.ToSlash(found)
+			return filepath.SkipAll
+		}
+		return nil
+	})
+	return found
 }

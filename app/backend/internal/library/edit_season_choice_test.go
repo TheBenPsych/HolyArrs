@@ -59,7 +59,7 @@ func TestEditSeasonChoice_ShouldRejectInvalidChoice_WhenChoiceUnknown(t *testing
 	sh := seedLibShow(t, s, "Star City")
 	svc, _, _ := runQueue(t, s, &metadata.Static{})
 
-	bad := "pilot"
+	bad := "every-other"
 	if _, err := svc.Edit(ctx, sh.Title, TitleChange{SeasonChoice: &bad}, false, domain.System); !errors.Is(err, ErrBadSeasonChoice) {
 		t.Fatalf("got %v, want ErrBadSeasonChoice", err)
 	}

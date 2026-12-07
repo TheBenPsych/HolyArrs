@@ -33,6 +33,7 @@ var screenOwners = map[string]Owner{
 	"/library/[id]/albums/[album]":   music,
 	"/library/held":                  Media,
 	"/library/deleted":               Media,
+	"/library/leaving-soon":          Media,
 	"/library/stats":                 Media,
 	"/library/tidy":                  Media, // Harbor
 	"/tower":                         Core,  // Harbor
@@ -74,6 +75,7 @@ var screenOwners = map[string]Owner{
 	"/settings/api":                  Core,
 	"/settings/ai":                   Core,
 	"/ai":                            Core,
+	"/ai/approve":                    Core,
 	"/settings/tmdb":                 Core,
 	"/settings/remote-access":        Core,
 	"/settings/users":                Core,
@@ -111,12 +113,14 @@ var loopOwners = map[string]Owner{
 	"watch_folders":    Media,
 	"pack_watched":     Media,
 	"watch_history":    Media,
+	"owned_titles":     Media,
 	"plex_labels":      Media,
 	"default_tracks":   Media,
 	"gates":            movies,
 	"omdb_scores":      Media,
 	"trakt_ratings":    Media,
 	"wishlist":         wishlist,
+	"follow_notices":   Media,
 	"music_warm":       music,
 	"trailer_pass":     Media,
 }
@@ -140,6 +144,7 @@ var jobOwners = map[string]Owner{
 	"sync_outside_lists": Media,
 	"rename_files":       Media,
 	"clean_holding":      Media,
+	"cleanup_rules":      Media,
 	"rescan_library":     Media,
 	"recheck_pick_rules": Media,
 	// The title (or Library folder) the Job is about decides.
@@ -149,6 +154,7 @@ var jobOwners = map[string]Owner{
 	"refresh_title":       ByTitle,
 	"scan_title":          ByTitle,
 	"rescan_title":        ByTitle,
+	"write_id_files":      ByTitle,
 	"move_title":          ByTitle,
 	"scan_library_folder": ByTitle,
 	"adopt_library":       ByTitle,

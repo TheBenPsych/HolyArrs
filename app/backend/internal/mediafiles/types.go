@@ -135,6 +135,10 @@ type NeverAdd struct {
 }
 
 // Part is a season of a show or an album of an artist.
+// Edition is the MusicBrainz release id of the edition an extra album row
+// keeps ("" for the album itself): source_ids.edition.
+func (p Part) Edition() string { return p.SourceIDs["edition"] }
+
 type Part struct {
 	database.Meta
 	TitleID     int64      `db:"title_id"`
@@ -153,6 +157,8 @@ type Part struct {
 	// the artist's album kinds, and the note telling same-named albums apart.
 	SecondaryTypes []string `db:"secondary_types,json"`
 	Included       bool     `db:"included"`
+	UserRemoved    bool     `db:"user_removed"`
+	UserIncluded   bool     `db:"user_included"` // a person asked for it, past the album kinds and statuses
 	Disambiguation *string  `db:"disambiguation"`
 }
 
@@ -209,8 +215,15 @@ type Version struct {
 	AudioLanguages  []string `db:"audio_languages,json"`
 	// FourK marks the title's 4K copy (at most one a title).
 	FourK bool `db:"four_k"`
+	// AskLine is the request line kept as its own copy that added this
+	// Version (an owner-added line's id), empty for any other copy.
+	AskLine string `db:"ask_line"`
 	// SharedFolder adopts only reviewed files, never the folder's other videos.
 	SharedFolder bool `db:"shared_folder"`
+	// NewEpisodes is what this Version does with an episode the show lists
+	// later: nil follows the episode and its season, "want" wants it here
+	// and "skip" leaves it out here, whatever the other Versions do.
+	NewEpisodes *string `db:"new_episodes"`
 }
 
 // Slot is one Item in one Version; the core loop state lives here.

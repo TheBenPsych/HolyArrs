@@ -88,6 +88,10 @@
 "subtitles.panel.syncFor": "{name} の同期の修正",
 "subtitles.panel.syncIntro": "すべての行をずらす、フレームレートを変える、またはその両方ができます。古いファイルは保留フォルダーに移動します。",
 "subtitles.panel.timingFixed": "タイミングを修正しました",
+	"subtitles.panel.syncUndone": "タイミングを戻しました",
+	"subtitles.panel.undoFailed": "同期の修正を元に戻せませんでした",
+	"subtitles.panel.undoSync": "同期を元に戻す",
+	"subtitles.panel.undoSyncFor": "{name} の同期の修正を元に戻す",
 "subtitles.panel.title": "字幕",
 "subtitles.panel.titleOf": "{label} の字幕",
 "subtitles.panel.turnDown": "不採用にする",
@@ -174,6 +178,8 @@
 "subtitles.panel.cleanedCount": "クリーンアップした字幕：{n}",
 "subtitles.panel.cleanFailed": "字幕をクリーンアップできませんでした",
 "subtitles.panel.nothingToClean": "クリーンアップするものはありません",
+"subtitles.panel.cleanFoundAsk": "この字幕は別のアプリが保存したものです。それでもクリーンアップしますか？元のファイルは保留フォルダーに移動します。",
+"subtitles.panel.cleanAllFoundAsk": "別のアプリが保存した字幕: {n}。これらもクリーンアップしますか？元のファイルは保留フォルダーに移動します。",
 	"subtitles.wants.forced": "外国語の部分だけ",
 	"subtitles.wants.empty": "まだ言語がありません。字幕を探すには言語を追加してください。"
 }

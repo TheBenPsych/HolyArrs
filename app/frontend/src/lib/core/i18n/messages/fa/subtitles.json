@@ -88,6 +88,10 @@
 	"subtitles.panel.syncFor": "اصلاح همگامی برای {name}",
 	"subtitles.panel.syncIntro": "همه خط‌ها را جابه‌جا کن، نرخ فریم را عوض کن، یا هر دو. فایل قدیمی به پوشه نگه‌داری می‌رود.",
 	"subtitles.panel.timingFixed": "زمان‌بندی اصلاح شد",
+	"subtitles.panel.syncUndone": "زمان‌بندی برگردانده شد",
+	"subtitles.panel.undoFailed": "اصلاح همگامی واگردانی نشد",
+	"subtitles.panel.undoSync": "واگردانی همگامی",
+	"subtitles.panel.undoSyncFor": "واگردانی اصلاح همگامی برای {name}",
 	"subtitles.panel.title": "زیرنویس",
 	"subtitles.panel.titleOf": "زیرنویس {label}",
 	"subtitles.panel.turnDown": "رد کردن",
@@ -173,5 +177,7 @@
 	"subtitles.panel.cleanAll": "پاک‌سازی همه",
 	"subtitles.panel.cleanedCount": "زیرنویس‌های پاک‌سازی‌شده: {n}",
 	"subtitles.panel.cleanFailed": "زیرنویس پاک‌سازی نشد",
-	"subtitles.panel.nothingToClean": "چیزی برای پاک‌سازی نیست"
+	"subtitles.panel.nothingToClean": "چیزی برای پاک‌سازی نیست",
+	"subtitles.panel.cleanFoundAsk": "برنامهٔ دیگری این زیرنویس را ذخیره کرده است. با این حال پاک‌سازی شود؟ نسخهٔ اصلی به پوشه نگه‌داری می‌رود.",
+	"subtitles.panel.cleanAllFoundAsk": "زیرنویس‌های ذخیره‌شده توسط برنامهٔ دیگر: {n}. آن‌ها هم پاک‌سازی شوند؟ نسخه‌های اصلی‌شان به پوشه نگه‌داری می‌روند."
 }

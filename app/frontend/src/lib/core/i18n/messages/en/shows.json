@@ -1,4 +1,6 @@
 {
+	"shows.seasonChoice.pilot": "Pilot only (S01E01)",
+	"shows.seasonChoice.pilotHelp": "Only the first episode of season 1. New seasons stay off; turn more episodes on later.",
 	"shows.seasonChoice.all": "All seasons",
 	"shows.seasonChoice.allHelp": "Every episode of every season (specials stay off).",
 	"shows.seasonChoice.future": "Future seasons only",
@@ -91,6 +93,11 @@
 	"shows.versions.folderHint": "In the main Version's folder, the show folder gets the Version name in brackets.",
 	"shows.versions.keep": "Keep up to date",
 	"shows.versions.keepHint": "HolyArrs looks for this Version's episodes and for better copies.",
+	"shows.versions.newEpisodes": "Episodes listed later",
+	"shows.versions.newEpisodesFollow": "Follow the show and this Version",
+	"shows.versions.newEpisodesWant": "Look for them",
+	"shows.versions.newEpisodesSkip": "Do not look for them",
+	"shows.versions.newEpisodesHint": "For the episodes the show lists from now on, in this Version only.",
 	"shows.versions.cancel": "Cancel",
 	"shows.versions.save": "Save",
 	"shows.versions.addButton": "Add Version",

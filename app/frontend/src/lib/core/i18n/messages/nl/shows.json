@@ -1,4 +1,6 @@
 {
+	"shows.seasonChoice.pilot": "Alleen de pilotaflevering (S01E01)",
+	"shows.seasonChoice.pilotHelp": "Alleen de eerste aflevering van seizoen 1. Nieuwe seizoenen blijven uitgeschakeld; je kunt later meer afleveringen inschakelen.",
 	"shows.seasonChoice.all": "Alle seizoenen",
 	"shows.seasonChoice.allHelp": "Elke aflevering van elk seizoen (specials blijven uit).",
 	"shows.seasonChoice.future": "Alleen toekomstige seizoenen",
@@ -91,6 +93,11 @@
 	"shows.versions.folderHint": "In de map van de hoofdvariant krijgt de seriemap de naam van de variant tussen haakjes.",
 	"shows.versions.keep": "Actueel houden",
 	"shows.versions.keepHint": "HolyArrs zoekt naar de afleveringen van deze variant en naar betere kopieën.",
+	"shows.versions.newEpisodes": "Later aangekondigde afleveringen",
+	"shows.versions.newEpisodesFollow": "De serie en deze versie volgen",
+	"shows.versions.newEpisodesWant": "Ernaar zoeken",
+	"shows.versions.newEpisodesSkip": "Er niet naar zoeken",
+	"shows.versions.newEpisodesHint": "Voor de afleveringen die de serie vanaf nu aankondigt, alleen in deze versie.",
 	"shows.versions.cancel": "Annuleren",
 	"shows.versions.save": "Opslaan",
 	"shows.versions.addButton": "Variant toevoegen",

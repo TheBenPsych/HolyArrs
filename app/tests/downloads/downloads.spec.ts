@@ -51,6 +51,30 @@ test('the Downloads screen shows progress, speed and time left, and follows it l
 	await expect(pane()).toBeHidden();
 });
 
+// Held and Turned down open from next to the speeds on a wide screen; a phone has them in the All downloads menu.
+test('Held files opens from next to the speeds, with Turned down one tab over', async () => {
+	await page.goto('/downloads');
+	const held = page.getByTestId('dl-held-link');
+	await expect(held).toBeVisible();
+	await expect(held).toHaveText('Held files');
+	// A narrow window (no phone bar above 640 px) keeps it as an icon; a phone has it in the All downloads menu instead.
+	await page.setViewportSize({ width: 760, height: 720 });
+	await expect(held).toBeVisible();
+	await expect(held).toHaveAccessibleName('Held files');
+	await page.setViewportSize({ width: 390, height: 844 });
+	await expect(held).toBeHidden();
+	await page.setViewportSize({ width: 1280, height: 720 });
+	await held.click();
+	await expect(page).toHaveURL(/\/library\/held$/);
+	await page.getByRole('link', { name: 'Turned down' }).click();
+	await expect(page).toHaveURL(/\/library\/turned-down$/);
+	// Iron Lullaby's 1080p copy was turned down before this file runs.
+	await expect(page.getByTestId('listed-undo').filter({ hasText: 'Take off' }).first()).toBeVisible();
+	await expect(page.getByText(/Iron Lullaby/).first()).toBeVisible();
+	// The tests after this one start from the Downloads screen.
+	await page.goto('/downloads');
+});
+
 test('Seeding rules: the sheet opens from the details, sets a ratio and saves it to qBittorrent', async () => {
 	const r = iron();
 	await openRow(r);
@@ -182,4 +206,17 @@ test('both screens pass the accessibility scan and fit a phone', async ({ browse
 	await expect(p.getByRole('heading', { level: 1, name: 'Downloads' })).toBeVisible();
 	await noSidewaysScroll(p);
 	await phone.close();
+});
+
+test('a failed download its Downloader no longer has can still be removed (#695)', async () => {
+	// Mark failed in downloaders.spec.ts left Iron Lullaby's 1080p copy failed
+	// and already deleted from qBittorrent.
+	await page.goto('/downloads');
+	const failed = page.locator('[data-testid="dl-table-row"][data-phase="failed"]').filter({ hasText: 'Iron Lullaby' });
+	await expect(failed).toHaveCount(1);
+	await openRow(failed);
+	await pane().getByTestId('dl-panel-remove').click();
+	await page.getByTestId('dl-remove-confirm').click();
+	await expect(page.getByText('Download removed')).toBeVisible();
+	await expect(failed).toHaveCount(0);
 });

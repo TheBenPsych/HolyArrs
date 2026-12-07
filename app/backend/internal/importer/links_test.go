@@ -59,3 +59,32 @@ func mustReal(t *testing.T, p string) string {
 	}
 	return r
 }
+
+// A path with a ".." part is never read as a followed link.
+func TestLinkedFileRefusesDotDot(t *testing.T) {
+	old := FollowLinks
+	FollowLinks = true
+	defer func() { FollowLinks = old }()
+	dir := t.TempDir()
+	target := filepath.Join(dir, "real.mkv")
+	if err := os.WriteFile(target, []byte("v"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	link := filepath.Join(dir, "a.mkv")
+	if err := os.Symlink(target, link); err != nil {
+		t.Skip("no symlinks here")
+	}
+	if _, ok := LinkedFile(link); !ok {
+		t.Fatal("a plain link should be followed")
+	}
+	sub := filepath.Join(dir, "sub")
+	_ = os.Mkdir(sub, 0o755)
+	if _, ok := LinkedFile(sub + "/../a.mkv"); ok {
+		t.Fatal("a path with .. was followed")
+	}
+	// A path that is not absolute is not a followed link either.
+	t.Chdir(dir)
+	if _, ok := LinkedFile("a.mkv"); ok {
+		t.Fatal("a relative path was followed")
+	}
+}

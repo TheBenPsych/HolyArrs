@@ -1,4 +1,6 @@
 {
+	"shows.seasonChoice.pilot": "Aðeins fyrsti þáttur (S01E01)",
+	"shows.seasonChoice.pilotHelp": "Aðeins fyrsti þáttur í þáttaröð 1. Nýjar þáttaraðir eru áfram óvirkar; þú getur virkjað fleiri þætti síðar.",
 	"shows.seasonChoice.all": "Allar þáttaraðir",
 	"shows.seasonChoice.allHelp": "Hver þáttur í hverri þáttaröð (sérþættir haldast af).",
 	"shows.seasonChoice.future": "Aðeins framtíðarþáttaraðir",
@@ -91,6 +93,11 @@
 	"shows.versions.folderHint": "Í möppu aðalafbrigðisins fær þáttamappan heiti afbrigðisins í sviga.",
 	"shows.versions.keep": "Halda uppfærðu",
 	"shows.versions.keepHint": "HolyArrs leitar að þáttum þessa afbrigðis og að betri eintökum.",
+	"shows.versions.newEpisodes": "Þættir sem bætast við síðar",
+	"shows.versions.newEpisodesFollow": "Fylgja þáttaröðinni og þessari útgáfu",
+	"shows.versions.newEpisodesWant": "Leita að þeim",
+	"shows.versions.newEpisodesSkip": "Ekki leita að þeim",
+	"shows.versions.newEpisodesHint": "Fyrir þættina sem þáttaröðin tilkynnir héðan í frá, aðeins í þessari útgáfu.",
 	"shows.versions.cancel": "Hætta við",
 	"shows.versions.save": "Vista",
 	"shows.versions.addButton": "Bæta við afbrigði",

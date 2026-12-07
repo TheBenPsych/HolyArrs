@@ -55,7 +55,7 @@ const (
 // Words are the words a pattern may use, with what each gives.
 var Words = map[string]string{
 	"title":       "the movie or show name",
-	"sort_title":  "the movie or show name with a leading The, A or An moved to the end",
+	"sort_title":  "the movie or show name with a leading The, A or An (or Le, La, Der, El… in the naming language) moved to the end",
 	"title_first": "the first letter of the sort title, such as M for The Matrix; 0-9 for a digit, # for anything else",
 	"year":        "the year the movie or show came out",
 	"quality":     "resolution and source, such as 1080p BluRay",
@@ -71,6 +71,7 @@ var Words = map[string]string{
 	"release":     "the original release name",
 	// Words that name things the way Radarr and Sonarr do, so their
 	// patterns (and the TRaSH guides') give the same names.
+	"release_torrent": "the name of the download (torrent) the file came in, which often carries the right quality, language and group when the file inside is named loosely; for a season pack the episode number is added, such as Show.S01E03.MULTI.1080p-TEAM",
 	"title_year":      "the name with the year, such as Dune (2024)",
 	"quality_full":    "the quality as Radarr names it, with Proper or Repack, such as Bluray-1080p Proper",
 	"quality_title":   "the quality as Radarr names it, such as Bluray-1080p",
@@ -294,6 +295,7 @@ type NameFacts struct {
 	TVDB    string
 	IMDB    string
 	Release string // the release name, without extension
+	Torrent string // the name of the download the file came in; "" when not known
 	Ext     string // with the dot
 	// Facts the release name gives for the Radarr- and Sonarr-style words;
 	// "" (or nil) when it does not say.
@@ -309,6 +311,9 @@ type NameFacts struct {
 	// none says. FrenchInName says the release name tags it.
 	FrenchVersion string
 	FrenchInName  bool
+	// lang is the language Title is in when inLanguage swapped it in; ""
+	// means the stored (English) name.
+	lang string
 }
 
 // TitleNamer gives a title's kept TMDB name in an app language ("" when
@@ -322,7 +327,7 @@ func inLanguage(s NamingSettings, kind string, f NameFacts) NameFacts {
 		return f
 	}
 	if n := strings.TrimSpace(TitleNamer(kind, f.TMDB, s.TitleLanguage)); n != "" {
-		f.Title = n
+		f.Title, f.lang = n, s.TitleLanguage
 	}
 	return f
 }
@@ -361,20 +366,22 @@ func Folder(s NamingSettings, f NameFacts) string {
 // MovieFolder is the folder of a movie inside its Library folder: Folder,
 // under a folder of its first letter or genre when that grouping is on.
 func MovieFolder(s NamingSettings, f NameFacts) string {
-	if g := MovieGroupFolder(s, f.Title, f.Genre); g != "" {
+	if g := MovieGroupFolderFor(s, f); g != "" {
 		return g + "/" + Folder(s, f)
 	}
 	return Folder(s, f)
 }
 
-// MovieGroupFolder is the folder a movie sits in under its Library
+// MovieGroupFolderFor is the folder a movie sits in under its Library
 // folder: its first letter when GroupByLetter is on, else its genre when
-// GroupByGenre is on; "" when neither applies.
-func MovieGroupFolder(s NamingSettings, title, genre string) string {
+// GroupByGenre is on; "" when neither applies. The letter comes from the
+// name its folder gets, in the naming language (#1483).
+func MovieGroupFolderFor(s NamingSettings, f NameFacts) string {
 	if s.GroupByLetter {
-		return LetterFolder(title)
+		f = inLanguage(s, "movie", f)
+		return titleFirstIn(f.Title, f.lang)
 	}
-	return GenreFolder(s, genre)
+	return GenreFolder(s, f.Genre)
 }
 
 // LetterFolder is the folder a title sits in when grouped by first letter:
@@ -386,7 +393,8 @@ func LetterFolder(title string) string {
 // ShowFolderIn is a show's folder inside its Library folder: ShowFolder,
 // under the first letter when ShowGroupByLetter is on.
 func ShowFolderIn(s NamingSettings, f NameFacts) string {
-	if l := LetterFolder(f.Title); s.ShowGroupByLetter && l != "" {
+	named := inLanguage(s, "show", f)
+	if l := titleFirstIn(named.Title, named.lang); s.ShowGroupByLetter && l != "" {
 		return l + "/" + ShowFolder(s, f)
 	}
 	return ShowFolder(s, f)
@@ -455,9 +463,9 @@ func values(f NameFacts) map[string]string {
 	if year != "" && f.Title != "" {
 		titleYear += " (" + year + ")"
 	}
-	return map[string]string{"title": f.Title, "sort_title": sortTitle(f.Title), "title_first": titleFirst(f.Title), "year": year, "quality": quality,
+	return map[string]string{"title": f.Title, "sort_title": sortTitleIn(f.Title, f.lang), "title_first": titleFirstIn(f.Title, f.lang), "year": year, "quality": quality,
 		"resolution": res, "source": src, "audio": f.Audio, "hdr": f.HDR, "edition": f.Edition, "group": f.Group,
-		"tmdb": f.TMDB, "tvdb": f.TVDB, "imdb": f.IMDB, "release": f.Release,
+		"tmdb": f.TMDB, "tvdb": f.TVDB, "imdb": f.IMDB, "release": f.Release, "release_torrent": torrentOr(f),
 		"title_year": titleYear, "quality_title": qt, "quality_full": strings.TrimSpace(qt + " " + f.Proper),
 		"proper": f.Proper, "video_codec": f.VideoCodec, "audio_channels": f.Channels, "bit_depth": f.BitDepth, "hdr_type": hdrType(f.HDR),
 		"audio_languages": audioLanguages(f.Languages), "three_d": f.ThreeD, "french_version": f.FrenchVersion}
@@ -478,6 +486,15 @@ func renderVals(s NamingSettings, pat string, vals map[string]string) string {
 		t := parseTok(rest[open+1 : open+end])
 		lit, v := rest[:open], tokValue(t, vals)
 		rest = rest[open+end+1:]
+		if v == "" {
+			// An empty word keeps a bracket it shares with its neighbour, so
+			// {[Mediainfo AudioCodec}{ Mediainfo AudioChannels]} without
+			// channels still closes: [FLAC]. Its own pair ({[Quality Full]})
+			// goes with it.
+			if v = strings.Trim(t.pre, "-._ ") + strings.Trim(t.suf, "-._ "); v == "[]" || v == "()" {
+				v = ""
+			}
+		}
 		if v == "" && t.pre == "" && t.suf == "" {
 			// A word with no value takes one dot, dash or underscore the
 			// pattern wrote beside it, never a character of another word's
@@ -491,6 +508,9 @@ func renderVals(s NamingSettings, pat string, vals map[string]string) string {
 			}
 		}
 		b.WriteString(lit)
+		if opensName(b.String()) {
+			v = strings.TrimLeft(v, " ") // [ 1.0] when the codec before it is empty
+		}
 		b.WriteString(strings.NewReplacer(string(litOpen), "", string(litShut), "").Replace(v))
 	}
 	out := b.String()
@@ -602,9 +622,35 @@ func splitStep(step string) (res, src string) {
 	return r, s
 }
 
-func sortTitle(t string) string {
-	for _, a := range []string{"The ", "A ", "An "} {
-		if rest, ok := strings.CutPrefix(t, a); ok && rest != "" {
+// articles are the leading words a sort title moves to the end, by the
+// language the title is in. A translated name skips its own language's
+// articles and The (many keep an English name), never A or An, so "A bout
+// de souffle" stays under A. A language not listed skips only The.
+var articles = map[string][]string{
+	"":   {"The ", "A ", "An "},
+	"en": {"The ", "A ", "An "},
+	"fr": {"The ", "Les ", "Le ", "La ", "L'", "L’"},
+	"de": {"The ", "Der ", "Die ", "Das "},
+	"es": {"The ", "Los ", "Las ", "El ", "La "},
+	"it": {"The ", "Gli ", "Il ", "Lo ", "La ", "Le ", "L'", "L’"},
+	"pt": {"The ", "Os ", "As ", "O ", "A "},
+	"nl": {"The ", "De ", "Het "},
+	"hu": {"The ", "Az ", "A "},
+	"ca": {"The ", "Els ", "Les ", "El ", "La ", "L'", "L’"},
+}
+
+func sortTitle(t string) string { return sortTitleIn(t, "") }
+
+// sortTitleIn moves a leading article of lang to the end: "L'Homme" in
+// French becomes "Homme, L'".
+func sortTitleIn(t, lang string) string {
+	base, _, _ := strings.Cut(lang, "-") // pt-br reads as pt
+	list, ok := articles[base]
+	if !ok {
+		list = []string{"The "}
+	}
+	for _, a := range list {
+		if rest, ok := strings.CutPrefix(t, a); ok && strings.TrimSpace(rest) != "" {
 			return rest + ", " + strings.TrimSpace(a)
 		}
 	}
@@ -613,8 +659,11 @@ func sortTitle(t string) string {
 
 // titleFirst is the first letter of the sort title with accents dropped, so
 // "Élite" files under E next to other E titles.
-func titleFirst(t string) string {
-	r, _ := utf8.DecodeRuneInString(sortTitle(strings.TrimSpace(t)))
+func titleFirst(t string) string { return titleFirstIn(t, "") }
+
+// titleFirstIn is titleFirst for a title in lang (see sortTitleIn).
+func titleFirstIn(t, lang string) string {
+	r, _ := utf8.DecodeRuneInString(sortTitleIn(strings.TrimSpace(t), lang))
 	switch {
 	case r == utf8.RuneError:
 		return ""
