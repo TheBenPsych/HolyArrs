@@ -16,10 +16,14 @@ import (
 // ownMusic is MusicBrainz asked directly. It answers only in Your own keys
 // mode (the metadata server answers in its own mode, and off asks nothing);
 // HOLYARRS_DIRECT_SOURCES=1 (developers only) keeps it on in every mode.
+// It also answers in server mode while the metadata server is down, so
+// music details never just stop.
 func ownMusic(s *database.Store, version string, hosted *metadata.Hosted) metadata.ArtistProvider {
 	mb := musicSource(s, version)
 	if !directSources() {
-		mb.Allowed = hosted.Modes.Direct
+		mb.Allowed = func() bool {
+			return hosted.Modes.Direct() || (hosted.Modes.Server() && hosted.Service.Down())
+		}
 	}
 	return mb
 }
