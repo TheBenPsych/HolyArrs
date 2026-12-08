@@ -92,6 +92,20 @@ type Service struct {
 	// PackagesOff, set once at start, says the kept packages are not used
 	// (Your own keys: they no longer sync).
 	PackagesOff func() bool
+	// downSince is when the server last failed to answer (unix nanoseconds),
+	// 0 once it answers again (Down).
+	downSince atomic.Int64
+}
+
+// Down says the metadata server failed to answer its last ask, within the
+// past 30 minutes. Music details are then asked of MusicBrainz directly, so
+// that area keeps working while the server is away.
+func (s *Service) Down() bool {
+	if s == nil {
+		return false
+	}
+	t := s.downSince.Load()
+	return t != 0 && time.Since(time.Unix(0, t)) < 30*time.Minute
 }
 
 func NewService(o ServiceOptions) (*Service, error) {
@@ -342,6 +356,7 @@ func (s *Service) get(ctx context.Context, path, provider, id string, q url.Valu
 		switch {
 		case err == nil:
 			result = outbound.Success
+			s.downSince.Store(0)
 		case errors.Is(err, context.Canceled), errors.Is(err, context.DeadlineExceeded):
 			result = outbound.Canceled
 		case errors.Is(err, ErrServiceBusy), errors.Is(err, ErrSourceOff), errors.Is(err, ErrServiceSlow):
@@ -349,6 +364,7 @@ func (s *Service) get(ctx context.Context, path, provider, id string, q url.Valu
 			result = outbound.Canceled
 		case errors.Is(err, ErrServiceUnavailable):
 			result = outbound.TransientFailure
+			s.downSince.CompareAndSwap(0, time.Now().UnixNano())
 		}
 		op.Finish(result)
 	}()
