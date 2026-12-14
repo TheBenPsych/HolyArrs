@@ -18,7 +18,7 @@ import (
 // HOLYARRS_DIRECT_SOURCES=1 (developers only) keeps it on in every mode.
 // It also answers in server mode while the metadata server is down, so
 // music details never just stop.
-func ownMusic(s *database.Store, version string, hosted *metadata.Hosted) metadata.ArtistProvider {
+func ownMusic(s *database.Store, version string, hosted *metadata.Hosted) *metadata.MusicBrainz {
 	mb := musicSource(s, version)
 	if !directSources() {
 		mb.Allowed = func() bool {

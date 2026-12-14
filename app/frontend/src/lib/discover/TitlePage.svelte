@@ -308,6 +308,15 @@
 	});
 	// Check releases: the release picked before the movie was added; it is sent once the add sheet has added it.
 	let checkOpen = $state(false);
+	// Not in the Library yet: the release list sits in More, next to Hide, so the hero keeps two buttons.
+	const checkItem = $derived.by((): MenuItem | null => {
+		const d = details;
+		if (!manage || !d || d.neverAdd) return null;
+		if (d.kind === 'movie' && d.movie) return { label: t('discover.titleOwned.checkReleases'), icon: 'list', onselect: () => (checkOpen = true) };
+		if (d.kind === 'show' && d.show) return { label: t('discover.titleOwned.checkReleases'), icon: 'list', onselect: () => addShow?.open(d.show as LookupShow, { choose: true }) };
+		return null;
+	});
+	const notOwnedMenu = $derived<MenuItem[]>([...(checkItem ? [checkItem] : []), ...(checkItem && mayHide ? [{ kind: 'separator' as const }] : []), ...(mayHide ? [hideItem] : [])]);
 	let checked: { checkId: number; release: ReleaseView } | null = null;
 	function checkPicked(r: ReleaseView, rulesId: number, checkId: number) {
 		checked = { checkId, release: r };
@@ -562,9 +571,8 @@
 				{:else if mayAsk && !d.neverAdd && d.kind === 'movie' && !ownedOn}
 					{@render ask4kButton(d)}
 				{/if}
-				{#if !owned && manage && !d.neverAdd && d.kind === 'movie' && d.movie}<ActionButton icon="grid" pill={phone} label={t('discover.titleOwned.checkReleases')} caption={phone ? t('library.title.releases') : t('discover.titleOwned.checkReleases')} onclick={() => (checkOpen = true)} data-testid="hero-choose-release" />{/if}
 				{#if d.kind === 'show' || d.kind === 'movie'}<FollowButton titleId={owned?.id} tmdb={d.tmdb} kind={d.kind} />{/if}
-				{#if mayHide && !owned}<ActionMenu label={t('discover.titlePage.moreActions')} caption={t('discover.titlePage.more')} icon="more" items={[hideItem]} />{/if}
+				{#if !owned && notOwnedMenu.length}<ActionMenu label={t('discover.titlePage.moreActions')} caption={t('discover.titlePage.more')} icon="more" items={notOwnedMenu} />{/if}
 			{/snippet}
 		<HarborTitleTop details={d} {owned} facts={heroFacts(d)} cert={rich?.certification ?? certOf(d.rating)} tagline={info?.tagline} status={hiddenShown(d) ? hiddenPill(d.hides ?? [], people) : ownedOn ? ownedOnWords(ownedOn) : d.neverAdd || d.ask ? heroPill(d).label : ''} crumbs={harborCrumbs} actions={heroActions} byline={heroByline} scores={topScores.length ? heroScores : undefined} />
 		{#if owned && ownTab === 'overview'}<HarborTitleStory title={owned} name={d.name} />{/if}<!-- Harbor: the story sits on About / Overview -->

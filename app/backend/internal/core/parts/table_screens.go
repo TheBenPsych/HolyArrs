@@ -59,6 +59,7 @@ var screenOwners = map[string]Owner{
 	"/settings/health":               Core,
 	"/settings/alerts":               Core,
 	"/settings/backups":              Core,
+	"/settings/storage":              Core,
 	"/plugins":                       Core,
 	"/plugins/[plugin]/[page]":       Core,
 	"/settings/move":                 Core,
@@ -97,6 +98,7 @@ var loopOwners = map[string]Owner{
 	"backups":          Core,
 	"downloads":        Core,
 	"schedules":        Core,
+	"startup_retry":    Core,
 	"sessions":         Core,
 	"log_secrets":      Core,
 	"health":           Core,
@@ -123,6 +125,8 @@ var loopOwners = map[string]Owner{
 	"follow_notices":   Media,
 	"music_warm":       music,
 	"trailer_pass":     Media,
+
+	"release_policy_holds": Media,
 }
 
 // JobKinds gives every Job kind its owner. A Job of a part that is off

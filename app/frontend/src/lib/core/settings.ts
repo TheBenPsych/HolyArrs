@@ -76,6 +76,7 @@ export const sections: Section[] = [
 	// Harbor: every settings change with old and new values and Undo, and all settings as one file.
 	{ href: '/settings/changes', group: 'system', tint: 'gray', label: 'What changed', icon: 'replay', about: 'Every settings change, with Undo, and save all settings as one file' },
 	{ href: '/settings/backups', group: 'system', tint: 'blue', get label() { return t('core.settings.backups.label'); }, icon: 'archive', get about() { return t('core.settings.backups.about'); } },
+	{ href: '/settings/storage', group: 'system', tint: 'blue', get label() { return t('core.settings.storage.label'); }, icon: 'gauge', get about() { return t('core.settings.storage.about'); }, need: 'owner' },
 	{ href: '/settings/logs', group: 'system', tint: 'gray', get label() { return t('core.settings.logs.label'); }, icon: 'copy', get about() { return t('core.settings.logs.about'); }, need: 'users' },
 	{ href: '/settings/this-app', group: 'system', tint: 'gray', get label() { return t('core.settings.thisApp.label'); }, icon: 'info', get about() { return t('core.settings.thisApp.about'); } },
 	{ href: '/settings/danger', group: 'system', tint: 'red', get label() { return t('core.settings.danger.label'); }, icon: 'alert', get about() { return t('core.settings.danger.about'); }, need: 'users' },

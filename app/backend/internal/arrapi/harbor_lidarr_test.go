@@ -479,7 +479,8 @@ func TestSonarrSide_DeleteEpisodeFile(t *testing.T) {
 		SELECT ?, '{}', ?, '{}', version_id, ?, ?, 'imported', 'move', json_array(id) FROM slots WHERE item_id = ?`, pinStamp, pinStamp, rel, pinStamp, items[0])
 	r.exec("UPDATE slots SET state = 'in_library', file_id = ? WHERE item_id = ?", file, items[0])
 	lib := &library.Service{Store: r.st, Now: func() time.Time { return pinClock }}
-	r.son = Sonarr(Deps{Store: r.st, Library: lib, Now: func() time.Time { return pinClock }})
+	// Harbor turns "Let these apps delete files" on when Sonarr moves over.
+	r.son = Sonarr(Deps{Store: r.st, Library: lib, Now: func() time.Time { return pinClock }, DeleteFiles: func(context.Context) bool { return true }})
 	if code, b := r.send("DELETE", "episodefile/"+itoa(file), ""); code != 200 {
 		t.Fatalf("delete: %d %s", code, b)
 	}

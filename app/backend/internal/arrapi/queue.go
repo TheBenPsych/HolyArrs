@@ -29,9 +29,9 @@ type queueRow struct {
 	Episode                 *episode       `json:"episode,omitempty"`
 	Series                  *series        `json:"series,omitempty"`
 	MovieID                 int64          `json:"movieId,omitempty"`
-	Movie                   *movie         `json:"movie,omitempty"`
-	ArtistID                int64          `json:"artistId,omitempty"` // Lidarr
+	ArtistID                int64          `json:"artistId,omitempty"` // Lidarr: one row per album
 	AlbumID                 int64          `json:"albumId,omitempty"`
+	Movie                   *movie         `json:"movie,omitempty"`
 	Languages               []language     `json:"languages"`
 	Quality                 map[string]any `json:"quality"`
 	CustomFormats           []any          `json:"customFormats"`
@@ -124,8 +124,8 @@ type queueSlot struct {
 	titleID  int64
 	itemKind string
 	season   *int
-	hasFile  bool
 	partID   int64
+	hasFile  bool
 }
 
 // queueDefaultSize is the page size when the caller sends none. The old
@@ -268,7 +268,9 @@ func (h *handler) queueRows(ctx context.Context, withEpisode bool) ([]queueRow, 
 		base := d.row
 		base.Protocol = arrProtocol(base.Protocol)
 		base.Sizeleft = int64(float64(base.Size) * (1 - min(max(base.progress, 0), 1)))
-		base.Languages, base.CustomFormats, base.Quality = []language{}, []any{}, qualityOfRelease(h.side, base.Title)
+		if h.side != "lidarr" {
+			base.Languages, base.CustomFormats, base.Quality = []language{}, []any{}, qualityOfRelease(h.side, base.Title)
+		}
 		base.StatusMessages = []statusMsg{}
 		blocked, importing := false, false
 		for _, id := range d.slots {
@@ -307,7 +309,7 @@ func (h *handler) queueRows(ctx context.Context, withEpisode bool) ([]queueRow, 
 			done := utc(now.Add(time.Duration(*base.eta) * time.Second))
 			base.EstimatedCompletionTime = &done
 		}
-		seen, seenAlbum := map[int64]bool{}, map[int64]bool{}
+		seen := map[int64]bool{}
 		for n, id := range d.slots {
 			q, ok := slots[id]
 			if !ok || seen[q.itemID] {
@@ -329,16 +331,16 @@ func (h *handler) queueRows(ctx context.Context, withEpisode bool) ([]queueRow, 
 				continue
 			}
 			if h.side == "lidarr" {
-				// One row per album of the download, as Lidarr has it.
-				if q.itemKind != "track" || seenAlbum[q.partID] {
+				// One row per album, as Lidarr has it: a pack of three albums is three rows.
+				if q.itemKind != "track" || q.partID == 0 || seen[-q.partID] {
 					continue
 				}
-				seenAlbum[q.partID] = true
+				seen[-q.partID] = true
 				row.ArtistID, row.AlbumID = q.titleID, q.partID
 				out = append(out, row)
 				continue
 			}
-			if q.itemKind == "movie" {
+			if h.side == "radarr" && q.itemKind == "movie" {
 				row.MovieID = q.titleID
 				out = append(out, row)
 				break
