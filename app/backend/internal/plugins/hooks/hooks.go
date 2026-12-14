@@ -1,5 +1,5 @@
 // Package hooks lets reviewed plugins provide parts of HolyArrs: a download
-// client, a search source, a bot-check solver, a subtitle site, assistant tools, pages, Home widgets, title page
+// client, a media server, a search source, a bot-check solver, a subtitle site, assistant tools, pages, Home widgets, title page
 // sections, events, user names and media streams.
 //
 // A plugin never listens: the net lock keeps it off every port. It asks
@@ -18,15 +18,19 @@ const (
 	Sections   = "sections"
 	Pages      = "pages"
 	Botcheck   = "botcheck"
+	// MediaServer is a media server a plugin serves (plugin://<id>).
+	MediaServer = "mediaserver"
 )
 
 // Scopes are the plugin scopes each provider hook needs.
 var Scopes = map[string]string{
-	Downloader: "sources.downloader",
-	Releases:   "sources.releases",
-	Tools:      "assistant.tools",
-	Events:     "alerts.events.subscribe",
-	Sections:   "pages.title-section",
-	Pages:      "pages.add",
-	Botcheck:   "sources.botcheck",
+	Downloader:    "sources.downloader",
+	Releases:      "sources.releases",
+	Tools:         "assistant.tools",
+	Events:        "alerts.events.subscribe",
+	Sections:      "pages.title-section",
+	Pages:         "pages.add",
+	Botcheck:      "sources.botcheck",
+	ReleasePolicy: "sources.release-policy",
+	MediaServer:   "media-servers.provider",
 }

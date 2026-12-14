@@ -23,7 +23,6 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
-	"net/http/httptest"
 	"regexp"
 	"strconv"
 	"strings"
@@ -48,12 +47,11 @@ func (h *handler) glowfinRoutes(mux *http.ServeMux) {
 		// anything left to sort by hand.
 		writeJSON(w, http.StatusOK, []any{})
 	})
-	if h.side == "radarr" {
-		mux.HandleFunc("GET /movie/lookup/tmdb", h.lookupMovieTMDB)
-		mux.HandleFunc("DELETE /moviefile/{id}", h.deleteMovieFile)
-	} else {
+	// One file deletes and the TMDB lookup are HolyArrs's own now
+	// (file_delete.go, lookupMovieByID); Harbor turns "Let these apps delete
+	// files" on when Sonarr or Radarr moves over (harbor/media).
+	if h.side == "sonarr" {
 		mux.HandleFunc("DELETE /episodefile/bulk", h.deleteEpisodeFiles)
-		mux.HandleFunc("DELETE /episodefile/{id}", h.deleteEpisodeFile)
 	}
 }
 
@@ -307,21 +305,6 @@ func removeOutcome(w http.ResponseWriter, err error) {
 	}
 }
 
-func (h *handler) deleteMovieFile(w http.ResponseWriter, r *http.Request) {
-	id, ok := pathID(w, r)
-	if !ok {
-		return
-	}
-	tid, kind, err := h.fileTitle(r.Context(), id)
-	if err == nil && kind != "movie" {
-		err = sql.ErrNoRows
-	}
-	if err == nil {
-		_, err = h.Library.RemoveFileOf(r.Context(), tid, id, library.RemoveChoice{DeleteFiles: true}, true, actor(r))
-	}
-	removeOutcome(w, err)
-}
-
 // removeEpisodeFile moves one episode file to the holding folder. The
 // episodes it filled stay kept up to date as they were, so Harbor looks
 // for a new copy (Sonarr keeps watching an episode whose file is deleted).
@@ -350,19 +333,16 @@ func (h *handler) removeEpisodeFile(ctx context.Context, id int64, by domain.Act
 	})
 }
 
-func (h *handler) deleteEpisodeFile(w http.ResponseWriter, r *http.Request) {
-	id, ok := pathID(w, r)
-	if !ok {
-		return
-	}
-	removeOutcome(w, h.removeEpisodeFile(r.Context(), id, actor(r)))
-}
-
 func (h *handler) deleteEpisodeFiles(w http.ResponseWriter, r *http.Request) {
 	var in struct {
 		IDs []int64 `json:"episodeFileIds"`
 	}
 	if !readJSONBody(w, r, &in) {
+		return
+	}
+	// As HolyArrs's one-file delete: only with "Let these apps delete files" on.
+	if h.DeleteFiles == nil || !h.DeleteFiles(r.Context()) {
+		message(w, http.StatusConflict, filesOff)
 		return
 	}
 	var last error
@@ -410,31 +390,4 @@ func (h *handler) downloadClients(w http.ResponseWriter, r *http.Request) {
 			"fields": []map[string]any{{"name": field, "value": cat}}, "tags": []int{}})
 	}
 	writeJSON(w, http.StatusOK, out)
-}
-
-// lookupMovieTMDB answers Radarr's lookup by TMDB number with one movie.
-func (h *handler) lookupMovieTMDB(w http.ResponseWriter, r *http.Request) {
-	id := atoi64(query(r, "tmdbId"))
-	if id <= 0 {
-		message(w, http.StatusBadRequest, "send tmdbId")
-		return
-	}
-	r2 := r.Clone(r.Context())
-	q := r2.URL.Query()
-	q.Set("term", "tmdb:"+strconv.FormatInt(id, 10))
-	r2.URL.RawQuery = q.Encode()
-	rec := httptest.NewRecorder()
-	h.lookupMovies(rec, r2)
-	if rec.Code != http.StatusOK {
-		w.WriteHeader(rec.Code)
-		_, _ = w.Write(rec.Body.Bytes())
-		return
-	}
-	var list []json.RawMessage
-	if json.Unmarshal(rec.Body.Bytes(), &list) != nil || len(list) == 0 {
-		notFound(w)
-		return
-	}
-	w.Header().Set("Content-Type", "application/json; charset=utf-8")
-	_, _ = w.Write(list[0])
 }
