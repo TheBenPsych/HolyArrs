@@ -176,15 +176,19 @@ func (d *Door) search(q *req) {
 	// No multi search on this metadata route: movies, shows and people.
 	all := []any{}
 	pages, total := 1.0, 0.0
+	answered := false
+	var lastErr error
 	for _, k := range []struct{ path, kind string }{{"/search/movie", "movie"}, {"/search/tv", "tv"}, {"/search/person", "person"}} {
 		b, err := d.TMDB(q.ctx, k.path, url.Values{"query": {words}, "page": {pageParam(q)}, "include_adult": {"false"}, "language": {"en-US"}})
 		if err != nil {
+			lastErr = err
 			continue
 		}
 		m, ok := decode(b)
 		if !ok {
 			continue
 		}
+		answered = true
 		pg := page(m, k.kind)
 		all = append(all, pg["results"].([]any)...)
 		if f, ok := pg["totalPages"].(float64); ok && f > pages {
@@ -193,6 +197,17 @@ func (d *Door) search(q *req) {
 		if f, ok := pg["totalResults"].(float64); ok {
 			total += f
 		}
+	}
+	// Nobody answered: that is a failed look, not "nothing found". Glowfin
+	// (and the plugin between) kept the empty answer and showed no results
+	// for a real show ("the voice", 2026-12-14).
+	if !answered {
+		msg := "Harbor couldn't reach TMDB"
+		if lastErr != nil {
+			msg += ": " + lastErr.Error()
+		}
+		fail(q, http.StatusBadGateway, msg)
+		return
 	}
 	sortByPopularity(all)
 	d.mark(q.ctx, all)
