@@ -83,7 +83,7 @@
 	});
 	const tabOf = (l: Line) => l.tab;
 	const tabCounts = $derived(
-		(['missing', 'better', 'waiting'] as MissingTab[]).reduce((m, x) => ((m[x] = lines.filter((l) => tabOf(l) === x).length), m), {} as Record<MissingTab, number>)
+		(['missing', 'specials', 'better', 'waiting'] as MissingTab[]).reduce((m, x) => ((m[x] = lines.filter((l) => tabOf(l) === x).length), m), {} as Record<MissingTab, number>)
 	);
 	const inTab = $derived(lines.filter((l) => tabOf(l) === tab));
 	const kindsHere = $derived((['movie', 'show', 'anime', 'artist', 'manga'] as ShelfId[]).filter((k) => inTab.some((l) => l.kind === k)));
@@ -183,7 +183,7 @@
 	</header>
 
 	<nav class="mi-tabs" aria-label="Missing lists">
-		{#each ['missing', 'better', 'waiting'] as MissingTab[] as x (x)}
+		{#each ['missing', 'specials', 'better', 'waiting'] as MissingTab[] as x (x)}
 			<a href={href({ tab: x === 'missing' ? null : x, only: null, kind: null })} class:on={tab === x} aria-current={tab === x ? 'page' : undefined} data-testid="harbor-missing-tab-{x}">{MISSING_TAB_NAME[x]}{#if loaded}<b class={x}>{tabCounts[x] ?? 0}</b>{/if}</a>
 		{/each}
 	</nav>
@@ -194,13 +194,13 @@
 			{#each kindsHere as k (k)}<a class="mi-chip" class:on={kind === k} href={href({ only: k })}>{KIND_NAME[k]}</a>{/each}
 		</div>
 		<span class="mi-grow"></span>
-		<span class="mi-note">{tab === 'waiting' ? 'Harbor grabs each one by itself once it comes out' : 'Harbor keeps looking by itself, every few hours'}</span>
+		<span class="mi-note">{tab === 'waiting' ? 'Harbor grabs each one by itself once it comes out' : tab === 'specials' ? 'Story specials Harbor hunts by itself. Nothing to do; they fill in on their own' : 'Harbor keeps looking by itself, every few hours'}</span>
 	</div>
 
 	{#if failed && !rows.length}
 		<div class="mi-empty"><p>Harbor could not load this list: {failed}</p><button type="button" class="btn" onclick={() => ((loaded = false), void load())}>Try again</button></div>
 	{:else if loaded && !shown.length}
-		<p class="mi-empty">{tab === 'missing' ? 'Nothing is missing. Everything Harbor follows is here.' : tab === 'better' ? 'Every copy already meets its quality rule.' : 'Nothing Harbor follows is waiting to come out.'}</p>
+		<p class="mi-empty">{tab === 'missing' ? 'Nothing is missing. Everything Harbor follows is here.' : tab === 'specials' ? 'No specials are missing.' : tab === 'better' ? 'Every copy already meets its quality rule.' : 'Nothing Harbor follows is waiting to come out.'}</p>
 	{:else if shown.length}
 		<div class="mi-table" role="table" aria-label={MISSING_TAB_NAME[tab]}>
 			<div class="tr th" role="row"><span role="columnheader"></span><span role="columnheader">What</span><span role="columnheader" class="c-when">When</span><span role="columnheader" class="c-look">{tab === 'waiting' ? '' : 'Last look'}</span><span role="columnheader"></span></div>

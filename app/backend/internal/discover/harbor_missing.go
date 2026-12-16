@@ -4,6 +4,8 @@ package discover
 // 2026-11-30). One list for every kind, in three tabs:
 //
 //   - missing: out already, followed, and not here (or the download failed)
+//   - specials: the same, for Season 0 (Ben 2026-12-15: story specials are
+//     hunted on every show, so they crowded out the real missing episodes)
 //   - better:  here, but below the quality rule, so Harbor still upgrades it
 //   - waiting: followed, but not out yet
 //
@@ -118,6 +120,9 @@ func harborMissingRows(items []harborMissingItem) []HarborMissingRow {
 		tab := harborTab(it.state)
 		if tab == "" {
 			continue
+		}
+		if tab == "missing" && it.itemKind == "episode" && it.hasNums && it.season == 0 {
+			tab = "specials"
 		}
 		k := key{it.titleID, tab}
 		if _, ok := groups[k]; !ok {

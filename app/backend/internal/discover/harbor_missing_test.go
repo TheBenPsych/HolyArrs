@@ -33,8 +33,11 @@ func TestHarborMissingRows(t *testing.T) {
 	if r := got[3]["better"]; r.Count != 1 {
 		t.Fatalf("movie row: %+v", r)
 	}
-	if r := got[4]["missing"]; r.What != "Specials 3, 4" {
+	if r := got[4]["specials"]; r.What != "Specials 3, 4" {
 		t.Fatalf("specials row: %+v", r)
+	}
+	if _, ok := got[4]["missing"]; ok {
+		t.Fatal("specials must stay off the Missing tab")
 	}
 	if _, ok := got[5]; ok {
 		t.Fatal("a title that is here must not be listed")

@@ -327,12 +327,12 @@ export interface MissingRow {
 	failed?: boolean;
 }
 
-export type MissingTab = 'missing' | 'better' | 'waiting';
+export type MissingTab = 'missing' | 'specials' | 'better' | 'waiting';
 
-export const MISSING_TAB_NAME: Record<MissingTab, string> = { missing: 'Missing', better: 'Could be better', waiting: 'Waiting to come out' };
+export const MISSING_TAB_NAME: Record<MissingTab, string> = { missing: 'Missing', specials: 'Specials', better: 'Could be better', waiting: 'Waiting to come out' };
 
 export function readMissingTab(v: string | null): MissingTab {
-	return v === 'better' || v === 'waiting' ? v : 'missing';
+	return v === 'specials' || v === 'better' || v === 'waiting' ? v : 'missing';
 }
 
 /** "Aired Sunday", "Aired last week", "Aired January", "Aired 2020", "Comes out Dec 9"; movies and albums say "Out". */
