@@ -91,29 +91,29 @@
 	.shade { position: fixed; inset: 0; z-index: 60; background: var(--scrim); border: 0; }
 	.drawer { position: fixed; inset-block: 0; inset-inline-end: 0; z-index: 61; width: min(700px, 100vw); display: flex; flex-direction: column; background: var(--surface-1); border-inline-start: 1px solid var(--line-strong); box-shadow: var(--shadow-lift); outline: none; }
 	.dh { display: flex; align-items: center; gap: 14px; padding: 20px 22px; border-bottom: 1px solid var(--line); }
-	.dh h2 { margin: 0; font: 600 19px/1.25 var(--font-ui); }
-	.dh p { margin: 4px 0 0; font-size: 14px; }
+	.dh h2 { margin: 0; font: 600 var(--fs-4)/1.25 var(--font-ui); }
+	.dh p { margin: 4px 0 0; font-size: var(--fs-2); }
 	.grow { flex: 1; min-width: 0; }
 	.muted { color: var(--text-muted); }
-	.hic { width: 34px; height: 34px; border-radius: 8px; display: grid; place-items: center; flex: none; background: color-mix(in srgb, var(--ok) 18%, transparent); color: var(--ok); }
-	.x { width: 36px; height: 36px; display: grid; place-items: center; border-radius: 8px; border: 0; background: none; color: var(--text-muted); cursor: pointer; }
+	.hic { width: 34px; height: 34px; border-radius: var(--r-b); display: grid; place-items: center; flex: none; background: color-mix(in srgb, var(--ok) 18%, transparent); color: var(--ok); }
+	.x { width: 36px; height: 36px; display: grid; place-items: center; border-radius: var(--r-b); border: 0; background: none; color: var(--text-muted); cursor: pointer; }
 	.x:hover { background: var(--surface-2); color: var(--text); }
 	.body { position: relative; flex: 1; overflow-y: auto; padding: 22px; display: flex; flex-direction: column; gap: 12px; }
 	.chart { width: 100%; height: 230px; display: block; }
 	.lim { stroke: var(--fail); stroke-dasharray: 6 5; stroke-width: 1.5; }
-	.limw { position: absolute; right: 22px; margin: 2px 0 0; transform: translateY(calc(22px - 100%)); color: var(--fail); font-size: 13px; pointer-events: none; }
-	.axis { display: flex; justify-content: space-between; color: var(--text-muted); font-size: 13px; }
-	.seg { display: inline-flex; align-self: flex-start; gap: 2px; padding: 3px; margin-top: 10px; border: 1px solid var(--line-strong); border-radius: 10px; }
-	.seg button { height: 34px; padding: 0 16px; border: 0; border-radius: 7px; background: none; color: var(--text-muted); font: 500 14.5px/1 var(--font-ui); cursor: pointer; }
+	.limw { position: absolute; right: 22px; margin: 2px 0 0; transform: translateY(calc(22px - 100%)); color: var(--fail); font-size: var(--fs-2); pointer-events: none; }
+	.axis { display: flex; justify-content: space-between; color: var(--text-muted); font-size: var(--fs-2); }
+	.seg { display: inline-flex; align-self: flex-start; gap: 2px; padding: 3px; margin-top: 10px; border: 1px solid var(--line-strong); border-radius: var(--r-b); }
+	.seg button { height: 34px; padding: 0 16px; border: 0; border-radius: var(--r-s); background: none; color: var(--text-muted); font: 500 var(--fs-2)/1 var(--font-ui); cursor: pointer; }
 	.seg button.on { background: var(--surface-3); color: var(--text); }
 	.seg button:focus-visible, .x:focus-visible { outline: none; box-shadow: var(--focus-ring); }
-	h3 { margin: 18px 0 0; font: 600 12px/1 var(--font-ui); letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-faint); }
-	.notes { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; font-size: 15px; }
+	h3 { margin: 18px 0 0; font: 600 var(--fs-1)/1 var(--font-ui); letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-faint); }
+	.notes { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; font-size: var(--fs-3); }
 	.notes li { display: flex; align-items: baseline; gap: 12px; }
 	.dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--ok); transform: translateY(-1px); }
 	.dot.amber { background: var(--wait); }
 	.dot.red { background: var(--fail); }
-	.skeleton { height: 230px; border-radius: 10px; background: var(--surface-2); }
+	.skeleton { height: 230px; border-radius: var(--r-b); background: var(--surface-2); }
 	.empty { padding: 40px 0; text-align: center; }
 	@media (max-width: 599px) {
 		.dh { padding: 16px; }

@@ -4,6 +4,8 @@
      missing, and Glowfin's "Subtitles are wrong" reports, with why),
      Recently added, Timing fixed and Turned down. -->
 <script lang="ts">
+	import HarborEmpty from './HarborEmpty.svelte';
+	import HarborPageHead from './HarborPageHead.svelte';
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
 	import Icon from '#lib/ui/Icon.svelte';
@@ -102,20 +104,18 @@
 <svelte:head><title>Subtitles · Harbor</title></svelte:head>
 
 <section class="sp" data-testid="harbor-subtitles">
-	<header class="sp-head">
-		<span class="sp-ico" aria-hidden="true"><Icon name="subtitle" size={22} /></span>
-		<h1>Subtitles</h1>
-		<span class="sp-sub">Replaces Bazarr</span>
-		<span class="grow"></span>
-		<a class="btn" href={to('/settings/subtitles')}><Icon name="settings" size={16} />Subtitle settings</a>
-		{#if tab === 'needs' && (stats?.missing ?? 0) > 0}
-			<button type="button" class="btn primary" disabled={gettingAll} onclick={() => void getAll()} data-testid="harbor-subs-get-all"><HarborGlyph name="wand" size={16} />{gettingAll ? 'Starting…' : 'Get all missing'}</button>
-		{/if}
-	</header>
+	<HarborPageHead icon="subtitle" title="Subtitles" sub="Replaces Bazarr">
+		{#snippet actions()}
+			<a class="btn" href={to('/settings/subtitles')}><Icon name="settings" size={16} />Subtitle settings</a>
+			{#if tab === 'needs' && (stats?.missing ?? 0) > 0}
+				<button type="button" class="btn primary" disabled={gettingAll} onclick={() => void getAll()} data-testid="harbor-subs-get-all"><HarborGlyph name="wand" size={16} />{gettingAll ? 'Starting…' : 'Get all missing'}</button>
+			{/if}
+		{/snippet}
+	</HarborPageHead>
 
-	<nav class="sp-tabs" aria-label="Subtitle lists">
+	<nav class="hp-chips" aria-label="Subtitle lists">
 		{#each PAGE_TABS as x (x.id)}
-			<a href={x.id === 'needs' ? to('/subtitles') : to(`/subtitles?tab=${x.id}`)} class:on={tab === x.id} aria-current={tab === x.id ? 'page' : undefined}>
+			<a class="hp-chip" href={x.id === 'needs' ? to('/subtitles') : to(`/subtitles?tab=${x.id}`)} class:on={tab === x.id} aria-current={tab === x.id ? 'page' : undefined}>
 				{x.label}{#if x.id === 'needs' && stats}<b>{(stats.missing + stats.reported).toLocaleString('en-US')}</b>{/if}
 			</a>
 		{/each}
@@ -134,9 +134,9 @@
 	{/if}
 
 	{#if failed && !rows.length}
-		<div class="empty"><p>Harbor could not load this list: {failed}</p><button type="button" class="btn" onclick={() => void load(tab)}>Try again</button></div>
+		<HarborEmpty icon="alert">Harbor could not load this list: {failed}{#snippet action()}<button type="button" class="btn" onclick={() => void load(tab)}>Try again</button>{/snippet}</HarborEmpty>
 	{:else if loaded && !rows.length}
-		<p class="empty">{tab === 'needs' ? 'Nothing needs subtitles. Everything has the ones it wants.' : tab === 'added' ? 'Harbor has not added any subtitles yet.' : tab === 'timing' ? 'No timing has been fixed yet.' : 'Nothing has been turned down.'}</p>
+		<HarborEmpty icon="subtitle">{tab === 'needs' ? 'Nothing needs subtitles. Everything has the ones it wants.' : tab === 'added' ? 'Harbor has not added any subtitles yet.' : tab === 'timing' ? 'No timing has been fixed yet.' : 'Nothing has been turned down.'}</HarborEmpty>
 	{:else if rows.length}
 		<div class="tbl" role="table" aria-label="Subtitles">
 			<div class="tr th" role="row"><span role="columnheader"></span><span role="columnheader">What</span><span role="columnheader" class="c-why">{tab === 'needs' ? 'Why' : tab === 'turned' ? 'Why' : 'What happened'}</span><span role="columnheader"></span></div>
@@ -173,53 +173,43 @@
 	onfindother={() => { chooseOpen = true; }} />
 
 <style>
-	.sp { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; min-width: 0; padding: 8px 0 64px; font: 400 14.5px/1.4 var(--font-ui); color: var(--text); }
-	.grow { flex: 1; }
-	.sp-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-	.sp-ico { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 10px; background: color-mix(in srgb, var(--sea-subtitles) 16%, transparent); color: var(--sea-subtitles); }
-	.sp-head h1 { margin: 0; font: 600 30px/1.15 var(--font-ui); letter-spacing: -0.01em; }
-	.sp-sub { color: var(--text-muted); font-size: 16px; padding-top: 6px; }
-	.sp-tabs { display: flex; gap: 28px; border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; }
-	.sp-tabs a { flex: none; display: flex; align-items: center; gap: 8px; padding: 6px 0 14px; border-bottom: 2px solid transparent; margin-bottom: -1px; color: var(--text-muted); font: 500 16px/1 var(--font-ui); text-decoration: none; }
-	.sp-tabs a.on { color: var(--text); border-bottom-color: var(--text); }
-	.sp-tabs b { min-width: 22px; height: 22px; padding: 0 6px; display: grid; place-items: center; border-radius: 999px; background: var(--sea-subtitles); color: #241800; font: 600 12px/1 var(--font-ui); }
+	.sp { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; min-width: 0; padding: 0 0 64px; font: 400 var(--fs-2)/1.4 var(--font-ui); color: var(--text); }
 	.tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
-	.tile { display: grid; gap: 6px; padding: 16px 18px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-1); }
-	.tile span { color: var(--text-muted); font-size: 14px; }
-	.tile b { font: 600 28px/1.1 var(--font-ui); }
-	.tile small { color: var(--text-muted); font-size: 13.5px; }
-	.note { margin: 0; display: flex; gap: 8px; align-items: flex-start; padding: 10px 12px; border-radius: 10px; background: var(--surface-2); color: var(--text-muted); font-size: 13.5px; }
+	.tile { display: grid; gap: 6px; padding: 16px 18px; border: 1px solid var(--line); border-radius: var(--r-c); background: var(--surface-1); }
+	.tile span { color: var(--text-muted); font-size: var(--fs-2); }
+	.tile b { font: 600 var(--fs-5)/1.1 var(--font-ui); }
+	.tile small { color: var(--text-muted); font-size: var(--fs-2); }
+	.note { margin: 0; display: flex; gap: 8px; align-items: flex-start; padding: 10px 12px; border-radius: var(--r-b); background: var(--surface-2); color: var(--text-muted); font-size: var(--fs-2); }
 	.note a { color: var(--accent-text); }
-	.tbl { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--surface-1); }
+	.tbl { border: 1px solid var(--line); border-radius: var(--r-c); overflow: hidden; background: var(--surface-1); }
 	.tr { display: grid; grid-template-columns: 52px minmax(180px, 1.3fr) minmax(200px, 1.7fr) auto; gap: 16px; align-items: center; min-height: 72px; padding: 0 18px; border-top: 1px solid var(--line); }
-	.tr.th { min-height: 44px; border-top: 0; color: var(--text-faint); font-size: 13px; }
+	.tr.th { min-height: 44px; border-top: 0; color: var(--text-faint); font-size: var(--fs-2); }
 	.tr:not(.th):hover { background: var(--surface-2); }
 	.tr.rep { background: color-mix(in srgb, var(--sea-subtitles) 7%, transparent); }
-	.c-art img, .c-art .blank { width: 38px; height: 56px; object-fit: cover; border-radius: 4px; display: block; background: var(--surface-3); }
+	.c-art img, .c-art .blank { width: 38px; height: 56px; object-fit: cover; border-radius: var(--r-s); display: block; background: var(--surface-3); }
 	.c-what { display: grid; gap: 3px; min-width: 0; }
 	.c-what a, .c-what b { color: var(--text); font-weight: 500; text-decoration: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	.c-what a:hover { text-decoration: underline; }
-	.c-what small { display: flex; align-items: center; gap: 7px; color: var(--text-muted); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.c-what small { display: flex; align-items: center; gap: 7px; color: var(--text-muted); font-size: var(--fs-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	.c-what small i { width: 7px; height: 7px; border-radius: 50%; background: var(--c); flex: none; }
 	.c-what small em { font-style: normal; }
 	.c-why { color: var(--text); }
 	.c-why small { color: var(--text-faint); }
 	.c-acts { display: flex; gap: 6px; justify-content: flex-end; }
-	.btn { display: inline-flex; align-items: center; gap: 7px; height: 40px; padding: 0 16px; border-radius: 8px; border: 1px solid var(--line-strong); background: var(--surface-2); color: var(--text); font: 500 14px/1 var(--font-ui); text-decoration: none; white-space: nowrap; cursor: pointer; }
+	.btn { display: inline-flex; align-items: center; gap: 7px; height: 40px; padding: 0 16px; border-radius: var(--r-b); border: 1px solid var(--line-strong); background: var(--surface-2); color: var(--text); font: 500 var(--fs-2)/1 var(--font-ui); text-decoration: none; white-space: nowrap; cursor: pointer; }
 	.btn:hover:not(:disabled) { background: var(--surface-3); }
 	.btn:disabled { opacity: 0.55; cursor: default; }
 	.btn.sm { height: 36px; padding: 0 14px; background: transparent; }
 	.btn.primary { background: var(--accent-fill); border-color: transparent; color: var(--accent-ink); font-weight: 600; }
-	.btn:focus-visible, .sp-tabs a:focus-visible { outline: none; box-shadow: var(--focus-ring); }
-	.empty { display: grid; justify-items: start; gap: 10px; margin: 24px 0; color: var(--text-muted); font-size: 15px; }
+	.btn:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+	.empty { display: grid; justify-items: start; gap: 10px; margin: 24px 0; color: var(--text-muted); font-size: var(--fs-3); }
 	.more { display: grid; place-items: center; }
 	@media (max-width: 1100px) { .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 	@media (max-width: 900px) {
 		.tr { grid-template-columns: 44px minmax(0, 1fr) auto; padding: 10px 14px; }
-		.c-why { grid-column: 2 / 4; grid-row: 2; color: var(--text-muted); font-size: 13.5px; }
+		.c-why { grid-column: 2 / 4; grid-row: 2; color: var(--text-muted); font-size: var(--fs-2); }
 		.tr.th .c-why { display: none; }
 		.c-art { grid-row: 1 / span 2; }
 		.c-acts .btn.sm { width: 38px; padding: 0; justify-content: center; font-size: 0; gap: 0; }
-		.sp-ico, .sp-sub { display: none; }
 	}
 </style>

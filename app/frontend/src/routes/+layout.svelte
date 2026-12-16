@@ -121,6 +121,10 @@
 		!towerNow.answer ? undefined : towerNow.answer.alerts.some((a) => a.level === 'red') ? 'red' : towerNow.answer.alerts.length ? 'amber' : 'green'
 	);
 	const sideMenu = $derived(harborSideMenu(rawSections, { manager: allowed('manage_library'), towerDot }));
+	// A page that has its own place in the side menu never shows a back arrow.
+	const menuPage = $derived(
+		[...sideMenu.groups.flatMap((g) => g.rows), ...sideMenu.bottom].some((r) => r.tabs.some((t) => t.href.split('?')[0] === path))
+	);
 	const path = $derived(appPath(page.url.pathname));
 	// Harbor: the side-menu row and page tab for this page.
 	const sideNow = $derived(sideHere(sideMenu, path, (page.shallow?.url ?? page.url).searchParams));
@@ -556,9 +560,9 @@
 			<HarborSideMenu menu={sideMenu} here={sideNow.row?.id ?? null} {link} {brandHref} {searchKey} {collapsed} {account} />
 		{/snippet}
 		{#snippet tabbar()}<TabBar items={tabs} />{#if skin.value !== 'sea'}<HarborTaskbar menu={sideMenu} here={sideNow.row?.id ?? null} {link} title={sideNow.row?.label ?? 'Harbor'} />{/if}{/snippet}
-		<main id="main" tabindex="-1" class:bleed={path === '/downloads' || (path.startsWith('/downloads/') && path !== '/downloads/history') || /^\/plugins\/[^/]+\/[^/]+$/.test(path)}>
+		<main id="main" tabindex="-1" class:bleed={(path.startsWith('/downloads/') && path !== '/downloads/history') || /^\/plugins\/[^/]+\/[^/]+$/.test(path)}>
 			{#if skin.value !== 'sea'}<HarborTitleBar title={sideNow.row?.label ?? 'Harbor'} />{/if}
-			<HarborPageBar row={sideNow.row} tab={sideNow.tab} {link} {searchKey} keepField={ownField(path)} back={detail} />
+			<HarborPageBar row={sideNow.row} tab={sideNow.tab} {link} {searchKey} keepField={ownField(path) && path !== '/settings'} back={detail && !menuPage} />
 			{#if offHere}
 				<section class="part-off" role="status" data-testid="part-off"><h1>{t('frame.layout.partOff')}</h1><p>{t(offHere.includes(' and ') ? 'frame.layout.partsAreOff' : 'frame.layout.partIsOff', { parts: offHere })}</p><p class="muted">{t('frame.layout.partOffHint')}</p></section>
 			{:else}{@render children()}{/if}

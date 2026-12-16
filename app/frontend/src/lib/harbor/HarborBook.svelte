@@ -183,12 +183,12 @@
 
 <style>
 	.bk-top { display: flex; gap: 26px; align-items: flex-start; }
-	.bk-cover { position: relative; width: 200px; flex: none; aspect-ratio: 2 / 3; border-radius: 10px; overflow: hidden; background: var(--surface-3); display: grid; place-items: center; text-align: center; padding: 12px; color: var(--text-muted); }
+	.bk-cover { position: relative; width: 200px; flex: none; aspect-ratio: 2 / 3; border-radius: var(--r-b); overflow: hidden; background: var(--surface-3); display: grid; place-items: center; text-align: center; padding: 12px; color: var(--text-muted); }
 	.bk-cover img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 	.bk-words { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
-	.bk-words h1 { margin: 0; font: 600 30px/1.15 var(--font-ui); }
-	.bk-by { margin: 0; color: var(--text-muted); font-size: 15.5px; }
-	.bk-desc { margin: 0; font-size: 15px; line-height: 1.55; max-width: 60rem; display: -webkit-box; -webkit-line-clamp: 6; line-clamp: 6; -webkit-box-orient: vertical; overflow: hidden; }
+	.bk-words h1 { margin: 0; font: 600 var(--fs-6)/1.15 var(--font-ui); }
+	.bk-by { margin: 0; color: var(--text-muted); font-size: var(--fs-3); }
+	.bk-desc { margin: 0; font-size: var(--fs-3); line-height: 1.55; max-width: 60rem; display: -webkit-box; -webkit-line-clamp: 6; line-clamp: 6; -webkit-box-orient: vertical; overflow: hidden; }
 	.bk-fmts { display: grid; gap: 12px; }
 	.bk-n { width: 28px; text-align: center; color: var(--text-muted); font-weight: 600; flex: none; }
 	.bk-here { background: color-mix(in srgb, var(--sea-books) 8%, transparent); }
@@ -196,6 +196,6 @@
 	@media (max-width: 767px) {
 		.bk-top { flex-direction: column; align-items: center; text-align: center; }
 		.bk-cover { width: 150px; }
-		.bk-words h1 { font-size: 24px; }
+		.bk-words h1 { font-size: var(--fs-5); }
 	}
 </style>

@@ -6,6 +6,7 @@
      nightly internet check. The older tabs (Jobs, Downloads, Rules,
      Shrinker) are one tap away under "More". -->
 <script lang="ts">
+	import HarborPageHead from './HarborPageHead.svelte';
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
 	import Icon, { type IconName } from '#lib/ui/Icon.svelte';
@@ -151,26 +152,23 @@
 </script>
 
 <section class="tower" aria-label="Tower" data-testid="harbor-tower-page">
-	<header class="top">
-		<span class="ticon"><Icon name="tools" size={20} /></span>
-		<div class="grow">
-			<h1>Tower</h1>
-			{#if sub}<span class="muted sub">{sub}</span>{/if}
-		</div>
-		<a class="btn" href={to('/settings/alerts')}><Icon name="bell" size={16} />Alerts</a>
-		<details class="more-menu">
-			<summary class="btn icon" aria-label="More Tower pages"><Icon name="more" size={18} /></summary>
-			<div class="menu" role="menu">
-				<a role="menuitem" href={to('/tower?tab=jobs')}>Harbor's own jobs</a>
-				<a role="menuitem" href={to('/tower?tab=downloads')}>Downloads and safety checks</a>
-				<a role="menuitem" href={to('/tower?tab=rules')}>Everyday rules</a>
-				<a role="menuitem" href={to('/tower?tab=shrinker')}>Shrinker</a>
-				<a role="menuitem" href={to('/tower?tab=switchover')}>Switch-over check</a>
-				<a role="menuitem" href={to('/tower?tab=drops')}>Drop folders</a>
-				<a role="menuitem" href={to('/settings/health')}>Health checks</a>
-			</div>
-		</details>
-	</header>
+	<HarborPageHead icon="tools" title="Tower" sub={sub ?? ''}>
+		{#snippet actions()}
+			<a class="btn tower-alerts" href={to('/settings/alerts')}><Icon name="bell" size={16} />Alerts</a>
+			<details class="more-menu">
+				<summary class="btn icon" aria-label="More Tower pages"><Icon name="more" size={18} /></summary>
+				<div class="menu" role="menu">
+					<a role="menuitem" href={to('/tower?tab=jobs')}>Harbor's own jobs</a>
+					<a role="menuitem" href={to('/tower?tab=downloads')}>Downloads and safety checks</a>
+					<a role="menuitem" href={to('/tower?tab=rules')}>Everyday rules</a>
+					<a role="menuitem" href={to('/tower?tab=shrinker')}>Shrinker</a>
+					<a role="menuitem" href={to('/tower?tab=switchover')}>Switch-over check</a>
+					<a role="menuitem" href={to('/tower?tab=drops')}>Drop folders</a>
+					<a role="menuitem" href={to('/settings/health')}>Health checks</a>
+				</div>
+			</details>
+		{/snippet}
+	</HarborPageHead>
 
 	{#each alerts as a (a.key)}
 		<div class="al {a.level === 'red' ? 'r' : 'a'}" data-testid="tower-alert">
@@ -191,8 +189,7 @@
 		{#each tiles as tl (tl.id)}
 			{@const sp = spark(tl.id)}
 			<button type="button" class="tile {tl.tone}" onclick={() => openTile(tl.id as DayTile)} aria-label="{tl.label}: {tl.value}. Show the last 24 hours">
-				<span class="tl"><Icon name={tl.icon as IconName} size={16} />{tl.label}</span>
-				<b>{tl.value}</b>
+				<span class="th"><Icon name={tl.icon as IconName} size={16} /><span><small>{tl.label}</small><b>{tl.value}</b></span></span>
 				<svg viewBox="0 0 200 36" preserveAspectRatio="none" aria-hidden="true">
 					{#if sp.line}<path d={sp.area} class="ar" /><path d={sp.line} class="ln" vector-effect="non-scaling-stroke" />{/if}
 				</svg>
@@ -328,111 +325,99 @@
 {#if open}<HarborTowerChart tile={open} onclose={() => openTile(null)} />{/if}
 
 <style>
-	.tower { display: flex; flex-direction: column; gap: 16px; max-width: 1480px; margin: 0 auto; }
+	.tower { display: flex; flex-direction: column; gap: 16px; }
 	.muted { color: var(--text-muted); }
 	.grow { flex: 1; min-width: 0; }
-	.top { display: flex; align-items: center; gap: 14px; }
-	.top .grow { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
-	.top h1 { margin: 0; font: 600 30px/1.15 var(--font-ui); letter-spacing: -0.01em; }
-	.top .sub { font-size: 15px; }
-	.ticon { width: 44px; height: 44px; border-radius: 10px; display: grid; place-items: center; background: var(--surface-2); border: 1px solid var(--line); color: var(--text-muted); flex: none; }
-	.btn { display: inline-flex; align-items: center; gap: 7px; height: 38px; padding: 0 14px; border-radius: 9px; border: 1px solid var(--line-strong); background: var(--surface-1); color: var(--text); font: 500 14px/1 var(--font-ui); text-decoration: none; white-space: nowrap; cursor: pointer; flex: none; }
+	.btn { display: inline-flex; align-items: center; gap: 7px; height: 38px; padding: 0 14px; border-radius: var(--r-b); border: 1px solid var(--line-strong); background: var(--surface-1); color: var(--text); font: 500 var(--fs-2)/1 var(--font-ui); text-decoration: none; white-space: nowrap; cursor: pointer; flex: none; }
 	.btn:hover:not(:disabled) { background: var(--surface-2); }
 	.btn:disabled { opacity: 0.55; cursor: default; }
-	.btn.sm { height: 32px; padding: 0 13px; font-size: 13.5px; }
+	.btn.sm { height: 32px; padding: 0 13px; font-size: var(--fs-2); }
 	.btn.icon { width: 38px; padding: 0; justify-content: center; list-style: none; }
 	.btn.icon::-webkit-details-marker { display: none; }
 	.btn:focus-visible, .more:focus-visible, .tile:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 	.more-menu { position: relative; }
-	.menu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 20; min-width: 240px; padding: 6px; border-radius: 10px; border: 1px solid var(--line-strong); background: var(--surface-1); box-shadow: var(--shadow-lift); display: flex; flex-direction: column; }
-	.menu a { padding: 10px 12px; border-radius: 7px; color: var(--text); text-decoration: none; font-size: 14px; }
+	.menu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 20; min-width: 240px; padding: 6px; border-radius: var(--r-b); border: 1px solid var(--line-strong); background: var(--surface-1); box-shadow: var(--shadow-lift); display: flex; flex-direction: column; }
+	.menu a { padding: 10px 12px; border-radius: var(--r-s); color: var(--text); text-decoration: none; font-size: var(--fs-2); }
 	.menu a:hover, .menu a:focus-visible { background: var(--surface-2); outline: none; }
-
-	.al { display: flex; align-items: center; gap: 12px; margin: 0; padding: 10px 12px 10px 14px; border-radius: 12px; border: 1px solid; font-size: 15px; }
+	.al { display: flex; align-items: center; gap: 12px; margin: 0; padding: 10px 12px 10px 14px; border-radius: var(--r-c); border: 1px solid; font-size: var(--fs-3); }
 	.al p { flex: 1; min-width: 0; margin: 0; }
 	.al b { font-weight: 600; }
-	.ai { width: 32px; height: 32px; border-radius: 8px; display: grid; place-items: center; flex: none; }
+	.ai { width: 32px; height: 32px; border-radius: var(--r-b); display: grid; place-items: center; flex: none; }
 	.al.r { background: color-mix(in srgb, var(--fail) 12%, var(--surface-1)); border-color: color-mix(in srgb, var(--fail) 42%, transparent); }
 	.al.r .ai { background: color-mix(in srgb, var(--fail) 22%, transparent); color: var(--fail); }
 	.al.a { background: color-mix(in srgb, var(--wait) 9%, var(--surface-1)); border-color: color-mix(in srgb, var(--wait) 36%, transparent); }
 	.al.a .ai { background: color-mix(in srgb, var(--wait) 20%, transparent); color: var(--wait); }
-
-	.tiles { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
-	.tile { display: flex; flex-direction: column; gap: 8px; padding: 14px 14px 10px; border-radius: 12px; background: var(--surface-1); border: 1px solid var(--line); color: var(--text); text-align: start; cursor: pointer; min-width: 0; font: inherit; }
+	.tiles { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; }
+	.tile { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border-radius: var(--r-b); background: var(--surface-1); border: 1px solid var(--line); color: var(--text); text-align: start; cursor: pointer; min-width: 0; font: inherit; }
 	.tile:hover { background: var(--surface-2); }
-	.tl { display: flex; align-items: center; gap: 8px; color: var(--text-muted); font-size: 14px; }
-	.tl :global(.icon) { color: var(--ok); }
-	.tile b { font: 600 19px/1.2 var(--font-ui); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-	.tile svg { width: 100%; height: 36px; display: block; }
+	/* Same tile as Home (Harbor finish H8), with the last day drawn under it. */
+	.th { display: flex; align-items: center; gap: 10px; min-width: 0; }
+	.th > span { min-width: 0; }
+	.th small { display: block; font-size: var(--fs-1); color: var(--text-muted); }
+	.th :global(.icon) { color: var(--ok); flex: none; }
+	.tile b { display: block; font: 600 var(--fs-3)/1.3 var(--font-ui); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.tile svg { width: 100%; height: 28px; display: block; }
 	.tile .ln { fill: none; stroke: var(--ok); stroke-width: 2; stroke-linejoin: round; }
 	.tile .ar { fill: color-mix(in srgb, var(--ok) 16%, transparent); }
-	.tile.live .tl :global(.icon), .tile.live .ln { color: var(--sea-home); stroke: var(--sea-home); }
-	.tile.amber { border-color: color-mix(in srgb, var(--wait) 45%, transparent); }
-	.tile.amber b, .tile.amber .tl :global(.icon) { color: var(--wait); }
+	.tile.live .th :global(.icon), .tile.live .ln { color: var(--sea-home); stroke: var(--sea-home); }
+	.tile.amber { border-color: color-mix(in srgb, var(--wait) 45%, transparent); background: color-mix(in srgb, var(--wait) 8%, var(--surface-1)); }
+	.tile.amber b, .tile.amber .th :global(.icon) { color: var(--wait); }
 	.tile.amber .ln { stroke: var(--wait); }
 	.tile.amber .ar { fill: color-mix(in srgb, var(--wait) 16%, transparent); }
-	.tile.red { border-color: color-mix(in srgb, var(--fail) 50%, transparent); }
-	.tile.red b, .tile.red .tl :global(.icon) { color: var(--fail); }
+	.tile.red { border-color: color-mix(in srgb, var(--fail) 50%, transparent); background: color-mix(in srgb, var(--fail) 10%, var(--surface-1)); }
+	.tile.red b, .tile.red .th :global(.icon) { color: var(--fail); }
 	.tile.red .ln { stroke: var(--fail); }
 	.tile.red .ar { fill: color-mix(in srgb, var(--fail) 16%, transparent); }
-
 	.grid { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 18px; align-items: start; }
-	.card { background: var(--surface-1); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+	.card { background: var(--surface-1); border: 1px solid var(--line); border-radius: var(--r-c); overflow: hidden; }
 	.card.wide { grid-column: 1 / -1; }
 	.card-h { display: flex; align-items: center; gap: 10px; padding: 14px 18px; border-bottom: 1px solid var(--line); }
-	.card-h h2 { margin: 0; font: 600 17px/1.2 var(--font-ui); }
-	.card-h .sub { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-	.hic { width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; flex: none; background: var(--surface-3); color: var(--text-muted); }
+	.card-h h2 { margin: 0; font: 600 var(--fs-3)/1.2 var(--font-ui); }
+	.card-h .sub { font-size: var(--fs-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+	.hic { width: 30px; height: 30px; border-radius: var(--r-b); display: grid; place-items: center; flex: none; background: var(--surface-3); color: var(--text-muted); }
 	.hic.amber { background: color-mix(in srgb, var(--wait) 18%, transparent); color: var(--wait); }
 	.hic.violet { background: color-mix(in srgb, var(--sea-discover) 18%, transparent); color: var(--sea-discover); }
-	.more { margin-inline-start: auto; color: var(--accent-text); font: 500 14px/1 var(--font-ui); text-decoration: none; background: none; border: 0; cursor: pointer; padding: 4px 0; white-space: nowrap; }
+	.more { margin-inline-start: auto; color: var(--accent-text); font: 500 var(--fs-2)/1 var(--font-ui); text-decoration: none; background: none; border: 0; cursor: pointer; padding: 4px 0; white-space: nowrap; }
 	.more:hover { text-decoration: underline; }
-	.empty { margin: 0; padding: 22px 18px; color: var(--text-muted); font-size: 14px; }
+	.empty { margin: 0; padding: 22px 18px; color: var(--text-muted); font-size: var(--fs-2); }
 	.empty a { color: var(--accent-text); }
-
 	.dot { display: inline-block; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--ok); }
 	.dot.amber { background: var(--wait); }
 	.dot.red { background: var(--fail); }
 	.dot.grey { background: var(--text-faint); }
-
-	.drow { display: grid; grid-template-columns: minmax(120px, 170px) minmax(0, 1fr) 44px 56px minmax(96px, auto); align-items: center; gap: 14px; padding: 13px 18px; border-top: 1px solid var(--line); font-size: 15px; }
+	.drow { display: grid; grid-template-columns: minmax(120px, 170px) minmax(0, 1fr) 44px 56px minmax(96px, auto); align-items: center; gap: 14px; padding: 13px 18px; border-top: 1px solid var(--line); font-size: var(--fs-3); }
 	.card-h + .drow { border-top: 0; }
 	.dn { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	.dn b { font-weight: 500; }
-	.dn .muted { font-size: 13.5px; }
-	.bar { display: block; height: 5px; border-radius: 3px; background: var(--line-strong); overflow: hidden; }
-	.bar i { display: block; height: 100%; background: var(--accent); border-radius: 3px; }
+	.dn .muted { font-size: var(--fs-2); }
+	.bar { display: block; height: 5px; border-radius: var(--r-s); background: var(--line-strong); overflow: hidden; }
+	.bar i { display: block; height: 100%; background: var(--accent); border-radius: var(--r-s); }
 	.bar i.warm { background: var(--wait); }
-	.note { grid-column: span 2; font-size: 14.5px; }
-	.pct, .tmp { font-size: 14px; font-variant-numeric: tabular-nums; }
-	.state { display: inline-flex; align-items: center; gap: 7px; color: var(--ok); font-size: 14.5px; white-space: nowrap; }
+	.note { grid-column: span 2; font-size: var(--fs-2); }
+	.pct, .tmp { font-size: var(--fs-2); font-variant-numeric: tabular-nums; }
+	.state { display: inline-flex; align-items: center; gap: 7px; color: var(--ok); font-size: var(--fs-2); white-space: nowrap; }
 	.state.amber { color: var(--wait); }
 	.state.amber .dot { background: var(--wait); }
 	.state.red { color: var(--fail); }
 	.state.red .dot { background: var(--fail); }
-
-	.arow, .jrow, .brow { display: flex; align-items: center; gap: 14px; padding: 12px 18px; border-top: 1px solid var(--line); font-size: 15px; }
+	.arow, .jrow, .brow { display: flex; align-items: center; gap: 14px; padding: 12px 18px; border-top: 1px solid var(--line); font-size: var(--fs-3); }
 	.card-h + .arow, .card-h + .jrow, .card-h + .brow { border-top: 0; }
 	.an { flex: 0 0 180px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-	.al2 { flex: 1; min-width: 0; font-size: 14.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.al2 { flex: 1; min-width: 0; font-size: var(--fs-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	.jrow .grow, .brow .grow { display: flex; flex-direction: column; gap: 4px; }
 	.jrow b, .brow b { font-weight: 500; }
-	.jrow .muted, .brow .muted { font-size: 14px; }
-	.ji { width: 36px; height: 36px; border-radius: 8px; display: grid; place-items: center; flex: none; background: color-mix(in srgb, var(--ok) 14%, transparent); color: var(--ok); }
+	.jrow .muted, .brow .muted { font-size: var(--fs-2); }
+	.ji { width: 36px; height: 36px; border-radius: var(--r-b); display: grid; place-items: center; flex: none; background: color-mix(in srgb, var(--ok) 14%, transparent); color: var(--ok); }
 	.ji.amber { background: color-mix(in srgb, var(--wait) 16%, transparent); color: var(--wait); }
-	.nx { flex: none; color: var(--text-muted); font-size: 14px; white-space: nowrap; }
+	.nx { flex: none; color: var(--text-muted); font-size: var(--fs-2); white-space: nowrap; }
 	.brow { align-items: flex-start; }
 	.brow .dot { margin-top: 7px; }
-
 	@media (max-width: 1279px) { .tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 	@media (max-width: 1023px) { .grid { grid-template-columns: minmax(0, 1fr); } }
 	@media (max-width: 599px) {
-		.top h1 { font-size: 24px; }
-		.top .sub { font-size: 13px; }
-		.top > .btn:not(.icon) { display: none; }
 		.tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-		.tile b { font-size: 16px; }
-		.al { flex-wrap: wrap; font-size: 14px; }
+	.tile b { display: block; font: 600 var(--fs-3)/1.3 var(--font-ui); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+		.al { flex-wrap: wrap; font-size: var(--fs-2); }
 		.drow { grid-template-columns: minmax(0, 1fr) auto; row-gap: 6px; padding: 12px 14px; }
 		.drow .bar, .drow .note { grid-column: 1 / -1; order: 3; }
 		.drow .pct, .drow .tmp { display: none; }

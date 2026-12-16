@@ -85,7 +85,7 @@
 	.harbor-strip {
 		--tone: var(--info);
 		display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; gap: 10px; margin: 0 0 18px; padding: 14px 18px;
-		border: 1px solid var(--line); border-inline-start: 4px solid var(--tone); border-radius: 14px;
+		border: 1px solid var(--line); border-inline-start: 4px solid var(--tone); border-radius: var(--r-c);
 		background: color-mix(in srgb, var(--tone) 7%, var(--surface-1));
 	}
 	.tone-landed { --tone: var(--ok); }
@@ -93,32 +93,32 @@
 	.tone-need { --tone: var(--accent); }
 	.tone-bad { --tone: var(--fail); }
 	.tone-quiet { --tone: var(--text-faint); }
-	.sentence { display: flex; align-items: baseline; gap: 10px; margin: 0; font: 600 18px/1.35 var(--font-display); color: var(--text); }
+	.sentence { display: flex; align-items: baseline; gap: 10px; margin: 0; font: 600 var(--fs-4)/1.35 var(--font-display); color: var(--text); }
 	.dot { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--tone); transform: translateY(-1px); }
 	.facts { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding-inline-start: 20px; }
-	.facts span { padding: 3px 9px; border-radius: 999px; background: var(--surface-2, var(--surface-1)); border: 1px solid var(--line); font: 600 12px/1.3 var(--font-ui); color: var(--text-muted); }
+	.facts span { padding: 3px 9px; border-radius: var(--r-b); background: var(--surface-2, var(--surface-1)); border: 1px solid var(--line); font: 600 var(--fs-1)/1.3 var(--font-ui); color: var(--text-muted); }
 
 	.seasons { display: grid; gap: 6px; padding-inline-start: 20px; }
 	.blocks { display: flex; flex-wrap: wrap; gap: 4px; margin: 0; padding: 0; list-style: none; }
-	.block { display: grid; place-items: center; min-width: 26px; height: 22px; padding: 0 4px; border-radius: 5px; font: 700 11px/1 var(--font-ui); color: #fff; }
+	.block { display: grid; place-items: center; min-width: 26px; height: 22px; padding: 0 4px; border-radius: var(--r-s); font: 600 var(--fs-1)/1 var(--font-ui); color: #fff; }
 	.block.complete, .k.complete { background: var(--ok); }
 	.block.gaps, .k.gaps { background: var(--accent); }
 	.block.coming, .k.coming { background: var(--wait); }
 	.block.unaired, .k.unaired { background: color-mix(in srgb, var(--text) 30%, transparent); }
 	.block.skipped, .k.skipped { background: transparent; border: 1.5px dashed color-mix(in srgb, var(--text) 35%, transparent); color: var(--text-muted); }
-	.key { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0; font: 500 12px/1 var(--font-ui); color: var(--text-faint); }
-	.k { width: 10px; height: 10px; border-radius: 3px; margin-inline-start: 8px; }
+	.key { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0; font: 500 var(--fs-1)/1 var(--font-ui); color: var(--text-faint); }
+	.k { width: 10px; height: 10px; border-radius: var(--r-s); margin-inline-start: 8px; }
 	.k:first-child { margin-inline-start: 0; }
 
 	.more { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding-top: 8px; border-top: 1px solid var(--line); }
-	.more-word { font: 700 12px/1 var(--font-ui); letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-faint); margin-inline-end: 4px; }
-	.more button { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface-1); color: var(--text); font: 600 13px/1 var(--font-ui); cursor: pointer; }
+	.more-word { font: 600 var(--fs-1)/1 var(--font-ui); letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-faint); margin-inline-end: 4px; }
+	.more button { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border: 1px solid var(--line); border-radius: var(--r-b); background: var(--surface-1); color: var(--text); font: 600 var(--fs-2)/1 var(--font-ui); cursor: pointer; }
 	.more button:hover { border-color: var(--tone); }
 	.more button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 	@media (max-width: 767px) {
 		.harbor-strip { padding: 12px 14px; }
-		.sentence { font-size: 16px; }
+		.sentence { font-size: var(--fs-3); }
 		.facts, .seasons { padding-inline-start: 0; }
 		.more { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: -14px; padding-inline: 14px; }
 		.more button { flex: none; }

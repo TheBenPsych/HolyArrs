@@ -98,7 +98,7 @@
 		padding: calc(12px + env(safe-area-inset-top)) var(--gutter) 10px;
 		/* A soft fade, not a slab: the page drifts under the floating glass. */
 		background: linear-gradient(to bottom, color-mix(in srgb, var(--bg) 92%, transparent) 0, color-mix(in srgb, var(--bg) 70%, transparent) 70%, transparent);
-		transition: transform var(--bar-glide, 0.3s ease), background-color var(--dur-slow, 0.4s) var(--ease-out, ease);
+		transition: transform var(--bar-glide, var(--speed-slow) ease), background-color var(--dur-slow, 0.4s) var(--ease-out, ease);
 		will-change: transform;
 	}
 	.harbor-top.away { transform: translateY(-100%); pointer-events: none; }
@@ -115,36 +115,36 @@
 		box-shadow: 0 10px 30px rgb(0 0 0 / 22%);
 	}
 
-	.brand { display: flex; align-items: center; gap: 10px; height: 44px; border-radius: 14px; color: var(--text); text-decoration: none; white-space: nowrap; }
+	.brand { display: flex; align-items: center; gap: 10px; height: 44px; border-radius: var(--r-c); color: var(--text); text-decoration: none; white-space: nowrap; }
 	.brand:focus-visible { outline: none; box-shadow: var(--focus-ring); }
-	.mk { width: 36px; height: 36px; flex: none; display: grid; place-items: center; border-radius: 12px; background: var(--harbor-grad); box-shadow: 0 6px 20px rgb(157 107 255 / 45%); }
+	.mk { width: 36px; height: 36px; flex: none; display: grid; place-items: center; border-radius: var(--r-c); background: var(--harbor-grad); box-shadow: 0 6px 20px rgb(157 107 255 / 45%); }
 	/* Harbor's mark on the glow gradient: a small white chart diamond. */
 	.mk::after { content: ''; width: 10px; height: 20px; background: #fff; clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
-	.word { font: 800 20px/1 var(--font-display); letter-spacing: 0.01em; }
+	.word { font: 600 var(--fs-4)/1 var(--font-display); letter-spacing: 0.01em; }
 
 	.ib { width: 44px; height: 44px; flex: none; display: grid; place-items: center; border-radius: 50%; color: var(--text); }
 	.ib:hover { background: var(--harbor-glass-2); }
 	.ib:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 
-	.pill { flex: none; display: flex; gap: 4px; padding: 5px; border-radius: 999px; }
+	.pill { flex: none; display: flex; gap: 4px; padding: 5px; border-radius: var(--r-pill); }
 	.pill a {
-		position: relative; display: flex; align-items: center; gap: 8px; height: 42px; padding: 0 18px; border-radius: 999px;
-		color: var(--text-muted); font: 700 15px/1 var(--font-ui); text-decoration: none; white-space: nowrap;
-		transition: color var(--dur-fast, 0.15s) var(--ease-out, ease), background-color var(--dur-fast, 0.15s) var(--ease-out, ease), box-shadow var(--dur, 0.25s) var(--ease-out, ease);
+		position: relative; display: flex; align-items: center; gap: 8px; height: 42px; padding: 0 18px; border-radius: var(--r-pill);
+		color: var(--text-muted); font: 600 var(--fs-3)/1 var(--font-ui); text-decoration: none; white-space: nowrap;
+		transition: color var(--dur-fast, var(--speed-out)) var(--ease-out, ease), background-color var(--dur-fast, var(--speed-out)) var(--ease-out, ease), box-shadow var(--dur, var(--speed-in)) var(--ease-out, ease);
 	}
 	.pill a:hover { color: var(--text); background: var(--harbor-glass-2); }
 	.pill a.on { color: #fff; background: var(--harbor-grad); box-shadow: 0 6px 22px rgb(255 95 162 / 35%); }
 	.pill a:focus-visible { outline: none; box-shadow: var(--focus-ring); }
-	.pill em { font-style: normal; min-width: 20px; height: 20px; padding: 0 6px; display: grid; place-items: center; border-radius: 999px; background: #fff; color: #0b1220; font: 800 11px/1 var(--font-ui); }
+	.pill em { font-style: normal; min-width: 20px; height: 20px; padding: 0 6px; display: grid; place-items: center; border-radius: var(--r-pill); background: #fff; color: #0b1220; font: 600 var(--fs-1)/1 var(--font-ui); }
 	.pill i { position: absolute; top: 8px; right: 10px; width: 8px; height: 8px; border-radius: 50%; background: var(--harbor-amber); box-shadow: 0 0 10px var(--harbor-amber); }
 
 	/* The one search, a slimmer glass pill so the places stay in the middle. */
 	.srch { min-width: 0; }
 	.srch :global(.ui-search) { width: clamp(200px, 20vw, 300px); }
 	.phone-search { display: none; }
-	.srch-pill { display: flex; align-items: center; gap: 10px; width: clamp(200px, 20vw, 300px); height: 44px; padding: 0 8px 0 16px; border-radius: 999px; color: var(--text-muted); font: 600 14px/1 var(--font-ui); cursor: pointer; }
+	.srch-pill { display: flex; align-items: center; gap: 10px; width: clamp(200px, 20vw, 300px); height: 44px; padding: 0 8px 0 16px; border-radius: var(--r-pill); color: var(--text-muted); font: 600 var(--fs-2)/1 var(--font-ui); cursor: pointer; }
 	.srch-pill .t { flex: 1; text-align: start; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-	.srch-pill kbd { padding: 3px 7px; border: 1px solid var(--harbor-edge); border-radius: 6px; font: 600 11px/1.3 var(--font-ui); color: var(--text-muted); }
+	.srch-pill kbd { padding: 3px 7px; border: 1px solid var(--harbor-edge); border-radius: var(--r-s); font: 600 var(--fs-1)/1.3 var(--font-ui); color: var(--text-muted); }
 	.srch-pill:hover { color: var(--text); background: var(--harbor-glass-2); }
 	.srch-pill:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 
@@ -153,16 +153,16 @@
 	.tabs { display: flex; justify-content: center; gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 2px 0; }
 	.tabs::-webkit-scrollbar { display: none; }
 	.tab {
-		flex: none; display: flex; align-items: center; gap: 7px; height: 34px; padding: 0 16px; border-radius: 999px;
+		flex: none; display: flex; align-items: center; gap: 7px; height: 34px; padding: 0 16px; border-radius: var(--r-b);
 		background: var(--harbor-glass); border: 1px solid var(--harbor-edge); color: var(--text-muted);
 		-webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
-		font: 700 13.5px/1 var(--font-ui); text-decoration: none; white-space: nowrap;
-		transition: color var(--dur-fast, 0.15s) var(--ease-out, ease), background-color var(--dur-fast, 0.15s) var(--ease-out, ease);
+		font: 600 var(--fs-2)/1 var(--font-ui); text-decoration: none; white-space: nowrap;
+		transition: color var(--dur-fast, var(--speed-out)) var(--ease-out, ease), background-color var(--dur-fast, var(--speed-out)) var(--ease-out, ease);
 	}
 	.tab:hover { color: var(--text); }
 	.tab.on { background: var(--harbor-chip-on); color: var(--harbor-chip-on-text); border-color: transparent; }
 	.tab:focus-visible { outline: none; box-shadow: var(--focus-ring); }
-	.tab b { min-width: 18px; height: 18px; padding: 0 5px; display: grid; place-items: center; border-radius: 999px; background: var(--accent-fill); color: #fff; font: 800 10.5px/1 var(--font-ui); }
+	.tab b { min-width: 18px; height: 18px; padding: 0 5px; display: grid; place-items: center; border-radius: var(--r-b); background: var(--accent-fill); color: #fff; font: 600 10.5px/1 var(--font-ui); }
 
 	/* Narrower screens: the places show icons only, then the search becomes a button. */
 	@media (max-width: 1239px) {
@@ -182,8 +182,8 @@
 		.harbor-top { padding: calc(8px + env(safe-area-inset-top)) var(--gutter) 6px; gap: 4px; }
 		.row { min-height: 46px; }
 		.pill { display: none; }
-		.word { font-size: 18px; }
-		.mk { width: 32px; height: 32px; border-radius: 10px; }
+		.word { font-size: var(--fs-4); }
+		.mk { width: 32px; height: 32px; border-radius: var(--r-b); }
 		.tabs { justify-content: flex-start; margin: 0 calc(-1 * var(--gutter)); padding: 2px var(--gutter); }
 	}
 	.blead, .btools { display: flex; flex: none; align-items: center; gap: 8px; }

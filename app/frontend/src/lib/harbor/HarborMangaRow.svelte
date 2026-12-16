@@ -74,16 +74,16 @@
 <style>
 	.harbor-manga-row { display: grid; gap: 10px; margin: 8px 0 24px; }
 	.top { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
-	h2 { margin: 0; font: 700 20px/1.2 var(--font-display); color: var(--text); }
-	.all { font: 600 13px/1 var(--font-ui); color: var(--accent-text); text-decoration: none; }
-	.note { margin: 0; font: 500 14px/1.4 var(--font-ui); color: var(--text-muted); }
+	h2 { margin: 0; font: 600 var(--fs-4)/1.2 var(--font-display); color: var(--text); }
+	.all { font: 600 var(--fs-2)/1 var(--font-ui); color: var(--accent-text); text-decoration: none; }
+	.note { margin: 0; font: 500 var(--fs-2)/1.4 var(--font-ui); color: var(--text-muted); }
 	ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
 	a[href] { text-decoration: none; }
-	li a { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 12px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface-1); }
+	li a { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 12px; padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--r-c); background: var(--surface-1); }
 	li a:hover { background: var(--surface-2); }
-	img, .nocover { width: 56px; height: 80px; border-radius: 8px; object-fit: cover; background: var(--surface-2); }
-	.nocover { display: grid; place-items: center; font: 700 22px/1 var(--font-display); color: var(--text-faint); }
+	img, .nocover { width: 56px; height: 80px; border-radius: var(--r-b); object-fit: cover; background: var(--surface-2); }
+	.nocover { display: grid; place-items: center; font: 600 var(--fs-4)/1 var(--font-display); color: var(--text-faint); }
 	.words { display: grid; gap: 3px; min-width: 0; }
-	.what { font: 700 15px/1.3 var(--font-display); color: var(--text); overflow-wrap: anywhere; }
-	.why { font: 500 13px/1.4 var(--font-ui); color: var(--text-muted); }
+	.what { font: 600 var(--fs-3)/1.3 var(--font-display); color: var(--text); overflow-wrap: anywhere; }
+	.why { font: 500 var(--fs-2)/1.4 var(--font-ui); color: var(--text-muted); }
 </style>

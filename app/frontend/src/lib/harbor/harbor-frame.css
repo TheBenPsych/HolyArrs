@@ -1,0 +1,71 @@
+/* Harbor finish pass (Ben 2026-12-15): the one page frame (H2), sea green as the
+   only "you are here" colour (H4), one chip (H5) and one empty card (H7).
+   Every Harbor page uses these classes instead of drawing its own. Loaded after
+   harbor-sea.css; the Harbor 95 / Glass themes (harbor-skins.css) still win. */
+
+/* H2: page name, icon and buttons in the same spot on every page. */
+.hp-frame { display: grid; gap: 0; min-width: 0; }
+.hp-head { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; min-height: 44px; min-width: 0; }
+.hp-ico { width: 40px; height: 40px; flex: none; display: grid; place-items: center; border-radius: var(--r-b); background: var(--accent-soft); color: var(--accent); }
+.hp-head h1 { margin: 0; font: 600 var(--fs-6)/1.15 var(--font-ui); letter-spacing: -0.01em; color: var(--text); min-width: 0; overflow-wrap: anywhere; }
+.hp-sub { color: var(--text-muted); font: 400 var(--fs-2)/1.3 var(--font-ui); }
+.hp-grow { flex: 1; }
+.hp-acts { display: flex; align-items: center; gap: 8px; flex-wrap: nowrap; min-width: 0; }
+
+/* The side-menu row's other pages, as one row of tabs under the name. */
+.hp-links { display: flex; gap: 24px; margin-top: 16px; border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; mask-image: linear-gradient(90deg, black calc(100% - 24px), transparent); }
+.hp-links::-webkit-scrollbar { display: none; }
+.hp-links a { flex: none; display: flex; align-items: center; gap: 8px; padding: 2px 0 12px; margin-bottom: -1px; border-bottom: 2px solid transparent; color: var(--text-muted); font: 500 var(--fs-3)/1 var(--font-ui); text-decoration: none; white-space: nowrap; }
+.hp-links a:hover { color: var(--text); }
+.hp-links a.on { color: var(--text); border-bottom-color: var(--accent); }
+.hp-links a:focus-visible { outline: none; box-shadow: var(--focus-ring); border-radius: var(--r-s); }
+.hp-links b { min-width: 20px; height: 20px; padding: 0 6px; display: grid; place-items: center; border-radius: var(--r-pill); background: var(--accent-soft); color: var(--accent-text); font: 600 var(--fs-1)/1 var(--font-ui); }
+
+/* H5: one chip for every filter row (Needs you, Missing, Everything, Movies...). */
+.hp-chips { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; min-width: 0; }
+.hp-chip { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 14px; border-radius: var(--r-pill); border: 1px solid var(--line-strong); background: transparent; color: var(--text-muted); font: 500 var(--fs-2)/1 var(--font-ui); text-decoration: none; white-space: nowrap; cursor: pointer; }
+.hp-chip:hover { color: var(--text); background: var(--surface-2); }
+.hp-chip.on, .hp-chip[aria-current='page'], .hp-chip[aria-pressed='true'], .hp-chip[aria-checked='true'] { color: var(--text); background: var(--accent-soft); border-color: var(--accent); }
+.hp-chip:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.hp-chip:disabled { opacity: 0.5; cursor: default; }
+.hp-chip b, .hp-chip .n { font-weight: 500; color: var(--accent-text); }
+.hp-chip b.bad { min-width: 20px; height: 20px; padding: 0 6px; display: grid; place-items: center; border-radius: var(--r-pill); background: var(--fail); color: var(--accent-ink); font: 600 var(--fs-1)/1 var(--font-ui); }
+
+/* H7: one calm card when a list is empty. */
+.hp-empty { display: grid; justify-items: center; gap: 12px; padding: 40px 20px; border: 1px solid var(--line); border-radius: var(--r-c); background: var(--surface-1); text-align: center; }
+.hp-empty-ico { width: 44px; height: 44px; display: grid; place-items: center; border-radius: var(--r-pill); background: var(--surface-2); color: var(--accent); }
+.hp-empty p { margin: 0; max-width: 52ch; color: var(--text-muted); font: 400 var(--fs-3)/1.5 var(--font-ui); }
+
+@media (max-width: 767px) {
+	.hp-head { gap: 10px; min-height: 0; }
+	.hp-ico { display: none; }
+	.hp-acts { flex-wrap: wrap; }
+	.hp-head h1 { font-size: var(--fs-5); }
+	.hp-links { margin-top: 12px; gap: 20px; }
+	/* Filter chips scroll sideways on a phone instead of stacking up. */
+	.hp-chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; mask-image: linear-gradient(90deg, black calc(100% - 24px), transparent); }
+	.hp-chips::-webkit-scrollbar { display: none; }
+	.hp-empty { padding: 28px 16px; }
+}
+
+/* H3: every Harbor page fills the same width, starting on the same left line;
+   very wide screens stop at one calm limit (left aligned, like the side menu). */
+:is([data-testid='harbor-home'], [data-testid='harbor-discover'], [data-testid='harbor-requests'], [data-testid='harbor-calendar'],
+	[data-testid='harbor-library'], [data-testid='harbor-missing'], [data-testid='harbor-subtitles'], [data-testid='harbor-downloads'],
+	[data-testid='harbor-history'], [data-testid='harbor-tower-page'], [data-testid='harbor-settings'], [data-testid='harbor-books'],
+	[data-testid='harbor-following'], [data-testid='harbor-drops'], [data-testid='harbor-manga'], [data-testid='harbor-manga-grid']) {
+	width: 100%;
+	max-width: var(--page-max, 1480px);
+	margin-inline: 0;
+	box-sizing: border-box;
+}
+
+/* H6: the loading spinner shows the Harbor mark, not HolyArrs' star.
+   PageLoader (an upstream file) only names its star group .pl-star. */
+[data-testid='page-loader'] .pl-star { display: none; }
+[data-testid='page-loader'] .ow::before { content: ''; position: absolute; inset: 16px; border-radius: var(--r-b); background: var(--accent); }
+[data-testid='page-loader'] .ow::after { content: ''; position: absolute; left: 50%; top: 50%; width: 10px; height: 18px; translate: -50% -50%; background: white; clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
+
+/* H5: inside a grid the cards line up by their tops. The upstream rule
+   `.card + .card { margin-top }` pushed every card after the first down. */
+:is([data-testid='harbor-tower-page'], [data-testid='harbor-settings'], [data-testid='harbor-home']) :is(.grid, .groups, .cols) > .card + .card { margin-top: 0; }

@@ -38,7 +38,7 @@
 
 {#snippet row(r: SideRow)}
 	<li>
-		<a href={link(r.href)} class="ni" class:on={here === r.id} style:--c="var(--sea-{r.id})" aria-current={here === r.id ? 'page' : undefined} title={collapsed ? r.label : undefined} data-testid="side-{r.id}">
+		<a href={link(r.href)} class="ni" class:on={here === r.id} style:--c="var(--accent)" aria-current={here === r.id ? 'page' : undefined} title={collapsed ? r.label : undefined} data-testid="side-{r.id}">
 			<Icon name={r.icon as IconName} size={19} />
 			<span class="t">{r.label}</span>
 			{#if r.badge}<em class="count" aria-label={r.badgeLabel ?? `${r.badge} new`}>{r.badge > 99 ? '99+' : r.badge}</em>
@@ -81,19 +81,19 @@
 	.harbor-side.collapsed { width: var(--sidebar-collapsed); padding-inline: 10px; }
 	@media (max-width: 767px) { .harbor-side { display: none; } }
 
-	.brand { display: flex; align-items: center; gap: 10px; padding: 2px 8px 14px; color: var(--text); text-decoration: none; font: 600 17px/1 var(--font-ui); }
+	.brand { display: flex; align-items: center; gap: 10px; padding: 2px 8px 14px; color: var(--text); text-decoration: none; font: 600 var(--fs-3)/1 var(--font-ui); }
 	.brand .t { text-transform: none; letter-spacing: 0; font: inherit; }
-	.brand:focus-visible { outline: none; box-shadow: var(--focus-ring); border-radius: 8px; }
-	.mk { width: 28px; height: 28px; flex: none; display: grid; place-items: center; border-radius: 8px; background: var(--accent); }
+	.brand:focus-visible { outline: none; box-shadow: var(--focus-ring); border-radius: var(--r-b); }
+	.mk { width: 28px; height: 28px; flex: none; display: grid; place-items: center; border-radius: var(--r-b); background: var(--accent); }
 	.mk::after { content: ''; width: 8px; height: 16px; background: #fff; clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
 
 	.sbox {
 		display: flex; align-items: center; gap: 8px; height: 36px; margin: 0 0 10px; padding: 0 8px 0 10px;
-		border: 1px solid var(--line-strong); border-radius: 8px; background: transparent; color: var(--text-faint);
-		font: 400 13px/1 var(--font-ui); cursor: pointer; text-align: start;
+		border: 1px solid var(--line-strong); border-radius: var(--r-b); background: transparent; color: var(--text-faint);
+		font: 400 var(--fs-2)/1 var(--font-ui); cursor: pointer; text-align: start;
 	}
 	.sbox .t { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-	.sbox kbd { padding: 2px 6px; border: 1px solid var(--line-strong); border-radius: 5px; font: 500 11px/1.3 var(--font-ui); color: var(--text-faint); }
+	.sbox kbd { padding: 2px 6px; border: 1px solid var(--line-strong); border-radius: var(--r-s); font: 500 var(--fs-1)/1.3 var(--font-ui); color: var(--text-faint); }
 	.sbox:hover { color: var(--text-muted); border-color: var(--text-faint); }
 	.sbox:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 
@@ -101,20 +101,20 @@
 	.harbor-side > :global(*) { flex-shrink: 0; }
 	.groups { flex: 1 0 auto; display: flex; flex-direction: column; }
 	ul { display: flex; flex-direction: column; gap: 2px; list-style: none; margin: 0; padding: 0; }
-	.ng { margin: 0; padding: 16px 10px 6px; font: 600 11px/1 var(--font-ui); letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-faint); min-height: 33px; }
+	.ng { margin: 0; padding: 16px 10px 6px; font: 600 var(--fs-1)/1 var(--font-ui); letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-faint); min-height: 33px; }
 	.spacer { flex: 1; min-height: 16px; }
 
 	.ni {
-		display: flex; align-items: center; gap: 10px; height: 36px; padding: 0 10px; border-radius: 8px;
-		color: var(--text-muted); text-decoration: none; font: 500 14px/1 var(--font-ui);
-		transition: background-color var(--dur-fast, 0.15s) var(--ease-out, ease), color var(--dur-fast, 0.15s) var(--ease-out, ease);
+		display: flex; align-items: center; gap: 10px; height: 36px; padding: 0 10px; border-radius: var(--r-b);
+		color: var(--text-muted); text-decoration: none; font: 500 var(--fs-2)/1 var(--font-ui);
+		transition: background-color var(--dur-fast, var(--speed-out)) var(--ease-out, ease), color var(--dur-fast, var(--speed-out)) var(--ease-out, ease);
 	}
 	.ni :global(.icon) { color: var(--c); flex: none; }
 	.ni .t { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	.ni:hover { background: var(--surface-2); color: var(--text); }
 	.ni.on { background: color-mix(in srgb, var(--c) 16%, transparent); color: var(--text); }
 	.ni:focus-visible { outline: none; box-shadow: var(--focus-ring); }
-	.count { font-style: normal; min-width: 20px; height: 20px; padding: 0 6px; display: grid; place-items: center; border-radius: 999px; background: var(--c); color: #0b0d10; font: 600 11px/1 var(--font-ui); }
+	.count { font-style: normal; min-width: 20px; height: 20px; padding: 0 6px; display: grid; place-items: center; border-radius: var(--r-pill); background: var(--c); color: #0b0d10; font: 600 var(--fs-1)/1 var(--font-ui); }
 	.dot { width: 8px; height: 8px; border-radius: 50%; flex: none; }
 	.dot.red { background: var(--fail); }
 	.dot.amber { background: var(--wait); }

@@ -101,15 +101,15 @@
 
 <style>
 	.hs-in { padding: 14px 18px; display: flex; flex-direction: column; gap: 12px; }
-	.hs-app { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; }
+	.hs-app { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--r-c); }
 	.hs-app.harbor { border-color: color-mix(in srgb, var(--ok) 45%, transparent); }
 	.hs-app.moving { border-color: color-mix(in srgb, var(--wait) 45%, transparent); }
 	.hs-app.later { opacity: 0.8; }
 	.hs-h { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
-	.hs-st { margin-inline-start: auto; font-size: 12px; font-weight: 600; color: var(--text-muted); }
+	.hs-st { margin-inline-start: auto; font-size: var(--fs-1); font-weight: 600; color: var(--text-muted); }
 	.harbor .hs-st { color: var(--ok); }
 	.moving .hs-st { color: var(--wait); }
-	.hs-checks { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 5px; font-size: 13px; }
+	.hs-checks { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 5px; font-size: var(--fs-2); }
 	.hs-checks li { display: flex; gap: 7px; align-items: flex-start; color: var(--text-muted); }
 	.hs-checks li :global(svg) { flex: none; margin-top: 2px; color: var(--ok); }
 	.hs-checks li.bad :global(svg) { color: var(--fail); }

@@ -119,7 +119,7 @@
 .ui-sidebar .brand .word,
 .brand > span {
 	font-family: var(--font-display);
-	font-weight: 700;
+	font-weight: 600;
 	text-transform: uppercase;
 	letter-spacing: 0.04em;
 }
@@ -140,15 +140,15 @@
 .ui-sidebar .list > .section:first-of-type li .ui-sbi {
 	min-height: 46px;
 	font-family: var(--font-display);
-	font-size: 17px;
+	font-size: var(--fs-3);
 	font-weight: 600;
 	letter-spacing: 0.01em;
 }
 .ui-sidebar .list > .section:first-of-type ul { gap: 4px; }
 .ui-sidebar .list > .section + .section { margin-top: 22px; }
-.ui-sidebar .list > .section:not(:first-of-type) li .ui-sbi { min-height: 38px; font-size: 14px; color: var(--text-muted); }
+.ui-sidebar .list > .section:not(:first-of-type) li .ui-sbi { min-height: 38px; font-size: var(--fs-2); color: var(--text-muted); }
 .ui-sidebar .list > .section:not(:first-of-type) li .ui-sbi[aria-current='page'] { color: var(--text); }
 /* A page-wide .label style would otherwise shrink these to 13px. */
 .ui-sidebar .list > .section li .ui-sbi span.label { font: inherit; letter-spacing: inherit; }
-.ui-sidebar .sec { font-family: var(--font-display); text-transform: uppercase; letter-spacing: 0.06em; font-size: 12px; }
+.ui-sidebar .sec { font-family: var(--font-display); text-transform: uppercase; letter-spacing: 0.06em; font-size: var(--fs-1); }
 .ui-sidebar.collapsed .list > .section + .section { margin-top: 8px; }

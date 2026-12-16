@@ -1,0 +1,182 @@
+{
+ "HarborAddBox.svelte": {
+  "colours": 1,
+  "corners": 1,
+  "sizes": 0,
+  "speeds": 0
+ },
+ "HarborBoard.svelte": {
+  "colours": 12,
+  "corners": 0,
+  "sizes": 4,
+  "speeds": 2
+ },
+ "HarborBooks.svelte": {
+  "colours": 1,
+  "corners": 0,
+  "sizes": 0,
+  "speeds": 0
+ },
+ "HarborChooseSubs.svelte": {
+  "colours": 1,
+  "corners": 0,
+  "sizes": 0,
+  "speeds": 1
+ },
+ "HarborDiscover.svelte": {
+  "colours": 6,
+  "corners": 0,
+  "sizes": 0,
+  "speeds": 0
+ },
+ "HarborExploreTop.svelte": {
+  "colours": 7,
+  "corners": 0,
+  "sizes": 1,
+  "speeds": 2
+ },
+ "HarborFailingDrive.svelte": {
+  "colours": 5,
+  "corners": 0,
+  "sizes": 0,
+  "speeds": 0
+ },
+ "HarborHome.svelte": {
+  "colours": 3,
+  "corners": 0,
+  "sizes": 0,
+  "speeds": 0
+ },
+ "HarborLibrary.svelte": {
+  "colours": 1,
+  "corners": 0,
+  "sizes": 0,
+  "speeds": 0
+ },
+ "HarborManga.svelte": {
+  "colours": 1,
+  "corners": 0,
+  "sizes": 0,
+  "speeds": 0
+ },
+ "HarborMangaSites.svelte": {
+  "colours": 2,
+  "corners": 0,
+  "sizes": 0,
+  "speeds": 0
+ },
+ "HarborMoreMenu.svelte": {
+  "colours": 1,
+  "corners": 0,
+  "sizes": 0,
+  "speeds": 0
+ },
+ "HarborPosterRow.svelte": {
+  "colours": 11,
+  "corners": 0,
+  "sizes": 0,
+  "speeds": 0
+ },
+ "HarborQualityRule.svelte": {
+  "colours": 1,
+  "corners": 0,
+  "sizes": 0,
+  "speeds": 0
+ },
+ "HarborRequests.svelte": {
+  "colours": 2,
+  "corners": 0,
+  "sizes": 0,
+  "speeds": 0
+ },
+ "HarborSearch.svelte": {
+  "colours": 6,
+  "corners": 0,
+  "sizes": 0,
+  "speeds": 0
+ },
+ "HarborShrinker.svelte": {
+  "colours": 23,
+  "corners": 0,
+  "sizes": 4,
+  "speeds": 1
+ },
+ "HarborSideMenu.svelte": {
+  "colours": 2,
+  "corners": 0,
+  "sizes": 1,
+  "speeds": 0
+ },
+ "HarborTidy.svelte": {
+  "colours": 1,
+  "corners": 0,
+  "sizes": 0,
+  "speeds": 0
+ },
+ "HarborTimingFix.svelte": {
+  "colours": 5,
+  "corners": 0,
+  "sizes": 0,
+  "speeds": 1
+ },
+ "HarborTitleStory.svelte": {
+  "colours": 2,
+  "corners": 1,
+  "sizes": 0,
+  "speeds": 0
+ },
+ "HarborTitleStrip.svelte": {
+  "colours": 1,
+  "corners": 0,
+  "sizes": 0,
+  "speeds": 0
+ },
+ "HarborTitleTop.svelte": {
+  "colours": 1,
+  "corners": 2,
+  "sizes": 1,
+  "speeds": 0
+ },
+ "HarborToday.svelte": {
+  "colours": 31,
+  "corners": 0,
+  "sizes": 1,
+  "speeds": 3
+ },
+ "HarborTopMenu.svelte": {
+  "colours": 8,
+  "corners": 0,
+  "sizes": 1,
+  "speeds": 1
+ },
+ "HarborTower.svelte": {
+  "colours": 23,
+  "corners": 0,
+  "sizes": 4,
+  "speeds": 1
+ },
+ "HarborTowerDay.svelte": {
+  "colours": 1,
+  "corners": 0,
+  "sizes": 0,
+  "speeds": 1
+ },
+ "HarborTowerPulse.svelte": {
+  "colours": 0,
+  "corners": 0,
+  "sizes": 0,
+  "speeds": 1
+ },
+ "harbor-look.css": {
+  "colours": 102,
+  "corners": 0,
+  "sizes": 0,
+  "speeds": 0
+ },
+ "harbor-media.css": {
+  "colours": 1,
+  "corners": 0,
+  "sizes": 0,
+  "speeds": 0
+ }
+}

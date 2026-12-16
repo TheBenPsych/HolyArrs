@@ -5,9 +5,11 @@
      copies (the old apps' Blocklist). A problem opens a drawer with the
      story and three choices. Replaces the old apps' Queue and Blocklist. -->
 <script lang="ts">
+	import HarborEmpty from './HarborEmpty.svelte';
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
 	import Icon from '#lib/ui/Icon.svelte';
+	import HarborPageHead from './HarborPageHead.svelte';
 	import Menu, { type MenuItem } from '#lib/ui/Menu.svelte';
 	import Sheet from '#lib/ui/Sheet.svelte';
 	import { api, message } from '#lib/core/api.ts';
@@ -279,21 +281,20 @@
 <svelte:head><title>Downloads · Harbor</title></svelte:head>
 
 <section class="hd" data-testid="harbor-downloads">
-	<header class="hd-head">
-		<span class="hd-ico" aria-hidden="true"><Icon name="download" size={22} /></span>
-		<h1>Downloads</h1>
-		<span class="grow"></span>
-		{#if manager}
-			<button type="button" class="btn" disabled={busy.has('all')} onclick={() => void pauseAll()}><Icon name={pausedAll ? 'play' : 'pause'} size={16} />{pausedAll ? 'Start all' : 'Pause all'}</button>
-			<button type="button" class="btn hide-phone" onclick={() => void openLimits()}><Icon name="sliders" size={16} />Speed limits</button>
-		{/if}
-	</header>
+	<HarborPageHead icon="download" title="Downloads">
+		{#snippet actions()}
+			{#if manager}
+				<button type="button" class="btn" disabled={busy.has('all')} onclick={() => void pauseAll()}><Icon name={pausedAll ? 'play' : 'pause'} size={16} />{pausedAll ? 'Start all' : 'Pause all'}</button>
+				<button type="button" class="btn hide-phone" onclick={() => void openLimits()}><Icon name="sliders" size={16} />Speed limits</button>
+			{/if}
+		{/snippet}
+	</HarborPageHead>
 
-	<nav class="hd-tabs" aria-label="Downloads">
-		<a href={href('now')} class:on={tab === 'now'} aria-current={tab === 'now' ? 'page' : undefined}>Now{#if loaded && nowCount}<b class="blue">{nowCount}</b>{/if}</a>
-		<a href={href('problems')} class:on={tab === 'problems'} aria-current={tab === 'problems' ? 'page' : undefined}>Problems{#if problems.length}<b class="red">{problems.length}</b>{/if}</a>
-		<a href={href('finished')} class:on={tab === 'finished'} aria-current={tab === 'finished' ? 'page' : undefined}>Finished</a>
-		<a href={href('skipped')} class:on={tab === 'skipped'} aria-current={tab === 'skipped' ? 'page' : undefined}>Skipped copies</a>
+	<nav class="hp-chips" aria-label="Downloads">
+		<a class="hp-chip" href={href('now')} class:on={tab === 'now'} aria-current={tab === 'now' ? 'page' : undefined}>Now{#if loaded && nowCount}<b>{nowCount}</b>{/if}</a>
+		<a class="hp-chip" href={href('problems')} class:on={tab === 'problems'} aria-current={tab === 'problems' ? 'page' : undefined}>Problems{#if problems.length}<b class="bad">{problems.length}</b>{/if}</a>
+		<a class="hp-chip" href={href('finished')} class:on={tab === 'finished'} aria-current={tab === 'finished' ? 'page' : undefined}>Finished</a>
+		<a class="hp-chip" href={href('skipped')} class:on={tab === 'skipped'} aria-current={tab === 'skipped' ? 'page' : undefined}>Skipped copies</a>
 	</nav>
 
 	{#if tab === 'now' || tab === 'problems'}
@@ -306,13 +307,13 @@
 	{/if}
 
 	{#if failed && !rows.length}
-		<div class="empty"><p>Harbor could not read the downloads: {failed}</p><button type="button" class="btn" onclick={() => void load()}>Try again</button></div>
+		<HarborEmpty icon="alert">Harbor could not read the downloads: {failed}{#snippet action()}<button type="button" class="btn" onclick={() => void load()}>Try again</button>{/snippet}</HarborEmpty>
 	{:else if tab === 'now' || tab === 'problems'}
 		{#if problems.length}
 			<h2 class="sec red">Needs a look</h2>
 			<div class="box problems">{#each problems as p (p.key)}{@render problemRow(p)}{/each}</div>
 		{:else if tab === 'problems' && loaded}
-			<p class="empty">No problems. Everything is moving.</p>
+			<HarborEmpty icon="download">No problems. Everything is moving.</HarborEmpty>
 		{/if}
 
 		{#if tab === 'now'}
@@ -325,7 +326,7 @@
 							<div class="fmain">
 								<span class="ftop"><b>{f.name}</b><span class="muted hide-phone">{f.line}</span>{@render kindTag(f.kind)}<span class="right">{f.paused ? 'Paused' : f.left}</span></span>
 								<span class="bar" style:--c={KIND_LOOK[f.kind].color}><i style:width="{Math.round(f.progress * 100)}%"></i></span>
-								<span class="fbot"><span class="muted"><span class="show-phone">{f.line}&nbsp;·&nbsp;</span>{f.done}{#if f.speed}<span class="sp">{f.speed}</span>{/if}</span><span class="right muted hide-phone">{f.why}</span></span>
+								<span class="fbot"><span class="muted nums">{#if f.line}<span class="show-phone">{f.line}&nbsp;·&nbsp;</span>{/if}{f.done}{#if f.speed}<span class="sp">{f.speed}</span>{/if}</span><span class="right muted hide-phone">{f.why}</span></span>
 							</div>
 							{#if manager && f.canAct}
 								<button type="button" class="ib hide-phone" aria-label={f.paused ? `Start ${f.name}` : `Pause ${f.name}`} disabled={busy.has(f.key)} onclick={() => pause(f)}><Icon name={f.paused ? 'play' : 'pause'} size={16} /></button>
@@ -335,7 +336,7 @@
 					{/each}
 				</div>
 			{:else if loaded}
-				<p class="empty">Nothing is downloading right now.</p>
+				<HarborEmpty icon="download">Nothing is downloading right now.</HarborEmpty>
 			{/if}
 
 			{#if flow.next.length}
@@ -359,7 +360,7 @@
 		{#if finished === null}
 			<p class="empty">Reading…</p>
 		{:else if !finished.length}
-			<p class="empty">Nothing arrived in the last {FINISHED_DAYS} days.</p>
+			<HarborEmpty icon="download">Nothing arrived in the last {FINISHED_DAYS} days.</HarborEmpty>
 		{:else}
 			{#each finishedDays as g (g.day)}
 				<h2 class="sec">{g.label}</h2>
@@ -380,7 +381,7 @@
 		{#if skipped === null}
 			<p class="empty">Reading…</p>
 		{:else if !skipped.list.length}
-			<p class="empty">No skipped copies.</p>
+			<HarborEmpty icon="download">No skipped copies.</HarborEmpty>
 		{:else}
 			<div class="box">
 				{#each skipped.list as r (r.id)}
@@ -414,86 +415,76 @@
 </Sheet>
 
 <style>
-	.hd { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; min-width: 0; padding: 24px clamp(16px, 3vw, 48px) 64px; font-family: var(--font-ui); color: var(--text); }
+	.hd { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; min-width: 0; padding: 0 0 64px; font-family: var(--font-ui); color: var(--text); }
 	.grow { flex: 1; }
-	.hd-head { display: flex; align-items: center; gap: 12px; }
-	.hd-ico { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 10px; background: color-mix(in srgb, var(--sea-downloads) 16%, transparent); color: var(--sea-downloads); }
-	.hd-head h1 { margin: 0; font: 600 30px/1.15 var(--font-ui); letter-spacing: -0.01em; }
-	.btn { display: inline-flex; align-items: center; gap: 7px; height: 40px; padding: 0 16px; border-radius: 8px; border: 1px solid var(--line-strong); background: var(--surface-2); color: var(--text); font: 500 14px/1 var(--font-ui); text-decoration: none; white-space: nowrap; cursor: pointer; flex: none; }
+	.btn { display: inline-flex; align-items: center; gap: 7px; height: 40px; padding: 0 16px; border-radius: var(--r-b); border: 1px solid var(--line-strong); background: var(--surface-2); color: var(--text); font: 500 var(--fs-2)/1 var(--font-ui); text-decoration: none; white-space: nowrap; cursor: pointer; flex: none; }
 	.btn:hover:not(:disabled) { background: var(--surface-3); }
 	.btn:disabled { opacity: 0.55; cursor: default; }
 	.btn.sm { height: 36px; padding: 0 14px; background: transparent; }
 	.btn.primary { background: var(--accent-fill); border-color: transparent; color: var(--accent-ink); font-weight: 600; }
-	.btn:focus-visible, .hd-tabs a:focus-visible, .ib:focus-visible, .pr-main:focus-visible, .pr-open:focus-visible { outline: none; box-shadow: var(--focus-ring); }
-	.hd-tabs { display: flex; gap: 28px; border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; }
-	.hd-tabs a { flex: none; display: flex; align-items: center; gap: 8px; padding: 6px 0 14px; border-bottom: 2px solid transparent; margin-bottom: -1px; color: var(--text-muted); font: 500 16px/1 var(--font-ui); text-decoration: none; }
-	.hd-tabs a.on { color: var(--text); border-bottom-color: var(--text); }
-	.hd-tabs b { min-width: 22px; height: 22px; padding: 0 6px; display: grid; place-items: center; border-radius: 999px; font: 600 12px/1 var(--font-ui); }
-	.hd-tabs b.blue { background: var(--sea-downloads); color: #04202c; }
-	.hd-tabs b.red { background: var(--fail); color: #fff; }
+	.btn:focus-visible, .ib:focus-visible, .pr-main:focus-visible, .pr-open:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 	.facts { display: flex; gap: 14px; flex-wrap: wrap; }
-	.fact { display: flex; align-items: center; gap: 12px; min-width: 200px; padding: 12px 18px 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-1); }
+	.fact { display: flex; align-items: center; gap: 12px; min-width: 200px; padding: 12px 18px 12px 14px; border: 1px solid var(--line); border-radius: var(--r-c); background: var(--surface-1); }
 	.fact div { display: grid; gap: 3px; }
-	.fact small { color: var(--text-muted); font-size: 14px; }
-	.fact b { font-weight: 600; font-size: 16px; white-space: nowrap; }
-	.fi { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 8px; background: var(--surface-3); color: var(--text-muted); }
+	.fact small { color: var(--text-muted); font-size: var(--fs-2); }
+	.fact b { font-weight: 600; font-size: var(--fs-3); white-space: nowrap; }
+	.fi { width: 34px; height: 34px; display: grid; place-items: center; border-radius: var(--r-b); background: var(--surface-3); color: var(--text-muted); }
 	.oktxt { color: var(--ok-text); }
 	.badtxt { color: var(--fail-text); }
-	.sec { margin: 8px 0 -4px; color: var(--text-muted); font: 600 13px/1 var(--font-ui); letter-spacing: 0.12em; text-transform: uppercase; }
+	.sec { margin: 8px 0 -4px; color: var(--text-muted); font: 600 var(--fs-2)/1 var(--font-ui); letter-spacing: 0.12em; text-transform: uppercase; }
 	.sec.red { color: var(--fail-text); }
-	.box { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--surface-1); }
+	.box { border: 1px solid var(--line); border-radius: var(--r-c); overflow: hidden; background: var(--surface-1); }
 	.box.problems { background: color-mix(in srgb, var(--fail) 5%, var(--surface-1)); }
 	.box > * + * { border-top: 1px solid var(--line); }
 	.prow, .frow, .hrow { display: flex; align-items: center; gap: 16px; padding: 14px 18px; min-height: 72px; }
-	.pr-open, .pr-main { border: 0; background: none; padding: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; border-radius: 6px; }
+	.pr-open, .pr-main { border: 0; background: none; padding: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; border-radius: var(--r-s); }
 	.pr-main { flex: 1; min-width: 0; display: grid; gap: 5px; }
-	.nm { display: flex; align-items: center; gap: 10px; font-weight: 500; font-size: 16px; }
-	.bad { color: var(--fail-text); font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.nm { display: flex; align-items: center; gap: 10px; font-weight: 500; font-size: var(--fs-3); }
+	.bad { color: var(--fail-text); font-size: var(--fs-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	.btn.see { display: none; }
-	.art { display: block; border-radius: 5px; object-fit: cover; background: var(--surface-3); flex: none; }
-	.kt { display: inline-flex; align-items: center; gap: 6px; color: var(--c); font: 500 14px/1 var(--font-ui); white-space: nowrap; }
+	.art { display: block; border-radius: var(--r-s); object-fit: cover; background: var(--surface-3); flex: none; }
+	.kt { display: inline-flex; align-items: center; gap: 6px; color: var(--c); font: 500 var(--fs-2)/1 var(--font-ui); white-space: nowrap; }
 	.kt i { width: 7px; height: 7px; border-radius: 50%; background: var(--c); }
 	.fa { flex: none; }
 	.fmain { flex: 1; min-width: 0; display: grid; gap: 7px; }
 	.ftop, .fbot { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
-	.ftop b { font-weight: 500; font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.ftop b { font-weight: 500; font-size: var(--fs-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	.ftop .muted { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-	.muted { color: var(--text-muted); font-size: 15px; }
+	.muted { color: var(--text-muted); font-size: var(--fs-3); }
 	.right { margin-left: auto; white-space: nowrap; }
 	.sp { margin-left: 18px; }
-	.bar { display: block; height: 6px; border-radius: 3px; background: var(--surface-3); overflow: hidden; }
-	.bar i { display: block; height: 100%; background: var(--c); border-radius: 3px; }
-	.ib { width: 34px; height: 34px; display: grid; place-items: center; border: 0; border-radius: 8px; background: transparent; color: var(--text-muted); cursor: pointer; flex: none; }
+	.nums { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+	.bar { display: block; height: 6px; border-radius: var(--r-s); background: var(--surface-3); overflow: hidden; }
+	.bar i { display: block; height: 100%; background: var(--c); border-radius: var(--r-s); }
+	.ib { width: 34px; height: 34px; display: grid; place-items: center; border: 0; border-radius: var(--r-b); background: transparent; color: var(--text-muted); cursor: pointer; flex: none; }
 	.ib:hover { background: var(--surface-2); color: var(--text); }
-	.step { display: inline-flex; align-items: center; gap: 8px; color: var(--text-muted); font-size: 15px; white-space: nowrap; }
+	.step { display: inline-flex; align-items: center; gap: 8px; color: var(--text-muted); font-size: var(--fs-3); white-space: nowrap; }
 	.step i { width: 8px; height: 8px; border-radius: 50%; background: var(--text-faint); }
 	.step.filing { color: var(--sea-home); }
 	.step.filing i { background: var(--sea-home); }
-	.hi { width: 34px; height: 34px; flex: none; display: grid; place-items: center; border-radius: 8px; background: var(--surface-3); color: var(--text-muted); }
+	.hi { width: 34px; height: 34px; flex: none; display: grid; place-items: center; border-radius: var(--r-b); background: var(--surface-3); color: var(--text-muted); }
 	.hi.ok { background: color-mix(in srgb, var(--ok) 18%, transparent); color: var(--ok-text); }
 	.hi.info { background: color-mix(in srgb, var(--sea-home) 18%, transparent); color: var(--sea-home); }
 	.hi.fail { background: color-mix(in srgb, var(--fail) 18%, transparent); color: var(--fail-text); }
-	.hrow b { font-weight: 500; font-size: 15.5px; }
-	.rel { font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-	.small { font-size: 13.5px; }
-	.note { margin: 0; color: var(--text-muted); font-size: 15px; }
+	.hrow b { font-weight: 500; font-size: var(--fs-3); }
+	.rel { font-size: var(--fs-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.small { font-size: var(--fs-2); }
+	.note { margin: 0; color: var(--text-muted); font-size: var(--fs-3); }
 	.note a, .old a { color: var(--accent-text, var(--sea-home)); }
-	.old { margin: 12px 0 0; color: var(--text-faint); font-size: 13.5px; }
-	.empty { display: grid; justify-items: start; gap: 10px; margin: 8px 0; color: var(--text-muted); font-size: 15px; }
+	.old { margin: 12px 0 0; color: var(--text-faint); font-size: var(--fs-2); }
+	.empty { display: grid; justify-items: start; gap: 10px; margin: 8px 0; color: var(--text-muted); font-size: var(--fs-3); }
 	.more { display: grid; place-items: center; }
 	.limits { display: grid; gap: 14px; font-family: var(--font-ui); }
 	.limits label { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-	.limits input { width: 90px; height: 36px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--line-strong); background: var(--surface-1); color: var(--text); font: inherit; }
+	.limits input { width: 90px; height: 36px; padding: 0 10px; border-radius: var(--r-b); border: 1px solid var(--line-strong); background: var(--surface-1); color: var(--text); font: inherit; }
 	.lin { display: inline-flex; align-items: center; gap: 8px; color: var(--text-muted); }
 	.lact { display: flex; justify-content: flex-end; gap: 10px; }
 	.show-phone { display: none; }
 	@media (max-width: 767px) {
-		.hd-ico, .hide-phone { display: none !important; }
+		.hide-phone { display: none !important; }
+		.sp { margin-left: 10px; }
 		.show-phone { display: inline; }
-		.hd-head h1 { font-size: 28px; }
-		.hd-tabs { gap: 20px; }
-		.hd-tabs a { font-size: 15px; }
-		.facts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+					.facts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 		.fact { min-width: 0; padding: 12px 14px; }
 		.fi { display: none; }
 		.prow, .frow, .hrow { padding: 12px 14px; gap: 12px; }

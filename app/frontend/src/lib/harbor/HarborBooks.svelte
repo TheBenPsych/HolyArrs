@@ -112,5 +112,5 @@
 <HarborAudioChecks bind:open={checksOpen} onchange={() => void load()} />
 
 <style>
-	.hm-count { margin-inline-start: 2px; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; display: inline-grid; place-items: center; background: var(--wait); color: #1a1205; font-size: 12px; }
+	.hm-count { margin-inline-start: 2px; min-width: 20px; height: 20px; padding: 0 6px; border-radius: var(--r-b); display: inline-grid; place-items: center; background: var(--wait); color: #1a1205; font-size: var(--fs-1); }
 </style>

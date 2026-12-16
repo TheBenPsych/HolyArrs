@@ -133,19 +133,19 @@
 <style>
 	.hp-in { padding: 14px 18px; display: flex; flex-direction: column; gap: 12px; }
 	.hp-kc { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-	.hp-nums { display: flex; gap: 12px; font-size: 13px; color: var(--text-muted); }
-	.hp-nums b { color: var(--text); font-weight: 600; font-size: 17px; }
+	.hp-nums { display: flex; gap: 12px; font-size: var(--fs-2); color: var(--text-muted); }
+	.hp-nums b { color: var(--text); font-weight: 600; font-size: var(--fs-3); }
 	.hp-nums .ok b { color: var(--ok); }
 	.hp-nums .bad b { color: var(--fail); }
 	.hp-rows { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
 	.hp-r { display: flex; flex-direction: column; gap: 2px; padding: 9px 0; border-top: 1px solid var(--line); min-width: 0; }
 	.hp-r:first-child { border-top: 0; }
-	.hp-tag { align-self: flex-start; font-size: 12px; font-weight: 600; padding: 1px 8px; border-radius: 999px; background: var(--surface-2, var(--surface-1)); border: 1px solid var(--line); }
+	.hp-tag { align-self: flex-start; font-size: var(--fs-1); font-weight: 600; padding: 1px 8px; border-radius: var(--r-pill); background: var(--surface-2, var(--surface-1)); border: 1px solid var(--line); }
 	.hp-r.better .hp-tag, .hp-r.same .hp-tag { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 40%, transparent); }
 	.hp-r.worse .hp-tag, .hp-r.nothing .hp-tag { color: var(--fail); border-color: color-mix(in srgb, var(--fail) 40%, transparent); }
-	.hp-t { font-size: 14px; }
-	.hp-when { color: var(--text-muted); font-size: 12px; }
-	.hp-l { font-size: 12px; color: var(--text-muted); overflow-wrap: anywhere; }
+	.hp-t { font-size: var(--fs-2); }
+	.hp-when { color: var(--text-muted); font-size: var(--fs-1); }
+	.hp-l { font-size: var(--fs-1); color: var(--text-muted); overflow-wrap: anywhere; }
 	.hp-why { font-style: italic; }
 	.hp-c { display: flex; gap: 5px; align-items: center; color: var(--ok); }
 	.hp-c.bad { color: var(--fail); }

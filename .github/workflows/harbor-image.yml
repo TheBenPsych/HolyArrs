@@ -109,3 +109,21 @@ jobs:
 
       - name: Vet
         run: go vet ./...
+
+  look-check:
+    name: Harbor look check
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      # Harbor finish pass (Ben 2026-12-15): Harbor's own pages use the named
+      # text sizes, corners, colours and speeds from lib/harbor/harbor-sea.css.
+      # Fails when a page types more of them by hand than before.
+      - name: Hand-typed sizes, corners, colours and speeds
+        run: python3 tools/harbor-finish/check.py

@@ -9,6 +9,8 @@
      remembering pictures or list. HolyArrs's own list (saved filters and the
      rest) stays one click away under "More filters". -->
 <script lang="ts">
+	import HarborEmpty from './HarborEmpty.svelte';
+	import HarborPageHead from './HarborPageHead.svelte';
 	import { onMount, tick } from 'svelte';
 	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
@@ -221,47 +223,46 @@
 </script>
 
 <section class="hl" data-testid="harbor-library" style:--kc={look.color}>
-	<header class="hl-head">
-		<span class="hl-ico" aria-hidden="true"><Icon name={look.icon} size={22} /></span>
-		<h1>{KIND_NAME[kind]}</h1>
-		<span class="hl-grow"></span>
-		<label class="hl-find">
-			<Icon name="search" size={17} />
-			<input type="search" bind:value={q} placeholder="Find in {KIND_NAME[kind]}" aria-label="Find in {KIND_NAME[kind]}" data-testid="harbor-lib-find" />
-		</label>
-		{#if kind !== 'manga'}
-			<div class="hl-menu">
-				<Menu label="Sort" variant="button" items={sortItems} width={200}>
-					{#snippet trigger()}<span>{LIB_SORT_NAME[sort]}</span><Icon name="chevronDown" size={15} />{/snippet}
-				</Menu>
-			</div>
-			<div class="hl-seg" role="group" aria-label="Pictures or list">
-				<button type="button" class:on={view === 'pictures'} aria-pressed={view === 'pictures'} title="Pictures" aria-label="Pictures" onclick={() => setView('pictures')} data-testid="harbor-lib-pictures"><Icon name="grid" size={17} /></button>
-				<button type="button" class:on={view === 'list'} aria-pressed={view === 'list'} title="List" aria-label="List" onclick={() => setView('list')} data-testid="harbor-lib-list"><Icon name="list" size={17} /></button>
-			</div>
-		{/if}
-		{#if manage && kind === 'artist'}
-			<button type="button" class="btn" onclick={() => (songsOpen = true)} data-testid="harbor-just-song"><Icon name="music" size={16} /><span class="add-word">Just this song</span></button>
-			<button type="button" class="btn" onclick={() => (playlistOpen = true)} data-testid="harbor-get-playlist"><Icon name="list" size={16} /><span class="add-word">Get a playlist</span></button>
-		{/if}
-		{#if manage}<a class="btn primary" href={addHref}><Icon name="plus" size={16} /><span class="add-word">{ADD_WORD[kind]}</span></a>{/if}
-	</header>
+	<HarborPageHead icon={look.icon} title={KIND_NAME[kind]}>
+		{#snippet actions()}
+			<label class="hl-find">
+				<Icon name="search" size={17} />
+				<input type="search" bind:value={q} placeholder="Find in {KIND_NAME[kind]}" aria-label="Find in {KIND_NAME[kind]}" data-testid="harbor-lib-find" />
+			</label>
+			{#if kind !== 'manga'}
+				<div class="hl-menu">
+					<Menu label="Sort" variant="button" items={sortItems} width={200}>
+						{#snippet trigger()}<span>{LIB_SORT_NAME[sort]}</span><Icon name="chevronDown" size={15} />{/snippet}
+					</Menu>
+				</div>
+				<div class="hl-seg" role="group" aria-label="Pictures or list">
+					<button type="button" class:on={view === 'pictures'} aria-pressed={view === 'pictures'} title="Pictures" aria-label="Pictures" onclick={() => setView('pictures')} data-testid="harbor-lib-pictures"><Icon name="grid" size={17} /></button>
+					<button type="button" class:on={view === 'list'} aria-pressed={view === 'list'} title="List" aria-label="List" onclick={() => setView('list')} data-testid="harbor-lib-list"><Icon name="list" size={17} /></button>
+				</div>
+			{/if}
+			{#if manage && kind === 'artist'}
+				<button type="button" class="btn" onclick={() => (songsOpen = true)} data-testid="harbor-just-song"><Icon name="music" size={16} /><span class="add-word">Just this song</span></button>
+				<button type="button" class="btn" onclick={() => (playlistOpen = true)} data-testid="harbor-get-playlist"><Icon name="list" size={16} /><span class="add-word">Get a playlist</span></button>
+			{/if}
+			{#if manage}<a class="btn primary" href={addHref}><Icon name="plus" size={16} /><span class="add-word">{ADD_WORD[kind]}</span></a>{/if}
+		{/snippet}
+	</HarborPageHead>
 
 	{#if kinds.length > 1}
-		<nav class="hl-kinds" aria-label="Library kinds">
-			{#each kinds as k (k)}<a href={to(`/library?kind=${k}`)} class:on={k === kind} aria-current={k === kind ? 'page' : undefined}>{KIND_NAME[k]}</a>{/each}
+		<nav class="hl-kinds hp-chips" aria-label="Library kinds">
+			{#each kinds as k (k)}<a class="hp-chip" href={to(`/library?kind=${k}`)} class:on={k === kind} aria-current={k === kind ? 'page' : undefined}>{KIND_NAME[k]}</a>{/each}
 		</nav>
 	{/if}
 
 	{#if kind !== 'manga'}
 		<div class="hl-chips">
-			<div class="hl-chiprow" role="group" aria-label="Show only">
+			<div class="hl-chiprow hp-chips" role="group" aria-label="Show only">
 				{#each chipsFor(kind) as c (c)}
 					{#if c === 'all' || counts[c] > 0 || chip === c}
-						<a class="hl-chip" class:on={chip === c} href={href({ only: c === 'all' ? null : c })} data-testid="harbor-chip-{c}">{chipName(kind, c)}<b>{counts[c].toLocaleString('en-US')}</b></a>
+						<a class="hp-chip" class:on={chip === c} href={href({ only: c === 'all' ? null : c })} data-testid="harbor-chip-{c}">{chipName(kind, c)}<b>{counts[c].toLocaleString('en-US')}</b></a>
 					{/if}
 				{/each}
-				<a class="hl-chip hl-quiet" href={href({ list: '1', only: null, order: null })} title="HolyArrs's full list: saved filters, kept, asked by, collections">More filters</a>
+				<a class="hp-chip hl-quiet" href={href({ list: '1', only: null, order: null })} title="HolyArrs's full list: saved filters, kept, asked by, collections">More filters</a>
 			</div>
 			<span class="hl-grow"></span>
 			{#if loaded && !failed}<span class="hl-count">{countLine(kind, onKind.length, kindBytes)}</span>{/if}
@@ -275,10 +276,10 @@
 	{/if}
 
 	{#if failed && !titles.length}
-		<div class="hl-empty"><p>Harbor could not load the Library: {failed}</p><button type="button" class="btn" onclick={() => ((loaded = false), void load())}>Try again</button></div>
+		<HarborEmpty icon="alert">Harbor could not load the Library: {failed}{#snippet action()}<button type="button" class="btn" onclick={() => ((loaded = false), void load())}>Try again</button>{/snippet}</HarborEmpty>
 	{:else if kind === 'manga'}
 		{#if manga && !mangaShown.length}
-			<p class="hl-empty">{q ? `No manga matches "${q}".` : 'No manga yet. Press Add manga to find a series.'}</p>
+			<HarborEmpty icon="library">{q ? `No manga matches "${q}".` : 'No manga yet. Press Add manga to find a series.'}</HarborEmpty>
 		{/if}
 		<ul class="hl-wall">
 			{#each mangaShown as s (s.series)}
@@ -295,7 +296,7 @@
 			{/each}
 		</ul>
 	{:else if loaded && !shown.length}
-		<p class="hl-empty">{q ? `Nothing in ${KIND_NAME[kind]} matches "${q}".` : chip !== 'all' ? 'Nothing here right now.' : `${KIND_NAME[kind]} is empty so far. Press ${ADD_WORD[kind]} to find something.`}</p>
+		<HarborEmpty icon="library">{q ? `Nothing in ${KIND_NAME[kind]} matches "${q}".` : chip !== 'all' ? 'Nothing here right now.' : `${KIND_NAME[kind]} is empty so far. Press ${ADD_WORD[kind]} to find something.`}</HarborEmpty>
 	{:else if shownView === 'pictures'}
 		<ul class="hl-wall" class:hl-square={kind === 'artist'} data-testid="harbor-lib-wall">
 			{#each shown.slice(0, limit) as t, i (t.id)}
@@ -366,80 +367,65 @@
 {#if kind === 'artist'}<HarborSongs bind:open={songsOpen} /><HarborPlaylist bind:open={playlistOpen} />{/if}
 
 <style>
-	.hl { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; min-width: 0; padding: 8px 28px 96px 0; }
+	.hl { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; min-width: 0; padding: 0 0 96px; }
 	.hl-grow { flex: 1; }
-	.hl-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-	.hl-ico { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 10px; background: color-mix(in srgb, var(--kc) 16%, transparent); color: var(--kc); }
-	.hl-head h1 { margin: 0 6px 0 4px; font: 600 30px/1.15 var(--font-ui); letter-spacing: -0.01em; }
-	.hl-find { display: flex; align-items: center; gap: 8px; height: 40px; width: clamp(180px, 20vw, 300px); padding: 0 12px; border-radius: 8px; border: 1px solid var(--line-strong); background: var(--surface-1); color: var(--text-faint); }
+	.hl-find { display: flex; align-items: center; gap: 8px; height: 40px; width: clamp(180px, 20vw, 300px); padding: 0 12px; border-radius: var(--r-b); border: 1px solid var(--line-strong); background: var(--surface-1); color: var(--text-faint); }
 	.hl-find:focus-within { border-color: var(--accent); }
-	.hl-find input { flex: 1; min-width: 0; border: 0; background: none; color: var(--text); font: 400 14px/1 var(--font-ui); outline: none; }
+	.hl-find input { flex: 1; min-width: 0; border: 0; background: none; color: var(--text); font: 400 var(--fs-2)/1 var(--font-ui); outline: none; }
 	.hl-find input::placeholder { color: var(--text-faint); }
 	.hl-menu { display: contents; }
-	.hl-menu :global(button[aria-haspopup]) { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--line-strong); background: var(--surface-1); color: var(--text); font: 500 14px/1 var(--font-ui); cursor: pointer; white-space: nowrap; }
+	.hl-menu :global(button[aria-haspopup]) { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 12px; border-radius: var(--r-b); border: 1px solid var(--line-strong); background: var(--surface-1); color: var(--text); font: 500 var(--fs-2)/1 var(--font-ui); cursor: pointer; white-space: nowrap; }
 	.hl-menu :global(button[aria-haspopup]:hover) { background: var(--surface-2); }
-	.hl-seg { display: flex; height: 40px; padding: 3px; gap: 2px; border-radius: 8px; border: 1px solid var(--line-strong); background: var(--surface-1); }
-	.hl-seg button { width: 38px; display: grid; place-items: center; border: 0; border-radius: 6px; background: none; color: var(--text-faint); cursor: pointer; }
+	.hl-seg { display: flex; height: 40px; padding: 3px; gap: 2px; border-radius: var(--r-b); border: 1px solid var(--line-strong); background: var(--surface-1); }
+	.hl-seg button { width: 38px; display: grid; place-items: center; border: 0; border-radius: var(--r-s); background: none; color: var(--text-faint); cursor: pointer; }
 	.hl-seg button.on { background: var(--surface-3); color: var(--text); }
-	.hl-seg button:focus-visible, .hl-chip:focus-visible, .hl-po:focus-visible, .hl-az button:focus-visible, .btn:focus-visible { outline: none; box-shadow: var(--focus-ring); }
-	.btn { display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 16px; border-radius: 8px; border: 1px solid var(--line-strong); background: var(--surface-2); color: var(--text); font: 500 14px/1 var(--font-ui); text-decoration: none; white-space: nowrap; cursor: pointer; }
+	.hl-seg button:focus-visible, .hl-po:focus-visible, .hl-az button:focus-visible, .btn:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+	.btn { display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 16px; border-radius: var(--r-b); border: 1px solid var(--line-strong); background: var(--surface-2); color: var(--text); font: 500 var(--fs-2)/1 var(--font-ui); text-decoration: none; white-space: nowrap; cursor: pointer; }
 	.btn:hover:not(:disabled) { background: var(--surface-3); }
 	.btn:disabled { opacity: 0.5; cursor: default; }
-	.btn.sm { height: 34px; padding: 0 12px; font-size: 13.5px; }
+	.btn.sm { height: 34px; padding: 0 12px; font-size: var(--fs-2); }
 	.btn.primary { background: var(--accent-fill); border-color: transparent; color: var(--accent-ink); font-weight: 600; }
 	.btn.primary:hover { background: var(--accent-fill-hover); }
 	.btn.danger { color: var(--fail-text); }
-
 	.hl-kinds { display: none; gap: 8px; overflow-x: auto; scrollbar-width: none; }
-	.hl-kinds a { flex: none; height: 38px; padding: 0 16px; display: grid; place-items: center; border-radius: 10px; border: 1px solid var(--line-strong); color: var(--text-muted); font: 500 14px/1 var(--font-ui); text-decoration: none; }
-	.hl-kinds a.on { border-color: var(--accent); background: var(--accent-soft); color: var(--text); }
-
 	.hl-chips { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 	.hl-chiprow { display: flex; gap: 8px; flex-wrap: wrap; min-width: 0; }
-	.hl-chip { display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--line-strong); color: var(--text); font: 500 14px/1 var(--font-ui); text-decoration: none; white-space: nowrap; }
-	.hl-chip b { font-weight: 500; color: var(--text-faint); }
-	.hl-chip:hover { background: var(--surface-2); }
-	.hl-chip.on { border-color: var(--accent); background: var(--accent-soft); }
-	.hl-chip.on b { color: var(--accent-text); }
-	.hl-chip.hl-quiet { border-style: dashed; color: var(--text-faint); }
-	.hl-count { color: var(--text-muted); font: 400 14px/1 var(--font-ui); white-space: nowrap; }
-	.hl-space { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; margin: -4px 0 0; color: var(--text-muted); font: 400 13px/1.2 var(--font-ui); }
-	.hl-space .lbl { color: var(--text-faint); text-transform: uppercase; letter-spacing: 0.08em; font-size: 11.5px; font-weight: 600; }
+	.hl-count { color: var(--text-muted); font: 400 var(--fs-2)/1 var(--font-ui); white-space: nowrap; }
+	.hl-space { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; margin: -4px 0 0; color: var(--text-muted); font: 400 var(--fs-2)/1.2 var(--font-ui); }
+	.hl-space .lbl { color: var(--text-faint); text-transform: uppercase; letter-spacing: 0.08em; font-size: var(--fs-1); font-weight: 600; }
 	.hl-space .sp { display: inline-flex; align-items: center; gap: 6px; }
 	.hl-space i { width: 8px; height: 8px; border-radius: 50%; background: var(--c); }
 	.hl-space b { color: var(--text); font-weight: 500; }
-
 	/* Pictures */
 	.hl-wall { list-style: none; margin: 4px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 24px 18px; }
 	.hl-card { display: grid; gap: 4px; min-width: 0; scroll-margin-top: 24px; }
-	.hl-po { position: relative; display: block; aspect-ratio: 2 / 3; border-radius: 10px; overflow: hidden; background: var(--surface-2); color: var(--text); text-decoration: none; }
+	.hl-po { position: relative; display: block; aspect-ratio: 2 / 3; border-radius: var(--r-b); overflow: hidden; background: var(--surface-2); color: var(--text); text-decoration: none; }
 	.hl-square .hl-po { aspect-ratio: 1; }
 	.hl-po img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-	.hl-po-name { position: absolute; inset: auto 10px 14px; text-align: center; font: 600 14px/1.25 var(--font-ui); letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-muted); }
+	.hl-po-name { position: absolute; inset: auto 10px 14px; text-align: center; font: 600 var(--fs-2)/1.25 var(--font-ui); letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-muted); }
 	.hl-po:hover img { filter: brightness(1.08); }
-	.hl-tag { position: absolute; top: 8px; left: 8px; display: inline-flex; align-items: center; gap: 6px; max-width: calc(100% - 16px); padding: 5px 9px; border-radius: 7px; background: rgb(8 13 21 / 86%); font: 500 12.5px/1 var(--font-ui); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.hl-tag { position: absolute; top: 8px; left: 8px; display: inline-flex; align-items: center; gap: 6px; max-width: calc(100% - 16px); padding: 5px 9px; border-radius: var(--r-s); background: rgb(8 13 21 / 86%); font: 500 var(--fs-1)/1 var(--font-ui); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	.hl-tag i { flex: none; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
 	.hl-tag.green { color: var(--ok); }
 	.hl-tag.blue { color: var(--info); }
 	.hl-tag.amber { color: var(--wait); }
-	.hl-bar { display: block; height: 3px; margin-top: 6px; border-radius: 2px; background: var(--line); overflow: hidden; }
-	.hl-bar i { display: block; height: 100%; border-radius: 2px; background: var(--c, var(--ok)); }
+	.hl-bar { display: block; height: 3px; margin-top: 6px; border-radius: var(--r-s); background: var(--line); overflow: hidden; }
+	.hl-bar i { display: block; height: 100%; border-radius: var(--r-s); background: var(--c, var(--ok)); }
 	.hl-bar.green { --c: var(--ok); }
 	.hl-bar.blue { --c: var(--info); }
 	.hl-bar.amber { --c: var(--wait); }
 	.hl-bar.grey { --c: var(--text-faint); }
-	.hl-cap { margin-top: 4px; font: 500 15px/1.3 var(--font-ui); color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-	.hl-sub { font: 400 13px/1.3 var(--font-ui); color: var(--text-muted); }
-
+	.hl-cap { margin-top: 4px; font: 500 var(--fs-3)/1.3 var(--font-ui); color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.hl-sub { font: 400 var(--fs-2)/1.3 var(--font-ui); color: var(--text-muted); }
 	/* List */
-	.hl-table { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--surface-1); }
-	.tr { display: grid; grid-template-columns: 44px 48px minmax(140px, 1.6fr) minmax(80px, 0.8fr) minmax(150px, 1.4fr) minmax(90px, 0.8fr) 80px minmax(120px, 1fr); align-items: center; gap: 12px; min-height: 64px; padding: 0 18px; border-top: 1px solid var(--line); font: 400 14px/1.3 var(--font-ui); color: var(--text-muted); scroll-margin-top: 24px; }
-	.tr.th { min-height: 44px; border-top: 0; color: var(--text-faint); font-size: 13px; }
+	.hl-table { border: 1px solid var(--line); border-radius: var(--r-c); overflow: hidden; background: var(--surface-1); }
+	.tr { display: grid; grid-template-columns: 44px 48px minmax(140px, 1.6fr) minmax(80px, 0.8fr) minmax(150px, 1.4fr) minmax(90px, 0.8fr) 80px minmax(120px, 1fr); align-items: center; gap: 12px; min-height: 64px; padding: 0 18px; border-top: 1px solid var(--line); font: 400 var(--fs-2)/1.3 var(--font-ui); color: var(--text-muted); scroll-margin-top: 24px; }
+	.tr.th { min-height: 44px; border-top: 0; color: var(--text-faint); font-size: var(--fs-2); }
 	.tr.on { background: var(--surface-2); }
 	.tr:not(.th):hover { background: var(--surface-2); }
 	.hl-table:not(:has(.c-tick)) .tr { grid-template-columns: 48px minmax(140px, 1.6fr) minmax(80px, 0.8fr) minmax(150px, 1.4fr) minmax(90px, 0.8fr) 80px minmax(120px, 1fr); }
 	.c-tick input { width: 18px; height: 18px; accent-color: var(--accent); cursor: pointer; }
-	.c-art img { width: 34px; height: 50px; object-fit: cover; border-radius: 4px; display: block; }
+	.c-art img { width: 34px; height: 50px; object-fit: cover; border-radius: var(--r-s); display: block; }
 	.c-name { color: var(--text); font-weight: 500; text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 	.c-name:hover { text-decoration: underline; }
 	.c-here { display: flex; align-items: center; gap: 12px; }
@@ -452,23 +438,19 @@
 	.c-next.blue { color: var(--info-text); }
 	.c-next.amber { color: var(--wait-text); }
 	.c-next.grey { color: var(--text-faint); }
-
 	.hl-more { display: grid; place-items: center; padding: 12px; }
-	.hl-empty { display: grid; justify-items: start; gap: 10px; margin: 24px 0; color: var(--text-muted); font: 400 15px/1.4 var(--font-ui); }
-
+	.hl-empty { display: grid; justify-items: start; gap: 10px; margin: 24px 0; color: var(--text-muted); font: 400 var(--fs-3)/1.4 var(--font-ui); }
 	/* A to Z jump bar down the right side */
-	.hl-az { position: fixed; right: 6px; top: 50%; transform: translateY(-50%); z-index: 5; display: grid; gap: 0; padding: 6px 2px; border-radius: 10px; background: color-mix(in srgb, var(--bg) 80%, transparent); }
-	.hl-az button { width: 22px; height: 19px; border: 0; padding: 0; background: none; color: var(--text-muted); font: 600 11px/1 var(--font-ui); cursor: pointer; border-radius: 4px; }
+	.hl-az { position: fixed; right: 6px; top: 50%; transform: translateY(-50%); z-index: 5; display: grid; gap: 0; padding: 6px 2px; border-radius: var(--r-b); background: color-mix(in srgb, var(--bg) 80%, transparent); }
+	.hl-az button { width: 22px; height: 19px; border: 0; padding: 0; background: none; color: var(--text-muted); font: 600 var(--fs-1)/1 var(--font-ui); cursor: pointer; border-radius: var(--r-s); }
 	.hl-az button:hover:not(:disabled) { color: var(--accent-text); background: var(--surface-2); }
 	.hl-az button:disabled { color: var(--line-strong); cursor: default; }
-
 	/* The bulk bar */
-	.hl-bulk { position: fixed; left: var(--sidebar-expanded, 0px); right: 0; bottom: calc(20px + env(safe-area-inset-bottom)); z-index: 20; width: fit-content; max-width: calc(100vw - var(--sidebar-expanded, 0px) - 32px); margin: 0 auto; display: flex; align-items: center; gap: 8px; padding: 10px 12px 10px 18px; border-radius: 12px; border: 1px solid var(--line-strong); background: var(--surface-1); box-shadow: var(--shadow-lift); font: 500 14px/1 var(--font-ui); flex-wrap: wrap; }
-	.hl-bulk b { font-weight: 600; font-size: 16px; }
+	.hl-bulk { position: fixed; left: var(--sidebar-expanded, 0px); right: 0; bottom: calc(20px + env(safe-area-inset-bottom)); z-index: 20; width: fit-content; max-width: calc(100vw - var(--sidebar-expanded, 0px) - 32px); margin: 0 auto; display: flex; align-items: center; gap: 8px; padding: 10px 12px 10px 18px; border-radius: var(--r-c); border: 1px solid var(--line-strong); background: var(--surface-1); box-shadow: var(--shadow-lift); font: 500 var(--fs-2)/1 var(--font-ui); flex-wrap: wrap; }
+	.hl-bulk b { font-weight: 600; font-size: var(--fs-3); }
 	.hl-bulk .hl-dot { color: var(--text-faint); }
-	.hl-bulk .hl-menu :global(button[aria-haspopup]) { height: 34px; font-size: 13.5px; background: var(--surface-2); }
-	.hl-bulk .hl-x { width: 32px; height: 32px; display: grid; place-items: center; border: 0; border-radius: 8px; background: none; color: var(--text-muted); cursor: pointer; }
-
+	.hl-bulk .hl-menu :global(button[aria-haspopup]) { height: 34px; font-size: var(--fs-2); background: var(--surface-2); }
+	.hl-bulk .hl-x { width: 32px; height: 32px; display: grid; place-items: center; border: 0; border-radius: var(--r-b); background: none; color: var(--text-muted); cursor: pointer; }
 	@media (max-width: 1100px) {
 		.tr, .hl-table:not(:has(.c-tick)) .tr { grid-template-columns: 40px 44px minmax(120px, 1.6fr) minmax(130px, 1.4fr) minmax(110px, 1fr); }
 		.c-n, .c-rule, .c-size { display: none; }
@@ -476,9 +458,7 @@
 	}
 	@media (max-width: 767px) {
 		.hl { padding: 4px 0 96px; gap: 12px; }
-		.hl-ico, .hl-chiprow .hl-chip.hl-quiet { display: none; }
-		.hl-head h1 { font-size: 28px; }
-		.hl-head .btn.primary { order: 2; }
+		:global(.hp-head) .btn.primary { order: 2; }
 		.hl-find { order: 5; width: 100%; }
 		.hl-seg { display: none; }
 		.hl-count { order: -1; flex-basis: 100%; }
