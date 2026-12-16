@@ -398,6 +398,12 @@ func (s *Service) seerrDo(ctx context.Context, method, path string, in, out any)
 	defer res.Body.Close()
 	b, _ := io.ReadAll(io.LimitReader(res.Body, 8<<20))
 	if res.StatusCode >= 300 {
+		var e struct {
+			Message string `json:"message"`
+		}
+		if json.Unmarshal(b, &e) == nil && e.Message != "" {
+			return fmt.Errorf("Seerr answered %d (%s)", res.StatusCode, e.Message)
+		}
 		return fmt.Errorf("Seerr answered %d", res.StatusCode)
 	}
 	if out != nil {
@@ -416,7 +422,7 @@ func (s *Service) seerrPoint(ctx context.Context, app string, back []map[string]
 	if back != nil {
 		for _, old := range back {
 			id := intOf(old["id"])
-			if err := s.seerrDo(ctx, http.MethodPut, fmt.Sprintf("/api/v1/settings/%s/%d", app, id), old, nil); err != nil {
+			if err := s.seerrDo(ctx, http.MethodPut, fmt.Sprintf("/api/v1/settings/%s/%d", app, id), seerrBody(old), nil); err != nil {
 				return nil, err
 			}
 		}
@@ -470,11 +476,26 @@ func (s *Service) seerrPoint(ctx context.Context, app string, back []map[string]
 			nw["activeAnimeProfileId"], nw["activeAnimeProfileName"] = intOf(ap["id"]), strOf(ap["name"])
 			nw["activeAnimeDirectory"] = strOf(pick(strOf(sv["activeAnimeDirectory"]), test.RootFolders, "path")["path"])
 		}
-		if err := s.seerrDo(ctx, http.MethodPut, fmt.Sprintf("/api/v1/settings/%s/%d", app, intOf(sv["id"])), nw, nil); err != nil {
+		if err := s.seerrDo(ctx, http.MethodPut, fmt.Sprintf("/api/v1/settings/%s/%d", app, intOf(sv["id"])), seerrBody(nw), nil); err != nil {
 			return nil, err
 		}
 	}
 	return servers, nil
+}
+
+// seerrBody copies a server as Seerr's GET gave it, without the fields
+// Seerr's API marks read-only. Seerr checks every request against its API
+// description and answers 400 when a read-only field such as "id" is sent
+// back in a PUT.
+func seerrBody(sv map[string]any) map[string]any {
+	out := map[string]any{}
+	for k, v := range sv {
+		if k == "id" {
+			continue
+		}
+		out[k] = v
+	}
+	return out
 }
 
 func (s *Service) savedSeerr(app string) []map[string]any {
