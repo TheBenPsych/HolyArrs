@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { TitleView } from '#lib/core/types.ts';
-import { chipCounts, lastLookWords, whenWords, countLine, coverLine, coverTag, hereWords, letterOf, letterStarts, loadView, nextWords, passesChip, readChip, saveView, sortLibrary, spaceByKind, underLine } from './library.ts';
+import { chipCounts, lastLookWords, readMissingTab, whenWords, countLine, coverLine, coverTag, hereWords, letterOf, letterStarts, loadView, nextWords, passesChip, readChip, saveView, sortLibrary, spaceByKind, underLine } from './library.ts';
 
 const base = (o: Partial<TitleView>): TitleView => ({ id: 1, kind: 'movie', name: 'X', ids: null, keep_up_to_date: true, why_added: '', release_gate: '', gate_delay_days: 0, stage: 'released', gate_open: true, gate_reason: '', artwork: [], versions: [], slots: [], ...o }) as TitleView;
 const show = (o: Record<string, unknown>, t: Partial<TitleView> = {}) => base({ kind: 'show', show: { episodes: 10, not_out_yet: 0, missing: 0, in_library: 10, downloading: 0, status: 'continuing', seasons: [], season_count: 2, ...o } as unknown as TitleView['show'], ...t });
@@ -109,5 +109,12 @@ describe('Missing page words', () => {
 		expect(lastLookWords({ tab: 'better', last_look: '2026-12-01T08:00:00' }, NOW)).toBe('Looked this morning, nothing better yet');
 		expect(lastLookWords({ tab: 'missing', next_look: '2026-12-01T21:00:00' }, NOW)).toBe('Next look at 9 PM');
 		expect(lastLookWords({ tab: 'waiting' }, NOW)).toBe('Harbor grabs it once it is out');
+	});
+});
+
+describe('readMissingTab', () => {
+	it('knows the Specials tab (Ben 2026-12-15) and falls back to Missing', () => {
+		expect(readMissingTab('specials')).toBe('specials');
+		expect(readMissingTab('nope')).toBe('missing');
 	});
 });
