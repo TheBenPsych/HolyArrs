@@ -5,6 +5,7 @@
      are "Just so you know". Phones get the List. HolyArrs's own Calendar
      stays at ?old=1. -->
 <script lang="ts">
+	import HarborEmpty from './HarborEmpty.svelte';
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
 	import Icon from '#lib/ui/Icon.svelte';
@@ -194,7 +195,7 @@
 	</div>
 
 	{#if failed && !entries.length}
-		<div class="empty"><p>Harbor could not read the calendar: {failed}</p><button type="button" class="btn" onclick={() => void load(range.from, range.to)}>Try again</button></div>
+		<HarborEmpty icon="alert">Harbor could not read the calendar: {failed}{#snippet action()}<button type="button" class="btn" onclick={() => void load(range.from, range.to)}>Try again</button>{/snippet}</HarborEmpty>
 	{:else if view === 'week'}
 		<div class="week">
 			{#each weekDays(weekStart(anchor)) as d (ymd(d))}
@@ -205,7 +206,7 @@
 				</div>
 			{/each}
 		</div>
-		{#if loaded && !shown.length}<p class="empty">Nothing Harbor follows comes out this week.</p>{/if}
+		{#if loaded && !shown.length}<HarborEmpty icon="calendar">Nothing Harbor follows comes out this week.</HarborEmpty>{/if}
 	{:else if view === 'month'}
 		<div class="month">
 			{#each ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] as w (w)}<span class="wd">{w}</span>{/each}
@@ -220,7 +221,7 @@
 			{/each}
 		</div>
 	{:else}
-		{#if loaded && !listDays.length}<p class="empty">Nothing Harbor follows comes out in the next five weeks.</p>{/if}
+		{#if loaded && !listDays.length}<HarborEmpty icon="calendar">Nothing Harbor follows comes out in the next five weeks.</HarborEmpty>{/if}
 		{#each listDays as k (k)}
 			<h2 class="sec" class:today={k === todayKey}>{dayLabel(k)}</h2>
 			<div class="box">

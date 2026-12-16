@@ -5,6 +5,7 @@
      copies (the old apps' Blocklist). A problem opens a drawer with the
      story and three choices. Replaces the old apps' Queue and Blocklist. -->
 <script lang="ts">
+	import HarborEmpty from './HarborEmpty.svelte';
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
 	import Icon from '#lib/ui/Icon.svelte';
@@ -306,13 +307,13 @@
 	{/if}
 
 	{#if failed && !rows.length}
-		<div class="empty"><p>Harbor could not read the downloads: {failed}</p><button type="button" class="btn" onclick={() => void load()}>Try again</button></div>
+		<HarborEmpty icon="alert">Harbor could not read the downloads: {failed}{#snippet action()}<button type="button" class="btn" onclick={() => void load()}>Try again</button>{/snippet}</HarborEmpty>
 	{:else if tab === 'now' || tab === 'problems'}
 		{#if problems.length}
 			<h2 class="sec red">Needs a look</h2>
 			<div class="box problems">{#each problems as p (p.key)}{@render problemRow(p)}{/each}</div>
 		{:else if tab === 'problems' && loaded}
-			<p class="empty">No problems. Everything is moving.</p>
+			<HarborEmpty icon="download">No problems. Everything is moving.</HarborEmpty>
 		{/if}
 
 		{#if tab === 'now'}
@@ -325,7 +326,7 @@
 							<div class="fmain">
 								<span class="ftop"><b>{f.name}</b><span class="muted hide-phone">{f.line}</span>{@render kindTag(f.kind)}<span class="right">{f.paused ? 'Paused' : f.left}</span></span>
 								<span class="bar" style:--c={KIND_LOOK[f.kind].color}><i style:width="{Math.round(f.progress * 100)}%"></i></span>
-								<span class="fbot"><span class="muted"><span class="show-phone">{f.line}&nbsp;·&nbsp;</span>{f.done}{#if f.speed}<span class="sp">{f.speed}</span>{/if}</span><span class="right muted hide-phone">{f.why}</span></span>
+								<span class="fbot"><span class="muted nums">{#if f.line}<span class="show-phone">{f.line}&nbsp;·&nbsp;</span>{/if}{f.done}{#if f.speed}<span class="sp">{f.speed}</span>{/if}</span><span class="right muted hide-phone">{f.why}</span></span>
 							</div>
 							{#if manager && f.canAct}
 								<button type="button" class="ib hide-phone" aria-label={f.paused ? `Start ${f.name}` : `Pause ${f.name}`} disabled={busy.has(f.key)} onclick={() => pause(f)}><Icon name={f.paused ? 'play' : 'pause'} size={16} /></button>
@@ -335,7 +336,7 @@
 					{/each}
 				</div>
 			{:else if loaded}
-				<p class="empty">Nothing is downloading right now.</p>
+				<HarborEmpty icon="download">Nothing is downloading right now.</HarborEmpty>
 			{/if}
 
 			{#if flow.next.length}
@@ -359,7 +360,7 @@
 		{#if finished === null}
 			<p class="empty">Reading…</p>
 		{:else if !finished.length}
-			<p class="empty">Nothing arrived in the last {FINISHED_DAYS} days.</p>
+			<HarborEmpty icon="download">Nothing arrived in the last {FINISHED_DAYS} days.</HarborEmpty>
 		{:else}
 			{#each finishedDays as g (g.day)}
 				<h2 class="sec">{g.label}</h2>
@@ -380,7 +381,7 @@
 		{#if skipped === null}
 			<p class="empty">Reading…</p>
 		{:else if !skipped.list.length}
-			<p class="empty">No skipped copies.</p>
+			<HarborEmpty icon="download">No skipped copies.</HarborEmpty>
 		{:else}
 			<div class="box">
 				{#each skipped.list as r (r.id)}
@@ -452,6 +453,7 @@
 	.muted { color: var(--text-muted); font-size: var(--fs-3); }
 	.right { margin-left: auto; white-space: nowrap; }
 	.sp { margin-left: 18px; }
+	.nums { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 	.bar { display: block; height: 6px; border-radius: var(--r-s); background: var(--surface-3); overflow: hidden; }
 	.bar i { display: block; height: 100%; background: var(--c); border-radius: var(--r-s); }
 	.ib { width: 34px; height: 34px; display: grid; place-items: center; border: 0; border-radius: var(--r-b); background: transparent; color: var(--text-muted); cursor: pointer; flex: none; }
@@ -480,6 +482,7 @@
 	.show-phone { display: none; }
 	@media (max-width: 767px) {
 		.hide-phone { display: none !important; }
+		.sp { margin-left: 10px; }
 		.show-phone { display: inline; }
 					.facts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 		.fact { min-width: 0; padding: 12px 14px; }

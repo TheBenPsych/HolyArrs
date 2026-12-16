@@ -4,6 +4,7 @@
      missing, and Glowfin's "Subtitles are wrong" reports, with why),
      Recently added, Timing fixed and Turned down. -->
 <script lang="ts">
+	import HarborEmpty from './HarborEmpty.svelte';
 	import HarborPageHead from './HarborPageHead.svelte';
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
@@ -133,9 +134,9 @@
 	{/if}
 
 	{#if failed && !rows.length}
-		<div class="empty"><p>Harbor could not load this list: {failed}</p><button type="button" class="btn" onclick={() => void load(tab)}>Try again</button></div>
+		<HarborEmpty icon="alert">Harbor could not load this list: {failed}{#snippet action()}<button type="button" class="btn" onclick={() => void load(tab)}>Try again</button>{/snippet}</HarborEmpty>
 	{:else if loaded && !rows.length}
-		<p class="empty">{tab === 'needs' ? 'Nothing needs subtitles. Everything has the ones it wants.' : tab === 'added' ? 'Harbor has not added any subtitles yet.' : tab === 'timing' ? 'No timing has been fixed yet.' : 'Nothing has been turned down.'}</p>
+		<HarborEmpty icon="subtitle">{tab === 'needs' ? 'Nothing needs subtitles. Everything has the ones it wants.' : tab === 'added' ? 'Harbor has not added any subtitles yet.' : tab === 'timing' ? 'No timing has been fixed yet.' : 'Nothing has been turned down.'}</HarborEmpty>
 	{:else if rows.length}
 		<div class="tbl" role="table" aria-label="Subtitles">
 			<div class="tr th" role="row"><span role="columnheader"></span><span role="columnheader">What</span><span role="columnheader" class="c-why">{tab === 'needs' ? 'Why' : tab === 'turned' ? 'Why' : 'What happened'}</span><span role="columnheader"></span></div>

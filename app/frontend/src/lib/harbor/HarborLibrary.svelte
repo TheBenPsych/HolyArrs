@@ -9,6 +9,7 @@
      remembering pictures or list. HolyArrs's own list (saved filters and the
      rest) stays one click away under "More filters". -->
 <script lang="ts">
+	import HarborEmpty from './HarborEmpty.svelte';
 	import HarborPageHead from './HarborPageHead.svelte';
 	import { onMount, tick } from 'svelte';
 	import { page } from '$app/state';
@@ -275,10 +276,10 @@
 	{/if}
 
 	{#if failed && !titles.length}
-		<div class="hl-empty"><p>Harbor could not load the Library: {failed}</p><button type="button" class="btn" onclick={() => ((loaded = false), void load())}>Try again</button></div>
+		<HarborEmpty icon="alert">Harbor could not load the Library: {failed}{#snippet action()}<button type="button" class="btn" onclick={() => ((loaded = false), void load())}>Try again</button>{/snippet}</HarborEmpty>
 	{:else if kind === 'manga'}
 		{#if manga && !mangaShown.length}
-			<p class="hl-empty">{q ? `No manga matches "${q}".` : 'No manga yet. Press Add manga to find a series.'}</p>
+			<HarborEmpty icon="library">{q ? `No manga matches "${q}".` : 'No manga yet. Press Add manga to find a series.'}</HarborEmpty>
 		{/if}
 		<ul class="hl-wall">
 			{#each mangaShown as s (s.series)}
@@ -295,7 +296,7 @@
 			{/each}
 		</ul>
 	{:else if loaded && !shown.length}
-		<p class="hl-empty">{q ? `Nothing in ${KIND_NAME[kind]} matches "${q}".` : chip !== 'all' ? 'Nothing here right now.' : `${KIND_NAME[kind]} is empty so far. Press ${ADD_WORD[kind]} to find something.`}</p>
+		<HarborEmpty icon="library">{q ? `Nothing in ${KIND_NAME[kind]} matches "${q}".` : chip !== 'all' ? 'Nothing here right now.' : `${KIND_NAME[kind]} is empty so far. Press ${ADD_WORD[kind]} to find something.`}</HarborEmpty>
 	{:else if shownView === 'pictures'}
 		<ul class="hl-wall" class:hl-square={kind === 'artist'} data-testid="harbor-lib-wall">
 			{#each shown.slice(0, limit) as t, i (t.id)}

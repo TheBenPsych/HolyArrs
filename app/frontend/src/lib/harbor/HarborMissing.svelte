@@ -5,6 +5,7 @@
      looked and why that found nothing, with a Look now button. It replaces
      the missing-episode pages of the old apps. -->
 <script lang="ts">
+	import HarborEmpty from './HarborEmpty.svelte';
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
 	import Icon from '#lib/ui/Icon.svelte';
@@ -198,9 +199,9 @@
 	</div>
 
 	{#if failed && !rows.length}
-		<div class="mi-empty"><p>Harbor could not load this list: {failed}</p><button type="button" class="btn" onclick={() => ((loaded = false), void load())}>Try again</button></div>
+		<HarborEmpty icon="alert">Harbor could not load this list: {failed}{#snippet action()}<button type="button" class="btn" onclick={() => ((loaded = false), void load())}>Try again</button>{/snippet}</HarborEmpty>
 	{:else if loaded && !shown.length}
-		<p class="mi-empty">{tab === 'missing' ? 'Nothing is missing. Everything Harbor follows is here.' : tab === 'better' ? 'Every copy already meets its quality rule.' : 'Nothing Harbor follows is waiting to come out.'}</p>
+		<HarborEmpty icon="partOwned">{tab === 'missing' ? 'Nothing is missing. Everything Harbor follows is here.' : tab === 'better' ? 'Every copy already meets its quality rule.' : 'Nothing Harbor follows is waiting to come out.'}</HarborEmpty>
 	{:else if shown.length}
 		<div class="mi-table" role="table" aria-label={MISSING_TAB_NAME[tab]}>
 			<div class="tr th" role="row"><span role="columnheader"></span><span role="columnheader">What</span><span role="columnheader" class="c-when">When</span><span role="columnheader" class="c-look">{tab === 'waiting' ? '' : 'Last look'}</span><span role="columnheader"></span></div>
@@ -247,7 +248,6 @@
 	.c-look.mi-bad { color: var(--fail-text); }
 	.c-acts { display: flex; align-items: center; gap: 6px; justify-content: flex-end; }
 	.mi-more { display: grid; place-items: center; }
-	.mi-empty { display: grid; justify-items: start; gap: 10px; margin: 24px 0; color: var(--text-muted); font: 400 var(--fs-3)/1.4 var(--font-ui); }
 	@media (max-width: 767px) {
 		:global(.hp-head) .btn.primary { height: 38px; padding: 0 12px; }
 		.c-acts .btn.sm { width: 38px; padding: 0; justify-content: center; font-size: 0; gap: 0; }

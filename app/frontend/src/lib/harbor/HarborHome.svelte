@@ -597,6 +597,8 @@
 		.tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 		.al { flex-wrap: wrap; }
 		.hello h1 { font-size: var(--fs-5); }
+		.hello { flex-direction: column; align-items: flex-start; gap: 4px; }
+		.hello > div { flex: none; width: 100%; }
 		.nrow { flex-wrap: wrap; }
 	}
 	.subs-ic { width: 40px; height: 40px; display: grid; place-items: center; border-radius: var(--r-b); background: color-mix(in srgb, var(--sea-subtitles) 16%, transparent); color: var(--sea-subtitles); flex: none; }

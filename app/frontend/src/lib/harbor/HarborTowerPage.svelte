@@ -189,8 +189,7 @@
 		{#each tiles as tl (tl.id)}
 			{@const sp = spark(tl.id)}
 			<button type="button" class="tile {tl.tone}" onclick={() => openTile(tl.id as DayTile)} aria-label="{tl.label}: {tl.value}. Show the last 24 hours">
-				<span class="tl"><Icon name={tl.icon as IconName} size={16} />{tl.label}</span>
-				<b>{tl.value}</b>
+				<span class="th"><Icon name={tl.icon as IconName} size={16} /><span><small>{tl.label}</small><b>{tl.value}</b></span></span>
 				<svg viewBox="0 0 200 36" preserveAspectRatio="none" aria-hidden="true">
 					{#if sp.line}<path d={sp.area} class="ar" /><path d={sp.line} class="ln" vector-effect="non-scaling-stroke" />{/if}
 				</svg>
@@ -348,22 +347,25 @@
 	.al.r .ai { background: color-mix(in srgb, var(--fail) 22%, transparent); color: var(--fail); }
 	.al.a { background: color-mix(in srgb, var(--wait) 9%, var(--surface-1)); border-color: color-mix(in srgb, var(--wait) 36%, transparent); }
 	.al.a .ai { background: color-mix(in srgb, var(--wait) 20%, transparent); color: var(--wait); }
-	.tiles { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
-	.tile { display: flex; flex-direction: column; gap: 8px; padding: 14px 14px 10px; border-radius: var(--r-c); background: var(--surface-1); border: 1px solid var(--line); color: var(--text); text-align: start; cursor: pointer; min-width: 0; font: inherit; }
+	.tiles { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; }
+	.tile { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border-radius: var(--r-b); background: var(--surface-1); border: 1px solid var(--line); color: var(--text); text-align: start; cursor: pointer; min-width: 0; font: inherit; }
 	.tile:hover { background: var(--surface-2); }
-	.tl { display: flex; align-items: center; gap: 8px; color: var(--text-muted); font-size: var(--fs-2); }
-	.tl :global(.icon) { color: var(--ok); }
-	.tile b { font: 600 var(--fs-4)/1.2 var(--font-ui); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-	.tile svg { width: 100%; height: 36px; display: block; }
+	/* Same tile as Home (Harbor finish H8), with the last day drawn under it. */
+	.th { display: flex; align-items: center; gap: 10px; min-width: 0; }
+	.th > span { min-width: 0; }
+	.th small { display: block; font-size: var(--fs-1); color: var(--text-muted); }
+	.th :global(.icon) { color: var(--ok); flex: none; }
+	.tile b { display: block; font: 600 var(--fs-3)/1.3 var(--font-ui); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.tile svg { width: 100%; height: 28px; display: block; }
 	.tile .ln { fill: none; stroke: var(--ok); stroke-width: 2; stroke-linejoin: round; }
 	.tile .ar { fill: color-mix(in srgb, var(--ok) 16%, transparent); }
-	.tile.live .tl :global(.icon), .tile.live .ln { color: var(--sea-home); stroke: var(--sea-home); }
-	.tile.amber { border-color: color-mix(in srgb, var(--wait) 45%, transparent); }
-	.tile.amber b, .tile.amber .tl :global(.icon) { color: var(--wait); }
+	.tile.live .th :global(.icon), .tile.live .ln { color: var(--sea-home); stroke: var(--sea-home); }
+	.tile.amber { border-color: color-mix(in srgb, var(--wait) 45%, transparent); background: color-mix(in srgb, var(--wait) 8%, var(--surface-1)); }
+	.tile.amber b, .tile.amber .th :global(.icon) { color: var(--wait); }
 	.tile.amber .ln { stroke: var(--wait); }
 	.tile.amber .ar { fill: color-mix(in srgb, var(--wait) 16%, transparent); }
-	.tile.red { border-color: color-mix(in srgb, var(--fail) 50%, transparent); }
-	.tile.red b, .tile.red .tl :global(.icon) { color: var(--fail); }
+	.tile.red { border-color: color-mix(in srgb, var(--fail) 50%, transparent); background: color-mix(in srgb, var(--fail) 10%, var(--surface-1)); }
+	.tile.red b, .tile.red .th :global(.icon) { color: var(--fail); }
 	.tile.red .ln { stroke: var(--fail); }
 	.tile.red .ar { fill: color-mix(in srgb, var(--fail) 16%, transparent); }
 	.grid { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 18px; align-items: start; }
@@ -414,7 +416,7 @@
 	@media (max-width: 1023px) { .grid { grid-template-columns: minmax(0, 1fr); } }
 	@media (max-width: 599px) {
 		.tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-		.tile b { font-size: var(--fs-3); }
+	.tile b { display: block; font: 600 var(--fs-3)/1.3 var(--font-ui); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 		.al { flex-wrap: wrap; font-size: var(--fs-2); }
 		.drow { grid-template-columns: minmax(0, 1fr) auto; row-gap: 6px; padding: 12px 14px; }
 		.drow .bar, .drow .note { grid-column: 1 / -1; order: 3; }

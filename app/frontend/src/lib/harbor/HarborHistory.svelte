@@ -4,6 +4,7 @@
      Anything still in the recycle bin has Put it back. Replaces the old
      apps' History pages; HolyArrs's full History stays at ?old=1. -->
 <script lang="ts">
+	import HarborEmpty from './HarborEmpty.svelte';
 	import HarborPageHead from './HarborPageHead.svelte';
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
@@ -130,9 +131,9 @@
 	</div>
 
 	{#if failed && !events.length}
-		<div class="empty"><p>Harbor could not read History: {failed}</p><button type="button" class="btn" onclick={() => void load()}>Try again</button></div>
+		<HarborEmpty icon="alert">Harbor could not read History: {failed}{#snippet action()}<button type="button" class="btn" onclick={() => void load()}>Try again</button>{/snippet}</HarborEmpty>
 	{:else if loaded && !lines.length}
-		<p class="empty">{find ? 'Nothing matches that.' : 'Nothing here yet.'}</p>
+		<HarborEmpty icon="clock">{find ? 'Nothing matches that.' : 'Nothing here yet.'}</HarborEmpty>
 	{:else}
 		{#each days as g (g.day)}
 			<h2 class="sec">{g.label}</h2>

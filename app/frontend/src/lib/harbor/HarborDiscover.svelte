@@ -6,6 +6,7 @@
      Add box. Ben's extras: Hide what you already have, "Because you have…"
      rows, "New on Netflix" style rows. -->
 <script lang="ts">
+	import HarborEmpty from './HarborEmpty.svelte';
 	import { onMount, untrack } from 'svelte';
 	import { page } from '$app/state';
 	import { replaceState } from '$app/navigation';
@@ -205,9 +206,9 @@
 
 	{#if words}
 		{#if !allFound}
-			<p class="hd-empty">{looking ? 'Looking…' : 'Type two letters or more.'}</p>
+			<HarborEmpty icon="compass">{looking ? 'Looking…' : 'Type two letters or more.'}</HarborEmpty>
 		{:else if !shownFound.length}
-			<p class="hd-empty">Nothing found for “{words}”{kind !== 'all' ? ` in ${kindLook(kind).label}` : ''}.</p>
+			<HarborEmpty icon="compass">Nothing found for “{words}”{kind !== 'all' ? ` in ${kindLook(kind).label}` : ''}.</HarborEmpty>
 		{:else}
 			<ul class="hd-list" data-testid="harbor-discover-results">
 				{#each shownFound as f (f.key)}
@@ -297,7 +298,7 @@
 	.hd-hide input:checked + .hd-knob { background: var(--accent-fill); }
 	.hd-hide input:checked + .hd-knob::after { transform: translateX(18px); }
 	.hd-hide input:focus-visible + .hd-knob, .hd-btn:focus-visible, .hd-plus:focus-visible, .hd-pic:focus-visible { outline: none; box-shadow: var(--focus-ring); }
-	.hd-empty, .hd-note { margin: 12px 0; color: var(--text-muted); font-size: var(--fs-3); }
+	.hd-note { margin: 12px 0; color: var(--text-muted); font-size: var(--fs-3); }
 	.hd-list { list-style: none; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: var(--r-c); background: var(--surface-1); overflow: hidden; }
 	.hd-row { display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; gap: 18px; align-items: center; min-height: 92px; padding: 12px 20px; border-top: 1px solid var(--line); }
 	.hd-row:first-child { border-top: 0; }

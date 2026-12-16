@@ -8,6 +8,7 @@
      Kids can't ask. HolyArrs's own page stays at ?old=1 and for one request's
      story (?ask=). -->
 <script lang="ts">
+	import HarborEmpty from './HarborEmpty.svelte';
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
 	import { replaceState } from '$app/navigation';
@@ -237,16 +238,16 @@
 	</nav>
 
 	{#if data.failed && !data.loaded}
-		<p class="hr-empty">Harbor could not load the requests: {data.failed}</p>
+		<HarborEmpty icon="requests">Harbor could not load the requests: {data.failed}</HarborEmpty>
 	{:else if !data.loaded}
 		<p class="hr-empty">Loading…</p>
 	{:else if tab === 'everyone'}
 		{#if askersErr}
-			<p class="hr-empty">Harbor could not read who asks for what: {askersErr}</p>
+			<HarborEmpty icon="requests">Harbor could not read who asks for what: {askersErr}</HarborEmpty>
 		{:else if !askers}
 			<p class="hr-empty">Loading…</p>
 		{:else if !askers.length}
-			<p class="hr-empty">Nobody has asked for anything yet.</p>
+			<HarborEmpty icon="requests">Nobody has asked for anything yet.</HarborEmpty>
 		{:else}
 			<div class="hr-table" role="table" aria-label="Who asks for what" data-testid="harbor-askers">
 				<div class="tr th" role="row"><span role="columnheader">Person</span><span role="columnheader">Asked</span><span role="columnheader">Arrived</span><span role="columnheader">Space</span><span role="columnheader">Mostly</span><span role="columnheader">Watched what they asked</span></div>
@@ -322,7 +323,7 @@
 			</ul>
 			{#if listed.length > limit}<div class="hr-morebox"><button type="button" class="hr-btn" onclick={() => (limit += 40)}>Show more ({listed.length - limit} left)</button></div>{/if}
 		{:else}
-			<p class="hr-empty">{tab === 'needs' ? 'Nothing approved lately.' : tab === 'way' ? 'Nothing on the way right now.' : tab === 'arrived' ? 'Nothing has arrived yet.' : 'Nothing was turned down.'}</p>
+			<HarborEmpty icon="requests">{tab === 'needs' ? 'Nothing approved lately.' : tab === 'way' ? 'Nothing on the way right now.' : tab === 'arrived' ? 'Nothing has arrived yet.' : 'Nothing was turned down.'}</HarborEmpty>
 		{/if}
 		<p class="hr-note"><a href={to('/requests?old=1')}>Open the old Requests page</a></p>
 	{/if}
@@ -352,7 +353,7 @@
 			<button type="button" class="hr-x" onclick={() => whoDialog?.close()} aria-label="Close"><Icon name="x" size={20} /></button>
 		</header>
 		{#if whoErr}
-			<p class="hr-empty">Harbor could not read the people: {whoErr}</p>
+			<HarborEmpty icon="requests">Harbor could not read the people: {whoErr}</HarborEmpty>
 		{:else}
 			<div class="hr-who-table" role="table" aria-label="Who can ask">
 				<div class="wr th" role="row"><span role="columnheader">Person</span><span role="columnheader">Profile</span><span role="columnheader">Their requests</span><span role="columnheader">Limit</span><span role="columnheader">Every kind</span></div>
