@@ -266,48 +266,48 @@
 <style>
 	.hab { padding: 0; border: 0; background: transparent; max-width: min(860px, calc(100vw - 32px)); width: 100%; color: var(--text); }
 	.hab::backdrop { background: var(--scrim); }
-	.hab-panel { display: grid; gap: 22px; padding: 26px 28px 0; border: 1px solid var(--line-strong); border-radius: 16px; background: var(--surface-1); font-family: var(--font-ui); max-height: calc(100dvh - 48px); overflow: auto; }
+	.hab-panel { display: grid; gap: 22px; padding: 26px 28px 0; border: 1px solid var(--line-strong); border-radius: var(--r-c); background: var(--surface-1); font-family: var(--font-ui); max-height: calc(100dvh - 48px); overflow: auto; }
 	.hab-top { display: grid; grid-template-columns: 110px minmax(0, 1fr) auto; gap: 20px; align-items: start; }
-	.hab-art { width: 110px; aspect-ratio: 2 / 3; border-radius: 8px; overflow: hidden; background: var(--surface-3); display: grid; place-items: center; color: var(--text-faint); font: 600 28px/1 var(--font-ui); }
+	.hab-art { width: 110px; aspect-ratio: 2 / 3; border-radius: var(--r-b); overflow: hidden; background: var(--surface-3); display: grid; place-items: center; color: var(--text-faint); font: 600 var(--fs-5)/1 var(--font-ui); }
 	.hab-art img { width: 100%; height: 100%; object-fit: cover; }
 	.hab-words { display: grid; gap: 6px; min-width: 0; }
-	.hab-kind { display: inline-flex; align-items: center; gap: 7px; color: var(--c); font: 500 14px/1 var(--font-ui); }
+	.hab-kind { display: inline-flex; align-items: center; gap: 7px; color: var(--c); font: 500 var(--fs-2)/1 var(--font-ui); }
 	.hab-kind i { width: 7px; height: 7px; border-radius: 50%; background: var(--c); }
-	.hab h2 { margin: 2px 0 0; font: 600 26px/1.2 var(--font-ui); }
-	.hab-facts { margin: 0; color: var(--text-muted); font-size: 15px; }
-	.hab-story { margin: 4px 0 0; color: var(--text); font-size: 15px; line-height: 1.45; display: -webkit-box; -webkit-line-clamp: 3; line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
-	.hab-soon { margin: 2px 0 0; color: var(--wait-text); font-size: 14px; }
-	.hab-x { width: 40px; height: 40px; display: grid; place-items: center; border: 0; border-radius: 8px; background: transparent; color: var(--text-muted); cursor: pointer; }
+	.hab h2 { margin: 2px 0 0; font: 600 var(--fs-5)/1.2 var(--font-ui); }
+	.hab-facts { margin: 0; color: var(--text-muted); font-size: var(--fs-3); }
+	.hab-story { margin: 4px 0 0; color: var(--text); font-size: var(--fs-3); line-height: 1.45; display: -webkit-box; -webkit-line-clamp: 3; line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+	.hab-soon { margin: 2px 0 0; color: var(--wait-text); font-size: var(--fs-2); }
+	.hab-x { width: 40px; height: 40px; display: grid; place-items: center; border: 0; border-radius: var(--r-b); background: transparent; color: var(--text-muted); cursor: pointer; }
 	.hab-x:hover { background: var(--surface-2); color: var(--text); }
 	.hab-q { display: grid; align-content: start; gap: 10px; margin: 0; padding: 0; border: 0; min-width: 0; }
-	.hab-q legend, .hab-lbl { padding: 0; margin-bottom: 10px; font: 600 16px/1.2 var(--font-ui); }
+	.hab-q legend, .hab-lbl { padding: 0; margin-bottom: 10px; font: 600 var(--fs-3)/1.2 var(--font-ui); }
 	.hab-what { display: flex; flex-wrap: wrap; gap: 10px; }
-	.hab-what label { display: inline-flex; align-items: center; gap: 10px; height: 46px; padding: 0 18px; border: 1px solid var(--line-strong); border-radius: 8px; cursor: pointer; font: 500 15px/1 var(--font-ui); }
+	.hab-what label { display: inline-flex; align-items: center; gap: 10px; height: 46px; padding: 0 18px; border: 1px solid var(--line-strong); border-radius: var(--r-b); cursor: pointer; font: 500 var(--fs-3)/1 var(--font-ui); }
 	.hab-what label.on { border-color: var(--accent); background: var(--accent-soft); }
 	.hab-what input { accent-color: var(--accent); width: 18px; height: 18px; margin: 0; }
 	.hab-seasons { display: flex; flex-wrap: wrap; gap: 8px; }
-	.hab-seasons button { display: inline-flex; align-items: baseline; gap: 6px; height: 38px; padding: 0 14px; border-radius: 8px; border: 1px solid var(--line-strong); background: transparent; color: var(--text); font: 500 14px/1 var(--font-ui); cursor: pointer; }
-	.hab-seasons button small { color: var(--text-faint); font-size: 12px; }
+	.hab-seasons button { display: inline-flex; align-items: baseline; gap: 6px; height: 38px; padding: 0 14px; border-radius: var(--r-b); border: 1px solid var(--line-strong); background: transparent; color: var(--text); font: 500 var(--fs-2)/1 var(--font-ui); cursor: pointer; }
+	.hab-seasons button small { color: var(--text-faint); font-size: var(--fs-1); }
 	.hab-seasons button.on { border-color: var(--accent); background: var(--accent-soft); }
 	.hab-two { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
-	.hab-sel { position: relative; display: flex; align-items: center; gap: 10px; height: 48px; padding: 0 14px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--surface-2); color: var(--text-muted); }
-	.hab-sel select { flex: 1; min-width: 0; appearance: none; border: 0; background: transparent; color: var(--text); font: 500 15px/1 var(--font-ui); cursor: pointer; outline: none; }
+	.hab-sel { position: relative; display: flex; align-items: center; gap: 10px; height: 48px; padding: 0 14px; border: 1px solid var(--line-strong); border-radius: var(--r-b); background: var(--surface-2); color: var(--text-muted); }
+	.hab-sel select { flex: 1; min-width: 0; appearance: none; border: 0; background: transparent; color: var(--text); font: 500 var(--fs-3)/1 var(--font-ui); cursor: pointer; outline: none; }
 	.hab-sel select option { background: var(--surface-2); color: var(--text); }
 	.hab-sel:focus-within { border-color: var(--accent); }
-	.hab-path { color: var(--text-muted); font-size: 14px; overflow-wrap: anywhere; }
+	.hab-path { color: var(--text-muted); font-size: var(--fs-2); overflow-wrap: anywhere; }
 	.hab-switch { display: flex; align-items: center; gap: 14px; cursor: pointer; }
 	.hab-switch input { position: absolute; opacity: 0; width: 1px; height: 1px; }
-	.hab-knob { flex: none; position: relative; width: 50px; height: 28px; border-radius: 999px; background: var(--surface-3); transition: background 0.15s; }
-	.hab-knob::after { content: ''; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; transition: transform 0.15s; }
+	.hab-knob { flex: none; position: relative; width: 50px; height: 28px; border-radius: var(--r-pill); background: var(--surface-3); transition: background var(--speed-out); }
+	.hab-knob::after { content: ''; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; transition: transform var(--speed-out); }
 	.hab-switch input:checked + .hab-knob { background: var(--accent-fill); }
 	.hab-switch input:checked + .hab-knob::after { transform: translateX(22px); }
 	.hab-switch input:focus-visible + .hab-knob { box-shadow: var(--focus-ring); }
-	.hab-switch b { display: block; font: 500 15px/1.3 var(--font-ui); }
-	.hab-switch small { color: var(--text-muted); font-size: 14px; }
-	.hab-note { margin: 0; color: var(--text-muted); font-size: 15px; line-height: 1.45; }
-	.hab-err { margin: 0; color: var(--fail-text); font-size: 14px; }
+	.hab-switch b { display: block; font: 500 var(--fs-3)/1.3 var(--font-ui); }
+	.hab-switch small { color: var(--text-muted); font-size: var(--fs-2); }
+	.hab-note { margin: 0; color: var(--text-muted); font-size: var(--fs-3); line-height: 1.45; }
+	.hab-err { margin: 0; color: var(--fail-text); font-size: var(--fs-2); }
 	.hab-foot { position: sticky; bottom: 0; display: flex; justify-content: flex-end; gap: 12px; margin: 0 -28px; padding: 18px 28px; border-top: 1px solid var(--line); background: var(--surface-1); }
-	.hab-btn { display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 20px; border-radius: 8px; border: 0; background: transparent; color: var(--text); font: 500 15px/1 var(--font-ui); cursor: pointer; }
+	.hab-btn { display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 20px; border-radius: var(--r-b); border: 0; background: transparent; color: var(--text); font: 500 var(--fs-3)/1 var(--font-ui); cursor: pointer; }
 	.hab-btn:hover { background: var(--surface-2); }
 	.hab-btn.primary { background: var(--accent-fill); color: var(--accent-ink); font-weight: 600; }
 	.hab-btn.primary:hover:not(:disabled) { background: var(--accent-fill-hover); }
@@ -319,7 +319,7 @@
 		.hab-panel { border-radius: 16px 16px 0 0; padding: 20px 16px 0; max-height: 90dvh; }
 		.hab-top { grid-template-columns: 72px minmax(0, 1fr) auto; gap: 14px; }
 		.hab-art { width: 72px; }
-		.hab h2 { font-size: 21px; }
+		.hab h2 { font-size: var(--fs-4); }
 		.hab-two { grid-template-columns: 1fr; }
 		.hab-what label { flex: 1 1 45%; justify-content: flex-start; }
 		.hab-foot { margin: 0 -16px; padding: 14px 16px calc(14px + env(safe-area-inset-bottom)); }

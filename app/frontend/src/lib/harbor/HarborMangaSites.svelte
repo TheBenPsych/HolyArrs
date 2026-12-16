@@ -93,27 +93,27 @@
 </details>
 
 <style>
-	.harbor-manga-sites { padding: 10px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface-1); }
-	summary { cursor: pointer; font: 700 15px/1.6 var(--font-display); color: var(--text); }
-	.sum { margin-inline-start: 10px; font: 500 13px/1.4 var(--font-ui); color: var(--text-muted); }
-	.tick { display: flex; align-items: flex-start; gap: 10px; margin-top: 10px; font: 500 14px/1.4 var(--font-ui); color: var(--text-muted); cursor: pointer; }
+	.harbor-manga-sites { padding: 10px 14px; border: 1px solid var(--line); border-radius: var(--r-c); background: var(--surface-1); }
+	summary { cursor: pointer; font: 600 var(--fs-3)/1.6 var(--font-display); color: var(--text); }
+	.sum { margin-inline-start: 10px; font: 500 var(--fs-2)/1.4 var(--font-ui); color: var(--text-muted); }
+	.tick { display: flex; align-items: flex-start; gap: 10px; margin-top: 10px; font: 500 var(--fs-2)/1.4 var(--font-ui); color: var(--text-muted); cursor: pointer; }
 	.tick input { margin-top: 3px; inline-size: 18px; block-size: 18px; accent-color: var(--accent-fill); flex: none; }
 	.tick strong { color: var(--text); font-weight: 600; }
 	fieldset { margin: 14px 0 0; padding: 0; border: 0; }
-	legend { padding: 0; font: 700 13px/1.2 var(--font-ui); color: var(--text-faint); text-transform: uppercase; letter-spacing: 0.06em; }
-	.note { margin: 14px 0 0; font: 500 13px/1.45 var(--font-ui); color: var(--text-muted); }
+	legend { padding: 0; font: 600 var(--fs-2)/1.2 var(--font-ui); color: var(--text-faint); text-transform: uppercase; letter-spacing: 0.06em; }
+	.note { margin: 14px 0 0; font: 500 var(--fs-2)/1.45 var(--font-ui); color: var(--text-muted); }
 	.note a { color: var(--accent-text); }
-	.bad { margin: 10px 0 0; font: 600 13px/1.4 var(--font-ui); color: var(--fail-text); }
+	.bad { margin: 10px 0 0; font: 600 var(--fs-2)/1.4 var(--font-ui); color: var(--fail-text); }
 	ol { display: grid; gap: 6px; margin: 8px 0 0; padding: 0; list-style: none; }
-	li { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 12px; background: var(--surface-2); }
+	li { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px; padding: 8px 10px; border-radius: var(--r-c); background: var(--surface-2); }
 	li.idle .name, li.idle .place { opacity: 0.55; }
-	.place { min-width: 22px; font: 700 14px/1 var(--font-display); color: var(--text-faint); text-align: center; }
+	.place { min-width: 22px; font: 600 var(--fs-2)/1 var(--font-display); color: var(--text-faint); text-align: center; }
 	.words { display: grid; gap: 2px; min-width: 0; }
-	.name { font: 600 14px/1.3 var(--font-ui); color: var(--text); overflow-wrap: anywhere; }
-	.tag { margin-inline-start: 8px; padding: 2px 7px; border-radius: 999px; background: var(--ok); color: #fff; font: 700 11px/1.3 var(--font-ui); }
-	.why { font: 500 12px/1.3 var(--font-ui); color: var(--text-muted); }
+	.name { font: 600 var(--fs-2)/1.3 var(--font-ui); color: var(--text); overflow-wrap: anywhere; }
+	.tag { margin-inline-start: 8px; padding: 2px 7px; border-radius: var(--r-pill); background: var(--ok); color: #fff; font: 600 var(--fs-1)/1.3 var(--font-ui); }
+	.why { font: 500 var(--fs-1)/1.3 var(--font-ui); color: var(--text-muted); }
 	.acts { display: flex; align-items: center; gap: 6px; }
-	.arrow, .onoff { height: 36px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-1); color: var(--text); font: 600 14px/1 var(--font-ui); cursor: pointer; }
+	.arrow, .onoff { height: 36px; border: 1px solid var(--line); border-radius: var(--r-b); background: var(--surface-1); color: var(--text); font: 600 var(--fs-2)/1 var(--font-ui); cursor: pointer; }
 	.arrow { width: 36px; }
 	.onoff { min-width: 48px; padding: 0 10px; }
 	.onoff.on { border-color: transparent; background: var(--accent-fill); color: #fff; }

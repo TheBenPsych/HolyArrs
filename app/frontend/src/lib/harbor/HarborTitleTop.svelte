@@ -151,21 +151,21 @@
 	.ht-art img { width: 100%; height: 100%; object-fit: cover; object-position: center 25%; }
 	.ht-shade { position: absolute; inset: 0; background: linear-gradient(90deg, color-mix(in srgb, var(--bg) 94%, transparent) 22%, color-mix(in srgb, var(--bg) 45%, transparent) 70%, color-mix(in srgb, var(--bg) 30%, transparent)), linear-gradient(0deg, var(--bg), transparent 55%); opacity: .96; }
 
-	.ht-crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font: 600 13px/1.2 var(--font-ui); color: var(--text-muted); }
+	.ht-crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font: 600 var(--fs-2)/1.2 var(--font-ui); color: var(--text-muted); }
 	.ht-crumbs a { color: inherit; text-decoration: none; }
 	.ht-crumbs a:hover { color: var(--text); }
 
 	.ht-main { display: flex; gap: 34px; align-items: flex-start; min-width: 0; }
 	.ht-poster { flex: none; display: grid; place-items: end center; width: 200px; aspect-ratio: 2 / 3; overflow: hidden; border-radius: var(--r-card, 12px); background: var(--surface-3); border: 1px solid var(--line); }
 	.ht-poster img { width: 100%; height: 100%; object-fit: cover; }
-	.ht-poster span { padding: 14px; font: 600 18px/1.2 var(--font-ui); text-align: center; color: var(--text); }
+	.ht-poster span { padding: 14px; font: 600 var(--fs-4)/1.2 var(--font-ui); text-align: center; color: var(--text); }
 	.ht-text { display: grid; gap: 12px; align-content: start; min-width: 0; max-width: 760px; }
 	.ht-name { margin: 0; font: 600 clamp(28px, 3.6vw, 40px) / 1.1 var(--font-ui); letter-spacing: -0.01em; overflow-wrap: anywhere; }
-	.ht-sub { margin: -4px 0 0; font: 500 17px/1.35 var(--font-ui); color: var(--text-muted); }
+	.ht-sub { margin: -4px 0 0; font: 500 var(--fs-3)/1.35 var(--font-ui); color: var(--text-muted); }
 	.ht-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 2px 0 0; padding: 0; list-style: none; }
-	.ht-chips li { display: inline-flex; align-items: center; height: 30px; padding: 0 13px; border-radius: 8px; background: var(--surface-2); border: 1px solid var(--line); font: 500 13px/1 var(--font-ui); color: var(--text-muted); }
+	.ht-chips li { display: inline-flex; align-items: center; height: 30px; padding: 0 13px; border-radius: var(--r-b); background: var(--surface-2); border: 1px solid var(--line); font: 500 var(--fs-2)/1 var(--font-ui); color: var(--text-muted); }
 	.ht-chips li.glow { color: var(--accent-text); border-color: color-mix(in srgb, var(--accent) 40%, transparent); }
-	.ht-say { display: flex; gap: 10px; align-items: baseline; margin: 4px 0 0; font: 500 17px/1.45 var(--font-ui); }
+	.ht-say { display: flex; gap: 10px; align-items: baseline; margin: 4px 0 0; font: 500 var(--fs-3)/1.45 var(--font-ui); }
 	.ht-say .dot { flex: none; width: 11px; height: 11px; border-radius: 50%; background: var(--c, var(--harbor-aqua)); transform: translateY(-1px); }
 	.tone-landed { --c: var(--harbor-mint); }
 	.tone-moving { --c: var(--harbor-sky); }
@@ -174,21 +174,21 @@
 	.tone-quiet { --c: color-mix(in srgb, var(--text) 45%, transparent); }
 	.ht-scores { margin: -2px 0 0; }
 	.ht-scores :global(.scores) { display: flex; flex-wrap: wrap; gap: 6px 16px; }
-	.ht-scores :global(.scores li) { display: inline-flex; align-items: center; gap: 6px; font: 700 15px/1.2 var(--font-ui); }
+	.ht-scores :global(.scores li) { display: inline-flex; align-items: center; gap: 6px; font: 600 var(--fs-3)/1.2 var(--font-ui); }
 	.ht-scores :global(a) { color: inherit; text-decoration: none; }
-	.ht-facts { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: -4px 0 0 21px; font: 600 13px/1.3 var(--font-ui); color: var(--text-muted); }
-	.ht-by { font: 500 14px/1.4 var(--font-ui); color: var(--text-muted); }
+	.ht-facts { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: -4px 0 0 21px; font: 600 var(--fs-2)/1.3 var(--font-ui); color: var(--text-muted); }
+	.ht-by { font: 500 var(--fs-2)/1.4 var(--font-ui); color: var(--text-muted); }
 	.ht-by:empty { display: none; }
 	.ht-go { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; }
-	.ht-btn { display: inline-flex; align-items: center; gap: 9px; height: 44px; padding: 0 18px; border-radius: var(--r-btn, 8px); border: 1px solid var(--line-strong); background: var(--surface-2); color: var(--text); font: 600 14px/1 var(--font-ui); cursor: pointer; white-space: nowrap; transition: background 140ms; }
+	.ht-btn { display: inline-flex; align-items: center; gap: 9px; height: 44px; padding: 0 18px; border-radius: var(--r-btn, 8px); border: 1px solid var(--line-strong); background: var(--surface-2); color: var(--text); font: 600 var(--fs-2)/1 var(--font-ui); cursor: pointer; white-space: nowrap; transition: background var(--speed-out); }
 	.ht-btn:hover { background: var(--surface-3); }
 	.ht-btn.go { border: 0; padding: 0 22px; background: var(--accent); color: #06231f; }
 	.ht-btn.go:hover { filter: brightness(1.08); }
 	.ht-btn.done { cursor: default; color: var(--harbor-mint); }
-	.ht-btn.small { height: 40px; padding: 0 16px; font-size: 14px; }
+	.ht-btn.small { height: 40px; padding: 0 16px; font-size: var(--fs-2); }
 	.ht-btn[aria-busy='true'] { opacity: 0.7; pointer-events: none; }
 	.ht-btn:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--accent); }
-	.ht-note { margin: -2px 0 0; font: 500 13px/1.3 var(--font-ui); color: var(--text-muted); }
+	.ht-note { margin: -2px 0 0; font: 500 var(--fs-2)/1.3 var(--font-ui); color: var(--text-muted); }
 	.ht-tools { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 6px 4px; margin-top: 2px; }
 	.ht-tools :global(.tp-actions), .ht-tools :global(.actions) { display: contents; }
 
@@ -198,12 +198,12 @@
 		.ht-text { justify-items: center; text-align: center; }
 		.ht-chips, .ht-go, .ht-tools, .ht-facts, .ht-scores :global(.scores) { justify-content: center; }
 		.ht-facts { margin-left: 0; }
-		.ht-say { font-size: 17px; }
+		.ht-say { font-size: var(--fs-3); }
 		.ht-go { width: 100%; }
 		.ht-btn { height: 46px; padding: 0 18px; }
 		.ht-btn.go { flex: 1 1 100%; justify-content: center; }
 		.ht-btn:not(.go) { flex: 1 1 0; justify-content: center; padding: 0 12px; }
 		.ht-poster { width: 120px; }
-		.ht-name { font-size: 26px; }
+		.ht-name { font-size: var(--fs-5); }
 	}
 </style>

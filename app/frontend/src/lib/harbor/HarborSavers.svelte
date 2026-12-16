@@ -96,16 +96,16 @@
 <style>
 	.sv { display: grid; gap: 8px; margin-top: 8px; }
 	.sv-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
-	.sv h2 { margin: 0; font: 600 18px/1.2 var(--font-display); color: var(--text); }
-	.sv .n { font: 600 14px/1 var(--font-ui); color: var(--text-muted); }
-	.why { margin: 0; font: 500 13px/1.4 var(--font-ui); color: var(--text-muted); }
+	.sv h2 { margin: 0; font: 600 var(--fs-4)/1.2 var(--font-display); color: var(--text); }
+	.sv .n { font: 600 var(--fs-2)/1 var(--font-ui); color: var(--text-muted); }
+	.why { margin: 0; font: 500 var(--fs-2)/1.4 var(--font-ui); color: var(--text-muted); }
 	.sv ul { display: grid; gap: 6px; margin: 4px 0 0; padding: 0; list-style: none; }
-	.sv li { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 12px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-1); }
-	.nm { overflow: hidden; color: var(--text); font: 600 13px/1.25 var(--font-ui); text-decoration: none; text-overflow: ellipsis; white-space: nowrap; }
+	.sv li { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 12px; padding: 8px 12px; border: 1px solid var(--line); border-radius: var(--r-b); background: var(--surface-1); }
+	.nm { overflow: hidden; color: var(--text); font: 600 var(--fs-2)/1.25 var(--font-ui); text-decoration: none; text-overflow: ellipsis; white-space: nowrap; }
 	.nm:hover { color: var(--accent-text); }
-	.q { font: 600 12px/1 var(--font-ui); color: var(--text-muted); white-space: nowrap; }
+	.q { font: 600 var(--fs-1)/1 var(--font-ui); color: var(--text-muted); white-space: nowrap; }
 	.q.ok { color: var(--good, var(--accent-text)); }
-	.find, .more { display: inline-flex; align-items: center; height: 30px; padding: 0 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface-2, var(--surface-1)); color: var(--text); font: 600 13px/1 var(--font-ui); cursor: pointer; text-decoration: none; white-space: nowrap; }
+	.find, .more { display: inline-flex; align-items: center; height: 30px; padding: 0 12px; border: 1px solid var(--line); border-radius: var(--r-b); background: var(--surface-2, var(--surface-1)); color: var(--text); font: 600 var(--fs-2)/1 var(--font-ui); cursor: pointer; text-decoration: none; white-space: nowrap; }
 	.find:disabled { opacity: 0.6; cursor: default; }
 	.more { justify-self: start; }
 	@media (max-width: 767px) {

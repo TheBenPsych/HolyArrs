@@ -150,26 +150,26 @@
 </Sheet>
 
 <style>
-	.tf { display: grid; gap: 14px; font: 400 14.5px/1.45 var(--font-ui); color: var(--text); }
+	.tf { display: grid; gap: 14px; font: 400 var(--fs-2)/1.45 var(--font-ui); color: var(--text); }
 	.tf-wait { display: grid; gap: 10px; justify-items: start; color: var(--text-muted); margin: 18px 0; }
-	.tf-note { margin: 0; color: var(--text-muted); font-size: 13.5px; }
-	.pic { position: relative; aspect-ratio: 16 / 7; border-radius: 12px; background: #1d1530 center / cover no-repeat; display: grid; align-items: end; justify-items: center; padding: 16px; overflow: hidden; }
-	.said { padding: 6px 14px; border-radius: 6px; background: rgb(0 0 0 / 72%); color: #fff; font: 500 20px/1.3 var(--font-ui); text-align: center; }
+	.tf-note { margin: 0; color: var(--text-muted); font-size: var(--fs-2); }
+	.pic { position: relative; aspect-ratio: 16 / 7; border-radius: var(--r-c); background: #1d1530 center / cover no-repeat; display: grid; align-items: end; justify-items: center; padding: 16px; overflow: hidden; }
+	.said { padding: 6px 14px; border-radius: var(--r-s); background: rgb(0 0 0 / 72%); color: #fff; font: 500 var(--fs-4)/1.3 var(--font-ui); text-align: center; }
 	.bars { display: grid; gap: 4px; }
 	.row { display: flex; align-items: center; gap: 2px; height: 34px; }
-	.row i { flex: 1; height: calc(var(--h) * 100%); border-radius: 2px; background: #3a4f6e; }
+	.row i { flex: 1; height: calc(var(--h) * 100%); border-radius: var(--r-s); background: #3a4f6e; }
 	.row.speech i.on { background: #ffd45a; }
 	.row.lines i.on { background: var(--accent); }
-	.legend { display: flex; justify-content: space-between; color: var(--text-muted); font-size: 13px; }
-	.found { display: grid; gap: 3px; padding: 12px 16px; border: 1px solid var(--line-strong); border-radius: 12px; }
+	.legend { display: flex; justify-content: space-between; color: var(--text-muted); font-size: var(--fs-2); }
+	.found { display: grid; gap: 3px; padding: 12px 16px; border: 1px solid var(--line-strong); border-radius: var(--r-c); }
 	.found.sure { border-color: var(--accent); }
-	.found small { color: var(--text-muted); font-size: 13.5px; }
+	.found small { color: var(--text-muted); font-size: var(--fs-2); }
 	.nudge { display: flex; align-items: center; gap: 8px; }
-	.now { flex: 1; text-align: center; font: 600 17px/1 var(--font-ui); font-variant-numeric: tabular-nums; }
-	.hint { margin: -6px 0 0; color: var(--text-faint); font-size: 13px; }
+	.now { flex: 1; text-align: center; font: 600 var(--fs-3)/1 var(--font-ui); font-variant-numeric: tabular-nums; }
+	.hint { margin: -6px 0 0; color: var(--text-faint); font-size: var(--fs-2); }
 	.acts { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 	.grow { flex: 1; }
-	.btn { display: inline-flex; align-items: center; gap: 7px; height: 40px; padding: 0 16px; border-radius: 8px; border: 1px solid var(--line-strong); background: transparent; color: var(--text); font: 500 14px/1 var(--font-ui); cursor: pointer; white-space: nowrap; }
+	.btn { display: inline-flex; align-items: center; gap: 7px; height: 40px; padding: 0 16px; border-radius: var(--r-b); border: 1px solid var(--line-strong); background: transparent; color: var(--text); font: 500 var(--fs-2)/1 var(--font-ui); cursor: pointer; white-space: nowrap; }
 	.btn.sm { height: 36px; padding: 0 12px; }
 	.btn:hover:not(:disabled) { background: var(--surface-3); }
 	.btn:disabled { opacity: 0.55; cursor: default; }

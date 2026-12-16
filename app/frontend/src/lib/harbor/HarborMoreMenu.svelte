@@ -54,16 +54,16 @@
 
 <style>
 	.harbor-more { display: flex; flex-direction: column; gap: 18px; }
-	h3 { margin: 0 0 8px; padding: 0 2px; font: 600 11px/1 var(--font-ui); letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-faint); }
-	.card { list-style: none; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: 14px; background: var(--surface-1, var(--surface)); overflow: hidden; }
+	h3 { margin: 0 0 8px; padding: 0 2px; font: 600 var(--fs-1)/1 var(--font-ui); letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-faint); }
+	.card { list-style: none; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: var(--r-c); background: var(--surface-1, var(--surface)); overflow: hidden; }
 	.card li + li { border-top: 1px solid var(--line); }
-	.row { display: flex; align-items: center; gap: 14px; min-height: 52px; padding: 0 14px; color: var(--text); text-decoration: none; font: 500 16px/1.2 var(--font-ui); }
+	.row { display: flex; align-items: center; gap: 14px; min-height: 52px; padding: 0 14px; color: var(--text); text-decoration: none; font: 500 var(--fs-3)/1.2 var(--font-ui); }
 	.row:hover, .row.on { background: var(--surface-2); }
 	.row:focus-visible { outline: none; box-shadow: inset var(--focus-ring); }
-	.tile { width: 30px; height: 30px; flex: none; display: grid; place-items: center; border-radius: 8px; color: var(--c); background: color-mix(in srgb, var(--c) 16%, transparent); }
+	.tile { width: 30px; height: 30px; flex: none; display: grid; place-items: center; border-radius: var(--r-b); color: var(--c); background: color-mix(in srgb, var(--c) 16%, transparent); }
 	.t { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-	.count { font-style: normal; min-width: 22px; height: 22px; padding: 0 7px; display: grid; place-items: center; border-radius: 999px; background: var(--c); color: #0b0d10; font: 600 12px/1 var(--font-ui); }
-	.prob { display: inline-flex; align-items: center; gap: 7px; color: var(--fail); font: 500 14px/1 var(--font-ui); }
+	.count { font-style: normal; min-width: 22px; height: 22px; padding: 0 7px; display: grid; place-items: center; border-radius: var(--r-pill); background: var(--c); color: #0b0d10; font: 600 var(--fs-1)/1 var(--font-ui); }
+	.prob { display: inline-flex; align-items: center; gap: 7px; color: var(--fail); font: 500 var(--fs-2)/1 var(--font-ui); }
 	.prob i { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
 	.prob.amber { color: var(--wait); }
 	.chev { color: var(--text-faint); display: grid; }

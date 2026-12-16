@@ -103,21 +103,21 @@
 {/each}
 
 <style>
-	.fd { grid-column: 1 / -1; overflow: hidden; border: 1px solid color-mix(in srgb, var(--bad, #e5484d) 45%, var(--line)); border-radius: 12px; background: color-mix(in srgb, var(--bad, #e5484d) 6%, var(--surface-1)); }
+	.fd { grid-column: 1 / -1; overflow: hidden; border: 1px solid color-mix(in srgb, var(--bad, #e5484d) 45%, var(--line)); border-radius: var(--r-c); background: color-mix(in srgb, var(--bad, #e5484d) 6%, var(--surface-1)); }
 	.fd-h { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 14px 18px; border-bottom: 1px solid var(--line); }
-	.fd-h h2 { margin: 0; font: 600 16px/1.2 var(--font-display); color: var(--text); }
-	.hic { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 7px; background: color-mix(in srgb, var(--bad, #e5484d) 18%, transparent); color: var(--bad, #e5484d); }
-	.fd-b { display: grid; gap: 10px; padding: 14px 18px; font: 500 14px/1.45 var(--font-ui); color: var(--text); }
+	.fd-h h2 { margin: 0; font: 600 var(--fs-3)/1.2 var(--font-display); color: var(--text); }
+	.hic { display: grid; place-items: center; width: 26px; height: 26px; border-radius: var(--r-s); background: color-mix(in srgb, var(--bad, #e5484d) 18%, transparent); color: var(--bad, #e5484d); }
+	.fd-b { display: grid; gap: 10px; padding: 14px 18px; font: 500 var(--fs-2)/1.45 var(--font-ui); color: var(--text); }
 	.fd-b p { margin: 0; }
 	.muted { color: var(--text-muted); }
-	.hint { font-size: 13px; }
+	.hint { font-size: var(--fs-2); }
 	.state.done { color: var(--good, var(--accent-text)); }
 	.state.failed, .state.no_room { color: var(--bad, #e5484d); }
 	.acts { display: flex; flex-wrap: wrap; gap: 8px; }
-	.btn { display: inline-flex; align-items: center; height: 36px; padding: 0 14px; border: 1px solid var(--line-strong, var(--line)); border-radius: 9px; background: var(--surface-1); color: var(--text); font: 500 14px/1 var(--font-ui); cursor: pointer; }
+	.btn { display: inline-flex; align-items: center; height: 36px; padding: 0 14px; border: 1px solid var(--line-strong, var(--line)); border-radius: var(--r-b); background: var(--surface-1); color: var(--text); font: 500 var(--fs-2)/1 var(--font-ui); cursor: pointer; }
 	.btn:disabled { opacity: 0.55; cursor: default; }
-	.btn.sm { justify-self: start; height: 30px; font-size: 13px; }
-	ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 4px 14px; margin: 0; padding: 0; list-style: none; font-size: 13px; }
+	.btn.sm { justify-self: start; height: 30px; font-size: var(--fs-2); }
+	ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 4px 14px; margin: 0; padding: 0; list-style: none; font-size: var(--fs-2); }
 	li { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 	li a { color: var(--text); text-decoration: none; }
 	li a:hover { color: var(--accent-text); }

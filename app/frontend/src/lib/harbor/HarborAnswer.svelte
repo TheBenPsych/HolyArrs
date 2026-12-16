@@ -30,11 +30,11 @@
 
 <style>
 	.harbor-answer { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-	.why { flex-basis: 100%; font: 500 13px/1.3 var(--font-ui); color: var(--text-muted); }
+	.why { flex-basis: 100%; font: 500 var(--fs-2)/1.3 var(--font-ui); color: var(--text-muted); }
 	.reasons { display: flex; flex-wrap: wrap; gap: 6px; }
-	.hchip { min-height: 32px; padding: 0 12px; border: 1px solid var(--line-strong); border-radius: 999px; background: var(--surface-1); color: var(--text); font: 500 13px/1 var(--font-ui); cursor: pointer; }
+	.hchip { min-height: 32px; padding: 0 12px; border: 1px solid var(--line-strong); border-radius: var(--r-pill); background: var(--surface-1); color: var(--text); font: 500 var(--fs-2)/1 var(--font-ui); cursor: pointer; }
 	.hchip:hover { background: var(--surface-2); }
 	.hchip.quiet { border-color: transparent; color: var(--text-muted); }
-	.own input { width: 150px; min-height: 32px; padding: 0 12px; border: 1px dashed var(--line-strong); border-radius: 999px; background: transparent; color: var(--text); font: 500 13px/1 var(--font-ui); }
+	.own input { width: 150px; min-height: 32px; padding: 0 12px; border: 1px dashed var(--line-strong); border-radius: var(--r-b); background: transparent; color: var(--text); font: 500 var(--fs-2)/1 var(--font-ui); }
 	.hchip:focus-visible, .own input:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 </style>

@@ -144,28 +144,28 @@
 <style>
 	.pd { position: relative; display: grid; gap: 22px; padding: 4px 2px 24px; font-family: var(--font-ui); color: var(--text); }
 	.pd-head { display: flex; gap: 16px; align-items: center; padding-right: 36px; padding-bottom: 18px; border-bottom: 1px solid var(--line); }
-	.pd-head img, .pd-blank { width: 60px; height: 88px; border-radius: 6px; object-fit: cover; flex: none; background: var(--surface-3); }
-	.pd-head h2 { margin: 0 0 4px; font: 600 22px/1.25 var(--font-ui); }
-	.bad { margin: 0; color: var(--fail-text); font-size: 15px; }
+	.pd-head img, .pd-blank { width: 60px; height: 88px; border-radius: var(--r-s); object-fit: cover; flex: none; background: var(--surface-3); }
+	.pd-head h2 { margin: 0 0 4px; font: 600 var(--fs-4)/1.25 var(--font-ui); }
+	.bad { margin: 0; color: var(--fail-text); font-size: var(--fs-3); }
 	.muted { color: var(--text-muted); }
-	h3 { margin: 0 0 12px; color: var(--text-faint); font: 600 12.5px/1 var(--font-ui); letter-spacing: 0.12em; text-transform: uppercase; }
+	h3 { margin: 0 0 12px; color: var(--text-faint); font: 600 var(--fs-1)/1 var(--font-ui); letter-spacing: 0.12em; text-transform: uppercase; }
 	.pd-story { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
-	.pd-story li { display: grid; grid-template-columns: 10px 1fr auto; gap: 14px; align-items: start; font-size: 15px; line-height: 1.45; }
+	.pd-story li { display: grid; grid-template-columns: 10px 1fr auto; gap: 14px; align-items: start; font-size: var(--fs-3); line-height: 1.45; }
 	.pd-story i { width: 8px; height: 8px; border-radius: 50%; margin-top: 7px; background: var(--text-faint); }
 	.pd-story li.info i { background: var(--info); }
 	.pd-story li.fail i { background: var(--fail); }
 	.pd-story li.ok i { background: var(--ok); }
-	.pd-story time { color: var(--text-muted); font-size: 14px; white-space: nowrap; }
-	.pd-choice { display: flex; align-items: center; gap: 14px; padding: 14px 18px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-1); margin-bottom: 10px; }
+	.pd-story time { color: var(--text-muted); font-size: var(--fs-2); white-space: nowrap; }
+	.pd-choice { display: flex; align-items: center; gap: 14px; padding: 14px 18px; border: 1px solid var(--line); border-radius: var(--r-c); background: var(--surface-1); margin-bottom: 10px; }
 	.pd-choice div { flex: 1; display: grid; gap: 3px; min-width: 0; }
-	.pd-choice b { font-weight: 600; font-size: 16px; }
-	.pd-choice span { color: var(--text-muted); font-size: 14px; line-height: 1.4; }
-	.btn { display: inline-flex; align-items: center; gap: 6px; height: 38px; padding: 0 14px; border-radius: 8px; border: 1px solid var(--line-strong); background: var(--surface-2); color: var(--text); font: 500 14px/1 var(--font-ui); text-decoration: none; white-space: nowrap; cursor: pointer; flex: none; }
+	.pd-choice b { font-weight: 600; font-size: var(--fs-3); }
+	.pd-choice span { color: var(--text-muted); font-size: var(--fs-2); line-height: 1.4; }
+	.btn { display: inline-flex; align-items: center; gap: 6px; height: 38px; padding: 0 14px; border-radius: var(--r-b); border: 1px solid var(--line-strong); background: var(--surface-2); color: var(--text); font: 500 var(--fs-2)/1 var(--font-ui); text-decoration: none; white-space: nowrap; cursor: pointer; flex: none; }
 	.btn:hover:not(:disabled) { background: var(--surface-3); }
 	.btn.primary { background: var(--accent-fill); border-color: transparent; color: var(--accent-ink); font-weight: 600; }
 	.btn.stop { color: var(--fail-text); background: transparent; }
 	.btn:disabled { opacity: 0.55; cursor: default; }
 	.btn:focus-visible, .pd-x:focus-visible { outline: none; box-shadow: var(--focus-ring); }
-	.pd-x { position: absolute; top: 0; right: 0; width: 36px; height: 36px; display: grid; place-items: center; border: 0; background: transparent; color: var(--text-muted); border-radius: 8px; cursor: pointer; }
+	.pd-x { position: absolute; top: 0; right: 0; width: 36px; height: 36px; display: grid; place-items: center; border: 0; background: transparent; color: var(--text-muted); border-radius: var(--r-b); cursor: pointer; }
 	.pd-x:hover { color: var(--text); background: var(--surface-2); }
 </style>

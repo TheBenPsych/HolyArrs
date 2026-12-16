@@ -135,10 +135,10 @@
 
 <style>
 	.pl-list { max-height: 46vh; overflow: auto; }
-	.pl-cov { width: 32px; height: 32px; border-radius: 4px; object-fit: cover; flex: none; }
+	.pl-cov { width: 32px; height: 32px; border-radius: var(--r-s); object-fit: cover; flex: none; }
 	.pl-t { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 	.pl-t b { font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-	.pl-t span { color: var(--text-muted); font-size: 13px; }
+	.pl-t span { color: var(--text-muted); font-size: var(--fs-2); }
 	.pl-off { opacity: 0.6; }
 	.hm-sw .hm-t { display: flex; flex-direction: column; gap: 2px; }
 </style>

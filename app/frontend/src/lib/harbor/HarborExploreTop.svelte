@@ -88,16 +88,16 @@
 	@keyframes harbor-hero-drift { from { transform: scale(1.06); } to { transform: scale(1); } }
 	.shade { position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, color-mix(in srgb, var(--bg) 92%, transparent) 8%, color-mix(in srgb, var(--bg) 40%, transparent) 45%, transparent 70%), linear-gradient(transparent 55%, var(--bg)); }
 	.words { display: grid; justify-items: start; gap: 10px; max-width: min(640px, 62%); }
-	.lbl { font: 800 12px/1 var(--font-ui); letter-spacing: 0.12em; text-transform: uppercase; color: var(--harbor-amber); }
-	.name { margin: 0; font: 700 clamp(40px, 6vw, 76px)/0.95 var(--font-poster); letter-spacing: 0.01em; text-transform: uppercase; color: var(--text); text-wrap: balance; }
+	.lbl { font: 600 var(--fs-1)/1 var(--font-ui); letter-spacing: 0.12em; text-transform: uppercase; color: var(--harbor-amber); }
+	.name { margin: 0; font: 600 clamp(40px, 6vw, 76px)/0.95 var(--font-poster); letter-spacing: 0.01em; text-transform: uppercase; color: var(--text); text-wrap: balance; }
 	.logo { margin: 4px 0; }
 	.logo img { display: block; max-width: min(460px, 100%); max-height: 150px; object-fit: contain; object-position: left bottom; filter: drop-shadow(0 4px 18px rgb(0 0 0 / 45%)); }
-	.meta { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0; font: 600 16px/1.3 var(--font-ui); color: color-mix(in srgb, var(--text) 85%, transparent); }
-	.tag { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 99px; background: rgb(0 0 0 / 45%); font: 700 12px/1 var(--font-ui); color: #fff; }
+	.meta { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0; font: 600 var(--fs-3)/1.3 var(--font-ui); color: color-mix(in srgb, var(--text) 85%, transparent); }
+	.tag { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: var(--r-pill); background: rgb(0 0 0 / 45%); font: 600 var(--fs-1)/1 var(--font-ui); color: #fff; }
 	.tag i { width: 8px; height: 8px; border-radius: 50%; background: var(--c); box-shadow: 0 0 8px var(--c); }
 	.tone-on { --c: var(--harbor-mint); } .tone-coming { --c: var(--harbor-sky); } .tone-asked { --c: var(--harbor-pink); }
 	.btns { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; }
-	.btns > * { display: inline-flex; align-items: center; gap: 8px; height: 46px; padding: 0 22px; border-radius: 99px; font: 700 15px/1 var(--font-ui); text-decoration: none; cursor: pointer; }
+	.btns > * { display: inline-flex; align-items: center; gap: 8px; height: 46px; padding: 0 22px; border-radius: var(--r-b); font: 600 var(--fs-3)/1 var(--font-ui); text-decoration: none; cursor: pointer; }
 	.go { border: 0; background: var(--harbor-grad); color: #fff; box-shadow: 0 10px 26px rgb(255 95 162 / 35%); }
 	.go:hover { filter: brightness(1.08); }
 	.go[aria-busy='true'] { opacity: 0.7; cursor: progress; }
@@ -106,7 +106,7 @@
 	.btns > *:focus-visible, .dots button:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--bg), 0 0 0 5px var(--harbor-aqua); }
 	.dots { position: absolute; left: var(--gutter); bottom: 22px; display: flex; gap: 4px; }
 	.dots button { display: grid; place-items: center; height: 24px; padding: 0 3px; border: 0; background: none; cursor: pointer; }
-	.dots span { display: block; width: 10px; height: 6px; border-radius: 9px; background: color-mix(in srgb, var(--text) 35%, transparent); transition: width 300ms ease, background 300ms ease; }
+	.dots span { display: block; width: 10px; height: 6px; border-radius: var(--r-b); background: color-mix(in srgb, var(--text) 35%, transparent); transition: width var(--speed-slow) ease, background var(--speed-slow) ease; }
 	.dots .on span { width: 34px; background: var(--text); }
 	@media (prefers-reduced-motion: reduce) { .pic { transition: none; } .pic.on img { animation: none; } }
 	@media (max-width: 767px) {

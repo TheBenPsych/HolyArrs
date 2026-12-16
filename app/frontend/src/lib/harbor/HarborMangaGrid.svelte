@@ -91,18 +91,18 @@
 
 <style>
 	.mg-top { display: flex; gap: 22px; align-items: flex-start; }
-	.mg-cover { width: 140px; flex: none; aspect-ratio: 2 / 3; border-radius: 10px; overflow: hidden; background: var(--surface-3); }
+	.mg-cover { width: 140px; flex: none; aspect-ratio: 2 / 3; border-radius: var(--r-b); overflow: hidden; background: var(--surface-3); }
 	.mg-cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
 	.mg-words { display: flex; flex-direction: column; gap: 10px; }
-	.mg-words h1 { margin: 0; font: 600 28px/1.15 var(--font-ui); }
+	.mg-words h1 { margin: 0; font: 600 var(--fs-5)/1.15 var(--font-ui); }
 	.mg-words p { margin: 0; }
-	.mg-sw { width: 14px; height: 14px; border-radius: 4px; background: color-mix(in srgb, var(--ok) 30%, transparent); }
+	.mg-sw { width: 14px; height: 14px; border-radius: var(--r-s); background: color-mix(in srgb, var(--ok) 30%, transparent); }
 	.mg-sw.gap { background: color-mix(in srgb, var(--sea-manga) 35%, transparent); }
 	.mg-sw.missing { background: transparent; border: 1px dashed var(--wait); }
 	.mg-sw.reading { background: transparent; outline: 2px solid var(--text); outline-offset: -2px; }
 	.mg-sw.new { background: transparent; box-shadow: inset 0 -3px 0 var(--info); }
 	@media (max-width: 767px) {
 		.mg-cover { width: 96px; }
-		.mg-words h1 { font-size: 22px; }
+		.mg-words h1 { font-size: var(--fs-4); }
 	}
 </style>
