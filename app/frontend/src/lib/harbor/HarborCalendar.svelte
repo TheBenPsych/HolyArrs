@@ -8,6 +8,7 @@
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
 	import Icon from '#lib/ui/Icon.svelte';
+	import HarborPageHead from './HarborPageHead.svelte';
 	import { api, message } from '#lib/core/api.ts';
 	import { to } from '#lib/core/paths.ts';
 	import { live } from '#lib/core/live.svelte.ts';
@@ -171,24 +172,22 @@
 <svelte:head><title>Calendar · Harbor</title></svelte:head>
 
 <section class="hc" data-testid="harbor-calendar">
-	<header class="hc-head">
-		<span class="hc-ico" aria-hidden="true"><Icon name="calendar" size={22} /></span>
-		<h1>Calendar</h1>
-		<span class="range">{rangeWords}</span>
-		<span class="grow"></span>
-		<button type="button" class="ib" aria-label="Back" onclick={() => step(-1)}><Icon name="chevronLeft" size={18} /></button>
-		<button type="button" class="btn" onclick={goToday}>Today</button>
-		<button type="button" class="ib" aria-label="Next" onclick={() => step(1)}><Icon name="chevronRight" size={18} /></button>
-		{#if !phone}
-			<div class="seg" role="group" aria-label="View">
-				{#each ['week', 'month', 'list'] as CalView[] as v (v)}<a href={setHref('view', v === 'week' ? null : v)} class:on={view === v}>{v[0].toUpperCase() + v.slice(1)}</a>{/each}
-			</div>
-		{/if}
-	</header>
+	<HarborPageHead icon="calendar" title="Calendar" sub={rangeWords}>
+		{#snippet actions()}
+			<button type="button" class="ib" aria-label="Back" onclick={() => step(-1)}><Icon name="chevronLeft" size={18} /></button>
+			<button type="button" class="btn" onclick={goToday}>Today</button>
+			<button type="button" class="ib" aria-label="Next" onclick={() => step(1)}><Icon name="chevronRight" size={18} /></button>
+			{#if !phone}
+				<div class="seg" role="group" aria-label="View">
+					{#each ['week', 'month', 'list'] as CalView[] as v (v)}<a href={setHref('view', v === 'week' ? null : v)} class:on={view === v}>{v[0].toUpperCase() + v.slice(1)}</a>{/each}
+				</div>
+			{/if}
+		{/snippet}
+	</HarborPageHead>
 
 	<div class="hx-bar">
-		<div class="chips" role="group" aria-label="Show">
-			{#each CHIPS as c (c.id)}<a class="hx-chip" class:on={chip === c.id} style:--c={CHIP_COLOR[c.id]} href={setHref('only', c.id === 'all' ? null : c.id)}>{c.label}</a>{/each}
+		<div class="hp-chips" role="group" aria-label="Show">
+			{#each CHIPS as c (c.id)}<a class="hp-chip" class:on={chip === c.id} href={setHref('only', c.id === 'all' ? null : c.id)}>{c.label}</a>{/each}
 		</div>
 		<span class="grow"></span>
 		<span class="note">Times are when Harbor usually gets it</span>
@@ -240,32 +239,26 @@
 </section>
 
 <style>
-	.hc { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; min-width: 0; padding: 8px 0 64px; font-family: var(--font-ui); color: var(--text); }
+	.hc { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; min-width: 0; padding: 0 0 64px; font-family: var(--font-ui); color: var(--text); }
 	.grow { flex: 1; }
-	.hc-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-	.hc-ico { width: 44px; height: 44px; display: grid; place-items: center; border-radius: var(--r-b); background: color-mix(in srgb, var(--sea-calendar) 16%, transparent); color: var(--sea-calendar); }
-	.hc-head h1 { margin: 0; font: 600 var(--fs-6)/1.15 var(--font-ui); letter-spacing: -0.01em; }
 	.range { color: var(--text-muted); font-size: var(--fs-3); }
 	.btn { display: inline-flex; align-items: center; gap: 7px; height: 40px; padding: 0 16px; border-radius: var(--r-b); border: 1px solid var(--line-strong); background: var(--surface-2); color: var(--text); font: 500 var(--fs-2)/1 var(--font-ui); text-decoration: none; white-space: nowrap; cursor: pointer; }
 	.btn:hover { background: var(--surface-3); }
 	.ib { width: 36px; height: 36px; display: grid; place-items: center; border: 0; border-radius: var(--r-b); background: transparent; color: var(--text-muted); cursor: pointer; }
 	.ib:hover { background: var(--surface-2); color: var(--text); }
-	.btn:focus-visible, .ib:focus-visible, .hx-chip:focus-visible, .seg a:focus-visible, .cc:focus-visible, .lrow:focus-visible, .mi:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+	.btn:focus-visible, .ib:focus-visible, .seg a:focus-visible, .cc:focus-visible, .lrow:focus-visible, .mi:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 	.seg { display: flex; padding: 3px; border: 1px solid var(--line-strong); border-radius: var(--r-b); }
 	.seg a { padding: 9px 16px; border-radius: var(--r-s); color: var(--text-muted); font: 500 var(--fs-3)/1 var(--font-ui); text-decoration: none; }
 	.seg a.on { background: var(--surface-3); color: var(--text); }
 	.hx-bar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 	.chips { display: flex; gap: 10px; overflow-x: auto; scrollbar-width: none; }
-	.hx-chip { flex: none; display: inline-flex; align-items: center; height: 40px; padding: 0 18px; border-radius: var(--r-pill); border: 1px solid var(--line-strong); color: var(--text); font: 500 var(--fs-3)/1 var(--font-ui); text-decoration: none; }
-	.hx-chip:hover { background: var(--surface-2); }
-	.hx-chip.on { border-color: var(--c); background: color-mix(in srgb, var(--c) 16%, transparent); }
 	.note { color: var(--text-muted); font-size: var(--fs-3); }
 	.week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 14px; }
 	.col { display: grid; align-content: start; gap: 12px; min-width: 0; }
 	.col h2 { margin: 0; padding-bottom: 10px; border-bottom: 2px solid var(--line); color: var(--text-muted); font: 400 var(--fs-3)/1 var(--font-ui); white-space: nowrap; }
 	.col h2 b { color: var(--text); font-weight: 600; }
-	.col.today h2 { border-bottom-color: var(--sea-calendar); }
-	.col.today h2 b { color: var(--sea-calendar); }
+	.col.today h2 { border-bottom-color: var(--accent); }
+	.col.today h2 b { color: var(--accent-text); }
 	.cc { display: grid; gap: 6px; padding: 10px 10px 12px 12px; border: 1px solid var(--line); border-left: 3px solid var(--c); border-radius: var(--r-b); background: var(--surface-1); color: var(--text); text-decoration: none; min-width: 0; }
 	.cc:hover { background: var(--surface-2); }
 	.cc img, .cc .blank { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; border-radius: var(--r-s); background: var(--surface-3); margin-bottom: 6px; }
@@ -286,13 +279,13 @@
 	.mday { min-height: 112px; padding: 8px; display: grid; align-content: start; gap: 4px; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); min-width: 0; }
 	.mday.other { opacity: 0.45; }
 	.dn { color: var(--text-muted); font-size: var(--fs-2); }
-	.mday.today .dn { color: var(--sea-calendar); font-weight: 600; }
+	.mday.today .dn { color: var(--accent-text); font-weight: 600; }
 	.mi { display: flex; align-items: center; gap: 6px; padding: 3px 6px; border-radius: var(--r-s); background: color-mix(in srgb, var(--c) 12%, transparent); color: var(--text); font-size: var(--fs-2); text-decoration: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	.mi i { width: 6px; height: 6px; flex: none; border-radius: 50%; background: var(--c); }
 	.mi i.here { background: var(--ok); }
 	.mmore { color: var(--text-muted); font-size: var(--fs-1); text-decoration: none; }
 	.sec { margin: 8px 0 -4px; color: var(--text-muted); font: 600 var(--fs-2)/1 var(--font-ui); letter-spacing: 0.12em; text-transform: uppercase; }
-	.sec.today { color: var(--sea-calendar); }
+	.sec.today { color: var(--accent-text); }
 	.box { border: 1px solid var(--line); border-radius: var(--r-c); overflow: hidden; background: var(--surface-1); }
 	.box > * + * { border-top: 1px solid var(--line); }
 	.lrow { display: flex; align-items: center; gap: 14px; padding: 12px 16px; border-left: 3px solid var(--c); color: var(--text); text-decoration: none; }
@@ -308,8 +301,7 @@
 		.week { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 	}
 	@media (max-width: 767px) {
-		.hc-ico, .range, .note { display: none; }
-		.hc-head h1 { font-size: var(--fs-5); }
+		.range, .note { display: none; }
 		.lrow { flex-wrap: wrap; }
 		.lrow .when { width: 100%; padding-left: 54px; }
 	}

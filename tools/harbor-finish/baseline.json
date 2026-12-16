@@ -29,12 +29,6 @@
   "sizes": 0,
   "speeds": 0
  },
- "HarborDownloads.svelte": {
-  "colours": 2,
-  "corners": 0,
-  "sizes": 0,
-  "speeds": 0
- },
  "HarborExploreTop.svelte": {
   "colours": 7,
   "corners": 0,
@@ -71,22 +65,10 @@
   "sizes": 0,
   "speeds": 0
  },
- "HarborMissing.svelte": {
-  "colours": 1,
-  "corners": 0,
-  "sizes": 0,
-  "speeds": 0
- },
  "HarborMoreMenu.svelte": {
   "colours": 1,
   "corners": 0,
   "sizes": 0,
-  "speeds": 0
- },
- "HarborPageBar.svelte": {
-  "colours": 1,
-  "corners": 0,
-  "sizes": 1,
   "speeds": 0
  },
  "HarborPosterRow.svelte": {
@@ -102,7 +84,7 @@
   "speeds": 0
  },
  "HarborRequests.svelte": {
-  "colours": 3,
+  "colours": 2,
   "corners": 0,
   "sizes": 0,
   "speeds": 0
@@ -123,12 +105,6 @@
   "colours": 2,
   "corners": 0,
   "sizes": 1,
-  "speeds": 0
- },
- "HarborSubtitles.svelte": {
-  "colours": 1,
-  "corners": 0,
-  "sizes": 0,
   "speeds": 0
  },
  "HarborTidy.svelte": {

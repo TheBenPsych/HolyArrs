@@ -4,6 +4,7 @@
      missing, and Glowfin's "Subtitles are wrong" reports, with why),
      Recently added, Timing fixed and Turned down. -->
 <script lang="ts">
+	import HarborPageHead from './HarborPageHead.svelte';
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
 	import Icon from '#lib/ui/Icon.svelte';
@@ -102,20 +103,18 @@
 <svelte:head><title>Subtitles · Harbor</title></svelte:head>
 
 <section class="sp" data-testid="harbor-subtitles">
-	<header class="sp-head">
-		<span class="sp-ico" aria-hidden="true"><Icon name="subtitle" size={22} /></span>
-		<h1>Subtitles</h1>
-		<span class="sp-sub">Replaces Bazarr</span>
-		<span class="grow"></span>
-		<a class="btn" href={to('/settings/subtitles')}><Icon name="settings" size={16} />Subtitle settings</a>
-		{#if tab === 'needs' && (stats?.missing ?? 0) > 0}
-			<button type="button" class="btn primary" disabled={gettingAll} onclick={() => void getAll()} data-testid="harbor-subs-get-all"><HarborGlyph name="wand" size={16} />{gettingAll ? 'Starting…' : 'Get all missing'}</button>
-		{/if}
-	</header>
+	<HarborPageHead icon="subtitle" title="Subtitles" sub="Replaces Bazarr">
+		{#snippet actions()}
+			<a class="btn" href={to('/settings/subtitles')}><Icon name="settings" size={16} />Subtitle settings</a>
+			{#if tab === 'needs' && (stats?.missing ?? 0) > 0}
+				<button type="button" class="btn primary" disabled={gettingAll} onclick={() => void getAll()} data-testid="harbor-subs-get-all"><HarborGlyph name="wand" size={16} />{gettingAll ? 'Starting…' : 'Get all missing'}</button>
+			{/if}
+		{/snippet}
+	</HarborPageHead>
 
-	<nav class="sp-tabs" aria-label="Subtitle lists">
+	<nav class="hp-chips" aria-label="Subtitle lists">
 		{#each PAGE_TABS as x (x.id)}
-			<a href={x.id === 'needs' ? to('/subtitles') : to(`/subtitles?tab=${x.id}`)} class:on={tab === x.id} aria-current={tab === x.id ? 'page' : undefined}>
+			<a class="hp-chip" href={x.id === 'needs' ? to('/subtitles') : to(`/subtitles?tab=${x.id}`)} class:on={tab === x.id} aria-current={tab === x.id ? 'page' : undefined}>
 				{x.label}{#if x.id === 'needs' && stats}<b>{(stats.missing + stats.reported).toLocaleString('en-US')}</b>{/if}
 			</a>
 		{/each}
@@ -173,16 +172,7 @@
 	onfindother={() => { chooseOpen = true; }} />
 
 <style>
-	.sp { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; min-width: 0; padding: 8px 0 64px; font: 400 var(--fs-2)/1.4 var(--font-ui); color: var(--text); }
-	.grow { flex: 1; }
-	.sp-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-	.sp-ico { width: 44px; height: 44px; display: grid; place-items: center; border-radius: var(--r-b); background: color-mix(in srgb, var(--sea-subtitles) 16%, transparent); color: var(--sea-subtitles); }
-	.sp-head h1 { margin: 0; font: 600 var(--fs-6)/1.15 var(--font-ui); letter-spacing: -0.01em; }
-	.sp-sub { color: var(--text-muted); font-size: var(--fs-3); padding-top: 6px; }
-	.sp-tabs { display: flex; gap: 28px; border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; }
-	.sp-tabs a { flex: none; display: flex; align-items: center; gap: 8px; padding: 6px 0 14px; border-bottom: 2px solid transparent; margin-bottom: -1px; color: var(--text-muted); font: 500 var(--fs-3)/1 var(--font-ui); text-decoration: none; }
-	.sp-tabs a.on { color: var(--text); border-bottom-color: var(--text); }
-	.sp-tabs b { min-width: 22px; height: 22px; padding: 0 6px; display: grid; place-items: center; border-radius: var(--r-b); background: var(--sea-subtitles); color: #241800; font: 600 var(--fs-1)/1 var(--font-ui); }
+	.sp { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; min-width: 0; padding: 0 0 64px; font: 400 var(--fs-2)/1.4 var(--font-ui); color: var(--text); }
 	.tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
 	.tile { display: grid; gap: 6px; padding: 16px 18px; border: 1px solid var(--line); border-radius: var(--r-c); background: var(--surface-1); }
 	.tile span { color: var(--text-muted); font-size: var(--fs-2); }
@@ -210,7 +200,7 @@
 	.btn:disabled { opacity: 0.55; cursor: default; }
 	.btn.sm { height: 36px; padding: 0 14px; background: transparent; }
 	.btn.primary { background: var(--accent-fill); border-color: transparent; color: var(--accent-ink); font-weight: 600; }
-	.btn:focus-visible, .sp-tabs a:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+	.btn:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 	.empty { display: grid; justify-items: start; gap: 10px; margin: 24px 0; color: var(--text-muted); font-size: var(--fs-3); }
 	.more { display: grid; place-items: center; }
 	@media (max-width: 1100px) { .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
@@ -220,6 +210,5 @@
 		.tr.th .c-why { display: none; }
 		.c-art { grid-row: 1 / span 2; }
 		.c-acts .btn.sm { width: 38px; padding: 0; justify-content: center; font-size: 0; gap: 0; }
-		.sp-ico, .sp-sub { display: none; }
 	}
 </style>

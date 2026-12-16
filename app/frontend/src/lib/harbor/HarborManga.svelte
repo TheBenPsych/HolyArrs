@@ -4,6 +4,7 @@
      shows what it kept and what it left out, and why. Nothing here removes a
      downloaded file. Design: benflix/manga/manga-1-plan. -->
 <script lang="ts">
+	import HarborPageHead from './HarborPageHead.svelte';
 	import { onMount } from 'svelte';
 	import Icon from '#lib/ui/Icon.svelte';
 	import { to } from '#lib/core/paths.ts';
@@ -123,10 +124,11 @@
 
 <section class="harbor-manga" data-testid="harbor-manga">
 	<a class="back" href={to('/library')}><Icon name="chevronLeft" size={14} />Shelves</a>
-	<div class="head">
-		<h1>Manga</h1>
-		{#if view?.on}<button type="button" class="go" onclick={tidyNow} disabled={busy} data-testid="harbor-manga-tidy">{busy ? 'Tidying…' : 'Tidy now'}</button>{/if}
-	</div>
+	<HarborPageHead icon="image" title="Manga">
+		{#snippet actions()}
+			{#if view?.on}<button type="button" class="go" onclick={tidyNow} disabled={busy} data-testid="harbor-manga-tidy">{busy ? 'Tidying…' : 'Tidy now'}</button>{/if}
+		{/snippet}
+	</HarborPageHead>
 
 	{#if failed}
 		<p class="empty">Harbor could not read the manga shelf just now. Try again in a minute.</p>
@@ -211,10 +213,8 @@
 </section>
 
 <style>
-	.harbor-manga { display: grid; gap: 14px; max-width: 880px; padding-bottom: 48px; }
+	.harbor-manga { display: grid; gap: 14px; padding-bottom: 48px; }
 	.back { display: inline-flex; align-items: center; gap: 2px; justify-self: start; font: 600 var(--fs-2)/1 var(--font-ui); color: var(--accent-text); text-decoration: none; }
-	.head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-	h1 { margin: 0; font: 600 var(--fs-6)/1.2 var(--font-display); color: var(--text); }
 	.lead { margin: -4px 0 4px; max-width: 64ch; font: 500 var(--fs-3)/1.5 var(--font-ui); color: var(--text-muted); }
 	.at { display: block; font-size: var(--fs-2); color: var(--text-faint); }
 	.empty { margin: 0; padding: 18px; border: 1px solid var(--line); border-radius: var(--r-c); background: var(--surface-1); font: 500 var(--fs-3)/1.4 var(--font-ui); color: var(--text-muted); }

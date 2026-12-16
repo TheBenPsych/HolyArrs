@@ -6,6 +6,7 @@
      settings search (the page hands the results in), plus the old apps'
      names. Design: harbor-10 screen 7, harbor-11 idea "changes". -->
 <script lang="ts">
+	import HarborPageHead from './HarborPageHead.svelte';
 	import { onMount } from 'svelte';
 	import Icon, { type IconName } from '#lib/ui/Icon.svelte';
 	import SettingsTile from '#lib/ui/SettingsTile.svelte';
@@ -53,6 +54,20 @@
 		mq.addEventListener('change', sync);
 		return () => mq.removeEventListener('change', sync);
 	});
+	// Harbor finish pass (H9): the top-right search left this page (one search box), so Ctrl K and / go to this one.
+	onMount(() => {
+		const key = (e: KeyboardEvent) => {
+			const typing = e.target instanceof HTMLElement && (e.target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName));
+			if (((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') || (e.key === '/' && !typing)) {
+				const box = document.getElementById('harbor-settings-find');
+				if (!box) return;
+				e.preventDefault();
+				box.focus();
+			}
+		};
+		window.addEventListener('keydown', key);
+		return () => window.removeEventListener('keydown', key);
+	});
 	onMount(() => {
 		if (!session.can('settings') && !session.can('users')) return;
 		api.get<EventPage>(`/events?kind=${CHANGE_KINDS}&limit=6`).then(
@@ -63,10 +78,7 @@
 </script>
 
 <div class="harbor-settings" data-testid="harbor-settings">
-	<header class="top">
-		<span class="ticon"><Icon name="settings" size={20} /></span>
-		<h1>Settings</h1>
-	</header>
+	<HarborPageHead icon="settings" title="Settings" />
 	<div class="find">
 		<Icon name="search" size={19} />
 		<label class="sr-only" for="harbor-settings-find">Search settings</label>
@@ -165,17 +177,13 @@
 </div>
 
 <style>
-	.harbor-settings { display: grid; gap: 18px; max-width: 1280px; margin: 0 auto; padding: 8px 0 48px; }
+	.harbor-settings { display: grid; gap: 18px; padding: 0 0 48px; }
 	.card { background: var(--surface-1); border: 1px solid var(--line); border-radius: var(--r-c); }
-	.top { display: flex; align-items: center; gap: 14px; }
-	.ticon { width: 44px; height: 44px; border-radius: var(--r-b); display: grid; place-items: center; background: var(--surface-2); border: 1px solid var(--line); color: var(--text-muted); flex: none; }
-	h1 { margin: 0; font: 600 var(--fs-6)/1.15 var(--font-ui); letter-spacing: -0.01em; color: var(--text); }
 	.find { display: flex; align-items: center; gap: 12px; max-width: 760px; height: 52px; padding: 0 10px 0 18px; border-radius: var(--r-c); border: 1px solid var(--line-strong); background: var(--surface-1); color: var(--text-muted); }
 	.find:focus-within { border-color: var(--accent); box-shadow: var(--focus-ring); }
 	.find input { flex: 1; min-width: 0; height: 100%; border: 0; background: none; color: var(--text); font: 400 var(--fs-3)/1 var(--font-ui); outline: none; }
 	.find input::-webkit-search-cancel-button { display: none; }
 	.clear { display: grid; place-items: center; width: 34px; height: 34px; border: 0; border-radius: var(--r-b); background: var(--surface-2); color: var(--text); cursor: pointer; }
-
 	.results { padding: 6px; }
 	.results ul, .group ul, .changes ul { margin: 0; padding: 0; list-style: none; }
 	.results a { display: flex; align-items: center; gap: 14px; padding: 10px 12px; border-radius: var(--r-b); color: var(--text); text-decoration: none; }
@@ -185,7 +193,6 @@
 	.words strong { font: 500 var(--fs-3)/1.25 var(--font-ui); }
 	.words span { font: 400 var(--fs-2)/1.3 var(--font-ui); color: var(--text-muted); }
 	.none { margin: 0; padding: 14px; font: 400 var(--fs-3)/1.4 var(--font-ui); color: var(--text-muted); }
-
 	.groups { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: start; }
 	.group { display: grid; gap: 4px; padding: 14px 12px 8px; scroll-margin-top: calc(var(--topbar, 0px) + 16px); }
 	.gh { display: flex; align-items: center; gap: 10px; padding: 0 6px 6px; }
@@ -202,14 +209,12 @@
 	.group a:hover, .group a:focus-visible { background: var(--surface-2); outline: none; }
 	.foot { margin: 0; font: 400 var(--fs-2)/1.45 var(--font-ui); color: var(--text-muted); }
 	.foot a, .more { color: var(--accent-text); }
-
 	.changes { display: grid; gap: 4px; padding: 14px 18px; }
 	.more { margin-left: auto; font: 500 var(--fs-2)/1 var(--font-ui); text-decoration: none; white-space: nowrap; }
 	.more:hover { text-decoration: underline; }
 	.changes li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; padding: 10px 0; border-top: 1px solid var(--line); font: 400 var(--fs-2)/1.4 var(--font-ui); color: var(--text); }
 	.changes time { color: var(--text-muted); font-size: var(--fs-2); white-space: nowrap; }
 	.changes .none { padding: 0; }
-
 	/* Phones: one row per group, opening in place (part 6). */
 	.pgroups { list-style: none; margin: 0; padding: 0; overflow: hidden; }
 	.pgroups > li + li { border-top: 1px solid var(--line); }
@@ -228,11 +233,9 @@
 	.ppages a strong { font: 500 var(--fs-3)/1.25 var(--font-ui); grid-column: 1; }
 	.ppages a span { font: 400 var(--fs-1)/1.3 var(--font-ui); color: var(--text-muted); grid-column: 1; }
 	.ppages a :global(.icon) { grid-column: 2; grid-row: 1 / span 2; color: var(--text-faint); }
-
 	@media (max-width: 1100px) { .groups { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 	@media (max-width: 767px) {
 		.harbor-settings { padding: 4px 0 96px; }
-		h1 { font-size: var(--fs-5); }
 		.groups { grid-template-columns: 1fr; }
 		.find input { font-size: var(--fs-3); }
 	}

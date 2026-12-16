@@ -4,6 +4,7 @@
      Anything still in the recycle bin has Put it back. Replaces the old
      apps' History pages; HolyArrs's full History stays at ?old=1. -->
 <script lang="ts">
+	import HarborPageHead from './HarborPageHead.svelte';
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
 	import Icon, { type IconName } from '#lib/ui/Icon.svelte';
@@ -117,16 +118,15 @@
 <svelte:head><title>History · Harbor</title></svelte:head>
 
 <section class="hh" data-testid="harbor-history">
-	<header class="hh-head">
-		<span class="hh-ico" aria-hidden="true"><Icon name="clock" size={22} /></span>
-		<h1>History</h1>
-		<span class="grow"></span>
-		<label class="find"><Icon name="search" size={16} /><input type="search" placeholder="Find in history" bind:value={find} aria-label="Find in history" /></label>
-		{#if manager}<a class="btn" href={to('/library/deleted')}><Icon name="folder" size={16} />Recycle bin</a>{/if}
-	</header>
+	<HarborPageHead icon="clock" title="History">
+		{#snippet actions()}
+			<label class="find"><Icon name="search" size={16} /><input type="search" placeholder="Find in history" bind:value={find} aria-label="Find in history" /></label>
+			{#if manager}<a class="btn" href={to('/library/deleted')}><Icon name="folder" size={16} />Recycle bin</a>{/if}
+		{/snippet}
+	</HarborPageHead>
 
-	<div class="chips" role="group" aria-label="Show">
-		{#each HISTORY_CHIPS as c (c.id)}<a class="hx-chip" class:on={chip === c.id} href={chipHref(c.id)}>{c.label}</a>{/each}
+	<div class="hp-chips" role="group" aria-label="Show">
+		{#each HISTORY_CHIPS as c (c.id)}<a class="hp-chip" class:on={chip === c.id} href={chipHref(c.id)}>{c.label}</a>{/each}
 	</div>
 
 	{#if failed && !events.length}
@@ -155,11 +155,8 @@
 </section>
 
 <style>
-	.hh { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; min-width: 0; padding: 8px 0 64px; font-family: var(--font-ui); color: var(--text); }
+	.hh { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; min-width: 0; padding: 0 0 64px; font-family: var(--font-ui); color: var(--text); }
 	.grow { flex: 1; }
-	.hh-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-	.hh-ico { width: 44px; height: 44px; display: grid; place-items: center; border-radius: var(--r-b); background: color-mix(in srgb, var(--sea-history) 16%, transparent); color: var(--sea-history); }
-	.hh-head h1 { margin: 0; font: 600 var(--fs-6)/1.15 var(--font-ui); letter-spacing: -0.01em; }
 	.find { display: flex; align-items: center; gap: 8px; height: 40px; width: min(300px, 100%); padding: 0 12px; border: 1px solid var(--line-strong); border-radius: var(--r-b); color: var(--text-muted); }
 	.find input { flex: 1; min-width: 0; border: 0; background: none; color: var(--text); font: 400 var(--fs-3)/1 var(--font-ui); outline: none; }
 	.find:focus-within { box-shadow: var(--focus-ring); }
@@ -167,11 +164,8 @@
 	.btn:hover:not(:disabled) { background: var(--surface-3); }
 	.btn:disabled { opacity: 0.55; cursor: default; }
 	.btn.sm { height: 34px; padding: 0 12px; background: transparent; }
-	.btn:focus-visible, .hx-chip:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+	.btn:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 	.chips { display: flex; gap: 10px; overflow-x: auto; scrollbar-width: none; }
-	.hx-chip { flex: none; display: inline-flex; align-items: center; height: 40px; padding: 0 18px; border-radius: var(--r-pill); border: 1px solid var(--line-strong); color: var(--text); font: 500 var(--fs-3)/1 var(--font-ui); text-decoration: none; }
-	.hx-chip:hover { background: var(--surface-2); }
-	.hx-chip.on { background: var(--surface-3); border-color: var(--text-faint); }
 	.sec { margin: 8px 0 -4px; color: var(--text-muted); font: 600 var(--fs-2)/1 var(--font-ui); letter-spacing: 0.12em; text-transform: uppercase; }
 	.box { border: 1px solid var(--line); border-radius: var(--r-c); overflow: hidden; background: var(--surface-1); }
 	.box > * + * { border-top: 1px solid var(--line); }
@@ -192,8 +186,7 @@
 	.old { margin: 12px 0 0; color: var(--text-faint); font-size: var(--fs-2); }
 	.old a { color: var(--sea-home); }
 	@media (max-width: 767px) {
-		.hh-ico, .hide-phone { display: none !important; }
-		.hh-head h1 { font-size: var(--fs-5); }
+		.hide-phone { display: none !important; }
 		.find { order: 3; width: 100%; }
 		.hrow { padding: 12px 14px; gap: 6px 12px; flex-wrap: wrap; }
 		.main { flex: 1 1 calc(100% - 52px); }

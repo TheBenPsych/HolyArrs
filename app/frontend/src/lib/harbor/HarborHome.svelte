@@ -471,7 +471,7 @@
 
 
 <style>
-	.harbor-home { display: flex; flex-direction: column; gap: 14px; max-width: 1480px; margin: 0 auto; }
+	.harbor-home { display: flex; flex-direction: column; gap: 14px; }
 	.muted { color: var(--text-muted); }
 	.grow { flex: 1; min-width: 0; }
 	.dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
@@ -534,7 +534,7 @@
 	.card-h { display: flex; align-items: center; gap: 10px; padding: 14px 16px; border-bottom: 1px solid var(--line); }
 	.card-h h2 { margin: 0; font: 600 var(--fs-3)/1.2 var(--font-ui); }
 	.card-h .sub { font-size: var(--fs-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-	.hic { width: 28px; height: 28px; border-radius: var(--r-s); display: grid; place-items: center; flex: none; background: color-mix(in srgb, var(--c) 18%, transparent); color: var(--c); }
+	.hic { width: 28px; height: 28px; border-radius: var(--r-s); display: grid; place-items: center; flex: none; background: var(--accent-soft); color: var(--accent); }
 	.count { font-style: normal; min-width: 20px; height: 20px; padding: 0 6px; display: grid; place-items: center; border-radius: var(--r-pill); background: var(--sea-requests); color: #0b0d10; font: 600 var(--fs-1)/1 var(--font-ui); }
 	.approve-all { margin-inline-start: auto; }
 	.approve-all + .more { margin-inline-start: 4px; }

@@ -8,6 +8,7 @@
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
 	import Icon from '#lib/ui/Icon.svelte';
+	import HarborPageHead from './HarborPageHead.svelte';
 	import Menu, { type MenuItem } from '#lib/ui/Menu.svelte';
 	import { api, message } from '#lib/core/api.ts';
 	import { to } from '#lib/core/paths.ts';
@@ -173,25 +174,24 @@
 </script>
 
 <section class="hm" data-testid="harbor-missing">
-	<header class="mi-head">
-		<span class="mi-ico" aria-hidden="true"><Icon name="partOwned" size={22} /></span>
-		<h1>Missing</h1>
-		<span class="mi-grow"></span>
-		{#if tab !== 'waiting' && inTab.length}
-			<button type="button" class="btn primary" disabled={lookingAll} onclick={() => void lookAll()} data-testid="harbor-look-all"><HarborGlyph name="wand" size={16} />{lookingAll ? 'Starting…' : 'Look for all now'}</button>
-		{/if}
-	</header>
+	<HarborPageHead icon="partOwned" title="Missing">
+		{#snippet actions()}
+			{#if tab !== 'waiting' && inTab.length}
+				<button type="button" class="btn primary" disabled={lookingAll} onclick={() => void lookAll()} data-testid="harbor-look-all"><HarborGlyph name="wand" size={16} />{lookingAll ? 'Starting…' : 'Look for all now'}</button>
+			{/if}
+		{/snippet}
+	</HarborPageHead>
 
-	<nav class="mi-tabs" aria-label="Missing lists">
+	<nav class="hp-chips" aria-label="Missing lists">
 		{#each ['missing', 'better', 'waiting'] as MissingTab[] as x (x)}
-			<a href={href({ tab: x === 'missing' ? null : x, only: null, kind: null })} class:on={tab === x} aria-current={tab === x ? 'page' : undefined} data-testid="harbor-missing-tab-{x}">{MISSING_TAB_NAME[x]}{#if loaded}<b class={x}>{tabCounts[x] ?? 0}</b>{/if}</a>
+			<a class="hp-chip" href={href({ tab: x === 'missing' ? null : x, only: null, kind: null })} class:on={tab === x} aria-current={tab === x ? 'page' : undefined} data-testid="harbor-missing-tab-{x}">{MISSING_TAB_NAME[x]}{#if loaded}<b>{tabCounts[x] ?? 0}</b>{/if}</a>
 		{/each}
 	</nav>
 
 	<div class="mi-bar">
-		<div class="mi-chips" role="group" aria-label="Kind">
-			<a class="mi-chip" class:on={kind === 'all'} href={href({ only: null })}>Everything</a>
-			{#each kindsHere as k (k)}<a class="mi-chip" class:on={kind === k} href={href({ only: k })}>{KIND_NAME[k]}</a>{/each}
+		<div class="hp-chips" role="group" aria-label="Kind">
+			<a class="hp-chip" class:on={kind === 'all'} href={href({ only: null })}>Everything</a>
+			{#each kindsHere as k (k)}<a class="hp-chip" class:on={kind === k} href={href({ only: k })}>{KIND_NAME[k]}</a>{/each}
 		</div>
 		<span class="mi-grow"></span>
 		<span class="mi-note">{tab === 'waiting' ? 'Harbor grabs each one by itself once it comes out' : 'Harbor keeps looking by itself, every few hours'}</span>
@@ -222,28 +222,16 @@
 </section>
 
 <style>
-	.hm { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; min-width: 0; padding: 8px 0 64px; }
+	.hm { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; min-width: 0; padding: 0 0 64px; }
 	.mi-grow { flex: 1; }
-	.mi-head { display: flex; align-items: center; gap: 12px; }
-	.mi-ico { width: 44px; height: 44px; display: grid; place-items: center; border-radius: var(--r-b); background: color-mix(in srgb, var(--sea-missing) 16%, transparent); color: var(--sea-missing); }
-	.mi-head h1 { margin: 0; font: 600 var(--fs-6)/1.15 var(--font-ui); letter-spacing: -0.01em; }
 	.btn { display: inline-flex; align-items: center; gap: 7px; height: 40px; padding: 0 16px; border-radius: var(--r-b); border: 1px solid var(--line-strong); background: var(--surface-2); color: var(--text); font: 500 var(--fs-2)/1 var(--font-ui); text-decoration: none; white-space: nowrap; cursor: pointer; }
 	.btn:hover:not(:disabled) { background: var(--surface-3); }
 	.btn:disabled { opacity: 0.55; cursor: default; }
 	.btn.sm { height: 36px; padding: 0 14px; background: transparent; }
 	.btn.primary { background: var(--accent-fill); border-color: transparent; color: var(--accent-ink); font-weight: 600; }
 	.btn.primary:hover:not(:disabled) { background: var(--accent-fill-hover); }
-	.btn:focus-visible, .mi-chip:focus-visible, .mi-tabs a:focus-visible { outline: none; box-shadow: var(--focus-ring); }
-	.mi-tabs { display: flex; gap: 28px; border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; }
-	.mi-tabs a { flex: none; display: flex; align-items: center; gap: 8px; padding: 6px 0 14px; border-bottom: 2px solid transparent; margin-bottom: -1px; color: var(--text-muted); font: 500 var(--fs-3)/1 var(--font-ui); text-decoration: none; }
-	.mi-tabs a.on { color: var(--text); border-bottom-color: var(--text); }
-	.mi-tabs b { min-width: 22px; height: 22px; padding: 0 6px; display: grid; place-items: center; border-radius: var(--r-b); background: var(--surface-3); color: var(--text); font: 600 var(--fs-1)/1 var(--font-ui); }
-	.mi-tabs a.on b.missing { background: var(--wait); color: #241800; }
+	.btn:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 	.mi-bar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-	.mi-chips { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; }
-	.mi-chip { flex: none; display: inline-flex; align-items: center; height: 38px; padding: 0 16px; border-radius: var(--r-b); border: 1px solid var(--line-strong); color: var(--text); font: 500 var(--fs-2)/1 var(--font-ui); text-decoration: none; }
-	.mi-chip:hover { background: var(--surface-2); }
-	.mi-chip.on { border-color: var(--sea-missing); background: color-mix(in srgb, var(--sea-missing) 14%, transparent); }
 	.mi-note { color: var(--text-muted); font: 400 var(--fs-2)/1.3 var(--font-ui); }
 	.mi-table { border: 1px solid var(--line); border-radius: var(--r-c); overflow: hidden; background: var(--surface-1); }
 	.tr { display: grid; grid-template-columns: 52px minmax(180px, 1.5fr) minmax(110px, 0.7fr) minmax(180px, 1.6fr) auto; gap: 16px; align-items: center; min-height: 72px; padding: 0 18px; border-top: 1px solid var(--line); font: 400 var(--fs-2)/1.35 var(--font-ui); color: var(--text); }
@@ -260,13 +248,9 @@
 	.c-acts { display: flex; align-items: center; gap: 6px; justify-content: flex-end; }
 	.mi-more { display: grid; place-items: center; }
 	.mi-empty { display: grid; justify-items: start; gap: 10px; margin: 24px 0; color: var(--text-muted); font: 400 var(--fs-3)/1.4 var(--font-ui); }
-	.mi-head h1 { flex: none; }
 	@media (max-width: 767px) {
-		.mi-ico { display: none; }
-		.mi-head .btn.primary { height: 38px; padding: 0 12px; }
+		:global(.hp-head) .btn.primary { height: 38px; padding: 0 12px; }
 		.c-acts .btn.sm { width: 38px; padding: 0; justify-content: center; font-size: 0; gap: 0; }
-		.mi-tabs { gap: 20px; }
-		.mi-tabs a { font-size: var(--fs-3); }
 	}
 	@media (max-width: 900px) {
 		.tr { grid-template-columns: 44px minmax(0, 1fr) auto; }

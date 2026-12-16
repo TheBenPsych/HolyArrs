@@ -12,6 +12,7 @@
 	import { page } from '$app/state';
 	import { replaceState } from '$app/navigation';
 	import Icon from '#lib/ui/Icon.svelte';
+	import HarborPageHead from './HarborPageHead.svelte';
 	import { api, message } from '#lib/core/api.ts';
 	import { to } from '#lib/core/paths.ts';
 	import { session } from '#lib/core/session.svelte.ts';
@@ -222,17 +223,16 @@
 </script>
 
 <section class="hr" data-testid="harbor-requests">
-	<header class="hr-head">
-		<span class="hr-ico" aria-hidden="true"><Icon name="requests" size={22} /></span>
-		<h1>Requests</h1>
-		<span class="hr-grow"></span>
-		{#if usersOk}<button type="button" class="hr-btn" onclick={() => void openWho()} data-testid="harbor-who-can-ask"><Icon name="people" size={17} />Who can ask</button>{/if}
-		{#if approver && needs.length}<button type="button" class="hr-btn primary" disabled={approving} onclick={() => void approveAll()} data-testid="harbor-approve-all"><Icon name="check" size={17} />{approving ? 'Approving…' : `Approve all ${needs.length}`}</button>{/if}
-	</header>
+	<HarborPageHead icon="requests" title="Requests">
+		{#snippet actions()}
+			{#if usersOk}<button type="button" class="hr-btn" onclick={() => void openWho()} data-testid="harbor-who-can-ask"><Icon name="people" size={17} />Who can ask</button>{/if}
+			{#if approver && needs.length}<button type="button" class="hr-btn primary" disabled={approving} onclick={() => void approveAll()} data-testid="harbor-approve-all"><Icon name="check" size={17} />{approving ? 'Approving…' : `Approve all ${needs.length}`}</button>{/if}
+		{/snippet}
+	</HarborPageHead>
 
-	<nav class="hr-tabs" aria-label="Requests">
+	<nav class="hp-chips" aria-label="Requests">
 		{#each (approver ? ['needs', 'way', 'arrived', 'down', 'everyone'] : ['needs', 'way', 'arrived', 'down']) as RTab[] as x (x)}
-			<button type="button" class:on={tab === x} aria-current={tab === x ? 'page' : undefined} onclick={() => setTab(x)}>{x === 'needs' && !approver ? 'Waiting' : RTAB_NAME[x]}{#if x === 'needs' && needs.length}<b>{needs.length}</b>{/if}</button>
+			<button type="button" class="hp-chip" class:on={tab === x} aria-current={tab === x ? 'page' : undefined} onclick={() => setTab(x)}>{x === 'needs' && !approver ? 'Waiting' : RTAB_NAME[x]}{#if x === 'needs' && needs.length}<b>{needs.length}</b>{/if}</button>
 		{/each}
 	</nav>
 
@@ -296,9 +296,9 @@
 		{/if}
 
 		{#if people.length > 1 && approver}
-			<div class="hr-people" role="group" aria-label="Person">
-				<button type="button" class:on={who == null} onclick={() => (who = null)}>Everyone</button>
-				{#each people as p (p.id)}<button type="button" class:on={who === p.id} onclick={() => (who = who === p.id ? null : p.id)}>{p.name}</button>{/each}
+			<div class="hp-chips" role="group" aria-label="Person">
+				<button type="button" class="hp-chip" class:on={who == null} onclick={() => (who = null)}>Everyone</button>
+				{#each people as p (p.id)}<button type="button" class="hp-chip" class:on={who === p.id} onclick={() => (who = who === p.id ? null : p.id)}>{p.name}</button>{/each}
 			</div>
 		{/if}
 
@@ -399,11 +399,8 @@
 </dialog>
 
 <style>
-	.hr { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; min-width: 0; padding: 8px 0 64px; font-family: var(--font-ui); }
-	.hr-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+	.hr { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; min-width: 0; padding: 0 0 64px; font-family: var(--font-ui); }
 	.hr-grow { flex: 1; }
-	.hr-ico { width: 44px; height: 44px; display: grid; place-items: center; border-radius: var(--r-b); background: color-mix(in srgb, var(--sea-requests) 16%, transparent); color: var(--sea-requests); }
-	.hr-head h1 { margin: 0; font: 600 var(--fs-6)/1.15 var(--font-ui); letter-spacing: -0.01em; }
 	.hr-btn { display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 18px; border-radius: var(--r-b); border: 1px solid var(--line-strong); background: var(--surface-1); color: var(--text); font: 500 var(--fs-3)/1 var(--font-ui); text-decoration: none; white-space: nowrap; cursor: pointer; }
 	.hr-btn:hover:not(:disabled) { background: var(--surface-3); }
 	.hr-btn:disabled { opacity: 0.6; cursor: default; }
@@ -411,11 +408,7 @@
 	.hr-btn.primary:hover:not(:disabled) { background: var(--accent-fill-hover); }
 	.hr-btn.ghost { border-color: transparent; background: transparent; }
 	.hr-btn.danger { border-color: transparent; background: var(--fail); color: #fff; font-weight: 600; }
-	.hr-btn:focus-visible, .hr-tabs button:focus-visible, .hr-people button:focus-visible, .hr-reasons button:focus-visible, .hr-x:focus-visible, .hr-more:focus-visible { outline: none; box-shadow: var(--focus-ring); }
-	.hr-tabs { display: flex; gap: 30px; border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; }
-	.hr-tabs button { flex: none; display: flex; align-items: center; gap: 8px; padding: 6px 0 14px; border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px; background: none; color: var(--text-muted); font: 500 var(--fs-3)/1 var(--font-ui); cursor: pointer; }
-	.hr-tabs button.on { color: var(--text); border-bottom-color: var(--text); }
-	.hr-tabs b { min-width: 22px; height: 22px; padding: 0 6px; display: grid; place-items: center; border-radius: var(--r-b); background: var(--sea-requests); color: #2a0718; font: 600 var(--fs-1)/1 var(--font-ui); }
+	.hr-btn:focus-visible, .hr-reasons button:focus-visible, .hr-x:focus-visible, .hr-more:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 	.hr-list { list-style: none; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: var(--r-c); background: var(--surface-1); overflow: hidden; }
 	.hr-row { display: grid; grid-template-columns: 62px minmax(0, 1fr) auto auto; gap: 20px; align-items: center; min-height: 112px; padding: 14px 20px; border-top: 1px solid var(--line); }
 	.hr-row:first-child { border-top: 0; }
@@ -445,9 +438,6 @@
 	.hr-sub { display: flex; align-items: baseline; gap: 12px; margin-top: 8px; }
 	.hr-sub h2 { margin: 0; font: 600 var(--fs-4)/1.2 var(--font-ui); }
 	.hr-sub span { color: var(--text-muted); font-size: var(--fs-3); }
-	.hr-people { display: flex; gap: 8px; flex-wrap: wrap; }
-	.hr-people button { height: 40px; padding: 0 16px; border-radius: var(--r-b); border: 1px solid var(--line-strong); background: transparent; color: var(--text); font: 500 var(--fs-3)/1 var(--font-ui); cursor: pointer; }
-	.hr-people button.on { border-color: var(--sea-requests); background: color-mix(in srgb, var(--sea-requests) 14%, transparent); }
 	.hr-empty, .hr-note { margin: 4px 0; color: var(--text-muted); font-size: var(--fs-3); }
 	.hr-note a { color: var(--text-muted); }
 	.hr-calm { display: flex; align-items: center; gap: 10px; margin: 0; padding: 18px 20px; border: 1px solid var(--line); border-radius: var(--r-c); background: var(--surface-1); color: var(--ok-text); font-size: var(--fs-3); }
@@ -489,10 +479,7 @@
 		.hr-row.slim .hr-who { display: none; }
 	}
 	@media (max-width: 767px) {
-		.hr-ico { display: none; }
-		.hr-head .hr-btn { height: 40px; padding: 0 12px; font-size: var(--fs-2); }
-		.hr-tabs { gap: 20px; }
-		.hr-tabs button { font-size: var(--fs-3); }
+		:global(.hp-head) .hr-btn { height: 40px; padding: 0 12px; font-size: var(--fs-2); }
 		.hr-row { grid-template-columns: 52px minmax(0, 1fr); gap: 12px; padding: 14px; }
 		.hr-art { width: 52px; height: 78px; }
 		.hr-who { grid-column: 2; font-size: var(--fs-2); }

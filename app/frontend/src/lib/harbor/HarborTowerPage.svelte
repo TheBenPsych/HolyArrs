@@ -6,6 +6,7 @@
      nightly internet check. The older tabs (Jobs, Downloads, Rules,
      Shrinker) are one tap away under "More". -->
 <script lang="ts">
+	import HarborPageHead from './HarborPageHead.svelte';
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
 	import Icon, { type IconName } from '#lib/ui/Icon.svelte';
@@ -151,26 +152,23 @@
 </script>
 
 <section class="tower" aria-label="Tower" data-testid="harbor-tower-page">
-	<header class="top">
-		<span class="ticon"><Icon name="tools" size={20} /></span>
-		<div class="grow">
-			<h1>Tower</h1>
-			{#if sub}<span class="muted sub">{sub}</span>{/if}
-		</div>
-		<a class="btn" href={to('/settings/alerts')}><Icon name="bell" size={16} />Alerts</a>
-		<details class="more-menu">
-			<summary class="btn icon" aria-label="More Tower pages"><Icon name="more" size={18} /></summary>
-			<div class="menu" role="menu">
-				<a role="menuitem" href={to('/tower?tab=jobs')}>Harbor's own jobs</a>
-				<a role="menuitem" href={to('/tower?tab=downloads')}>Downloads and safety checks</a>
-				<a role="menuitem" href={to('/tower?tab=rules')}>Everyday rules</a>
-				<a role="menuitem" href={to('/tower?tab=shrinker')}>Shrinker</a>
-				<a role="menuitem" href={to('/tower?tab=switchover')}>Switch-over check</a>
-				<a role="menuitem" href={to('/tower?tab=drops')}>Drop folders</a>
-				<a role="menuitem" href={to('/settings/health')}>Health checks</a>
-			</div>
-		</details>
-	</header>
+	<HarborPageHead icon="tools" title="Tower" sub={sub ?? ''}>
+		{#snippet actions()}
+			<a class="btn tower-alerts" href={to('/settings/alerts')}><Icon name="bell" size={16} />Alerts</a>
+			<details class="more-menu">
+				<summary class="btn icon" aria-label="More Tower pages"><Icon name="more" size={18} /></summary>
+				<div class="menu" role="menu">
+					<a role="menuitem" href={to('/tower?tab=jobs')}>Harbor's own jobs</a>
+					<a role="menuitem" href={to('/tower?tab=downloads')}>Downloads and safety checks</a>
+					<a role="menuitem" href={to('/tower?tab=rules')}>Everyday rules</a>
+					<a role="menuitem" href={to('/tower?tab=shrinker')}>Shrinker</a>
+					<a role="menuitem" href={to('/tower?tab=switchover')}>Switch-over check</a>
+					<a role="menuitem" href={to('/tower?tab=drops')}>Drop folders</a>
+					<a role="menuitem" href={to('/settings/health')}>Health checks</a>
+				</div>
+			</details>
+		{/snippet}
+	</HarborPageHead>
 
 	{#each alerts as a (a.key)}
 		<div class="al {a.level === 'red' ? 'r' : 'a'}" data-testid="tower-alert">
@@ -328,14 +326,9 @@
 {#if open}<HarborTowerChart tile={open} onclose={() => openTile(null)} />{/if}
 
 <style>
-	.tower { display: flex; flex-direction: column; gap: 16px; max-width: 1480px; margin: 0 auto; }
+	.tower { display: flex; flex-direction: column; gap: 16px; }
 	.muted { color: var(--text-muted); }
 	.grow { flex: 1; min-width: 0; }
-	.top { display: flex; align-items: center; gap: 14px; }
-	.top .grow { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
-	.top h1 { margin: 0; font: 600 var(--fs-6)/1.15 var(--font-ui); letter-spacing: -0.01em; }
-	.top .sub { font-size: var(--fs-3); }
-	.ticon { width: 44px; height: 44px; border-radius: var(--r-b); display: grid; place-items: center; background: var(--surface-2); border: 1px solid var(--line); color: var(--text-muted); flex: none; }
 	.btn { display: inline-flex; align-items: center; gap: 7px; height: 38px; padding: 0 14px; border-radius: var(--r-b); border: 1px solid var(--line-strong); background: var(--surface-1); color: var(--text); font: 500 var(--fs-2)/1 var(--font-ui); text-decoration: none; white-space: nowrap; cursor: pointer; flex: none; }
 	.btn:hover:not(:disabled) { background: var(--surface-2); }
 	.btn:disabled { opacity: 0.55; cursor: default; }
@@ -347,7 +340,6 @@
 	.menu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 20; min-width: 240px; padding: 6px; border-radius: var(--r-b); border: 1px solid var(--line-strong); background: var(--surface-1); box-shadow: var(--shadow-lift); display: flex; flex-direction: column; }
 	.menu a { padding: 10px 12px; border-radius: var(--r-s); color: var(--text); text-decoration: none; font-size: var(--fs-2); }
 	.menu a:hover, .menu a:focus-visible { background: var(--surface-2); outline: none; }
-
 	.al { display: flex; align-items: center; gap: 12px; margin: 0; padding: 10px 12px 10px 14px; border-radius: var(--r-c); border: 1px solid; font-size: var(--fs-3); }
 	.al p { flex: 1; min-width: 0; margin: 0; }
 	.al b { font-weight: 600; }
@@ -356,7 +348,6 @@
 	.al.r .ai { background: color-mix(in srgb, var(--fail) 22%, transparent); color: var(--fail); }
 	.al.a { background: color-mix(in srgb, var(--wait) 9%, var(--surface-1)); border-color: color-mix(in srgb, var(--wait) 36%, transparent); }
 	.al.a .ai { background: color-mix(in srgb, var(--wait) 20%, transparent); color: var(--wait); }
-
 	.tiles { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
 	.tile { display: flex; flex-direction: column; gap: 8px; padding: 14px 14px 10px; border-radius: var(--r-c); background: var(--surface-1); border: 1px solid var(--line); color: var(--text); text-align: start; cursor: pointer; min-width: 0; font: inherit; }
 	.tile:hover { background: var(--surface-2); }
@@ -375,7 +366,6 @@
 	.tile.red b, .tile.red .tl :global(.icon) { color: var(--fail); }
 	.tile.red .ln { stroke: var(--fail); }
 	.tile.red .ar { fill: color-mix(in srgb, var(--fail) 16%, transparent); }
-
 	.grid { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 18px; align-items: start; }
 	.card { background: var(--surface-1); border: 1px solid var(--line); border-radius: var(--r-c); overflow: hidden; }
 	.card.wide { grid-column: 1 / -1; }
@@ -389,12 +379,10 @@
 	.more:hover { text-decoration: underline; }
 	.empty { margin: 0; padding: 22px 18px; color: var(--text-muted); font-size: var(--fs-2); }
 	.empty a { color: var(--accent-text); }
-
 	.dot { display: inline-block; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--ok); }
 	.dot.amber { background: var(--wait); }
 	.dot.red { background: var(--fail); }
 	.dot.grey { background: var(--text-faint); }
-
 	.drow { display: grid; grid-template-columns: minmax(120px, 170px) minmax(0, 1fr) 44px 56px minmax(96px, auto); align-items: center; gap: 14px; padding: 13px 18px; border-top: 1px solid var(--line); font-size: var(--fs-3); }
 	.card-h + .drow { border-top: 0; }
 	.dn { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -410,7 +398,6 @@
 	.state.amber .dot { background: var(--wait); }
 	.state.red { color: var(--fail); }
 	.state.red .dot { background: var(--fail); }
-
 	.arow, .jrow, .brow { display: flex; align-items: center; gap: 14px; padding: 12px 18px; border-top: 1px solid var(--line); font-size: var(--fs-3); }
 	.card-h + .arow, .card-h + .jrow, .card-h + .brow { border-top: 0; }
 	.an { flex: 0 0 180px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -423,13 +410,9 @@
 	.nx { flex: none; color: var(--text-muted); font-size: var(--fs-2); white-space: nowrap; }
 	.brow { align-items: flex-start; }
 	.brow .dot { margin-top: 7px; }
-
 	@media (max-width: 1279px) { .tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 	@media (max-width: 1023px) { .grid { grid-template-columns: minmax(0, 1fr); } }
 	@media (max-width: 599px) {
-		.top h1 { font-size: var(--fs-5); }
-		.top .sub { font-size: var(--fs-2); }
-		.top > .btn:not(.icon) { display: none; }
 		.tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 		.tile b { font-size: var(--fs-3); }
 		.al { flex-wrap: wrap; font-size: var(--fs-2); }

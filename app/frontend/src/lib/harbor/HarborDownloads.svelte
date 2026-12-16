@@ -8,6 +8,7 @@
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
 	import Icon from '#lib/ui/Icon.svelte';
+	import HarborPageHead from './HarborPageHead.svelte';
 	import Menu, { type MenuItem } from '#lib/ui/Menu.svelte';
 	import Sheet from '#lib/ui/Sheet.svelte';
 	import { api, message } from '#lib/core/api.ts';
@@ -279,21 +280,20 @@
 <svelte:head><title>Downloads · Harbor</title></svelte:head>
 
 <section class="hd" data-testid="harbor-downloads">
-	<header class="hd-head">
-		<span class="hd-ico" aria-hidden="true"><Icon name="download" size={22} /></span>
-		<h1>Downloads</h1>
-		<span class="grow"></span>
-		{#if manager}
-			<button type="button" class="btn" disabled={busy.has('all')} onclick={() => void pauseAll()}><Icon name={pausedAll ? 'play' : 'pause'} size={16} />{pausedAll ? 'Start all' : 'Pause all'}</button>
-			<button type="button" class="btn hide-phone" onclick={() => void openLimits()}><Icon name="sliders" size={16} />Speed limits</button>
-		{/if}
-	</header>
+	<HarborPageHead icon="download" title="Downloads">
+		{#snippet actions()}
+			{#if manager}
+				<button type="button" class="btn" disabled={busy.has('all')} onclick={() => void pauseAll()}><Icon name={pausedAll ? 'play' : 'pause'} size={16} />{pausedAll ? 'Start all' : 'Pause all'}</button>
+				<button type="button" class="btn hide-phone" onclick={() => void openLimits()}><Icon name="sliders" size={16} />Speed limits</button>
+			{/if}
+		{/snippet}
+	</HarborPageHead>
 
-	<nav class="hd-tabs" aria-label="Downloads">
-		<a href={href('now')} class:on={tab === 'now'} aria-current={tab === 'now' ? 'page' : undefined}>Now{#if loaded && nowCount}<b class="blue">{nowCount}</b>{/if}</a>
-		<a href={href('problems')} class:on={tab === 'problems'} aria-current={tab === 'problems' ? 'page' : undefined}>Problems{#if problems.length}<b class="red">{problems.length}</b>{/if}</a>
-		<a href={href('finished')} class:on={tab === 'finished'} aria-current={tab === 'finished' ? 'page' : undefined}>Finished</a>
-		<a href={href('skipped')} class:on={tab === 'skipped'} aria-current={tab === 'skipped' ? 'page' : undefined}>Skipped copies</a>
+	<nav class="hp-chips" aria-label="Downloads">
+		<a class="hp-chip" href={href('now')} class:on={tab === 'now'} aria-current={tab === 'now' ? 'page' : undefined}>Now{#if loaded && nowCount}<b>{nowCount}</b>{/if}</a>
+		<a class="hp-chip" href={href('problems')} class:on={tab === 'problems'} aria-current={tab === 'problems' ? 'page' : undefined}>Problems{#if problems.length}<b class="bad">{problems.length}</b>{/if}</a>
+		<a class="hp-chip" href={href('finished')} class:on={tab === 'finished'} aria-current={tab === 'finished' ? 'page' : undefined}>Finished</a>
+		<a class="hp-chip" href={href('skipped')} class:on={tab === 'skipped'} aria-current={tab === 'skipped' ? 'page' : undefined}>Skipped copies</a>
 	</nav>
 
 	{#if tab === 'now' || tab === 'problems'}
@@ -414,23 +414,14 @@
 </Sheet>
 
 <style>
-	.hd { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; min-width: 0; padding: 24px clamp(16px, 3vw, 48px) 64px; font-family: var(--font-ui); color: var(--text); }
+	.hd { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; min-width: 0; padding: 0 0 64px; font-family: var(--font-ui); color: var(--text); }
 	.grow { flex: 1; }
-	.hd-head { display: flex; align-items: center; gap: 12px; }
-	.hd-ico { width: 44px; height: 44px; display: grid; place-items: center; border-radius: var(--r-b); background: color-mix(in srgb, var(--sea-downloads) 16%, transparent); color: var(--sea-downloads); }
-	.hd-head h1 { margin: 0; font: 600 var(--fs-6)/1.15 var(--font-ui); letter-spacing: -0.01em; }
 	.btn { display: inline-flex; align-items: center; gap: 7px; height: 40px; padding: 0 16px; border-radius: var(--r-b); border: 1px solid var(--line-strong); background: var(--surface-2); color: var(--text); font: 500 var(--fs-2)/1 var(--font-ui); text-decoration: none; white-space: nowrap; cursor: pointer; flex: none; }
 	.btn:hover:not(:disabled) { background: var(--surface-3); }
 	.btn:disabled { opacity: 0.55; cursor: default; }
 	.btn.sm { height: 36px; padding: 0 14px; background: transparent; }
 	.btn.primary { background: var(--accent-fill); border-color: transparent; color: var(--accent-ink); font-weight: 600; }
-	.btn:focus-visible, .hd-tabs a:focus-visible, .ib:focus-visible, .pr-main:focus-visible, .pr-open:focus-visible { outline: none; box-shadow: var(--focus-ring); }
-	.hd-tabs { display: flex; gap: 28px; border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; }
-	.hd-tabs a { flex: none; display: flex; align-items: center; gap: 8px; padding: 6px 0 14px; border-bottom: 2px solid transparent; margin-bottom: -1px; color: var(--text-muted); font: 500 var(--fs-3)/1 var(--font-ui); text-decoration: none; }
-	.hd-tabs a.on { color: var(--text); border-bottom-color: var(--text); }
-	.hd-tabs b { min-width: 22px; height: 22px; padding: 0 6px; display: grid; place-items: center; border-radius: var(--r-b); font: 600 var(--fs-1)/1 var(--font-ui); }
-	.hd-tabs b.blue { background: var(--sea-downloads); color: #04202c; }
-	.hd-tabs b.red { background: var(--fail); color: #fff; }
+	.btn:focus-visible, .ib:focus-visible, .pr-main:focus-visible, .pr-open:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 	.facts { display: flex; gap: 14px; flex-wrap: wrap; }
 	.fact { display: flex; align-items: center; gap: 12px; min-width: 200px; padding: 12px 18px 12px 14px; border: 1px solid var(--line); border-radius: var(--r-c); background: var(--surface-1); }
 	.fact div { display: grid; gap: 3px; }
@@ -488,12 +479,9 @@
 	.lact { display: flex; justify-content: flex-end; gap: 10px; }
 	.show-phone { display: none; }
 	@media (max-width: 767px) {
-		.hd-ico, .hide-phone { display: none !important; }
+		.hide-phone { display: none !important; }
 		.show-phone { display: inline; }
-		.hd-head h1 { font-size: var(--fs-5); }
-		.hd-tabs { gap: 20px; }
-		.hd-tabs a { font-size: var(--fs-3); }
-		.facts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+					.facts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 		.fact { min-width: 0; padding: 12px 14px; }
 		.fi { display: none; }
 		.prow, .frow, .hrow { padding: 12px 14px; gap: 12px; }

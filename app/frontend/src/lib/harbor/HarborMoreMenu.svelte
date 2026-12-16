@@ -28,7 +28,7 @@
 
 {#snippet line(r: SideRow)}
 	<li>
-		<a href={link(r.href)} class="row" class:on={here === r.id} style:--c="var(--sea-{r.id})" aria-current={here === r.id ? 'page' : undefined} onclick={() => onpick?.()} data-testid="more-{r.id}">
+		<a href={link(r.href)} class="row" class:on={here === r.id} style:--c="var(--accent)" aria-current={here === r.id ? 'page' : undefined} onclick={() => onpick?.()} data-testid="more-{r.id}">
 			<span class="tile" aria-hidden="true"><Icon name={r.icon as IconName} size={18} /></span>
 			<span class="t">{r.label}</span>
 			{#if r.id === 'tower' && towerProblems > 0}

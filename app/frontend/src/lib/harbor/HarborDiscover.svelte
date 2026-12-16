@@ -10,6 +10,7 @@
 	import { page } from '$app/state';
 	import { replaceState } from '$app/navigation';
 	import Icon from '#lib/ui/Icon.svelte';
+	import HarborPageHead from './HarborPageHead.svelte';
 	import { api } from '#lib/core/api.ts';
 	import { detailPath, to } from '#lib/core/paths.ts';
 	import { session } from '#lib/core/session.svelte.ts';
@@ -184,10 +185,7 @@
 </script>
 
 <section class="hd" data-testid="harbor-discover">
-	<header class="hd-head">
-		<span class="hd-ico" aria-hidden="true"><Icon name="compass" size={22} /></span>
-		<h1>Discover</h1>
-	</header>
+	<HarborPageHead icon="compass" title="Discover" />
 
 	<label class="hd-search" class:on={!!words}>
 		<Icon name="search" size={20} />
@@ -196,9 +194,9 @@
 	</label>
 
 	<div class="hd-bar">
-		<div class="hd-chips" role="group" aria-label="Kind">
+		<div class="hd-chips hp-chips" role="group" aria-label="Kind">
 			{#each DKINDS as k (k.id)}
-				<button type="button" class="hd-chip" class:on={kind === k.id} aria-pressed={kind === k.id} style:--c={k.color} onclick={() => setKind(k.id)}>{k.label}{#if words && allFound}<b>{counts[k.id]}</b>{/if}</button>
+				<button type="button" class="hp-chip" class:on={kind === k.id} aria-pressed={kind === k.id} onclick={() => setKind(k.id)}>{k.label}{#if words && allFound}<b>{counts[k.id]}</b>{/if}</button>
 			{/each}
 		</div>
 		<span class="hd-grow"></span>
@@ -281,10 +279,7 @@
 <HarborAddBox bind:pick={adding} ondone={added} />
 
 <style>
-	.hd { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; min-width: 0; padding: 8px 0 64px; font-family: var(--font-ui); }
-	.hd-head { display: flex; align-items: center; gap: 12px; }
-	.hd-ico { width: 44px; height: 44px; display: grid; place-items: center; border-radius: var(--r-b); background: color-mix(in srgb, var(--sea-discover) 16%, transparent); color: var(--sea-discover); }
-	.hd-head h1 { margin: 0; font: 600 var(--fs-6)/1.15 var(--font-ui); letter-spacing: -0.01em; }
+	.hd { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; min-width: 0; padding: 0 0 64px; font-family: var(--font-ui); }
 	.hd-search { display: flex; align-items: center; gap: 14px; height: 60px; padding: 0 20px; border: 1px solid var(--line-strong); border-radius: var(--r-c); background: var(--surface-1); color: var(--text-muted); cursor: text; }
 	.hd-search.on, .hd-search:focus-within { border-color: var(--accent); }
 	.hd-search input { flex: 1; min-width: 0; border: 0; background: transparent; color: var(--text); font: 400 var(--fs-4)/1 var(--font-ui); outline: none; }
@@ -295,17 +290,13 @@
 	.hd-bar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 	.hd-grow { flex: 1; }
 	.hd-chips { display: flex; gap: 10px; overflow-x: auto; scrollbar-width: none; }
-	.hd-chip { flex: none; display: inline-flex; align-items: center; gap: 8px; height: 42px; padding: 0 18px; border-radius: var(--r-pill); border: 1px solid var(--line-strong); background: transparent; color: var(--text); font: 500 var(--fs-3)/1 var(--font-ui); cursor: pointer; }
-	.hd-chip:hover { background: var(--surface-2); }
-	.hd-chip.on { border-color: var(--c); background: color-mix(in srgb, var(--c) 16%, transparent); }
-	.hd-chip b { color: var(--text-muted); font-weight: 500; }
 	.hd-hide { display: inline-flex; align-items: center; gap: 10px; color: var(--text-muted); font: 500 var(--fs-2)/1 var(--font-ui); cursor: pointer; white-space: nowrap; }
 	.hd-hide input { position: absolute; opacity: 0; width: 1px; height: 1px; }
 	.hd-knob { position: relative; width: 42px; height: 24px; border-radius: var(--r-pill); background: var(--surface-3); }
 	.hd-knob::after { content: ''; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; transition: transform var(--speed-out); }
 	.hd-hide input:checked + .hd-knob { background: var(--accent-fill); }
 	.hd-hide input:checked + .hd-knob::after { transform: translateX(18px); }
-	.hd-hide input:focus-visible + .hd-knob, .hd-chip:focus-visible, .hd-btn:focus-visible, .hd-plus:focus-visible, .hd-pic:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+	.hd-hide input:focus-visible + .hd-knob, .hd-btn:focus-visible, .hd-plus:focus-visible, .hd-pic:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 	.hd-empty, .hd-note { margin: 12px 0; color: var(--text-muted); font-size: var(--fs-3); }
 	.hd-list { list-style: none; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: var(--r-c); background: var(--surface-1); overflow: hidden; }
 	.hd-row { display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; gap: 18px; align-items: center; min-height: 92px; padding: 12px 20px; border-top: 1px solid var(--line); }
@@ -355,7 +346,6 @@
 	@media (max-width: 1300px) { .hd-covers { grid-auto-columns: calc((100% - 5 * 16px) / 6); gap: 16px; } }
 	@media (max-width: 1000px) { .hd-covers { grid-auto-columns: calc((100% - 3 * 14px) / 4); gap: 14px; } }
 	@media (max-width: 767px) {
-		.hd-ico { display: none; }
 		.hd-search { height: 54px; padding: 0 14px; }
 		.hd-search input { font-size: var(--fs-3); }
 		kbd { display: none; }

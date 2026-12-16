@@ -38,7 +38,7 @@
 
 {#snippet row(r: SideRow)}
 	<li>
-		<a href={link(r.href)} class="ni" class:on={here === r.id} style:--c="var(--sea-{r.id})" aria-current={here === r.id ? 'page' : undefined} title={collapsed ? r.label : undefined} data-testid="side-{r.id}">
+		<a href={link(r.href)} class="ni" class:on={here === r.id} style:--c="var(--accent)" aria-current={here === r.id ? 'page' : undefined} title={collapsed ? r.label : undefined} data-testid="side-{r.id}">
 			<Icon name={r.icon as IconName} size={19} />
 			<span class="t">{r.label}</span>
 			{#if r.badge}<em class="count" aria-label={r.badgeLabel ?? `${r.badge} new`}>{r.badge > 99 ? '99+' : r.badge}</em>

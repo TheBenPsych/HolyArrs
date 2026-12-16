@@ -4,11 +4,13 @@
      pages built around it (Search, Settings). Nothing shows when a page has
      none of these. -->
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import Icon from '#lib/ui/Icon.svelte';
 	import { SearchField } from '#lib/discover/index.ts';
 	import { barTools, barLead } from '#lib/core/search-field.svelte.ts';
 	import HarborAsk from './HarborAsk.svelte';
 	import type { SideRow } from './sidemenu.ts';
+	import { pageHead } from './page-head.svelte.ts';
 
 	let {
 		row,
@@ -28,7 +30,16 @@
 		back?: boolean;
 	} = $props();
 
-	const tabs = $derived(row && row.tabs.length > 1 ? row.tabs : []);
+	// Harbor finish pass (H2): a page with HarborPageHead shows these links under its own name.
+	$effect(() => {
+		const [r, t, l] = [row, tab, link];
+		untrack(() => {
+			pageHead.row = r;
+			pageHead.tab = t;
+			pageHead.link = l;
+		});
+	});
+	const tabs = $derived(row && row.tabs.length > 1 && pageHead.heads === 0 ? row.tabs : []);
 	const shown = $derived(tabs.length > 0 || keepField || back || !!barLead.snippet || !!barTools.snippet);
 </script>
 
@@ -52,22 +63,21 @@
 <style>
 	.harbor-pagebar {
 		display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
-		padding: calc(14px + env(safe-area-inset-top)) var(--gutter) 6px;
+		/* On main's own left line (main already has the gutter). */
+		padding: env(safe-area-inset-top) 0 16px;
 	}
 	.grow { flex: 1; }
 	.back { width: 34px; height: 34px; display: grid; place-items: center; border-radius: var(--r-b); border: 1px solid var(--line); background: var(--surface-1); color: var(--text); cursor: pointer; }
 	.back:hover { background: var(--surface-2); }
 	.back:focus-visible { outline: none; box-shadow: var(--focus-ring); }
-	.tabs { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; min-width: 0; }
+	.tabs { display: flex; gap: 24px; overflow-x: auto; scrollbar-width: none; min-width: 0; border-bottom: 1px solid var(--line); }
 	.tabs::-webkit-scrollbar { display: none; }
-	.tab {
-		flex: none; display: flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border-radius: var(--r-b);
-		color: var(--text-muted); font: 500 var(--fs-2)/1 var(--font-ui); text-decoration: none; white-space: nowrap;
-	}
-	.tab:hover { color: var(--text); background: var(--surface-2); }
-	.tab.on { color: var(--text); background: var(--surface-3); }
+	/* Same tabs as HarborPageHead's (harbor-frame.css .hp-links). */
+	.tab { flex: none; display: flex; align-items: center; gap: 8px; padding: 2px 0 12px; margin-bottom: -1px; border-bottom: 2px solid transparent; color: var(--text-muted); font: 500 var(--fs-3)/1 var(--font-ui); text-decoration: none; white-space: nowrap; }
+	.tab:hover { color: var(--text); }
+	.tab.on { color: var(--text); border-bottom-color: var(--accent); }
 	.tab:focus-visible { outline: none; box-shadow: var(--focus-ring); }
-	.tab b { min-width: 18px; height: 18px; padding: 0 5px; display: grid; place-items: center; border-radius: var(--r-b); background: var(--accent-fill); color: var(--accent-ink, #04201d); font: 600 10.5px/1 var(--font-ui); }
+	.tab b { min-width: 18px; height: 18px; padding: 0 5px; display: grid; place-items: center; border-radius: var(--r-b); background: var(--accent-soft); color: var(--accent-text); font: 600 var(--fs-1)/1 var(--font-ui); }
 	.slot { display: flex; align-items: center; gap: 8px; }
 	.srch :global(.ui-search) { width: clamp(200px, 24vw, 320px); }
 	@media (max-width: 767px) {

@@ -2,14 +2,14 @@
    pick page). One set of hm- classes shared by the Books place, the book
    page, the drawers, Drop folders, the switch-over cards and the manga grid. */
 
-.hm-page { max-width: 1480px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px; font-family: var(--font-ui); color: var(--text); }
+.hm-page { display: flex; flex-direction: column; gap: 18px; font-family: var(--font-ui); color: var(--text); }
 .hm-top { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
 .hm-top h1 { margin: 0; font: 600 var(--fs-6)/1.15 var(--font-ui); letter-spacing: -0.01em; }
 .hm-top .hm-sub { color: var(--text-muted); font-size: var(--fs-3); }
 .hm-grow { flex: 1; min-width: 0; }
 /* On a phone the title keeps its width and the button drops below it. */
 .hm-top .hm-grow { flex: 1 1 220px; }
-.hm-ico { width: 40px; height: 40px; border-radius: var(--r-b); display: grid; place-items: center; flex: none; background: color-mix(in srgb, var(--hm-c, var(--accent)) 18%, transparent); color: var(--hm-c, var(--accent)); }
+.hm-ico { width: 40px; height: 40px; border-radius: var(--r-b); display: grid; place-items: center; flex: none; background: var(--accent-soft); color: var(--accent); }
 .hm-muted { color: var(--text-muted); }
 .hm-small { font-size: var(--fs-2); }
 
@@ -52,7 +52,7 @@ textarea.hm-input { height: auto; min-height: 96px; padding: 10px 12px; line-hei
 .hm-card-h { display: flex; align-items: center; gap: 10px; padding: 14px 18px; border-bottom: 1px solid var(--line); }
 .hm-card-h h2 { margin: 0; font: 600 var(--fs-3)/1.2 var(--font-ui); }
 .hm-card-h .hm-link { margin-inline-start: auto; font-size: var(--fs-2); }
-.hm-hic { width: 30px; height: 30px; border-radius: var(--r-b); display: grid; place-items: center; flex: none; background: color-mix(in srgb, var(--hm-c, var(--accent)) 18%, transparent); color: var(--hm-c, var(--accent)); }
+.hm-hic { width: 30px; height: 30px; border-radius: var(--r-b); display: grid; place-items: center; flex: none; background: var(--accent-soft); color: var(--accent); }
 .hm-row { display: flex; align-items: center; gap: 12px; padding: 11px 18px; border-top: 1px solid var(--line); font-size: var(--fs-2); min-width: 0; }
 .hm-card-h + .hm-row, .hm-rows > .hm-row:first-child { border-top: 0; }
 .hm-row .hm-thumb { width: 34px; height: 50px; border-radius: var(--r-s); object-fit: cover; background: var(--surface-3); flex: none; }
