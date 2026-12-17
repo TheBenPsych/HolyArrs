@@ -94,6 +94,16 @@
 		atEnd = !more && Math.abs(scroller.scrollLeft) + scroller.clientWidth >= scroller.scrollWidth - 2;
 		if (items) limit = nextLimit(limit, items.length, scroller);
 	}
+	// Scrolling measures once per frame, not on every scroll event: each measure reads the row's layout, which forced a full layout per event in Firefox.
+	let measureQueued = false;
+	function measureSoon() {
+		if (measureQueued) return;
+		measureQueued = true;
+		requestAnimationFrame(() => {
+			measureQueued = false;
+			measure();
+		});
+	}
 	// Mounts the row when it nears the screen, or when the browser is idle.
 	function soon(node: Element) {
 		if (mounted) return {};
@@ -134,7 +144,7 @@
 	{:else}
 	<div class="wrap" class:whole class:few={whole && centerFew && few} style={whole && per ? `--per: ${per}` : undefined}>
 		{#if whole}<span class="probe" bind:this={probe} aria-hidden="true"></span>{/if}
-		<div class="row" use:dragScroll use:rove bind:this={scroller} onscroll={measure} role="group" aria-labelledby="{id}-t">
+		<div class="row" use:dragScroll use:rove bind:this={scroller} onscroll={measureSoon} role="group" aria-labelledby="{id}-t">
 			{#if items && card}{#each shown as it, i (keyOf(it, i))}{@render card(it, i)}{/each}{:else}{@render children?.()}{/if}
 		</div>
 		<span class="arrow left" class:hide={atStart}><IconButton icon="chevronLeft" label={t('ui.shelf.scrollBack', { title })} variant="tinted" size="lg" tabindex={-1} tooltip={false} onclick={() => page(-1)} /></span>

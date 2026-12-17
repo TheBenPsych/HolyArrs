@@ -26,16 +26,24 @@
 
 	const row = (r: string, kind: string) => api.get<{ items: ProviderItem[] | null }>(`/discover?row=${r}&kind=${kind}`).then((a) => (a.items ?? []).slice(0, ROW));
 
+	// Each row is read once per visit. An empty answer must never ask again: the rows used to re-read while they were empty, and a cached
+	// empty answer came back at once, set the row, and asked again, forever (Firefox showed "This page is slowing down Firefox", 2026-12-17).
+	let askedFinish = false;
+	let askedStreaming = false;
+	let askedAnime = false;
 	$effect(() => {
-		if (!movies || finish.length) return;
+		if (!movies || askedFinish) return;
+		askedFinish = true;
 		api.get<{ collections: Finish[] | null }>('/harbor/finish').then((a) => (finish = a.collections ?? []), () => {});
 	});
 	$effect(() => {
-		if (!movies || streaming.length) return;
+		if (!movies || askedStreaming) return;
+		askedStreaming = true;
 		row('harbor_streaming', 'movie').then((x) => (streaming = x), () => {});
 	});
 	$effect(() => {
-		if (!shows || anime.length) return;
+		if (!shows || askedAnime) return;
+		askedAnime = true;
 		row('harbor_anime_season', 'show').then((x) => {
 			anime = x;
 			void readAirs(x.filter((i) => !i.in_library).slice(0, 12).concat(x.filter((i) => i.in_library).slice(0, 4)));
