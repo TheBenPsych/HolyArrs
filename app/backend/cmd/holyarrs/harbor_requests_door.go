@@ -33,6 +33,7 @@ func (a *handlers) requestsDoorGate(next http.Handler) http.Handler {
 				return metadata.RawTMDB(ctx, a.s.Metadata, path, q)
 			},
 			Inner:  func() http.Handler { return a.ai.Inner },
+			Scores: a.doorScores,
 			People: auth.DoorPeople,
 			Caller: auth.DoorCaller,
 			Join:   auth.DoorJoin,
@@ -44,4 +45,17 @@ func (a *handlers) requestsDoorGate(next http.Handler) http.Handler {
 		}
 	})
 	return harborDoor.Gate(next)
+}
+
+// doorScores reads a title's scores for the Requests door with Harbor's own
+// OMDb reader (the owner's key); none when it is off or has no answer.
+func (a *handlers) doorScores(ctx context.Context, imdbID string) (requestsdoor.Scores, bool) {
+	if a.s.Library == nil || a.s.Library.OMDb == nil {
+		return requestsdoor.Scores{}, false
+	}
+	sc, err := a.s.Library.OMDb.Scores(ctx, imdbID)
+	if err != nil {
+		return requestsdoor.Scores{}, false
+	}
+	return requestsdoor.Scores{IMDb: sc.IMDbRating, RottenTomatoes: sc.RottenTomatoes}, true
 }

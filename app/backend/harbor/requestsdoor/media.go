@@ -30,8 +30,11 @@ type mediaRow struct {
 	miss    int
 	seasons map[int]*seasonCount
 	tvdb    string
-	ask     string // the newest open ask's state: asked, approved, available, turned_down
-	askAt   string
+	show    bool
+	// specialHave and specialMiss count season 0, apart from the real seasons.
+	specialHave, specialMiss int
+	ask                      string // the newest open ask's state: asked, approved, available, turned_down
+	askAt                    string
 }
 
 func harborKind(k string) string {
@@ -72,7 +75,7 @@ func (d *Door) lookup(ctx context.Context, keys []mkey) map[mkey]*mediaRow {
 				var id int64
 				var tmdb, tvdb string
 				if rows.Scan(&id, &tmdb, &tvdb) == nil {
-					m := &mediaRow{titleID: id, tvdb: tvdb, seasons: map[int]*seasonCount{}}
+					m := &mediaRow{titleID: id, tvdb: tvdb, show: kind == "tv", seasons: map[int]*seasonCount{}}
 					out[mkey{kind, tmdb}] = m
 					byTitle[id] = m
 				}
@@ -122,8 +125,15 @@ func (d *Door) lookup(ctx context.Context, keys []mkey) map[mkey]*mediaRow {
 				if m == nil {
 					continue
 				}
-				m.have += have
-				m.miss += miss
+				// Specials (season 0) never decide whether a show is all here.
+				// A show that is only specials still goes by them (status).
+				if season > 0 || !m.show {
+					m.have += have
+					m.miss += miss
+				} else {
+					m.specialHave += have
+					m.specialMiss += miss
+				}
 				if season > 0 {
 					m.seasons[season] = &seasonCount{have, miss}
 				}
@@ -151,6 +161,9 @@ func (m *mediaRow) status() int {
 		return mediaUnknown
 	}
 	if m.titleID != 0 {
+		if m.have+m.miss == 0 {
+			return countStatus(m.specialHave, m.specialMiss)
+		}
 		return countStatus(m.have, m.miss)
 	}
 	switch m.ask {

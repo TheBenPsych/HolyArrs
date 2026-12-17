@@ -374,8 +374,11 @@ func (d *Door) oneRequest(q *req, id string) {
 	case http.MethodGet:
 		d.sendOne(q, id, 200)
 	case http.MethodPut:
-		// Changing a request's seasons or quality: Harbor keeps the ask as
-		// it is (ask again for more seasons).
+		// Seasons added in an edit are asked for; the rest of an edit
+		// (quality, folder) is Harbor's own choice and stays as it is.
+		if !d.addSeasons(q, id) {
+			return
+		}
 		d.sendOne(q, id, 200)
 	case http.MethodDelete:
 		code, b := d.call(q, http.MethodDelete, "/api/v1/asks/"+id, nil)
@@ -395,13 +398,21 @@ func (d *Door) oneRequest(q *req, id string) {
 
 func (d *Door) decide(q *req, id, what string) {
 	switch what {
-	case "approve", "retry":
+	case "retry":
+		if !mayDecide(q.who) {
+			fail(q, http.StatusForbidden, "Only Ben tries requests again")
+			return
+		}
+		if !d.retry(q, id) {
+			return
+		}
+	case "approve":
 		if !mayDecide(q.who) {
 			fail(q, http.StatusForbidden, "Only Ben approves requests")
 			return
 		}
 		code, b := d.call(q, http.MethodPost, "/api/v1/asks/"+id+"/approve", map[string]any{})
-		// Approving one that already had a yes (a retry) is fine.
+		// Approving one that already had a yes is fine.
 		if code >= 300 && code != http.StatusConflict {
 			fail(q, code, harborError(b, "Harbor couldn't approve that request"))
 			return

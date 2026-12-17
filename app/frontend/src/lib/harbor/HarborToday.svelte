@@ -5,6 +5,7 @@
      episodes coming in the next 24 hours. Sits at the top of the HolyArrs
      home page; HolyArrs's own rows stay below. -->
 <script lang="ts">
+	import { everyWhileVisible } from './while-visible.ts';
 	import { onMount } from 'svelte';
 	import Icon from '#lib/ui/Icon.svelte';
 	import { api } from '#lib/core/api.ts';
@@ -73,11 +74,11 @@
 		void data.load();
 		void loadSide();
 		void loadWatching();
-		const t = setInterval(() => void loadSide(), 120_000);
-		const w = setInterval(() => void loadWatching(), 20_000);
+		const t = everyWhileVisible(120_000, () => void loadSide());
+		const w = everyWhileVisible(20_000, () => void loadWatching());
 		return () => {
-			clearInterval(t);
-			clearInterval(w);
+			t();
+			w();
 		};
 	});
 

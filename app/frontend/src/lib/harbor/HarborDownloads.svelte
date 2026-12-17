@@ -5,6 +5,7 @@
      copies (the old apps' Blocklist). A problem opens a drawer with the
      story and three choices. Replaces the old apps' Queue and Blocklist. -->
 <script lang="ts">
+	import { everyWhileVisible } from './while-visible.ts';
 	import HarborEmpty from './HarborEmpty.svelte';
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
@@ -153,8 +154,8 @@
 			soon = setTimeout(() => void load(), 1200);
 		};
 		const offs = ['download', 'import', 'slot', 'resync'].map((t) => live.on(t, later));
-		const tick = setInterval(() => void load(), 15_000);
-		return () => (offs.forEach((o) => o()), clearInterval(tick), clearTimeout(soon));
+		const tick = everyWhileVisible(15_000, () => void load());
+		return () => (offs.forEach((o) => o()), tick(), clearTimeout(soon));
 	});
 
 	function href(show: Tab): string {
