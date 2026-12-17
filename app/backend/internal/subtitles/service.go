@@ -120,6 +120,7 @@ type fileCtx struct {
 	version mediafiles.Version
 	lib     string // path of the Library folder
 	look    bool   // the Library folder is look-only: nothing is written there
+	anime   bool   // Japanese animation, for sites that carry only anime
 }
 
 // video returns the File's full path.
@@ -180,6 +181,7 @@ func (s *Service) load(ctx context.Context, fileID int64) (*fileCtx, error) {
 	if err := db.QueryRowContext(ctx, "SELECT path, look_only FROM library_folders WHERE id = ?", fc.version.LibraryFolderID).Scan(&fc.lib, &fc.look); err != nil {
 		return nil, err
 	}
+	fc.anime = isAnime(ctx, db, fc)
 	return fc, nil
 }
 
@@ -532,4 +534,23 @@ func fmtWant(w Want) string {
 		s += " (hearing-impaired)"
 	}
 	return s
+}
+
+// isAnime says a title is Japanese animation: an animation genre with no
+// other original language, or a video kept in a folder named for anime.
+func isAnime(ctx context.Context, db *sql.DB, fc *fileCtx) bool {
+	where := strings.ToLower(filepath.ToSlash(filepath.Join(fc.lib, fc.file.RelativePath)))
+	if strings.Contains(where, "/anime/") || strings.Contains(where, "/anime ") {
+		return true
+	}
+	var genres string
+	_ = db.QueryRowContext(ctx, "SELECT COALESCE(genres, '') FROM titles WHERE id = ?", fc.title.ID).Scan(&genres)
+	if !strings.Contains(strings.ToLower(genres), "anim") {
+		return false
+	}
+	lang := ""
+	if fc.title.OriginalLanguage != nil {
+		lang = strings.ToLower(*fc.title.OriginalLanguage)
+	}
+	return lang == "" || lang == "ja" || lang == "jpn"
 }

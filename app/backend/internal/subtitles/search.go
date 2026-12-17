@@ -39,6 +39,12 @@ type SearchOptions struct {
 	// NoMake never queues a plugin site's subtitle; the search a failed one
 	// falls back to sets it.
 	NoMake bool
+	// ReplaceLanguage looks again for a language even though a subtitle covers
+	// it, because someone said its words are wrong. ReplaceID is that
+	// subtitle's row when it sits beside the video; it is held aside when a
+	// new one is saved. 0 means the covered one is inside the video.
+	ReplaceLanguage string
+	ReplaceID       int64
 }
 
 // Outcome is what a search did for one wanted language.
@@ -90,6 +96,21 @@ func (s *Service) Search(ctx context.Context, fileID int64, opt SearchOptions, b
 	var targets []target
 	for _, m := range st.Missing {
 		targets = append(targets, target{want: m, beat: -1, isNew: true})
+	}
+	if opt.ReplaceLanguage != "" && !opt.Show {
+		var old *Subtitle
+		if opt.ReplaceID > 0 {
+			var r Subtitle
+			if database.Get(ctx, s.Store.Read(), "subtitles", opt.ReplaceID, &r) == nil && r.FileID == fileID && r.Place == "beside" && r.State == "present" {
+				old = &r
+			}
+		}
+		for _, w := range st.Wish.Wants {
+			if !w.Forced && LangMatches(opt.ReplaceLanguage, w.Language) && !hasTarget(targets, w) {
+				targets = append(targets, target{want: w, beat: -1, old: old})
+				break
+			}
+		}
 	}
 	if opt.Better || opt.Show {
 		// A person choosing by hand may swap their own earlier pick too; timed
@@ -143,7 +164,7 @@ func (s *Service) Search(ctx context.Context, fileID int64, opt SearchOptions, b
 	pass := set.PassMark(fc.item.Kind)
 	v := fc.videoFacts()
 	q := sites.Query{FileID: fc.file.ID, Kind: fc.item.Kind, Title: v.Title, Year: v.Year, Season: v.Season, Episode: v.Episode, ReleaseName: v.ReleaseName,
-		IMDb: fc.title.SourceIDs["imdb"], TMDB: fc.title.SourceIDs["tmdb"], TVDB: fc.title.SourceIDs["tvdb"]}
+		IMDb: fc.title.SourceIDs["imdb"], TMDB: fc.title.SourceIDs["tmdb"], TVDB: fc.title.SourceIDs["tvdb"], Anime: fc.anime}
 	if _, err := os.Stat(fc.video()); err == nil {
 		q.File = fc.video() // for sites that hash the file their own way
 	}

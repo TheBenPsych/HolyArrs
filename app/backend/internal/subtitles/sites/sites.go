@@ -5,6 +5,7 @@ package sites
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -41,6 +42,8 @@ type Query struct {
 	Languages []string // two-letter codes
 	// FileID is the video's id in HolyArrs. Only plugin sites get it.
 	FileID int64
+	// Anime says the title is Japanese animation. Anime-only sites skip the rest.
+	Anime bool
 }
 
 // Candidate is one subtitle a site offered.
@@ -127,6 +130,8 @@ var Kinds = []Kind{
 		Note: "Movies only, found by their IMDb id. No account. Checked against fake pages only."},
 	{Kind: "tvsubtitles", Name: "TVsubtitles", DefaultURL: "https://www.tvsubtitles.net", Shows: true,
 		Note: "Shows only. No account. HolyArrs reads the home page first for the site's cookie and its current search page."},
+	{Kind: "animetosho", Name: "Anime Tosho", DefaultURL: "https://feed.animetosho.org", Movies: true, Shows: true,
+		Note: "Anime only. The subtitles inside fan releases, found by your copy's release name first, then by the show's name and episode. No account. Checked against fake replies only."},
 	{Kind: "bsplayer", Name: "BSPlayer", DefaultURL: "http://s1.api.bsplayer-subtitles.com", Movies: true, Shows: true, DefaultOff: true,
 		Note: "Movies and shows, matched by the video file's hash, so it needs the file on disk. No account. Starts turned off: the site is often down. Checked against fake replies only."},
 	{Kind: "napiprojekt", Name: "NapiProjekt", DefaultURL: "https://napiprojekt.pl", Movies: true, Shows: true,
@@ -192,6 +197,8 @@ func New(kind string, cfg Config) (Site, error) {
 		return newYify(c), nil
 	case "tvsubtitles":
 		return newTVSubs(c), nil
+	case "animetosho":
+		return newAnimeTosho(c), nil
 	case "titlovi":
 		return newTitlovi(c), nil
 	case "bsplayer":
@@ -515,7 +522,11 @@ func (c *client) do(ctx context.Context, method, raw string, body []byte, hdr ma
 		}
 		return nil, e
 	case resp.StatusCode == http.StatusUnauthorized || resp.StatusCode == http.StatusForbidden:
-		return nil, &Error{Kind: KindLoginRefused, Msg: resp.Status}
+		msg := resp.Status
+		if said := c.scrub(siteSaid(out)); said != "" {
+			msg += ": " + said
+		}
+		return nil, &Error{Kind: KindLoginRefused, Msg: msg}
 	case resp.StatusCode == http.StatusNotFound && missingOK:
 		return nil, nil
 	case resp.StatusCode >= 500:
@@ -524,6 +535,32 @@ func (c *client) do(ctx context.Context, method, raw string, body []byte, hdr ma
 		return nil, &Error{Kind: KindUnreadable, Msg: resp.Status}
 	}
 	return out, nil
+}
+
+// siteSaid reads a short reason out of a refusal, such as {"message": "..."},
+// so a person sees what the site said rather than a bare status.
+func siteSaid(body []byte) string {
+	var j struct {
+		Message string `json:"message"`
+		Error   any    `json:"error"`
+		Errors  []any  `json:"errors"`
+	}
+	said := ""
+	if json.Unmarshal(body, &j) == nil {
+		switch {
+		case j.Message != "":
+			said = j.Message
+		case j.Error != nil:
+			said = fmt.Sprint(j.Error)
+		case len(j.Errors) > 0:
+			said = fmt.Sprint(j.Errors[0])
+		}
+	}
+	said = strings.Join(strings.Fields(said), " ")
+	if len(said) > 160 {
+		said = said[:160] + "..."
+	}
+	return said
 }
 
 func (c *client) agent() string {

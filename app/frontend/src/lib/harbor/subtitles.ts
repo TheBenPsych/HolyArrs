@@ -62,6 +62,14 @@ export interface Stats {
 	listens: boolean;
 	translates: boolean;
 	arrived_today: number;
+	broken_sites?: BrokenSite[];
+}
+
+export interface BrokenSite {
+	id: number;
+	name: string;
+	reason: string;
+	words: string;
 }
 
 export interface Option extends Candidate {

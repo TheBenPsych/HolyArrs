@@ -493,7 +493,16 @@ func (s *Service) harborAfterSave(ctx context.Context, fileID int64, rel string)
 
 func (s *Service) handleHarborTiming(ctx context.Context, r *jobs.Run) error {
 	fileID, _ := num(r.Job.Params["file_id"])
+	if tr, ok := num(r.Job.Params["track"]); ok {
+		lang, _ := r.Job.Params["language"].(string)
+		err := s.lineUpInside(ctx, fileID, int(tr), lang, jobActor(r))
+		if errors.Is(err, ErrNoFFmpeg) || errors.Is(err, mediafiles.ErrLookOnly) {
+			return nil
+		}
+		return err
+	}
 	rel, _ := r.Job.Params["path"].(string)
+	anyOrigin, _ := r.Job.Params["any"].(bool)
 	var row Subtitle
 	rs, err := database.Select[Subtitle](ctx, s.Store.Read(), "subtitles",
 		"file_id = ? AND place = 'beside' AND state = 'present' AND relative_path = ?", fileID, rel)
@@ -501,7 +510,7 @@ func (s *Service) handleHarborTiming(ctx context.Context, r *jobs.Run) error {
 		return nil // replaced or removed since
 	}
 	row = rs[0]
-	_, _, err = s.HarborLineUp(ctx, row.ID, true, jobActor(r))
+	_, _, err = s.harborLineUp(ctx, row.ID, true, anyOrigin, jobActor(r))
 	if errors.Is(err, ErrNoFFmpeg) || errors.Is(err, mediafiles.ErrLookOnly) {
 		return nil
 	}
@@ -513,6 +522,12 @@ func (s *Service) handleHarborTiming(ctx context.Context, r *jobs.Run) error {
 // (the old timing is held aside for 7 days). It returns the match and the
 // row after any change.
 func (s *Service) HarborLineUp(ctx context.Context, id int64, fix bool, by domain.Actor) (VoiceMatch, Subtitle, error) {
+	return s.harborLineUp(ctx, id, fix, false, by)
+}
+
+// harborLineUp is HarborLineUp that, with anyOrigin, also fixes a file
+// another app saved, because a person reported it.
+func (s *Service) harborLineUp(ctx context.Context, id int64, fix, anyOrigin bool, by domain.Actor) (VoiceMatch, Subtitle, error) {
 	var row Subtitle
 	if err := database.Get(ctx, s.Store.Read(), "subtitles", id, &row); err != nil {
 		return VoiceMatch{}, row, ErrNotFound
@@ -548,10 +563,10 @@ func (s *Service) HarborLineUp(ctx context.Context, id int64, fix bool, by domai
 	if fc.look {
 		return m, row, mediafiles.ErrLookOnly
 	}
-	if row.Origin == "found" {
-		return m, row, nil // a file Harbor did not save is never changed
+	if row.Origin == "found" && !anyOrigin {
+		return m, row, nil // a file Harbor did not save changes only when someone reports it
 	}
-	nr, err := s.Sync(ctx, id, m.Fix, by)
+	nr, err := s.sync(ctx, id, m.Fix, anyOrigin, by)
 	if err != nil {
 		return m, row, err
 	}
@@ -816,6 +831,40 @@ type HarborSubStats struct {
 	Translates  bool `json:"translates"`
 	// ArrivedToday counts things that came in today and still miss a subtitle (for Home).
 	ArrivedToday int `json:"arrived_today"`
+	// BrokenSites are subtitle sites that need a person: a refused sign-in, a
+	// block or answers Harbor cannot read. Resting after "slow down" is not here.
+	BrokenSites []BrokenSite `json:"broken_sites"`
+}
+
+// BrokenSite is one subtitle site that stopped working until someone looks.
+type BrokenSite struct {
+	ID     int64  `json:"id"`
+	Name   string `json:"name"`
+	Reason string `json:"reason"`
+	Words  string `json:"words"`
+}
+
+var brokenWords = map[string]string{
+	"login_refused": "turned down Harbor's sign-in, so Harbor gets nothing from it. Check the account details and key, save, then press Test.",
+	"blocked":       "is blocked from this network, so Harbor gets nothing from it. Check its address, then press Test.",
+	"unreadable":    "sends answers Harbor cannot read; the site may have changed. Press Test to see what it says.",
+}
+
+func brokenSites(ctx context.Context, db *sql.DB) []BrokenSite {
+	out := []BrokenSite{}
+	rows, err := db.QueryContext(ctx, "SELECT id, name, pause_reason FROM subtitle_sites WHERE state = 'paused' AND pause_reason IN ('login_refused', 'blocked', 'unreadable') ORDER BY priority, id")
+	if err != nil {
+		return out
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var b BrokenSite
+		if rows.Scan(&b.ID, &b.Name, &b.Reason) == nil {
+			b.Words = brokenWords[b.Reason]
+			out = append(out, b)
+		}
+	}
+	return out
 }
 
 const harborMainFiles = ` FROM files f JOIN slots sl ON sl.id = json_extract(f.slot_ids, '$[0]') JOIN items i ON i.id = sl.item_id JOIN titles t ON t.id = i.title_id
@@ -842,6 +891,7 @@ func (s *Service) harborStats(ctx context.Context) (HarborSubStats, error) {
 	st.Listens = HaveFFmpeg()
 	st.Translates = s.Translator(ctx).Ready()
 	st.Reported = len(s.reportRows(ctx))
+	st.BrokenSites = brokenSites(ctx, db)
 	return st, nil
 }
 
