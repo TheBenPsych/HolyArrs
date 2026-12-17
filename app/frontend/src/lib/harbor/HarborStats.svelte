@@ -35,7 +35,7 @@
 	const funnel = $derived(
 		data
 			? [
-					{ label: 'Grabbed', n: data.downloads.sent, tone: '' },
+					{ label: 'Sent to download', n: data.downloads.sent, tone: '' },
 					{ label: 'Downloaded', n: data.downloads.finished, tone: '' },
 					{ label: 'Filed', n: data.downloads.imported, tone: '' },
 					{ label: 'Failed', n: data.downloads.failed, tone: 'warn' },
@@ -125,7 +125,7 @@
 			</section>
 
 			<section class="pan">
-				<h2>Downloads: grabbed to filed</h2>
+				<h2>Downloads: sent to filed</h2>
 				<div class="funnel">
 					{#each funnel as f (f.label)}
 						<div class="col"><b>{commas(f.n)}</b><i class={f.tone} style:height="{Math.max(4, (f.n / funnelTop) * 90)}px"></i><span>{f.label}</span></div>
