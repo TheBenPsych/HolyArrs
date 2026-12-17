@@ -55,6 +55,9 @@ type Options struct {
 type Target struct {
 	Kind     string
 	Identity []string
+	// Name is the plain name Harbor's Stats show (a search site's or a
+	// subtitle site's name). It is not part of the identity. Harbor only.
+	Name string
 }
 
 // State is the safe health view of an endpoint that is suppressed or being
@@ -86,6 +89,9 @@ type Operation struct {
 	r    *Registry
 	id   string
 	once sync.Once
+	// Harbor only: what Harbor's Stats count this call as (harbor_stats.go).
+	kind, name string
+	status     int
 }
 
 type entry struct {
@@ -187,7 +193,7 @@ func (r *Registry) Begin(ctx context.Context, target Target) (*Operation, error)
 	e := r.entries[id]
 	if e == nil {
 		if !r.evict() {
-			return &Operation{}, nil
+			return &Operation{kind: target.Kind, name: target.Name}, nil
 		}
 		e = &entry{kind: target.Kind}
 		r.entries[id] = e
@@ -195,12 +201,13 @@ func (r *Registry) Begin(ctx context.Context, target Target) (*Operation, error)
 	e.touched = now
 	if !e.openUntil.IsZero() {
 		if now.Before(e.openUntil) || e.probe || e.active != 0 {
+			harborNote(HarborResult{Kind: target.Kind, Name: target.Name, Rested: true})
 			return nil, ErrSuppressed
 		}
 		e.probe = true
 	}
 	e.active++
-	return &Operation{r: r, id: id}, nil
+	return &Operation{r: r, id: id, kind: target.Kind, name: target.Name}, nil
 }
 
 // States returns only the endpoints whose breaker is open or probing.
@@ -235,11 +242,15 @@ func (o *Operation) AttemptContext(parent context.Context, timeout time.Duration
 // Finish records the result of the operation, after the caller's own retries
 // have ended.
 func (o *Operation) Finish(outcome Outcome) {
-	if o == nil || o.r == nil {
+	if o == nil {
 		return
 	}
 	o.once.Do(func() {
+		harborNote(HarborResult{Kind: o.kind, Name: o.name, Outcome: outcome, Status: o.status})
 		r := o.r
+		if r == nil {
+			return
+		}
 		now := r.now()
 		r.mu.Lock()
 		defer r.mu.Unlock()

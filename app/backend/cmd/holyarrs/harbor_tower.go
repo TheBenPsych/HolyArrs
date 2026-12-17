@@ -44,6 +44,8 @@ func harborTower(store *database.Store, vault *secrets.Vault, configDir string) 
 			}
 			// A copy the arrival check turned down (Harbor finds another by itself).
 			out = append(out, arrivalAlerts(store)...)
+			// Problems that keep repeating (Tower > Issues).
+			out = append(out, harborIssueAlerts()...)
 			return out
 		}
 	})

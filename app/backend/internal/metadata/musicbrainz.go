@@ -274,7 +274,7 @@ func (m *MusicBrainz) get(ctx context.Context, path string, q url.Values) ([]byt
 	if ua == "" {
 		ua = UserAgentFor("")
 	}
-	op, err := outbound.Begin(ctx, outbound.Target{Kind: "metadata_musicbrainz", Identity: []string{base, ua}})
+	op, err := outbound.Begin(ctx, outbound.Target{Kind: "metadata_musicbrainz", Identity: []string{base, ua}, Name: "MusicBrainz"})
 	if err != nil {
 		return nil, err
 	}

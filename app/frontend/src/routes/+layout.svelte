@@ -7,7 +7,7 @@
 	import { to, appPath } from '#lib/core/paths.ts';
 	import '../app.css';
 	import { onMount, tick, type Snippet } from 'svelte';
-	import { watchTitles, harborSearchKey, HarborSideMenu, HarborMoreMenu, HarborTaskbar, HarborTitleBar, HarborPageBar, harborSideMenu, sideHere, sideTabs, ownField, towerNow, refreshTowerNow } from '#lib/harbor/index.ts';
+	import { watchTitles, harborSearchKey, HarborSideMenu, HarborMoreMenu, HarborTaskbar, HarborTitleBar, HarborPageBar, harborSideMenu, sideHere, sideTabs, ownField, towerNow, refreshTowerNow, startWatchdog, watchVisit } from '#lib/harbor/index.ts';
 	import { navigating, page, updated } from '$app/state';
 	import { afterNavigate, beforeNavigate, goto, onNavigate, preloadCode } from '$app/navigation';
 	import { hideReconnecting, loaderReady, navEnded, navWatch, reconnectWatch, showReconnecting } from '#lib/core/loader.ts';
@@ -120,7 +120,7 @@
 	const towerDot = $derived<'red' | 'amber' | 'green' | undefined>(
 		!towerNow.answer ? undefined : towerNow.answer.alerts.some((a) => a.level === 'red') ? 'red' : towerNow.answer.alerts.length ? 'amber' : 'green'
 	);
-	const sideMenu = $derived(harborSideMenu(rawSections, { manager: allowed('manage_library'), towerDot }));
+	const sideMenu = $derived(harborSideMenu(rawSections, { manager: allowed('manage_library'), towerDot, issues: towerNow.answer?.alerts.filter((a) => a.kind === 'harbor').length ?? 0 }));
 	// A page that has its own place in the side menu never shows a back arrow.
 	const menuPage = $derived(
 		[...sideMenu.groups.flatMap((g) => g.rows), ...sideMenu.bottom].some((r) => r.tabs.some((t) => t.href.split('?')[0] === path))
@@ -203,6 +203,7 @@
 
 	onMount(trackInputModality);
 	onMount(watchTitles); // Harbor: name in the browser tab
+	onMount(startWatchdog); // Harbor: pages tell Tower when they freeze or ask in a loop (Tower > Issues)
 	onMount(installScrollBar);
 	onMount(installPersonPrefetch);
 	// Artist and album data on hover, touch and the first cards on screen.
@@ -293,6 +294,7 @@
 		if (!nav.willUnload) navWatch(nav.complete, () => navigating.to !== null);
 		leaving();
 	});
+	afterNavigate(() => watchVisit(appPath(page.url.pathname), page.url.searchParams)); // Harbor: Tower > Stats page times
 	afterNavigate((nav) => {
 		arrived(nav.type);
 		prefetchMusicOnScreen();

@@ -199,6 +199,7 @@ export function createClient(fetchFn: FetchFn = (i, o) => fetch(i, o), early: ()
 	}
 
 	function get<T>(path: string, signal?: AbortSignal): Promise<T> {
+		askWatch.seen?.(path); // Harbor: Issues spots a page asking in a loop
 		const now = Date.now();
 		let hit = shared.get(path);
 		if (!hit || (hit.done && (!hit.keep || now - hit.done > hit.keep))) {
@@ -219,6 +220,7 @@ export function createClient(fetchFn: FetchFn = (i, o) => fetch(i, o), early: ()
 	}
 
 	function change<T>(path: string, opts: RequestOptions): Promise<T> {
+		askWatch.seen?.(path);
 		shared.clear();
 		dropEarly();
 		return request<T>(path, opts)
@@ -276,6 +278,12 @@ export function createClient(fetchFn: FetchFn = (i, o) => fetch(i, o), early: ()
 		}
 	};
 }
+
+// Harbor only (Issues and Stats, 2026-12-17): the client tells this hook about
+// every read and change a page asks for, even ones answered from the kept
+// copy, so Harbor can spot a page asking for the same thing in a loop
+// (lib/harbor/watchdog.ts). HolyArrs itself never sets it.
+export const askWatch: { seen: ((path: string) => void) | null } = { seen: null };
 
 export const api = createClient();
 

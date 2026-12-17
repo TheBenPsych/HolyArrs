@@ -349,7 +349,7 @@ func (t *TMDB) send(ctx context.Context, r TMDBRoute, u string) ([]byte, error) 
 	if ahead {
 		lane = "ahead"
 	}
-	op, err := outbound.Begin(ctx, outbound.Target{Kind: "metadata_tmdb", Identity: []string{r.base(), tok, lane}})
+	op, err := outbound.Begin(ctx, outbound.Target{Kind: "metadata_tmdb", Identity: []string{r.base(), tok, lane}, Name: "TMDB"})
 	if err != nil {
 		if errors.Is(err, outbound.ErrSuppressed) {
 			return nil, fmt.Errorf("TMDB: %w (%w)", ErrServiceUnavailable, err)
