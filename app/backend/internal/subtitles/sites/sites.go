@@ -41,6 +41,8 @@ type Query struct {
 	Languages []string // two-letter codes
 	// FileID is the video's id in HolyArrs. Only plugin sites get it.
 	FileID int64
+	// Anime says the title is Japanese animation. Anime-only sites skip the rest.
+	Anime bool
 }
 
 // Candidate is one subtitle a site offered.
@@ -127,6 +129,8 @@ var Kinds = []Kind{
 		Note: "Movies only, found by their IMDb id. No account. Checked against fake pages only."},
 	{Kind: "tvsubtitles", Name: "TVsubtitles", DefaultURL: "https://www.tvsubtitles.net", Shows: true,
 		Note: "Shows only. No account. HolyArrs reads the home page first for the site's cookie and its current search page."},
+	{Kind: "animetosho", Name: "Anime Tosho", DefaultURL: "https://feed.animetosho.org", Movies: true, Shows: true,
+		Note: "Anime only. The subtitles inside fan releases, found by your copy's release name first, then by the show's name and episode. No account. Checked against fake replies only."},
 	{Kind: "bsplayer", Name: "BSPlayer", DefaultURL: "http://s1.api.bsplayer-subtitles.com", Movies: true, Shows: true, DefaultOff: true,
 		Note: "Movies and shows, matched by the video file's hash, so it needs the file on disk. No account. Starts turned off: the site is often down. Checked against fake replies only."},
 	{Kind: "napiprojekt", Name: "NapiProjekt", DefaultURL: "https://napiprojekt.pl", Movies: true, Shows: true,
@@ -192,6 +196,8 @@ func New(kind string, cfg Config) (Site, error) {
 		return newYify(c), nil
 	case "tvsubtitles":
 		return newTVSubs(c), nil
+	case "animetosho":
+		return newAnimeTosho(c), nil
 	case "titlovi":
 		return newTitlovi(c), nil
 	case "bsplayer":
