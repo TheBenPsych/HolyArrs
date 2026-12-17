@@ -4,6 +4,7 @@
      settings. Harbor only leaves notes in Tdarr's folder; Tower's helper does
      the work within 2 minutes. Server: health/harbor_shrinker.go. -->
 <script lang="ts">
+	import { everyWhileVisible } from './while-visible.ts';
 	import { onMount } from 'svelte';
 	import Icon from '#lib/ui/Icon.svelte';
 	import { api, message } from '#lib/core/api.ts';
@@ -73,8 +74,8 @@
 
 	onMount(() => {
 		void load();
-		const t = setInterval(() => void load(), 60_000);
-		return () => clearInterval(t);
+		const t = everyWhileVisible(60_000, () => void load());
+		return () => t();
 	});
 </script>
 

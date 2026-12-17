@@ -1,3 +1,4 @@
+import { everyWhileVisible } from './while-visible.ts';
 // Loads what the Board and Today show: requests, downloads and running
 // searches, read from HolyArrs's own lists, and keeps them fresh on the same
 // live events the sidebar uses. One copy per page.
@@ -69,10 +70,10 @@ export function createBoardData() {
 		}, 1200);
 	};
 	const offs = ['ask', 'ask_removed', 'download', 'import', 'title', 'search'].map((topic) => live.on(topic, later));
-	const tick = setInterval(() => void load(), 30_000);
+	const tick = everyWhileVisible(30_000, () => void load());
 	onDestroy(() => {
 		offs.forEach((off) => off());
-		clearInterval(tick);
+		tick();
 		clearTimeout(soon);
 	});
 

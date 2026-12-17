@@ -53,6 +53,8 @@ type Door struct {
 	ConfigDir string
 	// TMDB reads one TMDB path as TMDB answers it.
 	TMDB func(ctx context.Context, path string, q url.Values) ([]byte, error)
+	// Scores reads IMDb and Rotten Tomatoes scores; nil answers "No ratings".
+	Scores ScoreReader
 	// Inner is Harbor's route chain below sign-in (set once the router is).
 	Inner func() http.Handler
 	// People, Caller and Join are the accounts side.

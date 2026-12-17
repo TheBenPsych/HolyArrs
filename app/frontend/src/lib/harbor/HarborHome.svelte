@@ -7,6 +7,7 @@
      week on the right. Replaces HolyArrs's Home (routes/(home)/+page.svelte
      keeps its own rows hidden). -->
 <script lang="ts">
+	import { everyWhileVisible } from './while-visible.ts';
 	import HarborFollowNews from './HarborFollowNews.svelte';
 	import { onMount } from 'svelte';
 	import Icon, { type IconName } from '#lib/ui/Icon.svelte';
@@ -142,13 +143,13 @@
 		// Subtitle problems (Ben 2026-11-30): arrivals of today with no subtitles, and Glowfin reports.
 		if (data.manager) void api.get<{ stats: SubStats }>('/harbor/subtitles?tab=summary').then((r) => (subs = r.stats)).catch(() => {});
 		if (data.manager && mondayKey(new Date())) void api.get<NonNullable<typeof report>>('/harbor/home/report').then((r) => (report = r)).catch(() => {});
-		const a = setInterval(() => void data.load(), 60_000);
-		const b = setInterval(() => void loadSide(), 300_000);
-		const c = setInterval(() => void loadLive(), 20_000);
+		const a = everyWhileVisible(60_000, () => void data.load());
+		const b = everyWhileVisible(300_000, () => void loadSide());
+		const c = everyWhileVisible(20_000, () => void loadLive());
 		return () => {
-			clearInterval(a);
-			clearInterval(b);
-			clearInterval(c);
+			a();
+			b();
+			c();
 		};
 	});
 

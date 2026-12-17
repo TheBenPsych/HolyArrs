@@ -92,8 +92,8 @@ func (d *Door) route(q *req) {
 	case get && reCollection.MatchString(p):
 		d.collection(q, reCollection.FindStringSubmatch(p)[1])
 	case get && reRatings.MatchString(p):
-		// Seerr reads Rotten Tomatoes and IMDb itself; Harbor has no copy.
-		fail(q, http.StatusNotFound, "No ratings")
+		s := reRatings.FindStringSubmatch(p)
+		d.ratings(q, s[1], s[2], s[3])
 	// Things Glowfin and its helper set up in Seerr, which Harbor does by
 	// itself: answered so nothing errors, and nothing changes.
 	case get && p == "/settings/main":

@@ -110,16 +110,29 @@
 			void api.get<{ pick_rules: typeof rules }>('/pick-rules').then((r) => (rules = r.pick_rules ?? []), () => {});
 			void api.get<{ library_folders: typeof folders }>('/library-folders').then((r) => (folders = r.library_folders ?? []), () => {});
 		}
-		let again = false, running = false;
-		const reload = async () => {
+		// One reload a couple of seconds after the last change, and none while
+		// the tab is hidden (gap check round 2: every change used to reload the
+		// whole library back to back).
+		let soon: ReturnType<typeof setTimeout> | undefined;
+		let running = false, again = false, missed = false;
+		const run = async () => {
+			if (document.visibilityState !== 'visible') return void (missed = true);
 			if (running) return void (again = true);
 			running = true;
 			await load();
 			running = false;
-			if (again) ((again = false), void reload());
+			if (again) ((again = false), reload());
 		};
+		const reload = () => {
+			clearTimeout(soon);
+			soon = setTimeout(() => void run(), 2000);
+		};
+		const back = () => {
+			if (document.visibilityState === 'visible' && missed) ((missed = false), reload());
+		};
+		document.addEventListener('visibilitychange', back);
 		const offs = [live.on('title', reload), live.on('slot', reload), live.on('resync', reload)];
-		return () => offs.forEach((off) => off());
+		return () => (offs.forEach((off) => off()), clearTimeout(soon), document.removeEventListener('visibilitychange', back));
 	});
 
 	// Show more as the page scrolls (2,700 movies stay quick).

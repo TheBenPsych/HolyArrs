@@ -4,6 +4,7 @@
      missing, and Glowfin's "Subtitles are wrong" reports, with why),
      Recently added, Timing fixed and Turned down. -->
 <script lang="ts">
+	import { everyWhileVisible } from './while-visible.ts';
 	import HarborEmpty from './HarborEmpty.svelte';
 	import HarborPageHead from './HarborPageHead.svelte';
 	import { onMount } from 'svelte';
@@ -47,8 +48,8 @@
 		void load(t);
 	});
 	onMount(() => {
-		const timer = setInterval(() => void load(tab), 60_000);
-		return () => clearInterval(timer);
+		const timer = everyWhileVisible(60_000, () => void load(tab));
+		return () => timer();
 	});
 
 	const KIND = (r: PageRow) => (r.anime ? { word: 'Anime', c: 'var(--sea-anime)' } : r.kind === 'movie' ? { word: 'Movie', c: 'var(--sea-movies)' } : { word: 'Show', c: 'var(--sea-shows)' });
