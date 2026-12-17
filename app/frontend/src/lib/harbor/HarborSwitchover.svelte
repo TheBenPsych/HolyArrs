@@ -70,7 +70,7 @@
 					{#if c.nights?.length}
 						<span class="hm-nights" title="The last nights, oldest first">{#each nightDots(c.nights) as d, i (i)}<i class:bad={d === 'bad'}></i>{/each}</span>
 					{/if}
-					<span class="hm-ln">{c.ready ? 'Ready: the old app can be turned off.' : `${c.green} of 7 green nights`}</span>
+					<span class="hm-ln">{c.ready ? 'Ready: the old app can be turned off.' : `${Math.min(c.green, 7)} of 7 green nights`}</span>
 				</div>
 			{/each}
 		</div>

@@ -36,6 +36,11 @@ func (s *Service) stuckRules(ctx context.Context, on bool) {
 	back := filepath.Join(s.ConfigDir, stuckBackFile)
 	want := map[string]string{}
 	if on {
+		// Already switched on by an earlier move: numbers a person changed
+		// since (even to 0) are left alone.
+		if _, err := os.Stat(back); err == nil && s.ConfigDir != "" {
+			return
+		}
 		before := map[string]string{}
 		for k, def := range StuckDefaults {
 			v, _ := database.Setting(ctx, s.Store.Read(), "links", k)
@@ -75,6 +80,24 @@ func (s *Service) stuckRules(ctx context.Context, on bool) {
 	})
 }
 
+// stuckFollow keeps the dead-or-crawling rule in step with the switch-over
+// (gap check N3): it is on as soon as Harbor sends any downloads itself
+// (Radarr or Sonarr moved) or Cleanuparr moved, and back to what it was once
+// none of them is Harbor's job. Before, it only came on with Cleanuparr, so
+// after Radarr moved (and stopped) nothing cleared dead movie downloads fast.
+func (s *Service) stuckFollow(ctx context.Context) {
+	s.cmu.Lock()
+	st := s.loadCharge()
+	s.cmu.Unlock()
+	on := false
+	for _, app := range []string{"radarr", "sonarr", "cleanuparr"} {
+		if _, ok := st.Apps[app]; ok {
+			on = true
+		}
+	}
+	s.stuckRules(ctx, on)
+}
+
 func (s *Service) cleanupChecks(ctx context.Context) []SwitchCheck {
 	s.cmu.Lock()
 	st := s.loadCharge()
@@ -88,6 +111,6 @@ func (s *Service) cleanupChecks(ctx context.Context) []SwitchCheck {
 	v, _ := database.Setting(ctx, s.Store.Read(), "links", downloads.SettingDeadMetadata)
 	n, _ := strconv.ParseFloat(v, 64)
 	out = append(out, SwitchCheck{Name: "Harbor's stuck-download rules", OK: true,
-		Line: map[bool]string{true: "The stall rule and the dead-or-crawling rule are on.", false: "The stall rule is on. Moving Cleanuparr switches on the faster rule for dead or crawling torrents too (30 minutes stuck, or under 20 KB/s for 6 hours)."}[n > 0]})
+		Line: map[bool]string{true: "The stall rule and the dead-or-crawling rule are on.", false: "The stall rule is on. The faster rule for dead or crawling torrents (30 minutes stuck, or under 20 KB/s for 6 hours) comes on as soon as Harbor sends downloads itself."}[n > 0]})
 	return out
 }

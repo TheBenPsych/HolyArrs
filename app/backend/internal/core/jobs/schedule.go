@@ -231,7 +231,8 @@ func (q *Queue) RunSchedules(ctx context.Context, now time.Time) ([]string, erro
 		}
 		started++
 		go func(item scheduleProbeWork, probe ScheduleProbe) {
-			needed, prepared, err := safeScheduleProbe(ctx, probe, now)
+			// Harbor: one slow check no longer holds up the whole pass (harbor_probe_limit.go).
+			needed, prepared, err := harborLimitedProbe(ctx, item.schedule.Kind, probe, now)
 			results <- scheduleProbeResult{schedule: item.schedule, needed: needed, prepared: prepared, err: err}
 		}(item, probe)
 	}

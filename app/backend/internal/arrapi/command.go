@@ -36,6 +36,8 @@ type commandIn struct {
 	EpisodeIDs   []int64 `json:"episodeIds"`
 	MovieIDs     []int64 `json:"movieIds"`
 	MovieID      int64   `json:"movieId"`
+	// Harbor: the files of a ManualImport command (harbor_manual_import.go)
+	Files []manualFile `json:"files"`
 	// Lidarr
 	AlbumIDs  []int64  `json:"albumIds"`
 	ArtistID  int64    `json:"artistId"`
@@ -48,9 +50,9 @@ type commandIn struct {
 var commandNames = map[string]map[string]string{
 	"sonarr": {"seriessearch": "SeriesSearch", "seasonsearch": "SeasonSearch", "episodesearch": "EpisodeSearch",
 		"missingepisodesearch": "MissingEpisodeSearch", "refreshmonitoreddownloads": "RefreshMonitoredDownloads",
-		"refreshseries": "RefreshSeries", "rescanseries": "RescanSeries"},
+		"refreshseries": "RefreshSeries", "rescanseries": "RescanSeries", "manualimport": "ManualImport"},
 	"radarr": {"moviessearch": "MoviesSearch", "refreshmonitoreddownloads": "RefreshMonitoredDownloads",
-		"refreshmovie": "RefreshMovie", "rescanmovie": "RescanMovie"},
+		"refreshmovie": "RefreshMovie", "rescanmovie": "RescanMovie", "manualimport": "ManualImport"},
 	"lidarr": {"albumsearch": "AlbumSearch", "artistsearch": "ArtistSearch", "missingalbumsearch": "MissingAlbumSearch",
 		"refreshmonitoreddownloads": "RefreshMonitoredDownloads", "refreshartist": "RefreshArtist", "rescanfolders": "RescanFolders"},
 }
@@ -138,6 +140,8 @@ func (h *handler) runCommand(ctx context.Context, name string, in commandIn, by 
 	switch name {
 	case "RefreshMonitoredDownloads":
 		return nil, nil
+	case "ManualImport": // Harbor
+		return nil, h.manualImport(ctx, in.Files, by)
 	case "AlbumSearch":
 		if len(in.AlbumIDs) == 0 {
 			return nil, nil
