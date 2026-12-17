@@ -42,6 +42,13 @@ func (s *Service) besideRow(ctx context.Context, id int64) (Subtitle, *fileCtx, 
 // with the safe write. The previous text moves to the holding folder so it
 // can be restored.
 func (s *Service) Sync(ctx context.Context, id int64, fix subtext.Fix, by domain.Actor) (Subtitle, error) {
+	return s.sync(ctx, id, fix, false, by)
+}
+
+// sync is Sync that, with anyOrigin, also retimes a file another app saved.
+// The file as it was is held aside like any replaced subtitle, so it can be
+// put back.
+func (s *Service) sync(ctx context.Context, id int64, fix subtext.Fix, anyOrigin bool, by domain.Actor) (Subtitle, error) {
 	plan, err := fix.Plan()
 	if err != nil {
 		return Subtitle{}, err
@@ -50,7 +57,7 @@ func (s *Service) Sync(ctx context.Context, id int64, fix subtext.Fix, by domain
 	if err != nil {
 		return row, err
 	}
-	if row.Origin == "found" {
+	if row.Origin == "found" && !anyOrigin {
 		return row, ErrNotOurs
 	}
 	rel := *row.RelativePath
@@ -95,6 +102,9 @@ func (s *Service) Sync(ctx context.Context, id int64, fix subtext.Fix, by domain
 	}
 	nr := row
 	nr.ID = 0
+	if nr.Origin == "found" {
+		nr.Origin = "by_hand" // Harbor wrote the fixed file, so later fixes and Undo may touch it
+	}
 	nr.Sync = map[string]any{"from_subtitle_id": row.ID}
 	maps.Copy(nr.Sync, done)
 	// original is where the text from before waits, so UndoSync can put it back.

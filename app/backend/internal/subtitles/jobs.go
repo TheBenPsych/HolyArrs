@@ -64,7 +64,12 @@ func (s *Service) handleSearch(ctx context.Context, r *jobs.Run) error {
 	if d, ok := r.Job.Params["better_days"].(float64); ok {
 		days = int(d)
 	}
-	res, err := s.Search(ctx, r.Job.Subject.ID, SearchOptions{Better: better, BetterDays: days}, jobActor(r))
+	opt := SearchOptions{Better: better, BetterDays: days}
+	opt.ReplaceLanguage, _ = r.Job.Params["replace_language"].(string)
+	if id, ok := r.Job.Params["replace_id"].(float64); ok {
+		opt.ReplaceID = int64(id)
+	}
+	res, err := s.Search(ctx, r.Job.Subject.ID, opt, jobActor(r))
 	if errors.Is(err, ErrNotFound) || errors.Is(err, ErrNotMain) || errors.Is(err, ErrMusic) {
 		r.SetResult(map[string]any{"skipped": err.Error()})
 		return nil

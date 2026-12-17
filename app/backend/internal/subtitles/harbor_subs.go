@@ -493,7 +493,16 @@ func (s *Service) harborAfterSave(ctx context.Context, fileID int64, rel string)
 
 func (s *Service) handleHarborTiming(ctx context.Context, r *jobs.Run) error {
 	fileID, _ := num(r.Job.Params["file_id"])
+	if tr, ok := num(r.Job.Params["track"]); ok {
+		lang, _ := r.Job.Params["language"].(string)
+		err := s.lineUpInside(ctx, fileID, int(tr), lang, jobActor(r))
+		if errors.Is(err, ErrNoFFmpeg) || errors.Is(err, mediafiles.ErrLookOnly) {
+			return nil
+		}
+		return err
+	}
 	rel, _ := r.Job.Params["path"].(string)
+	anyOrigin, _ := r.Job.Params["any"].(bool)
 	var row Subtitle
 	rs, err := database.Select[Subtitle](ctx, s.Store.Read(), "subtitles",
 		"file_id = ? AND place = 'beside' AND state = 'present' AND relative_path = ?", fileID, rel)
@@ -501,7 +510,7 @@ func (s *Service) handleHarborTiming(ctx context.Context, r *jobs.Run) error {
 		return nil // replaced or removed since
 	}
 	row = rs[0]
-	_, _, err = s.HarborLineUp(ctx, row.ID, true, jobActor(r))
+	_, _, err = s.harborLineUp(ctx, row.ID, true, anyOrigin, jobActor(r))
 	if errors.Is(err, ErrNoFFmpeg) || errors.Is(err, mediafiles.ErrLookOnly) {
 		return nil
 	}
@@ -513,6 +522,12 @@ func (s *Service) handleHarborTiming(ctx context.Context, r *jobs.Run) error {
 // (the old timing is held aside for 7 days). It returns the match and the
 // row after any change.
 func (s *Service) HarborLineUp(ctx context.Context, id int64, fix bool, by domain.Actor) (VoiceMatch, Subtitle, error) {
+	return s.harborLineUp(ctx, id, fix, false, by)
+}
+
+// harborLineUp is HarborLineUp that, with anyOrigin, also fixes a file
+// another app saved, because a person reported it.
+func (s *Service) harborLineUp(ctx context.Context, id int64, fix, anyOrigin bool, by domain.Actor) (VoiceMatch, Subtitle, error) {
 	var row Subtitle
 	if err := database.Get(ctx, s.Store.Read(), "subtitles", id, &row); err != nil {
 		return VoiceMatch{}, row, ErrNotFound
@@ -548,10 +563,10 @@ func (s *Service) HarborLineUp(ctx context.Context, id int64, fix bool, by domai
 	if fc.look {
 		return m, row, mediafiles.ErrLookOnly
 	}
-	if row.Origin == "found" {
-		return m, row, nil // a file Harbor did not save is never changed
+	if row.Origin == "found" && !anyOrigin {
+		return m, row, nil // a file Harbor did not save changes only when someone reports it
 	}
-	nr, err := s.Sync(ctx, id, m.Fix, by)
+	nr, err := s.sync(ctx, id, m.Fix, anyOrigin, by)
 	if err != nil {
 		return m, row, err
 	}

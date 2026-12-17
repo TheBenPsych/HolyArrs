@@ -9,9 +9,12 @@ package subtitles
 // report becomes a History entry and a row on the Subtitles page ("Sam said
 // out of step in Glowfin"), and Harbor acts on it:
 //
-//   - out of step: a subtitle Harbor saved is lined up with the voices again
-//   - wrong:       a subtitle Harbor saved is turned down and another one found
-//   - missing, or a subtitle Harbor did not save: Harbor looks for one
+//   - out of step: the subtitle is lined up with the voices again. One Harbor
+//     did not save is held aside for 7 days first; a track inside the video
+//     gets a fixed copy beside it.
+//   - wrong:       a subtitle Harbor saved is turned down; any other one is
+//     replaced by the best a search finds, held aside the same way
+//   - missing: Harbor looks for one
 //
 // While Harbor only watches the media folder (the practice weeks), it only
 // notes the report; Glowfin's own helper and Bazarr still do the fixing.
@@ -27,6 +30,7 @@ import (
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/database"
 	domain "github.com/HolyArrs/holyarrs/app/backend/internal/core/model"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/subtitles/container"
 )
 
 // EventReported is a "Subtitles are wrong" report from Glowfin.
@@ -198,32 +202,70 @@ func nonEmpty(s, d string) string {
 	return s
 }
 
-// actOnReport does what a report asks and says what Harbor did.
+// actOnReport does what a report asks and says what Harbor did. It works on
+// whichever subtitle was most likely playing: one Harbor saved, else one
+// another app left beside the video, else a text track inside the video.
 func (s *Service) actOnReport(ctx context.Context, fc *fileCtx, lang, problem string) string {
 	if fc.look {
 		return "Harbor is only watching for now, so Glowfin's own fixer handles it."
 	}
-	var mine *Subtitle
+	var mine, other *Subtitle
 	if rows, err := database.Select[Subtitle](ctx, s.Store.Read(), "subtitles",
-		"file_id = ? AND place = 'beside' AND state = 'present' AND origin IN ('fetched', 'by_hand') AND forced = 0 ORDER BY saved_at DESC", fc.file.ID); err == nil {
+		"file_id = ? AND place = 'beside' AND state = 'present' AND forced = 0 AND relative_path IS NOT NULL ORDER BY saved_at DESC", fc.file.ID); err == nil {
 		for i := range rows {
-			if LangMatches(lang, rows[i].Language) {
+			if !LangMatches(lang, rows[i].Language) {
+				continue
+			}
+			switch {
+			case mine == nil && (rows[i].Origin == "fetched" || rows[i].Origin == "by_hand"):
 				mine = &rows[i]
-				break
+			case other == nil && rows[i].Origin == "found":
+				other = &rows[i]
 			}
 		}
 	}
-	switch {
-	case problem == "out_of_step" && mine != nil && HaveFFmpeg():
-		if s.Enqueue != nil {
-			_ = s.Enqueue(ctx, KindHarborTiming, &domain.Subject{Type: "file", ID: fc.file.ID},
-				map[string]any{"file_id": fc.file.ID, "path": *mine.RelativePath}, KindHarborTiming+":"+itoa(fc.file.ID)+":"+*mine.RelativePath)
+	var inside *Subtitle
+	if rows, err := database.Select[Subtitle](ctx, s.Store.Read(), "subtitles",
+		"file_id = ? AND place = 'built_in' AND state = 'present' AND forced = 0 AND track_index IS NOT NULL ORDER BY track_index", fc.file.ID); err == nil {
+		for i := range rows {
+			if inside == nil && LangMatches(lang, rows[i].Language) && rows[i].Codec != nil && container.TextCodec(*rows[i].Codec) {
+				inside = &rows[i]
+			}
 		}
+	}
+	timing := func(params map[string]any, key string) {
+		if s.Enqueue != nil {
+			params["file_id"] = fc.file.ID
+			_ = s.Enqueue(ctx, KindHarborTiming, &domain.Subject{Type: "file", ID: fc.file.ID}, params, KindHarborTiming+":"+itoa(fc.file.ID)+":"+key)
+		}
+	}
+	listens := HaveFFmpeg()
+	switch {
+	case problem == "out_of_step" && mine != nil && listens:
+		timing(map[string]any{"path": *mine.RelativePath}, *mine.RelativePath)
 		return "Harbor is lining it up with the voices again."
+	case problem == "out_of_step" && other != nil && listens:
+		timing(map[string]any{"path": *other.RelativePath, "any": true}, *other.RelativePath)
+		return "Harbor is lining it up with the voices. The file as it was is kept for 7 days."
+	case problem == "out_of_step" && inside != nil && listens:
+		timing(map[string]any{"track": *inside.TrackIndex, "language": inside.Language}, "track:"+itoa(int64(*inside.TrackIndex)))
+		return "Harbor is lining up the subtitles inside the video with the voices and will save the fixed copy beside it."
 	case problem == "wrong" && mine != nil && mine.SiteName != nil:
 		if err := s.TurnDown(ctx, mine.ID, "Glowfin: wrong words", domain.System); err == nil {
 			return "Harbor turned that one down and is finding another."
 		}
+	case problem == "wrong" && (mine != nil || other != nil || inside != nil):
+		params := map[string]any{"replace_language": lang}
+		switch {
+		case mine != nil:
+			params["replace_id"] = mine.ID
+		case other != nil:
+			params["replace_id"] = other.ID
+		}
+		if s.Enqueue != nil {
+			_ = s.Enqueue(ctx, KindSearch, &domain.Subject{Type: "file", ID: fc.file.ID}, params, KindSearch+":"+itoa(fc.file.ID)+":replace")
+		}
+		return "Harbor is finding a different one to use instead."
 	}
 	_ = s.Queue(ctx, fc.file.ID, nil)
 	return "Harbor is looking for other subtitles."
