@@ -14,7 +14,8 @@ package arrapi
 //   - moviefile/{id}, episodefile/{id} and episodefile/bulk deletes: Bad
 //     copy and the tidy-up remove a file. Harbor moves it to its holding
 //     folder (Recently deleted can bring it back) and looks for a new copy.
-//   - downloadclient, movie/lookup/tmdb and manualimport: read-only answers
+//   - downloadclient, movie/lookup/tmdb: read-only answers; manualimport is
+//     in harbor_manual_import.go
 //     the helper needs for its checks.
 
 import (
@@ -42,11 +43,7 @@ func (h *handler) glowfinRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("DELETE /releaseprofile/{id}", h.deleteReleaseProfile)
 	mux.HandleFunc("POST /history/failed/{id}", h.markFailed)
 	mux.HandleFunc("GET /downloadclient", h.downloadClients)
-	mux.HandleFunc("GET /manualimport", func(w http.ResponseWriter, _ *http.Request) {
-		// Harbor sorts finished downloads itself, so there is never
-		// anything left to sort by hand.
-		writeJSON(w, http.StatusOK, []any{})
-	})
+	mux.HandleFunc("GET /manualimport", h.manualImportList) // the files of a finished download still to sort
 	// One file deletes and the TMDB lookup are HolyArrs's own now
 	// (file_delete.go, lookupMovieByID); Harbor turns "Let these apps delete
 	// files" on when Sonarr or Radarr moves over (harbor/media).

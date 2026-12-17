@@ -300,6 +300,7 @@ func Plan(cands []Candidate, t Target) []mediafiles.PlanStep {
 				}
 			}
 			m = grabbedMovie(c, p, m, t, ref, videos)
+			m = harborGrabbedGuess(c, p, m, t, videos) // Harbor: a name-only guess for the grabbed movie is filed
 			s.Confidence = confidence(m.Conf)
 			if m.Title == nil {
 				s.Method, s.Why = "refuse", []string{"does not match the Title: " + m.Detail}

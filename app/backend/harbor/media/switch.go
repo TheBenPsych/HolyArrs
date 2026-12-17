@@ -43,9 +43,10 @@ import (
 // pendingSwitch is a switch Ben pressed that is still on its way.
 type pendingSwitch struct {
 	Since string `json:"since"`
-	Step  string `json:"step"` // mode, seerr, stop
+	Step  string `json:"step"` // mode, seerr, drain, stop
 	Note  string `json:"note,omitempty"`
-	Back  bool   `json:"back,omitempty"` // putting it back
+	Back  bool   `json:"back,omitempty"`  // putting it back
+	Drain string `json:"drain,omitempty"` // when Harbor started waiting for the old app's downloads
 }
 
 // SwitchCheck is one line of an app's list.
@@ -171,13 +172,21 @@ func (s *Service) checks(ctx context.Context, app string, cards []Card, scores m
 			var list []map[string]any
 			path := map[string]string{"radarr": "/api/v3/movie", "sonarr": "/api/v3/series"}[app]
 			if s.oldGet(ctx, base, key, path, url.Values{}, &list) == nil {
+				// Gap check S1: compared title by title (not by totals), named,
+				// and the button waits: a show that isn't in Harbor would stop
+				// getting episodes the moment its old app stops.
 				kind := map[string]string{"radarr": "movie", "sonarr": "show"}[app]
-				have := s.count(ctx, "SELECT count(*) FROM titles WHERE kind = ? AND state != 'removed'", kind)
-				miss := len(list) - have
-				c := SwitchCheck{Name: "Everything from " + appName(app) + " is in Harbor", OK: miss <= 0, Link: "/settings/move",
-					Line: fmt.Sprintf("%s has %d, Harbor has %d.", appName(app), len(list), have)}
-				if miss > 0 {
-					c.Line += fmt.Sprintf(" On Settings › Import from other apps, press Edit on %s to read it again, then go to Choose and Import to bring the %d new ones over first.", appName(app), miss)
+				missing := s.notInHarbor(ctx, kind, list)
+				c := SwitchCheck{Name: "Everything from " + appName(app) + " is in Harbor", OK: len(missing) == 0, Must: true, Link: "/settings/move",
+					Line: fmt.Sprintf("Every one of %s's %d is in Harbor.", appName(app), len(list))}
+				if len(missing) > 0 {
+					show := missing
+					more := ""
+					if len(show) > 8 {
+						show, more = show[:8], fmt.Sprintf(" and %d more", len(missing)-8)
+					}
+					c.Line = fmt.Sprintf("%s in %s but not in Harbor yet: %s%s. On Settings › Import from other apps, press Edit on %s to read it again, then go to Choose and Import to bring them over.",
+						plural(len(missing), "is", "are"), appName(app), strings.Join(show, ", "), more, appName(app))
 				}
 				out = append(out, c)
 			}
@@ -215,6 +224,57 @@ type linkTestApp struct {
 		Name string `json:"name"`
 		OK   bool   `json:"ok"`
 	} `json:"checks"`
+}
+
+// notInHarbor names the old app's titles Harbor doesn't have, matched by
+// TVDB or TMDB id, or by name and year when an id is missing.
+func (s *Service) notInHarbor(ctx context.Context, kind string, list []map[string]any) []string {
+	if s.Store == nil {
+		return nil
+	}
+	rows, err := s.Store.Read().QueryContext(ctx, "SELECT name, COALESCE(year, 0), source_ids FROM titles WHERE kind = ? AND state != 'removed'", kind)
+	if err != nil {
+		return nil
+	}
+	defer rows.Close()
+	have := map[string]bool{}
+	for rows.Next() {
+		var name, ids string
+		var year int
+		if rows.Scan(&name, &year, &ids) != nil {
+			continue
+		}
+		have[fmt.Sprintf("name:%s:%d", strings.ToLower(strings.TrimSpace(name)), year)] = true
+		var m map[string]any
+		if json.Unmarshal([]byte(ids), &m) == nil {
+			for k, v := range m {
+				have[k+":"+strings.TrimSpace(fmt.Sprint(v))] = true
+			}
+		}
+	}
+	return missingFrom(have, list)
+}
+
+// missingFrom is the pure half of notInHarbor.
+func missingFrom(have map[string]bool, list []map[string]any) []string {
+	var out []string
+	for _, it := range list {
+		name, year := strOf(it["title"]), intOf(it["year"])
+		found := have[fmt.Sprintf("name:%s:%d", strings.ToLower(strings.TrimSpace(name)), year)]
+		for _, k := range []string{"tvdb", "tmdb", "imdb"} {
+			v := strings.TrimSpace(fmt.Sprint(it[k+"Id"]))
+			if f, ok := it[k+"Id"].(float64); ok {
+				v = strconv.FormatInt(int64(f), 10)
+			}
+			if v != "" && v != "0" && v != "<nil>" && have[k+":"+v] {
+				found = true
+			}
+		}
+		if !found && name != "" {
+			out = append(out, name)
+		}
+	}
+	return out
 }
 
 // linkTest asks the helper to test Harbor's addresses (kept 10 minutes).
@@ -449,17 +509,10 @@ func (s *Service) seerrPoint(ctx context.Context, app string, back []map[string]
 	if err := s.seerrDo(ctx, http.MethodPost, "/api/v1/settings/"+app+"/test", conn, &test); err != nil {
 		return nil, fmt.Errorf("Seerr couldn't reach Harbor's %s address: %v", appName(app), err)
 	}
-	pick := func(name string, list []map[string]any, field string) map[string]any {
-		for _, p := range list {
-			if strings.EqualFold(strOf(p[field]), name) {
-				return p
-			}
-		}
-		if len(list) > 0 {
-			return list[0]
-		}
-		return map[string]any{}
-	}
+	// Gap check S5: a quality or folder name that matches nothing used to
+	// fall back to the first in Harbor's list without a word, so anime asks
+	// could land in the Shows folder or under the wrong rules. Now the move
+	// stops at this step and says which name it could not match.
 	for _, sv := range servers {
 		nw := map[string]any{}
 		for k, v := range sv {
@@ -468,19 +521,70 @@ func (s *Service) seerrPoint(ctx context.Context, app string, back []map[string]
 		for k, v := range conn {
 			nw[k] = v
 		}
-		p := pick(strOf(sv["activeProfileName"]), test.Profiles, "name")
+		p, err := seerrPick(app, "quality choice", strOf(sv["activeProfileName"]), test.Profiles, "name")
+		if err != nil {
+			return nil, err
+		}
 		nw["activeProfileId"], nw["activeProfileName"] = intOf(p["id"]), strOf(p["name"])
-		nw["activeDirectory"] = strOf(pick(strOf(sv["activeDirectory"]), test.RootFolders, "path")["path"])
+		d, err := seerrPick(app, "folder", strOf(sv["activeDirectory"]), test.RootFolders, "path")
+		if err != nil {
+			return nil, err
+		}
+		nw["activeDirectory"] = strOf(d["path"])
 		if app == "sonarr" {
-			ap := pick(strOf(sv["activeAnimeProfileName"]), test.Profiles, "name")
+			ap, err := seerrPick(app, "anime quality choice", strOf(sv["activeAnimeProfileName"]), test.Profiles, "name")
+			if err != nil {
+				return nil, err
+			}
 			nw["activeAnimeProfileId"], nw["activeAnimeProfileName"] = intOf(ap["id"]), strOf(ap["name"])
-			nw["activeAnimeDirectory"] = strOf(pick(strOf(sv["activeAnimeDirectory"]), test.RootFolders, "path")["path"])
+			ad, err := seerrPick(app, "anime folder", strOf(sv["activeAnimeDirectory"]), test.RootFolders, "path")
+			if err != nil {
+				return nil, err
+			}
+			nw["activeAnimeDirectory"] = strOf(ad["path"])
 		}
 		if err := s.seerrDo(ctx, http.MethodPut, fmt.Sprintf("/api/v1/settings/%s/%d", app, intOf(sv["id"])), seerrBody(nw), nil); err != nil {
 			return nil, err
 		}
 	}
 	return servers, nil
+}
+
+// seerrPick finds Seerr's saved quality choice or folder in Harbor's list:
+// the same name, then the name Import gives a copied choice ("HD (sonarr)"),
+// then the same last folder name. With nothing saved, or only one to choose
+// from, there is nothing to get wrong. Otherwise it is an error that names
+// the choices.
+func seerrPick(app, what, want string, list []map[string]any, field string) (map[string]any, error) {
+	want = strings.TrimSpace(want)
+	if len(list) == 0 {
+		return map[string]any{}, nil
+	}
+	for _, p := range list {
+		if strings.EqualFold(strOf(p[field]), want) {
+			return p, nil
+		}
+	}
+	if want == "" || len(list) == 1 {
+		return list[0], nil
+	}
+	var same []map[string]any
+	for _, p := range list {
+		v := strOf(p[field])
+		if strings.EqualFold(v, want+" ("+app+")") ||
+			field == "path" && strings.EqualFold(filepath.Base(strings.TrimRight(v, "/")), filepath.Base(strings.TrimRight(want, "/"))) {
+			same = append(same, p)
+		}
+	}
+	if len(same) == 1 {
+		return same[0], nil
+	}
+	var names []string
+	for _, p := range list {
+		names = append(names, strOf(p[field]))
+	}
+	return nil, fmt.Errorf("Seerr's %s %q for %s has no match in Harbor (Harbor has: %s). Give one of Harbor's the same name, or pick one of these in Seerr",
+		what, want, appName(app), strings.Join(names, ", "))
 }
 
 // seerrBody copies a server as Seerr's GET gave it, without the fields
@@ -530,6 +634,7 @@ func (s *Service) advance(ctx context.Context) {
 	for app, p := range st.Pending {
 		s.step(ctx, app, p)
 	}
+	s.stuckFollow(ctx) // also covers an app moved before this rule existed
 }
 
 func (s *Service) setPending(app string, p *pendingSwitch) {
@@ -554,9 +659,6 @@ func (s *Service) step(ctx context.Context, app string, p pendingSwitch) {
 				}
 			}
 		}
-		if app == "cleanuparr" {
-			s.stuckRules(ctx, false)
-		}
 		if name != "" {
 			_ = s.tellTower("start", name)
 		}
@@ -565,6 +667,7 @@ func (s *Service) step(ctx context.Context, app string, p pendingSwitch) {
 			delete(st.Apps, app)
 			st.Back[app] = time.Now().UTC().Format(time.RFC3339)
 		})
+		s.stuckFollow(ctx)
 		s.helperApps(app, false)
 		if app == "seerr" {
 			s.requestsFollow(ctx) // Glowfin's Requests go back to Seerr
@@ -576,8 +679,7 @@ func (s *Service) step(ctx context.Context, app string, p pendingSwitch) {
 		return
 	}
 	if app == "cleanuparr" {
-		s.stuckRules(ctx, true)
-		p.Step = "stop"
+		p.Step = "stop" // the faster stuck rule follows below (stuckFollow)
 	}
 	if app == "bazarr" {
 		p.Step = "stop" // Harbor's own subtitles part looks for subtitles from now on
@@ -612,14 +714,52 @@ func (s *Service) step(ctx context.Context, app string, p pendingSwitch) {
 		p.Step = "stop"
 	}
 	// Harbor takes the job, then the old app stops.
-	_ = s.chargeSet(func(st *chargeState) {
-		delete(st.Pending, app)
-		st.Apps[app] = chargeEntry{Since: time.Now().UTC().Format(time.RFC3339), By: "Ben"}
-	})
+	if p.Step != "drain" {
+		_ = s.chargeSet(func(st *chargeState) {
+			st.Apps[app] = chargeEntry{Since: time.Now().UTC().Format(time.RFC3339), By: "Ben"}
+		})
+		s.stuckFollow(ctx)
+		if app == "radarr" || app == "sonarr" {
+			p.Step, p.Drain = "drain", time.Now().UTC().Format(time.RFC3339)
+		}
+	}
+	// Gap check S2: downloads the old app had already started would be left
+	// behind if it stopped now (nobody files them). So it keeps running
+	// until its download list is empty, at most drainMax.
+	if p.Step == "drain" {
+		since, _ := time.Parse(time.RFC3339, p.Drain)
+		if n, ok := s.oldQueue(ctx, app); ok && n > 0 && time.Since(since) < drainMax {
+			p.Note = fmt.Sprintf("Harbor does this now. %s is finishing %s it had already started, then it stops (Harbor waits up to %d hours).",
+				appName(app), plural(n, "download", "downloads"), int(drainMax.Hours()))
+			s.setPending(app, &p)
+			return
+		}
+	}
+	s.setPending(app, nil)
 	if name != "" && containerState(name) == "running" {
 		_ = s.tellTower("stop", name)
 	}
 	s.helperApps(app, true)
+}
+
+// drainMax is how long a moved Radarr or Sonarr may keep running to finish
+// the downloads it had started.
+const drainMax = 3 * time.Hour
+
+// oldQueue counts the downloads still in the old app's list. ok is false
+// when the old app can't be asked (then nothing waits for it).
+func (s *Service) oldQueue(ctx context.Context, app string) (int, bool) {
+	base, key, ok := s.oldApp(ctx, app)
+	if !ok {
+		return 0, false
+	}
+	var q struct {
+		TotalRecords int `json:"totalRecords"`
+	}
+	if err := s.oldGet(ctx, base, key, "/api/v3/queue", url.Values{"pageSize": {"1"}}, &q); err != nil {
+		return 0, false
+	}
+	return q.TotalRecords, true
 }
 
 // helperApps moves the two small helpers of Radarr and Sonarr with them

@@ -163,17 +163,17 @@ func (s *Service) Cards(ctx context.Context) []Card {
 		switch k {
 		case "movies":
 			c.By, c.Old = "Harbor", false
-			if watch {
+			if watch || !s.InChargeOfKind("movie") { // N4: the app that really does it today
 				c.By, c.Old = "Radarr (old)", true
 			}
 		case "shows", "anime":
 			c.By, c.Old = "Harbor", false
-			if watch {
+			if watch || !s.InChargeOfKind("show") { // N4: the app that really does it today
 				c.By, c.Old = "Sonarr (old)", true
 			}
 		case "albums":
 			c.By, c.Old = "Harbor", false
-			if watch {
+			if watch || !s.InChargeOfKind("artist") { // N4: the app that really does it today
 				c.By, c.Old = "Lidarr (old)", true
 			}
 		case "manga":

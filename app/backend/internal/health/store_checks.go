@@ -21,6 +21,7 @@ func (e *Engine) keep(ctx context.Context, rs []Result, kinds map[string]bool) (
 	guard := e.intSetting(ctx, settingGuard, 2, 1, 20)
 	now := e.now()
 	var events []*domain.Event
+	harborWords(rs) // Harbor: its own name in every message
 	err := e.Store.Write(ctx, func(tx *sql.Tx) error {
 		events = nil
 		old, err := database.Select[domain.HealthCheck](ctx, tx, "health_checks", "1=1")
