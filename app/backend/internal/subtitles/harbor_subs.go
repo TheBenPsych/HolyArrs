@@ -831,6 +831,40 @@ type HarborSubStats struct {
 	Translates  bool `json:"translates"`
 	// ArrivedToday counts things that came in today and still miss a subtitle (for Home).
 	ArrivedToday int `json:"arrived_today"`
+	// BrokenSites are subtitle sites that need a person: a refused sign-in, a
+	// block or answers Harbor cannot read. Resting after "slow down" is not here.
+	BrokenSites []BrokenSite `json:"broken_sites"`
+}
+
+// BrokenSite is one subtitle site that stopped working until someone looks.
+type BrokenSite struct {
+	ID     int64  `json:"id"`
+	Name   string `json:"name"`
+	Reason string `json:"reason"`
+	Words  string `json:"words"`
+}
+
+var brokenWords = map[string]string{
+	"login_refused": "turned down Harbor's sign-in, so Harbor gets nothing from it. Check the account details and key, save, then press Test.",
+	"blocked":       "is blocked from this network, so Harbor gets nothing from it. Check its address, then press Test.",
+	"unreadable":    "sends answers Harbor cannot read; the site may have changed. Press Test to see what it says.",
+}
+
+func brokenSites(ctx context.Context, db *sql.DB) []BrokenSite {
+	out := []BrokenSite{}
+	rows, err := db.QueryContext(ctx, "SELECT id, name, pause_reason FROM subtitle_sites WHERE state = 'paused' AND pause_reason IN ('login_refused', 'blocked', 'unreadable') ORDER BY priority, id")
+	if err != nil {
+		return out
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var b BrokenSite
+		if rows.Scan(&b.ID, &b.Name, &b.Reason) == nil {
+			b.Words = brokenWords[b.Reason]
+			out = append(out, b)
+		}
+	}
+	return out
 }
 
 const harborMainFiles = ` FROM files f JOIN slots sl ON sl.id = json_extract(f.slot_ids, '$[0]') JOIN items i ON i.id = sl.item_id JOIN titles t ON t.id = i.title_id
@@ -857,6 +891,7 @@ func (s *Service) harborStats(ctx context.Context) (HarborSubStats, error) {
 	st.Listens = HaveFFmpeg()
 	st.Translates = s.Translator(ctx).Ready()
 	st.Reported = len(s.reportRows(ctx))
+	st.BrokenSites = brokenSites(ctx, db)
 	return st, nil
 }
 

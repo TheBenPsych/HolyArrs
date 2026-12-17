@@ -97,13 +97,35 @@ func (s *Service) handleMissing(ctx context.Context, r *jobs.Run) error {
 		return err
 	}
 	// Its searches are marked, so a make waits while they run (sweepRunning).
-	for _, id := range ids {
-		if err := s.Queue(ctx, id, map[string]any{"sweep": true}); err != nil {
+	// They are spread over most of the time until the next round rather than
+	// sent at once: every search asks every site, and a burst of a hundred
+	// makes sites tell Harbor to slow down and rest for an hour. A later one
+	// has its own key, so a search someone asks for meanwhile still runs now.
+	gap := sweepGap(set.SearchHours, len(ids))
+	for i, id := range ids {
+		params := map[string]any{"sweep": true}
+		if i == 0 || gap == 0 || s.EnqueueAt == nil {
+			if err := s.Queue(ctx, id, params); err != nil {
+				return err
+			}
+			continue
+		}
+		if err := s.EnqueueAt(ctx, KindSearch, &domain.Subject{Type: "file", ID: id}, params, fmt.Sprintf("%s:sweep:%d", KindSearch, id), now().Add(time.Duration(i)*gap)); err != nil {
 			return err
 		}
 	}
 	r.SetResult(map[string]any{"queued": len(ids)})
 	return nil
+}
+
+// sweepGap is the wait between two searches of one round: three quarters of
+// the time between rounds shared out, at most 10 minutes, and none for a
+// handful of searches.
+func sweepGap(hours, n int) time.Duration {
+	if n <= 5 || hours <= 0 {
+		return 0
+	}
+	return min(time.Duration(hours)*time.Hour*3/4/time.Duration(n), 10*time.Minute)
 }
 
 // onRemoved matches the subtitles rows of Files whose title was removed.
@@ -132,7 +154,7 @@ func (s *Service) dueFiles(ctx context.Context, batch int) ([]int64, error) {
 	rows, err := db.QueryContext(ctx, `SELECT DISTINCT s.file_id FROM subtitles s JOIN files f ON f.id = s.file_id
 		WHERE s.place = 'wish' AND s.state IN ('wanted', 'none_good_enough') AND (s.next_try_at IS NULL OR s.next_try_at <= ?)
 		AND f.role = 'main' AND f.state = 'present' AND json_array_length(f.slot_ids) > 0
-		ORDER BY s.next_try_at IS NOT NULL, s.next_try_at LIMIT ?`, database.FormatTime(now()), batch)
+		ORDER BY s.next_try_at IS NOT NULL, f.added_at DESC, f.id DESC LIMIT ?`, database.FormatTime(now()), batch)
 	if err != nil {
 		return nil, err
 	}

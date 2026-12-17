@@ -5,6 +5,7 @@ import (
 	"os"
 	"strings"
 	"testing"
+	"time"
 
 	domain "github.com/HolyArrs/holyarrs/app/backend/internal/core/model"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/subtitles/sites/fakesite"
@@ -124,5 +125,17 @@ func TestSync_AnyOriginHoldsTheOldFile(t *testing.T) {
 func TestInsideFormatKeepsStyles(t *testing.T) {
 	if insideFormat("S_TEXT/ASS") != subtext.ASS || insideFormat("S_TEXT/SSA") != subtext.ASS || insideFormat("S_TEXT/UTF8") != subtext.SRT {
 		t.Fatal("formats")
+	}
+}
+
+func TestSweepGapSpreadsARound(t *testing.T) {
+	if sweepGap(6, 3) != 0 {
+		t.Error("a handful goes at once")
+	}
+	if g := sweepGap(6, 100); g < 2*time.Minute || g > 3*time.Minute {
+		t.Errorf("100 over 6 h: %v", g)
+	}
+	if sweepGap(24, 10) != 10*time.Minute {
+		t.Error("capped at 10 minutes")
 	}
 }

@@ -128,6 +128,7 @@
 			<div class="tile"><span>Timing fixed</span><b>{stats.timing_month.toLocaleString('en-US')}</b><small>this month, {stats.timing_self.toLocaleString('en-US')} by itself</small></div>
 			<div class="tile"><span>Turned down</span><b>{stats.turned_down.toLocaleString('en-US')}</b><small>never fetched again</small></div>
 		</div>
+		{#each stats.broken_sites ?? [] as b (b.id)}<p class="note broken" role="alert" data-testid="harbor-subs-broken-site"><Icon name="alert" size={15} /><span><strong>{b.name}</strong> {b.words}</span><a class="fix" href={to('/settings/subtitles')}>Fix it</a></p>{/each}
 		{#if stats.watch_only}<p class="note"><Icon name="eye" size={15} />Harbor is only watching your media folder for now. These lists are real, but Harbor saves and fixes nothing until the switch-over; Bazarr still does that.</p>{/if}
 		{#if !stats.listens}<p class="note"><Icon name="sound" size={15} />This Harbor cannot listen to the audio yet, so timing is not checked by itself. It comes with the next Harbor update.</p>{/if}
 		{#if !stats.translates}<p class="note"><Icon name="translate" size={15} />To translate when there is no English, Harbor needs a translator. Add one in <a href={to('/settings/subtitles')}>Subtitle settings</a>.</p>{/if}
@@ -181,6 +182,10 @@
 	.tile small { color: var(--text-muted); font-size: var(--fs-2); }
 	.note { margin: 0; display: flex; gap: 8px; align-items: flex-start; padding: 10px 12px; border-radius: var(--r-b); background: var(--surface-2); color: var(--text-muted); font-size: var(--fs-2); }
 	.note a { color: var(--accent-text); }
+	.note.broken { align-items: center; color: var(--fail-text); background: color-mix(in srgb, var(--fail) 10%, var(--surface-2)); border: 1px solid color-mix(in srgb, var(--fail) 45%, transparent); }
+	.note.broken span { flex: 1; }
+	.note.broken strong { color: var(--text); }
+	.note.broken .fix { color: var(--fail-text); font-weight: 600; white-space: nowrap; }
 	.tbl { border: 1px solid var(--line); border-radius: var(--r-c); overflow: hidden; background: var(--surface-1); }
 	.tr { display: grid; grid-template-columns: 52px minmax(180px, 1.3fr) minmax(200px, 1.7fr) auto; gap: 16px; align-items: center; min-height: 72px; padding: 0 18px; border-top: 1px solid var(--line); }
 	.tr.th { min-height: 44px; border-top: 0; color: var(--text-faint); font-size: var(--fs-2); }

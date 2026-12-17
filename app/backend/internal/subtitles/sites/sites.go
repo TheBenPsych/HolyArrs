@@ -5,6 +5,7 @@ package sites
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -521,7 +522,11 @@ func (c *client) do(ctx context.Context, method, raw string, body []byte, hdr ma
 		}
 		return nil, e
 	case resp.StatusCode == http.StatusUnauthorized || resp.StatusCode == http.StatusForbidden:
-		return nil, &Error{Kind: KindLoginRefused, Msg: resp.Status}
+		msg := resp.Status
+		if said := c.scrub(siteSaid(out)); said != "" {
+			msg += ": " + said
+		}
+		return nil, &Error{Kind: KindLoginRefused, Msg: msg}
 	case resp.StatusCode == http.StatusNotFound && missingOK:
 		return nil, nil
 	case resp.StatusCode >= 500:
@@ -530,6 +535,32 @@ func (c *client) do(ctx context.Context, method, raw string, body []byte, hdr ma
 		return nil, &Error{Kind: KindUnreadable, Msg: resp.Status}
 	}
 	return out, nil
+}
+
+// siteSaid reads a short reason out of a refusal, such as {"message": "..."},
+// so a person sees what the site said rather than a bare status.
+func siteSaid(body []byte) string {
+	var j struct {
+		Message string `json:"message"`
+		Error   any    `json:"error"`
+		Errors  []any  `json:"errors"`
+	}
+	said := ""
+	if json.Unmarshal(body, &j) == nil {
+		switch {
+		case j.Message != "":
+			said = j.Message
+		case j.Error != nil:
+			said = fmt.Sprint(j.Error)
+		case len(j.Errors) > 0:
+			said = fmt.Sprint(j.Errors[0])
+		}
+	}
+	said = strings.Join(strings.Fields(said), " ")
+	if len(said) > 160 {
+		said = said[:160] + "..."
+	}
+	return said
 }
 
 func (c *client) agent() string {
