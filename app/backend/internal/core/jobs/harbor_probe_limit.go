@@ -25,6 +25,7 @@ func harborLimitedProbe(ctx context.Context, kind string, probe ScheduleProbe, n
 	defer cancel()
 	began := time.Now()
 	needed, prepared, err := safeScheduleProbe(pctx, probe, now)
+	harborProbeDone(kind, time.Since(began), harborProbeLimit, ctx.Err() == nil)
 	if took := time.Since(began); took >= harborProbeLimit && ctx.Err() == nil {
 		log.Printf("jobs: schedule %s: its check took %s (limit %s), so the job was queued without it", kind, took.Round(time.Second), harborProbeLimit)
 		if err == nil {

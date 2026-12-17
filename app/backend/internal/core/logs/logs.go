@@ -562,6 +562,7 @@ func (l *Log) writeLine(s string) {
 	if len(s) > MaxLine {
 		s = s[:MaxLine] + " [cut]"
 	}
+	harborSeeLine(s) // Harbor only: Issues counts repeated warnings (harbor_watch.go)
 	b := []byte(s + "\n")
 	if l.size+int64(len(b)) > l.maxFile && l.size > 0 {
 		l.files.Lock()

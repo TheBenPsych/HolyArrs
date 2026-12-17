@@ -57,9 +57,10 @@ func (a *handlers) byHandRoutes(m *http.ServeMux) {
 // register themselves from cmd/holyarrs/wiring.go instead.
 func (a *handlers) Routes(rt *webserver.Router) {
 	m := rt.Mux()
-	harborMangaRoutes(m)   // Harbor: the manga lane (harbor_manga.go)
-	a.harborTowerRoutes(m) // Harbor: the Tower page (harbor_tower.go)
-	a.harborMediaRoutes(m) // Harbor: music, books and manga extras (harbor_media.go)
+	harborMangaRoutes(m)    // Harbor: the manga lane (harbor_manga.go)
+	a.harborTowerRoutes(m)  // Harbor: the Tower page (harbor_tower.go)
+	a.harborIssuesRoutes(m) // Harbor: the Issues and Stats tabs (harbor_issues.go)
+	a.harborMediaRoutes(m)  // Harbor: music, books and manga extras (harbor_media.go)
 	m.HandleFunc("GET /api/v1/titles", a.listTitles)
 	if a.s.Store != nil { // some tests build the API without a store
 		(&downloads.TagHandlers{DB: a.s.Store.Read()}).Routes(m)

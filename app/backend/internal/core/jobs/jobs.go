@@ -620,6 +620,7 @@ func (q *Queue) run(ctx context.Context, j Job) {
 		slowJobLog("job %s #%d took %s", j.Kind, j.ID, took.Round(time.Second))
 	}
 	logs.Verbosef("job %s #%d: finished (ok %t, cancelled %t)", j.Kind, j.ID, err == nil, cancelled)
+	harborJobDone(j.Kind, time.Since(began), err, cancelled) // Harbor only: Stats (harbor_watch.go)
 	q.finish(j, r.result, err, code, cancelled)
 }
 

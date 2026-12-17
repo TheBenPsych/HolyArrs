@@ -53,6 +53,9 @@ const base = (href: string) => href.split('?')[0];
 /** Pages Harbor adds itself, by the row they belong to (shown to managers). */
 const HARBOR_PAGES: { row: RowId; href: string; label: string; manager: boolean }[] = [
 	{ row: 'requests', href: '/board', label: 'Board', manager: false },
+	// Issues and Stats (Ben said yes 2026-12-17): what keeps going wrong, and the numbers behind it.
+	{ row: 'tower', href: '/tower?tab=issues', label: 'Issues', manager: true },
+	{ row: 'tower', href: '/tower?tab=stats', label: 'Stats', manager: true },
 	{ row: 'tower', href: '/tower?tab=jobs', label: 'Jobs', manager: true },
 	{ row: 'tower', href: '/tower?tab=shrinker', label: 'Shrinker', manager: true },
 	{ row: 'tower', href: '/tower?tab=rules', label: 'Rules', manager: true },
@@ -91,7 +94,7 @@ export function rowOf(path: string, search: Pick<URLSearchParams, 'get'> = new U
  * harborSideMenu builds the grouped menu from HolyArrs's sections (the
  * output of buildNav, before harborNav). manager: may manage the Library.
  */
-export function harborSideMenu(sections: HarborSection[], opts: { manager: boolean; towerDot?: 'red' | 'amber' | 'green' }): SideMenu {
+export function harborSideMenu(sections: HarborSection[], opts: { manager: boolean; towerDot?: 'red' | 'amber' | 'green'; issues?: number }): SideMenu {
 	const items = sections.flatMap((s) => s.items);
 	const has = (href: string) => items.find((i) => i.href === href);
 	const hasBase = (p: string) => items.find((i) => base(i.href) === p);
@@ -150,7 +153,13 @@ export function harborSideMenu(sections: HarborSection[], opts: { manager: boole
 	for (const p of HARBOR_PAGES) {
 		if (p.manager && !opts.manager) continue;
 		const r = byId(p.row);
-		if (r && !r.tabs.some((t) => t.href === p.href)) r.tabs.push({ href: p.href, label: p.label });
+		if (!r || r.tabs.some((t) => t.href === p.href)) continue;
+		// Issues and Stats sit right after Tower's own page; Issues carries how many are open.
+		if (p.row === 'tower' && /tab=(issues|stats)$/.test(p.href)) {
+			const at = r.tabs.findIndex((t) => /tab=(issues|stats)$/.test(t.href));
+			const tab = { href: p.href, label: p.label, ...(p.href.endsWith('issues') && opts.issues ? { badge: opts.issues } : {}) };
+			r.tabs.splice(at >= 0 ? at + 1 : 1, 0, tab);
+		} else r.tabs.push({ href: p.href, label: p.label });
 	}
 
 	const groups: SideGroup[] = [{ id: 'top', label: null, rows: top }];

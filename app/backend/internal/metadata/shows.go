@@ -269,7 +269,7 @@ func (g *getter) do(ctx context.Context, identity []string, mk func(ctx context.
 		}
 		g.mu.Unlock()
 	}
-	op, err := outbound.Begin(ctx, outbound.Target{Kind: "metadata_" + strings.ToLower(g.name), Identity: identity})
+	op, err := outbound.Begin(ctx, outbound.Target{Kind: "metadata_" + strings.ToLower(g.name), Identity: identity, Name: g.name})
 	if err != nil {
 		return nil, err
 	}
@@ -313,6 +313,7 @@ func (g *getter) do(ctx context.Context, identity []string, mk func(ctx context.
 		}
 		cancel()
 		if err != nil {
+			op.HarborStatus(resp.StatusCode)
 			outcome = outbound.HTTPOutcome(resp.StatusCode, err, ctx)
 			return nil, fmt.Errorf("%s: %w", g.name, stripURL(err))
 		}
@@ -336,6 +337,7 @@ func (g *getter) do(ctx context.Context, identity []string, mk func(ctx context.
 			outcome = outbound.TransientFailure
 			return nil, fmt.Errorf("%s: rate limited; try again shortly", g.name)
 		default:
+			op.HarborStatus(resp.StatusCode)
 			outcome = outbound.HTTPOutcome(resp.StatusCode, nil, ctx)
 			return nil, errStatus{resp.StatusCode}
 		}

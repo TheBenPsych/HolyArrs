@@ -435,7 +435,7 @@ func (c *client) do(ctx context.Context, method, raw string, body []byte, hdr ma
 	if err := c.wait(ctx); err != nil {
 		return nil, err
 	}
-	op, err := outbound.Begin(ctx, outbound.Target{Kind: "subtitle_site", Identity: []string{c.cfg.URL, c.cfg.Key, c.cfg.Username, c.cfg.Password}})
+	op, err := outbound.Begin(ctx, outbound.Target{Kind: "subtitle_site", Identity: []string{c.cfg.URL, c.cfg.Key, c.cfg.Username, c.cfg.Password}, Name: c.cfg.Name})
 	if err != nil {
 		return nil, &Error{Kind: KindDown, Msg: err.Error()}
 	}
@@ -498,9 +498,11 @@ func (c *client) do(ctx context.Context, method, raw string, body []byte, hdr ma
 		err = closeErr
 	}
 	if err != nil {
+		op.HarborStatus(resp.StatusCode)
 		outcome = outbound.HTTPOutcome(resp.StatusCode, err, ctx)
 		return nil, &Error{Kind: KindDown, Msg: "reading the answer failed"}
 	}
+	op.HarborStatus(resp.StatusCode)
 	outcome = outbound.HTTPOutcome(resp.StatusCode, nil, ctx)
 	if int64(len(out)) > limit {
 		outcome = outbound.TerminalFailure

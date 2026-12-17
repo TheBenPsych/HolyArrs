@@ -521,7 +521,7 @@ func phoneKinds(as []HarborAlert) []HarborAlert {
 	var out []HarborAlert
 	for _, a := range as {
 		switch a.Kind {
-		case "power", "heat", "memory", "drive", "crash", "update", "outside":
+		case "power", "heat", "memory", "drive", "crash", "update", "outside", "harbor":
 			out = append(out, a)
 		case "app":
 			// A Tower app that stopped by itself (harbor/tower); folder checks stay off the phone.

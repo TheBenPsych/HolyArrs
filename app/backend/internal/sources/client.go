@@ -58,6 +58,8 @@ func (e *Error) Code() string { return "source_" + e.Kind }
 
 // Config says how to reach one Source and how hard it may be used.
 type Config struct {
+	// Name is the Source's own name (Harbor's Stats show it; not sent anywhere).
+	Name      string
 	URL       string
 	APIKey    string
 	Protocol  string
@@ -246,7 +248,7 @@ func (c *Client) send(ctx context.Context, method, raw string, payload []byte, h
 	if c.cfg.Proxy != nil {
 		identity = append(identity, c.cfg.Proxy.String())
 	}
-	op, err := outbound.Begin(ctx, outbound.Target{Kind: "source", Identity: identity})
+	op, err := outbound.Begin(ctx, outbound.Target{Kind: "source", Identity: identity, Name: c.cfg.Name})
 	if err != nil {
 		if errors.Is(err, outbound.ErrSuppressed) {
 			return nil, &Error{Kind: KindDown, Msg: err.Error(), cause: err}
@@ -302,9 +304,11 @@ func (c *Client) send(ctx context.Context, method, raw string, payload []byte, h
 		err = closeErr
 	}
 	if err != nil {
+		op.HarborStatus(resp.StatusCode)
 		outcome = outbound.HTTPOutcome(resp.StatusCode, err, ctx)
 		return nil, &Error{Kind: KindDown, Msg: "reading the answer failed"}
 	}
+	op.HarborStatus(resp.StatusCode)
 	outcome = outbound.HTTPOutcome(resp.StatusCode, nil, ctx)
 	if s := c.solver(botCheck(resp, body), method, head); s != nil {
 		c.forget(req.URL.Host, pass)
