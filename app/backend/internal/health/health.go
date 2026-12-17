@@ -515,7 +515,7 @@ func (e *Engine) sources(ctx context.Context) ([]Result, error) {
 	for _, s := range ss {
 		h := sources.HealthOf(s)
 		r := Result{Key: "source:" + strconv.FormatInt(s.ID, 10), Kind: "source", Subject: s.Name, State: OK}
-		if (h.State == sources.StateUnreachable || h.State == sources.StateAuthFailed) && !harborQuietSource(s) {
+		if h.State == sources.StateUnreachable || h.State == sources.StateAuthFailed {
 			r.State, r.Message = Warning, "Source "+s.Name+": "+h.Text
 		}
 		out = append(out, r)
