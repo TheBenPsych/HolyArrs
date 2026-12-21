@@ -108,6 +108,7 @@
 	const board = createBoardData();
 	const coming = $derived(new Map<number, Coming>(board.cards.flatMap((c) => (c.lane === 'coming' && c.titleId ? [[c.titleId, c] as const] : []))));
 	onMount(() => {
+		void board.load();
 		void libraryGrid().then((l) => (titles = new Map(l.map((t) => [t.id, t]))), () => {});
 		void api.get<{ coming: MangaComing[] | null }>('/harbor/manga/coming').then((r) => (manga = r.coming ?? []), () => {});
 		let soon: ReturnType<typeof setTimeout> | undefined;
