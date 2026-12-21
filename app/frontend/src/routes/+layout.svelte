@@ -352,7 +352,7 @@
 	const settingsItems = $derived(settingsOn ? (settingsNow.answer?.items ?? []) : []);
 	const tabReasons = $derived(dotReasons({ settings: settingsItems, decisions: decisions.count, waiting: inbox.waiting, unseen: toasts.unseen(), manager }));
 	const settingsReasons = $derived(dotReasons({ settings: settingsItems, decisions: 0, waiting: 0, unseen: 0, manager: true }));
-	// Harbor: the phone tab bar: Home, Discover, Requests, Library and More (the whole menu).
+	// Harbor: the phone tab bar: Home, Discover, Requests, Downloads and More (the Library and the rest).
 	const tabs = $derived<Tab[]>(sideTabs(sideMenu, sideNow.row?.id ?? null).map((x) => ({ label: x.label, icon: x.icon as IconName, current: x.current, badge: x.badge, dot: x.dot, ...(x.href ? { href: link(x.href) } : { onclick: () => (moreOpen = true) }) })));
 
 	const roleWord = $derived(({ owner: t('frame.layout.owner'), admin: t('frame.layout.admin'), member: t('frame.layout.member') } as Record<string, string>)[session.s.role] ?? t('frame.layout.member'));
@@ -644,10 +644,10 @@
 	<AppShell {collapsed} {overlay} {topbarState} onscrim={() => closeOverlay()}>
 		{#snippet sidebar()}
 			<!-- Harbor: the grouped side menu replaces the sidebar and the top bar (lib/harbor/HarborSideMenu). -->
-			<HarborSideMenu menu={sideMenu} here={sideNow.row?.id ?? null} {link} {brandHref} {searchKey} {collapsed} {account} />
+			<HarborSideMenu menu={sideMenu} here={sideNow.row?.id ?? null} {link} {brandHref} {searchKey} {collapsed} {account} night={theme.value === 'dark'} onlook={skin.value === 'sea' ? () => setTheme(theme.value === 'dark' ? 'light' : 'dark') : undefined} />
 		{/snippet}
 		{#snippet tabbar()}<TabBar items={tabs} />{#if skin.value !== 'sea'}<HarborTaskbar menu={sideMenu} here={sideNow.row?.id ?? null} {link} title={sideNow.row?.label ?? 'Harbor'} />{/if}{/snippet}
-		<main id="main" tabindex="-1" class:bleed={path === '/downloads' || (path.startsWith('/downloads/') && path !== '/downloads/history' && path !== '/downloads/groups') || /^\/add-ons\/[^/]+\/[^/]+$/.test(path)}>
+		<main id="main" tabindex="-1" class:bleed={(path === '/downloads' && page.url.searchParams.has('old')) || (path.startsWith('/downloads/') && path !== '/downloads/history' && path !== '/downloads/groups') || /^\/add-ons\/[^/]+\/[^/]+$/.test(path)}>
 			{#if skin.value !== 'sea'}<HarborTitleBar title={sideNow.row?.label ?? 'Harbor'} />{/if}
 			<HarborPageBar row={sideNow.row} tab={sideNow.tab} {link} {searchKey} keepField={ownField(path) && path !== '/settings'} back={detail && !menuPage} />
 			{#if offHere}

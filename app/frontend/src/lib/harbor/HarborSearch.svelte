@@ -1,5 +1,5 @@
 <!-- Harbor's one search (design harbor-10 screen 3; build list part 3):
-     press the search pill or Ctrl K anywhere and a glass panel opens.
+     press the search pill or Ctrl K anywhere and a panel opens.
      Results come in groups, each with its own button: Yours (Open in Glowfin;
      the row itself opens the Harbor title page), Not
      yours yet (+ Get, which follows your quality rules and never asks),
@@ -9,7 +9,7 @@
      work here too. Enter opens the highlighted row; Esc closes. -->
 <script lang="ts">
 	import { goto } from '$app/navigation';
-	import Icon from '#lib/ui/Icon.svelte';
+	import Icon, { type IconName } from '#lib/ui/Icon.svelte';
 	import { api } from '#lib/core/api.ts';
 	import { to } from '#lib/core/paths.ts';
 	import { session } from '#lib/core/session.svelte.ts';
@@ -24,6 +24,15 @@
 	import { closeSearch, harborSearch } from './search.svelte.ts';
 	import { openInGlowfin } from './glowfin.ts';
 
+	/** Shown before anything is typed. */
+	const PLACES: { label: string; href: string; icon: IconName }[] = [
+		{ label: 'Discover', href: '/discover', icon: 'compass' },
+		{ label: 'Requests', href: '/requests', icon: 'requests' },
+		{ label: 'Downloads', href: '/downloads', icon: 'download' },
+		{ label: 'Calendar', href: '/calendar', icon: 'calendar' },
+		{ label: 'Library', href: '/library', icon: 'library' },
+		{ label: 'Tower', href: '/tower', icon: 'shield' }
+	];
 	let dialog = $state<HTMLDialogElement>();
 	let input = $state<HTMLInputElement>();
 	let answer = $state<SuggestAnswer | null>(null);
@@ -283,7 +292,7 @@
 	<div class="hs-panel">
 		<div class="hs-field">
 			<Icon name="search" size={22} />
-			<input bind:this={input} type="search" bind:value={harborSearch.term} onkeydown={keyed} placeholder="Search everything, or type what you want done" autocomplete="off" spellcheck="false" enterkeyhint="search" aria-label="Search everything" aria-controls="hs-list" aria-activedescendant={lines.length ? `hs-${active}` : undefined} data-testid="harbor-search-box" />
+			<input bind:this={input} type="search" bind:value={harborSearch.term} onkeydown={keyed} placeholder="Find a title, open a page or ask Harbor something" autocomplete="off" spellcheck="false" enterkeyhint="search" aria-label="Search everything" aria-controls="hs-list" aria-activedescendant={lines.length ? `hs-${active}` : undefined} data-testid="harbor-search-box" />
 			<button type="button" class="hs-esc" onclick={closeSearch} aria-label="Close search"><kbd>Esc</kbd></button>
 		</div>
 		<div class="hs-body" id="hs-list" role="listbox" aria-label="Results">
@@ -291,9 +300,12 @@
 				<p class="hs-dym" data-testid="harbor-dym">Did you mean <button type="button" onclick={() => fix(fixed!.to)}>{fixed.to}</button>?{#if fixed.answer?.items.length}{" "}Showing those.{/if}</p>
 			{/if}
 			{#if !words && !cmd}
-				<span class="hs-lbl">Things you can type</span>
+				<div class="hs-places">
+					{#each PLACES as x (x.href)}<a href={to(x.href)} onclick={closeSearch}><Icon name={x.icon} size={19} />{x.label}</a>{/each}
+				</div>
+				<span class="hs-lbl">Things you can ask</span>
 				{#each EXAMPLES as x (x.text)}
-					<button type="button" class="hs-hint" onclick={() => fix(x.text)}><code>› {x.text}</code><span>{x.does}</span></button>
+					<button type="button" class="hs-hint" onclick={() => fix(x.text)}><code>{x.text}</code><span>{x.does}</span></button>
 				{/each}
 			{:else}
 				{#each groups as g (g.name)}
@@ -323,42 +335,46 @@
 </dialog>
 
 <style>
-	.harbor-search { width: min(820px, calc(100vw - 24px)); max-width: none; max-height: calc(100dvh - 120px); margin: 70px auto auto; padding: 0; border: 1px solid var(--harbor-edge); border-radius: var(--r-c); background: color-mix(in srgb, var(--surface-1) 88%, transparent); -webkit-backdrop-filter: blur(28px) saturate(150%); backdrop-filter: blur(28px) saturate(150%); color: var(--text); box-shadow: 0 40px 90px rgb(0 0 0 / 55%); overflow: hidden; }
-	.harbor-search::backdrop { background: rgb(2 5 10 / 55%); -webkit-backdrop-filter: blur(6px) brightness(0.7); backdrop-filter: blur(6px) brightness(0.7); }
+	.harbor-search { width: min(820px, calc(100vw - 24px)); max-width: none; max-height: calc(100dvh - 120px); margin: 70px auto auto; padding: 0; border: 0; border-radius: var(--r-c); background: var(--surface-1); color: var(--text); box-shadow: var(--shadow-lift); overflow: hidden; }
+	.harbor-search::backdrop { background: var(--scrim); }
 	.harbor-search[open] { animation: hs-in var(--speed-in) ease-out; }
 	@keyframes hs-in { from { opacity: 0; transform: translateY(-8px) scale(0.98); } }
 	.hs-panel { display: grid; grid-template-rows: auto 1fr; max-height: inherit; }
-	.hs-field { display: flex; align-items: center; gap: 12px; padding: 18px 22px; border-bottom: 1px solid var(--harbor-edge); color: var(--text-muted); }
-	.hs-field input { flex: 1; min-width: 0; border: 0; background: none; color: var(--text); font: 600 var(--fs-4)/1.3 var(--font-display); caret-color: var(--harbor-pink); }
+	.hs-field { display: flex; align-items: center; gap: 12px; padding: 18px 22px; border-bottom: 1px solid var(--line); color: var(--text-muted); }
+	.hs-field input { flex: 1; min-width: 0; border: 0; background: none; color: var(--text); font: 400 var(--fs-4)/1.3 var(--font-ui); caret-color: var(--accent); }
 	.hs-field input:focus, .hs-field input:focus-visible { outline: none; box-shadow: none; }
 	.hs-field input { padding: 0; height: auto; border-radius: 0; box-shadow: none; }
 	.hs-field input::-webkit-search-cancel-button { display: none; }
 	.hs-esc { padding: 0; border: 0; background: none; cursor: pointer; }
-	kbd { display: inline-block; padding: 3px 8px; border: 1px solid var(--harbor-edge); border-radius: var(--r-s); font: 600 var(--fs-1)/1.2 var(--font-ui); color: var(--text-muted); }
+	kbd { display: inline-block; padding: 3px 8px; border-radius: var(--r-s); background: var(--surface-2); font: 500 var(--fs-1)/1.2 var(--font-ui); color: var(--text-muted); }
 	.hs-body { display: grid; align-content: start; gap: 2px; padding: 10px 14px 16px; overflow-y: auto; overscroll-behavior: contain; }
-	.hs-lbl { margin: 12px 8px 6px; font: 600 var(--fs-1)/1 var(--font-ui); letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-faint); }
-	.hs-dym { margin: 8px 8px 0; font: 600 var(--fs-3)/1.4 var(--font-ui); color: var(--text-muted); }
-	.hs-dym button { padding: 0; border: 0; background: none; font: inherit; font-weight: 600; color: var(--harbor-pink); cursor: pointer; }
+	.hs-places { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; padding: 6px 0; }
+	.hs-places a { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 14px; border-radius: var(--r-b); background: var(--surface-2); color: var(--text); font: 500 var(--fs-2)/1 var(--font-ui); text-decoration: none; }
+	.hs-places a:hover { background: var(--surface-3); }
+	.hs-places a:focus-visible, .hs-hint:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+	.hs-lbl { margin: 14px 8px 6px; font: 400 var(--fs-2)/1.2 var(--font-ui); color: var(--text-muted); }
+	.hs-dym { margin: 8px 8px 0; font: 500 var(--fs-3)/1.4 var(--font-ui); color: var(--text-muted); }
+	.hs-dym button { padding: 0; border: 0; background: none; font: inherit; font-weight: 500; color: var(--accent-text); cursor: pointer; }
 	.hs-hit { display: flex; align-items: center; gap: 14px; padding: 8px; border-radius: var(--r-c); cursor: pointer; }
-	.hs-hit.on { background: var(--harbor-glass-2); }
-	.hs-art, .hs-ic { display: grid; flex: none; place-items: center; width: 44px; height: 64px; overflow: hidden; border-radius: var(--r-b); background: var(--harbor-glass-2); font: 600 var(--fs-4)/1 var(--font-display); color: var(--text-muted); }
+	.hs-hit.on { background: var(--surface-2); }
+	.hs-art, .hs-ic { display: grid; flex: none; place-items: center; width: 44px; height: 64px; overflow: hidden; border-radius: var(--r-b); background: var(--surface-2); font: 500 var(--fs-4)/1 var(--font-ui); color: var(--text-muted); }
 	.hs-ic { height: 44px; border-radius: var(--r-c); }
 	.hs-art.round { height: 44px; border-radius: 50%; }
 	.hs-art img { width: 100%; height: 100%; object-fit: cover; }
 	.hs-words { display: grid; gap: 2px; flex: 1; min-width: 0; }
-	.hs-words b { font: 600 var(--fs-3)/1.3 var(--font-ui); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+	.hs-words b { font: 500 var(--fs-3)/1.3 var(--font-ui); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 	.hs-words span { font: 500 var(--fs-2)/1.35 var(--font-ui); color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; }
-	.hs-tag { flex: none; padding: 4px 10px; border-radius: var(--r-pill); background: var(--harbor-glass-2); font: 600 var(--fs-1)/1 var(--font-ui); color: var(--text-muted); }
-	.hs-btn { flex: none; height: 34px; padding: 0 16px; border: 1px solid var(--harbor-edge); border-radius: var(--r-b); background: var(--harbor-glass-2); color: var(--text); font: 600 var(--fs-2)/1 var(--font-ui); cursor: pointer; white-space: nowrap; }
-	.hs-btn.go { border: 0; background: var(--harbor-grad); color: #fff; box-shadow: 0 6px 18px rgb(255 95 162 / 30%); }
-	.hs-btn.get { border: 0; background: #fff; color: #0b1220; }
+	.hs-tag { flex: none; padding: 4px 10px; border-radius: var(--r-pill); background: var(--surface-2); font: 500 var(--fs-1)/1 var(--font-ui); color: var(--text-muted); }
+	.hs-btn { flex: none; height: 34px; padding: 0 16px; border: 0; border-radius: var(--r-b); background: var(--surface-3); color: var(--text); font: 500 var(--fs-2)/1 var(--font-ui); cursor: pointer; white-space: nowrap; }
+	.hs-btn.go, .hs-btn.get { background: var(--accent-fill); color: var(--accent-ink); }
 	.hs-btn[aria-busy='true'] { opacity: 0.6; cursor: progress; }
 	.hs-hint { display: flex; justify-content: space-between; gap: 12px; padding: 8px; border: 0; border-radius: var(--r-c); background: none; font: 500 var(--fs-2)/1.3 var(--font-ui); color: var(--text-muted); text-align: start; cursor: pointer; }
-	.hs-hint:hover { background: var(--harbor-glass-2); }
-	.hs-hint code { font: 600 var(--fs-2)/1.3 var(--font-ui); color: var(--text); }
+	.hs-hint:hover { background: var(--surface-2); }
+	.hs-hint code { font: 500 var(--fs-2)/1.3 var(--font-ui); color: var(--text); }
 	.hs-none { margin: 14px 8px; font: 500 var(--fs-2)/1.4 var(--font-ui); color: var(--text-muted); }
-	.hs-all { display: inline-flex; align-items: center; gap: 4px; justify-self: start; margin: 12px 8px 0; font: 600 var(--fs-2)/1 var(--font-ui); color: var(--accent-text); text-decoration: none; }
+	.hs-all { display: inline-flex; align-items: center; gap: 4px; justify-self: start; margin: 12px 8px 0; font: 500 var(--fs-2)/1 var(--font-ui); color: var(--accent-text); text-decoration: none; }
 	@media (max-width: 767px) {
+		.hs-places { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 		.harbor-search { width: 100vw; max-height: 100dvh; height: 100dvh; margin: 0; border: 0; border-radius: 0; }
 		.hs-field input { font-size: var(--fs-4); }
 		.hs-hint span { display: none; }

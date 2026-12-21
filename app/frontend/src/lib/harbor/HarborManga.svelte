@@ -231,7 +231,7 @@
 	details > .why { margin-top: 6px; }
 	summary { cursor: pointer; font: 600 var(--fs-2)/1.6 var(--font-ui); color: var(--wait-text); }
 	.count { display: grid; place-items: center; min-width: 44px; height: 44px; padding: 0 8px; border-radius: var(--r-c); background: var(--surface-2); font: 600 var(--fs-3)/1 var(--font-display); color: var(--text); }
-	.go { height: 36px; padding: 0 16px; border: 0; border-radius: var(--r-b); background: var(--accent-fill); color: #fff; font: 600 var(--fs-2)/1 var(--font-ui); cursor: pointer; }
+	.go { height: 36px; padding: 0 16px; border: 0; border-radius: var(--r-b); background: var(--accent-fill); color: var(--accent-ink); font: 600 var(--fs-2)/1 var(--font-ui); cursor: pointer; }
 	.go:hover { background: var(--accent-fill-hover); }
 	.go:disabled { opacity: 0.6; cursor: default; }
 	.find { display: flex; gap: 8px; flex-wrap: wrap; }

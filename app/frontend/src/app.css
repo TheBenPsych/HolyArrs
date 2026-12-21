@@ -5,6 +5,7 @@
 @import './lib/harbor/harbor-look.css'; /* Harbor: sea-chart look */
 @import './lib/harbor/harbor-sea.css'; /* Harbor: Harbor Sea look and the side menu (redesign 3) */
 @import './lib/harbor/harbor-frame.css'; /* Harbor: one page frame, one chip, one empty card (finish pass 2026-12-15) */
+@import './lib/harbor/harbor-deck.css'; /* Harbor: the tide look's panel, button, row and tabs (redesign 4) */
 @import './lib/harbor/harbor-media.css'; /* Harbor: music, books and manga pages */
 @import './lib/harbor/harbor-skins.css'; /* Harbor: the Harbor 95 and Harbor Glass themes (Ben 2026-12-01), last so they win */
 

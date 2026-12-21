@@ -408,7 +408,7 @@
 	.hr-btn.primary { border-color: transparent; background: var(--accent-fill); color: var(--accent-ink); font-weight: 600; }
 	.hr-btn.primary:hover:not(:disabled) { background: var(--accent-fill-hover); }
 	.hr-btn.ghost { border-color: transparent; background: transparent; }
-	.hr-btn.danger { border-color: transparent; background: var(--fail); color: #fff; font-weight: 600; }
+	.hr-btn.danger { border-color: transparent; background: var(--fail); color: var(--on-signal); font-weight: 600; }
 	.hr-btn:focus-visible, .hr-reasons button:focus-visible, .hr-x:focus-visible, .hr-more:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 	.hr-list { list-style: none; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: var(--r-c); background: var(--surface-1); overflow: hidden; }
 	.hr-row { display: grid; grid-template-columns: 62px minmax(0, 1fr) auto auto; gap: 20px; align-items: center; min-height: 112px; padding: 14px 20px; border-top: 1px solid var(--line); }

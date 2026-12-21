@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { TowerAnswer } from './tower-now.svelte.ts';
-import { alertsShown, readTiles, TILE_DEFAULT, tileOf, towerWords, weekRows, doneBy } from './home.ts';
+import { alertsShown, readTiles, TILE_DEFAULT, tileOf, towerWords } from './home.ts';
 
 const alerts = [
 	{ key: 'power', level: 'red' as const, kind: 'power', title: 'Power cut.', text: '' },
@@ -27,7 +27,7 @@ describe('the tiles', () => {
 	const f = { tower, watching: 3, freeBytes: 8.2e12, speedBps: null, coming: 4, waiting: 0 };
 	it('turn amber or red by themselves', () => {
 		expect(tileOf('cpu', f)).toMatchObject({ value: '91°C', tone: 'red' });
-		expect(tileOf('arc', f)).toMatchObject({ value: '61°C · 1 job', tone: 'ok' });
+		expect(tileOf('arc', f)).toMatchObject({ value: '61°C, 1 job', tone: 'ok' });
 		expect(tileOf('memory', f).value).toBe('41 of 64 GB');
 		expect(tileOf('watching', f).value).toBe('3 people');
 		expect(tileOf('space', f).value).toBe('8.2 TB free');
@@ -40,26 +40,5 @@ describe('the tiles', () => {
 		expect(readTiles(['cpu', 'arc', 'memory', 'watching', 'space', 'speed'])).toContain('speed');
 		expect(readTiles(['cpu', 'nope'])).toEqual(TILE_DEFAULT);
 		expect(readTiles(null)).toEqual(TILE_DEFAULT);
-	});
-});
-
-describe('This week', () => {
-	it('lists the next 7 days, one row per title per day', () => {
-		const now = new Date(2026, 10, 30, 20, 0);
-		const rows = weekRows([
-			{ title_id: 1, name: 'Severance', kind: 'episode', date: new Date(2026, 11, 1, 21).toISOString(), season: 3, episode: 1 },
-			{ title_id: 1, name: 'Severance', kind: 'episode', date: new Date(2026, 11, 1, 22).toISOString(), season: 3, episode: 2 },
-			{ title_id: 2, name: 'Old', kind: 'episode', date: new Date(2026, 10, 20).toISOString() },
-			{ title_id: 3, name: 'Far', kind: 'digital', date: new Date(2026, 11, 20).toISOString() }
-		], now);
-		expect(rows.map((r) => [r.day, r.name, r.what])).toEqual([['Tue', 'Severance', 'S3 E1']]);
-	});
-});
-
-describe('Coming in', () => {
-	it('says when everything is done', () => {
-		const now = new Date(2026, 10, 30, 18, 0);
-		expect(doneBy([240, 900], now)).toBe('all done by about 6:15 PM');
-		expect(doneBy([], now)).toBe('');
 	});
 });

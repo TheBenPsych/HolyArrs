@@ -133,7 +133,7 @@
 		transition: color var(--dur-fast, var(--speed-out)) var(--ease-out, ease), background-color var(--dur-fast, var(--speed-out)) var(--ease-out, ease), box-shadow var(--dur, var(--speed-in)) var(--ease-out, ease);
 	}
 	.pill a:hover { color: var(--text); background: var(--harbor-glass-2); }
-	.pill a.on { color: #fff; background: var(--harbor-grad); box-shadow: 0 6px 22px rgb(255 95 162 / 35%); }
+	.pill a.on { color: var(--on-signal); background: var(--harbor-grad); box-shadow: none; }
 	.pill a:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 	.pill em { font-style: normal; min-width: 20px; height: 20px; padding: 0 6px; display: grid; place-items: center; border-radius: var(--r-pill); background: #fff; color: #0b1220; font: 600 var(--fs-1)/1 var(--font-ui); }
 	.pill i { position: absolute; top: 8px; right: 10px; width: 8px; height: 8px; border-radius: 50%; background: var(--harbor-amber); box-shadow: 0 0 10px var(--harbor-amber); }
@@ -162,7 +162,7 @@
 	.tab:hover { color: var(--text); }
 	.tab.on { background: var(--harbor-chip-on); color: var(--harbor-chip-on-text); border-color: transparent; }
 	.tab:focus-visible { outline: none; box-shadow: var(--focus-ring); }
-	.tab b { min-width: 18px; height: 18px; padding: 0 5px; display: grid; place-items: center; border-radius: var(--r-b); background: var(--accent-fill); color: #fff; font: 600 10.5px/1 var(--font-ui); }
+	.tab b { min-width: 18px; height: 18px; padding: 0 5px; display: grid; place-items: center; border-radius: var(--r-b); background: var(--accent-fill); color: var(--accent-ink); font: 600 10.5px/1 var(--font-ui); }
 
 	/* Narrower screens: the places show icons only, then the search becomes a button. */
 	@media (max-width: 1239px) {

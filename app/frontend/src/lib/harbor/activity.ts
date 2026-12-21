@@ -11,8 +11,11 @@
 
 import { downloadProblem as dlProblem, stageOf } from '#lib/downloads/index.ts';
 import { itemDot, ymd } from '#lib/discover/index.ts';
+import { readTags } from '#lib/mediafiles/index.ts';
 import { bytes } from '#lib/core/format.ts';
-import type { CalendarEntry, Decision, DownloadRow, EventRecord, TitleView } from '#lib/core/types.ts';
+import { plainReason } from '#lib/core/plain.ts';
+import type { CalendarEntry, Decision, DownloadRow, EventRecord, ReleaseView, TitleView } from '#lib/core/types.ts';
+import { rowWhat } from './board.ts';
 import { shelfOf, type ShelfId } from './shelves.ts';
 
 // ---------- Small words ----------
@@ -66,12 +69,17 @@ export function roundHalfHour(d: Date): Date {
 
 /** "S2 E7", "S2 E7, E8", "Season 3". */
 export function episodeWords(r: Pick<DownloadRow, 'episodes' | 'pack'>): string {
-	const eps = (r.episodes ?? []).filter((e) => !e.track);
-	if (!eps.length) return '';
-	const seasons = [...new Set(eps.map((e) => e.season))];
-	if (eps.length > 3 && seasons.length === 1) return seasons[0] === 0 ? 'Specials' : `Season ${seasons[0]}`;
-	if (eps.length > 3) return `${seasons.length} seasons`;
-	return eps.map((e, i) => (i === 0 || e.season !== eps[i - 1].season ? `S${e.season} E${e.episode}` : `E${e.episode}`)).join(', ');
+	return rowWhat({ episodes: r.episodes });
+}
+
+/** Which app started a download: Harbor itself, or another one, read from the label that app puts on it. */
+export function startedBy(r: Pick<DownloadRow, 'outside' | 'category' | 'tags'>): string {
+	if (!r.outside) return 'Harbor';
+	const mark = [r.category ?? '', ...(r.tags ?? [])].join(' ').toLowerCase();
+	for (const app of ['Sonarr', 'Radarr', 'Lidarr', 'Readarr', 'Chaptarr', 'Glowfin']) if (mark.includes(app.toLowerCase())) return app;
+	// The names those apps use when nobody changed them.
+	if (/\btv\b/.test(mark)) return 'Sonarr';
+	return 'another app';
 }
 
 /** Why a download is happening: who asked, or that it came by itself. */
@@ -145,12 +153,12 @@ export function rowReason(r: DownloadRow, now = Date.now()): string | null {
 	}
 	if (stage === 'decide') return 'It needs a decision before it can come in';
 	if (!p || p.tone !== 'fail') {
-		if (stage === 'stalled' && p?.text === 'no peers') return `Stuck at ${Math.floor((r.progress ?? 0) * 100)}%${stuckFor} · nobody is sharing it`;
+		if (stage === 'stalled' && p?.text === 'no peers') return `Stuck at ${Math.floor((r.progress ?? 0) * 100)}%${stuckFor}, nobody is sharing it`;
 		return null;
 	}
 	switch (p.text) {
 		case 'no full copy':
-			return `Stuck at ${Math.floor((r.progress ?? 0) * 100)}%${stuckFor} · 0 people sharing the last piece`;
+			return `Stuck at ${Math.floor((r.progress ?? 0) * 100)}%${stuckFor}, nobody is sharing the last piece`;
 		case 'tracker error':
 			return 'The site it came from stopped answering for it';
 		case 'import blocked':
@@ -177,7 +185,7 @@ export function problemItems(rows: DownloadRow[], decisions: Decision[], titles:
 	const decided = new Set<number>();
 	for (const d of decisions) {
 		if (d.download_id) decided.add(d.download_id);
-		const what = d.episode ? d.episode.label.replace(/^S(\d+)E(\d+)$/i, 'S$1 E$2') : d.album ?? '';
+		const what = d.episode ? rowWhat({ episodes: [d.episode] }) : (d.album ?? '');
 		out.push({
 			key: `d${d.slot_id}`,
 			kind: kindFor(d.title_id, d.kind, titles),
@@ -207,6 +215,7 @@ export function problemItems(rows: DownloadRow[], decisions: Decision[], titles:
 			reason,
 			fix: rowFix(r),
 			downloadId: r.id,
+			slotId: r.episodes?.length === 1 ? r.episodes[0].slot_id : undefined,
 			art: (r.title_id ? titles.get(r.title_id)?.artwork?.[0] : undefined) ?? r.artwork,
 			since: r.updated_at,
 			who: r.requested_by,
@@ -222,7 +231,9 @@ export interface FlowItem {
 	kind: ShelfId;
 	titleId: number;
 	name: string;
-	/** "S2 E4 · 1080p web · SubsPlease". */
+	/** "S2 E4", or the album. */
+	what: string;
+	/** The copy: "1080p web". */
 	line: string;
 	progress: number;
 	done: string;
@@ -235,50 +246,72 @@ export interface FlowItem {
 	/** Next up only: what Harbor is doing ("Filing", "Waiting its turn"). */
 	step?: string;
 	stepLine?: string;
+	/** Who started it: "Harbor", "Sonarr", "another app". */
+	by: string;
+	/** The numbers behind done, speed and left, for the finish time. */
+	size?: number;
+	bps?: number;
+	eta?: number;
+	/** The Downloader and hash of a download another app started; its buttons go through the Downloader itself. */
+	outside?: { downloader: number; hash: string };
 }
+
+/** One key per download; the rows of another app have no number of their own. */
+const rowKey = (r: Pick<DownloadRow, 'id' | 'client_item' | 'downloader_id' | 'hash'>) => (r.client_item && r.hash ? `c${r.downloader_id}-${r.hash}` : `r${r.id}`);
 
 /** Splits the rest of the list into Coming in (downloading) and Next up (queued, checking, filing). */
 export function flowItems(rows: DownloadRow[], problemKeys: Set<string>, titles: Map<number, TitleView>): { coming: FlowItem[]; next: FlowItem[] } {
 	const coming: FlowItem[] = [];
 	const next: FlowItem[] = [];
 	for (const r of rows) {
-		if (r.outside || problemKeys.has(`r${r.id}`)) continue;
+		// Another app's downloads count in the speed, so they show too; ones that already finished do not.
+		if (problemKeys.has(rowKey(r)) || (r.outside && (r.progress ?? 0) >= 1)) continue;
 		const stage = stageOf(r);
 		if (stage === 'done' || stage === 'seeding' || stage === 'failed') continue;
 		const t = r.title_id ? titles.get(r.title_id) : undefined;
 		const kind = kindFor(r.title_id, r.kind, titles);
 		const what = episodeWords(r) || (r.kind === 'artist' ? r.album || '' : '');
-		const line = [what, r.version, r.kind === 'artist' ? r.source_name : ''].filter(Boolean).join(' · ');
+		const line = [r.version, r.kind === 'artist' ? r.source_name : ''].filter(Boolean).join(', ');
 		const base: FlowItem = {
-			key: `r${r.id}`,
+			key: rowKey(r),
 			id: r.id,
+			by: startedBy(r),
+			size: r.size || undefined,
+			bps: r.speed || undefined,
+			eta: r.eta,
+			outside: r.client_item && r.downloader_id && r.hash ? { downloader: r.downloader_id, hash: r.hash } : undefined,
 			kind,
 			titleId: r.title_id ?? 0,
 			name: r.title || r.name,
+			what,
 			line,
 			progress: Math.max(0, Math.min(1, r.progress ?? 0)),
 			done: r.size ? `${bytes((r.progress ?? 0) * r.size)} of ${bytes(r.size)}` : '',
 			speed: rate(r.speed),
 			left: leftWords(r.eta),
-			why: whyWords(r),
+			why: r.outside ? '' : whyWords(r),
 			art: t?.artwork?.[0] ?? r.artwork,
 			paused: stage === 'paused',
 			canAct: r.can_act
 		};
 		if (stage === 'downloading' || stage === 'stalled' || stage === 'paused') coming.push(base);
-		else if (stage === 'importing' || stage === 'checking') next.push({ ...base, step: 'Filing', stepLine: `${what ? `${what} · ` : ''}checking the file and putting it in ${SHELF_PLACE[kind]}` });
-		else next.push({ ...base, step: 'Waiting its turn', stepLine: `${what ? `${what} · ` : ''}${r.queue_pos ? `number ${r.queue_pos} in line` : 'starts when a spot frees up'}` });
+		else if (stage === 'importing' || stage === 'checking') next.push({ ...base, step: 'Filing', stepLine: `Checking the file and putting it in ${SHELF_PLACE[kind]}` });
+		else next.push({ ...base, step: 'Waiting its turn', stepLine: r.queue_pos ? `Number ${r.queue_pos} in line` : 'Starts when a spot frees up' });
 	}
 	return { coming, next };
 }
 
-/** The "All done by" fact: the latest finish among what is coming in. */
-export function allDoneBy(items: Pick<FlowItem, 'left'>[], etas: number[], now: Date): string {
-	const left = etas.filter((s) => s > 0 && Number.isFinite(s));
-	if (!left.length) return items.length ? 'not known yet' : 'nothing coming';
-	const at = new Date(now.getTime() + Math.max(...left) * 1000);
-	const sameDay = ymd(at) === ymd(now);
-	return `${sameDay ? '' : at.getTime() - now.getTime() < 2 * 86_400_000 ? 'tomorrow ' : ''}about ${clockWords(roundHalfHour(at))}`.trim();
+/** What a found copy is, in a few words: "1080p web, HDR", "FLAC 24-bit". */
+export function copyWords(r: Pick<ReleaseView, 'read' | 'name'>): string {
+	return readTags(r).slice(0, 3).join(', ') || 'A copy';
+}
+
+/** Why a found copy did not pass, or '' when it did. */
+export function whyNot(r: Pick<ReleaseView, 'state' | 'needs_force' | 'reasons' | 'turned_down_for'>): string {
+	if (r.state === 'turned_down') return r.turned_down_for ? `You blocked it: ${r.turned_down_for}` : 'It is on the skipped list';
+	const fails = (r.reasons ?? []).filter((x) => x.effect === 'fail').map((x) => plainReason(x.text).text);
+	if (r.needs_force) return fails[0] ? fails[0].charAt(0).toUpperCase() + fails[0].slice(1) : 'It did not pass the checks';
+	return r.state === 'chosen' ? 'Already tried' : '';
 }
 
 // ---------- The problem drawer's story ----------

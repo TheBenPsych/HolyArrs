@@ -1,171 +1,179 @@
-<!-- Harbor: the problem drawer on Downloads (redesign 3, part 4; Ben
-     approved batch 5 on 2026-11-30). It tells the story of what Harbor tried
-     in plain words, then offers three choices: Wait (Harbor tries again by
-     itself), Choose a copy (pick one by hand) and Stop looking. -->
+<!-- Harbor: the drawer behind "Choose a copy" (redesign 4, R4 + R6, picked by
+     Ben 2026-12-21; first built for Downloads in redesign 3). It opens on Home
+     and on Downloads. On top the title and what went wrong, then the copies
+     Harbor found, the ones that passed its checks first, each with one button;
+     under them Keep looking and Stop looking, and the story of what Harbor
+     tried. -->
 <script lang="ts">
 	import Sheet from '#lib/ui/Sheet.svelte';
 	import Icon from '#lib/ui/Icon.svelte';
-	import { api, message } from '#lib/core/api.ts';
+	import { api } from '#lib/core/api.ts';
 	import { to } from '#lib/core/paths.ts';
-	import { toasts } from '#lib/core/toasts.svelte.ts';
-	import { sized } from '#lib/core/tmdb-image.ts';
-	import type { EventPage, EventRecord } from '#lib/core/types.ts';
-	import HarborGlyph from './HarborGlyph.svelte';
-	import { STORY_QUERY, clockWords, epShort, storyOf, waitWords, type ProblemItem } from './activity.ts';
+	import { bytes } from '#lib/core/format.ts';
+	import type { EventPage, EventRecord, ReleasePage, ReleaseView } from '#lib/core/types.ts';
+	import HarborTide from './HarborTide.svelte';
+	import { STORY_QUERY, clockWords, copyWords, epShort, storyOf, waitWords, whyNot, type ProblemItem } from './activity.ts';
+	import type { createFixes } from './fixes.svelte.ts';
 
-	let {
-		problem = $bindable(null),
-		onwait,
-		onchanged
-	}: {
-		problem?: ProblemItem | null;
-		/** Wait: hide it from Problems until Harbor's next try. */
-		onwait?: (p: ProblemItem) => void;
-		onchanged?: () => void;
-	} = $props();
+	let { problem = $bindable(null), fixes }: { problem?: ProblemItem | null; fixes: ReturnType<typeof createFixes> } = $props();
 
+	const FIRST = 6;
 	let open = $state(false);
 	let events = $state<EventRecord[]>([]);
-	let loading = $state(false);
-	let busy = $state(false);
-	const now = new Date();
+	let copies = $state<ReleaseView[] | null>(null);
+	let total = $state(0);
+	let failed = $state(false);
+	let shown = $state<ProblemItem | null>(null);
 
 	$effect(() => {
 		open = !!problem;
-		if (problem) void loadStory(problem);
+		if (problem) {
+			shown = problem;
+			void loadStory(problem);
+			void loadCopies(problem);
+		}
 	});
 
+	async function loadCopies(p: ProblemItem) {
+		copies = null;
+		failed = false;
+		total = 0;
+		if (!p.titleId) return void (copies = []);
+		try {
+			const r = await api.get<ReleasePage>(`/titles/${p.titleId}/releases?${p.slotId ? `slot_id=${p.slotId}&` : ''}limit=${FIRST}&offset=0`);
+			if (shown?.key !== p.key) return;
+			copies = r.releases ?? [];
+			total = r.total ?? copies.length;
+		} catch {
+			if (shown?.key !== p.key) return;
+			copies = [];
+			failed = true;
+		}
+	}
 	async function loadStory(p: ProblemItem) {
 		events = [];
 		if (!p.titleId) return;
-		loading = true;
 		try {
 			const from = new Date(Date.now() - 4 * 86_400_000).toISOString().slice(0, 10);
 			const r = await api.get<EventPage>(`/events?title=${p.titleId}&kind=${STORY_QUERY}&from=${from}&limit=60`);
+			if (shown?.key !== p.key) return;
 			// Keep this episode's own lines (and the show's season packs) when it is one: same last number.
 			const want = /(\d+)\D*$/.exec(p.what.split(',')[0] ?? '')?.[1];
 			events = (r.events ?? []).filter((e) => !want || !e.episode || /(\d+)\D*$/.exec(epShort(e.episode))?.[1] === want);
 		} catch {
 			events = [];
-		} finally {
-			loading = false;
 		}
 	}
 
-	const story = $derived(problem ? storyOf(events, problem, now) : []);
-	const chooseHref = $derived(problem?.titleId ? to(`/library/${problem.titleId}?tab=library`) : to('/library'));
-	const isMovie = $derived(problem?.kind === 'movie');
+	const now = $derived(shown ? new Date() : new Date(0));
+	const story = $derived(shown ? storyOf(events, shown, now) : []);
+	const allHref = $derived(shown?.titleId ? to(`/library/${shown.titleId}?tab=library`) : to('/library'));
+	const who = $derived((shown?.who ?? '').split(/[,;]/)[0].trim());
 	const stopLine = $derived(
-		problem?.decision
+		shown?.decision
 			? 'Harbor stops looking for it. Turn it back on from its page any time.'
-			: isMovie
-				? 'Removes it from Downloads, blocks this copy and stops following the movie.'
-				: 'Removes it from Downloads and blocks this copy.'
+			: shown?.kind === 'movie'
+				? 'Removes the download, blocks this copy and stops following the movie.'
+				: 'Removes the download and blocks this copy.'
 	);
-	const who = $derived((problem?.who ?? '').split(/[,;]/)[0].trim());
 
-	function close() {
+	/** Closes first, so the page is seen when its row goes and Undo shows. */
+	function done(run: (p: ProblemItem) => void) {
+		const p = shown;
 		problem = null;
-	}
-
-	function wait() {
-		if (!problem) return;
-		onwait?.(problem);
-		toasts.push('OK. Harbor keeps trying by itself.', 'ok');
-		close();
-	}
-
-	async function stop() {
-		const p = problem;
-		if (!p || busy) return;
-		busy = true;
-		try {
-			if (p.decision) {
-				await api.post(`/needs-decision/${p.slotId}/decide`, { action: 'stop' });
-			} else if (p.downloadId) {
-				await api.post(`/downloads/${p.downloadId}/remove`, { delete_files: true, turn_down: true, search_again: false });
-				if (isMovie && p.titleId) await api.put(`/titles/${p.titleId}`, { keep_up_to_date: false });
-			}
-			toasts.push(`Harbor stopped looking for ${p.name}${p.what ? ` ${p.what}` : ''}.`, 'ok');
-			close();
-			onchanged?.();
-		} catch (e) {
-			toasts.push('That did not work.', 'fail', { body: message(e) });
-		} finally {
-			busy = false;
-		}
+		if (p) run(p);
 	}
 </script>
 
-<Sheet bind:open title={problem ? `${problem.name}${problem.what ? ` · ${problem.what}` : ''}` : 'Problem'} hideTitle placement="right" size="md" onclose={close}>
-	{#if problem}
+<Sheet bind:open title={shown ? `${shown.name}${shown.what ? `, ${shown.what}` : ''}` : 'Choose a copy'} hideTitle placement="right" size="md" onclose={() => (problem = null)}>
+	{#if shown}
+		{@const p = shown}
 		<div class="pd" data-testid="harbor-problem-drawer">
-			<header class="pd-head">
-				{#if problem.art}<img src={sized(problem.art, 'poster', 154)} alt="" />{:else}<span class="pd-blank"></span>{/if}
+			<header>
+				<span class="pic"><HarborTide src={p.art} name={p.name} dim width={92} /></span>
 				<div>
-					<h2>{problem.name}{problem.what ? ` · ${problem.what}` : ''}</h2>
-					<p class="bad">{problem.reason.charAt(0).toUpperCase() + problem.reason.slice(1)}</p>
+					<h2>{p.name} {#if p.what}<span>{p.what}</span>{/if}</h2>
+					<p class="bad">{p.reason.charAt(0).toUpperCase() + p.reason.slice(1)}</p>
 				</div>
+				<button type="button" class="hb-ib x" aria-label="Close" onclick={() => (problem = null)}><Icon name="x" size={20} /></button>
 			</header>
 
 			<section>
-				<h3>What Harbor tried</h3>
-				{#if loading}
-					<p class="muted">Reading what happened…</p>
+				<h3>Copies Harbor found</h3>
+				{#if copies === null}
+					<p class="soft">Reading what was found…</p>
+				{:else if !copies.length}
+					<p class="soft">{failed ? 'Harbor could not read the list of copies just now.' : 'None yet. Harbor keeps every copy it finds here.'}</p>
 				{:else}
-					<ul class="pd-story">
-						{#each story as l, i (i)}
-							<li class={l.tone}><i></i><span>{l.text}</span><time>{l.tone === 'next' ? 'Next' : l.at ? clockWords(new Date(l.at)) : ''}</time></li>
+					<ul class="copies" data-testid="harbor-copies">
+						{#each copies as r (r.id)}
+							{@const no = whyNot(r)}
+							<li>
+								<div>
+									<b>{copyWords(r)}</b>
+									<small>{[bytes(r.size), r.source_name, r.seeders != null ? `${r.seeders} sharing it` : ''].filter(Boolean).join(', ')}</small>
+									<small class:bad={!!no} class:ok={!no}>{no || 'Passed every check'}</small>
+									<small class="file">{r.name}</small>
+								</div>
+								<button type="button" class="hb-btn" class:y={!no} onclick={() => done((x) => fixes.pick(x, r))}>{no ? 'Get it anyway' : 'Get this one'}</button>
+							</li>
 						{/each}
 					</ul>
 				{/if}
+				<a class="all" href={allHref} onclick={() => (problem = null)}>{total > (copies?.length ?? 0) ? `See all ${total} copies` : 'Look for more copies on its page'}</a>
+			</section>
+
+			<section class="ways">
+				<div class="hb-row">
+					<div class="g"><b>Keep looking</b><small>{waitWords(p.retryAt, now)}</small></div>
+					<button type="button" class="hb-btn" onclick={() => done(fixes.wait)} data-testid="harbor-problem-wait">Keep looking</button>
+				</div>
+				<div class="hb-row">
+					<div class="g"><b>Stop looking</b><small>{stopLine}{who ? ` ${who} is told in Glowfin.` : ''}</small></div>
+					<button type="button" class="hb-btn stop" onclick={() => done(fixes.stop)} data-testid="harbor-problem-stop">Stop</button>
+				</div>
 			</section>
 
 			<section>
-				<h3>What you can do</h3>
-				<div class="pd-choice">
-					<div><b>Wait</b><span>{waitWords(problem.retryAt, now)}</span></div>
-					<button type="button" class="btn primary" onclick={wait} data-testid="harbor-problem-wait">OK, wait</button>
-				</div>
-				<div class="pd-choice">
-					<div><b>Choose a copy</b><span>See every copy found and pick one yourself.</span></div>
-					<a class="btn" href={chooseHref} onclick={close}><HarborGlyph name="hand" size={16} />Choose</a>
-				</div>
-				<div class="pd-choice">
-					<div><b>Stop looking</b><span>{stopLine}{who ? ` ${who} is told in Glowfin.` : ''}</span></div>
-					<button type="button" class="btn stop" disabled={busy} onclick={() => void stop()} data-testid="harbor-problem-stop">{busy ? 'Stopping…' : 'Stop'}</button>
-				</div>
+				<h3>What Harbor tried</h3>
+				<ul class="story">
+					{#each story as l, i (i)}
+						<li class={l.tone}><i></i><span>{l.text}</span><time>{l.tone === 'next' ? 'Next' : l.at ? clockWords(new Date(l.at)) : ''}</time></li>
+					{/each}
+				</ul>
 			</section>
-			<button type="button" class="pd-x" aria-label="Close" onclick={close}><Icon name="x" size={20} /></button>
 		</div>
 	{/if}
 </Sheet>
 
 <style>
-	.pd { position: relative; display: grid; gap: 22px; padding: 4px 2px 24px; font-family: var(--font-ui); color: var(--text); }
-	.pd-head { display: flex; gap: 16px; align-items: center; padding-right: 36px; padding-bottom: 18px; border-bottom: 1px solid var(--line); }
-	.pd-head img, .pd-blank { width: 60px; height: 88px; border-radius: var(--r-s); object-fit: cover; flex: none; background: var(--surface-3); }
-	.pd-head h2 { margin: 0 0 4px; font: 600 var(--fs-4)/1.25 var(--font-ui); }
-	.bad { margin: 0; color: var(--fail-text); font-size: var(--fs-3); }
-	.muted { color: var(--text-muted); }
-	h3 { margin: 0 0 12px; color: var(--text-faint); font: 600 var(--fs-1)/1 var(--font-ui); letter-spacing: 0.12em; text-transform: uppercase; }
-	.pd-story { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
-	.pd-story li { display: grid; grid-template-columns: 10px 1fr auto; gap: 14px; align-items: start; font-size: var(--fs-3); line-height: 1.45; }
-	.pd-story i { width: 8px; height: 8px; border-radius: 50%; margin-top: 7px; background: var(--text-faint); }
-	.pd-story li.info i { background: var(--info); }
-	.pd-story li.fail i { background: var(--fail); }
-	.pd-story li.ok i { background: var(--ok); }
-	.pd-story time { color: var(--text-muted); font-size: var(--fs-2); white-space: nowrap; }
-	.pd-choice { display: flex; align-items: center; gap: 14px; padding: 14px 18px; border: 1px solid var(--line); border-radius: var(--r-c); background: var(--surface-1); margin-bottom: 10px; }
-	.pd-choice div { flex: 1; display: grid; gap: 3px; min-width: 0; }
-	.pd-choice b { font-weight: 600; font-size: var(--fs-3); }
-	.pd-choice span { color: var(--text-muted); font-size: var(--fs-2); line-height: 1.4; }
-	.btn { display: inline-flex; align-items: center; gap: 6px; height: 38px; padding: 0 14px; border-radius: var(--r-b); border: 1px solid var(--line-strong); background: var(--surface-2); color: var(--text); font: 500 var(--fs-2)/1 var(--font-ui); text-decoration: none; white-space: nowrap; cursor: pointer; flex: none; }
-	.btn:hover:not(:disabled) { background: var(--surface-3); }
-	.btn.primary { background: var(--accent-fill); border-color: transparent; color: var(--accent-ink); font-weight: 600; }
-	.btn.stop { color: var(--fail-text); background: transparent; }
-	.btn:disabled { opacity: 0.55; cursor: default; }
-	.btn:focus-visible, .pd-x:focus-visible { outline: none; box-shadow: var(--focus-ring); }
-	.pd-x { position: absolute; top: 0; right: 0; width: 36px; height: 36px; display: grid; place-items: center; border: 0; background: transparent; color: var(--text-muted); border-radius: var(--r-b); cursor: pointer; }
-	.pd-x:hover { color: var(--text); background: var(--surface-2); }
+	.pd { display: grid; grid-template-columns: minmax(0, 1fr); gap: 26px; padding: 4px 2px 24px; font-family: var(--font-ui); color: var(--text); }
+	header { display: flex; gap: 18px; align-items: flex-start; }
+	header > div { flex: 1; min-width: 0; padding-top: 4px; }
+	.pic { width: 84px; flex: none; }
+	h2 { margin: 0 0 4px; font: 500 var(--fs-4)/1.25 var(--font-ui); overflow-wrap: anywhere; }
+	h2 span { color: var(--text-muted); font-weight: 400; }
+	h3 { margin: 0 0 6px; font: 500 var(--fs-3)/1.3 var(--font-ui); }
+	p { margin: 0; font-size: var(--fs-2); line-height: 1.45; }
+	.bad { color: var(--fail-text); }
+	.ok { color: var(--ok-text); }
+	.soft { color: var(--text-muted); }
+	.copies, .story { list-style: none; margin: 0; padding: 0; }
+	.copies li { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px; padding: 14px 0; }
+	.copies li + li { border-top: 1px solid var(--line); }
+	.copies li > div { flex: 1 1 220px; min-width: 0; }
+	.copies b { font-weight: 500; font-size: var(--fs-3); }
+	.copies small { display: block; margin-top: 2px; font-size: var(--fs-2); line-height: 1.4; }
+	.copies small:not(.bad, .ok) { color: var(--text-muted); }
+	.copies .file { font-size: var(--fs-1); overflow-wrap: anywhere; }
+	.all { color: var(--accent-text); font-size: var(--fs-2); }
+	.ways { border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+	.stop { color: var(--fail-text); }
+	.story { display: grid; gap: 12px; margin-top: 8px; }
+	.story li { display: grid; grid-template-columns: 8px 1fr auto; gap: 12px; align-items: start; color: var(--text-muted); font-size: var(--fs-2); line-height: 1.45; }
+	.story i { width: 8px; height: 8px; border-radius: 50%; margin-top: 7px; background: var(--line-strong); }
+	.story li.fail i { background: var(--fail); }
+	.story li.ok i, .story li.next i { background: var(--accent); }
+	.story li.next { color: var(--text); }
+	.story time { white-space: nowrap; }
 </style>

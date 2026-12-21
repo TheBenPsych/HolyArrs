@@ -98,7 +98,7 @@
 	.tone-on { --c: var(--harbor-mint); } .tone-coming { --c: var(--harbor-sky); } .tone-asked { --c: var(--harbor-pink); }
 	.btns { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; }
 	.btns > * { display: inline-flex; align-items: center; gap: 8px; height: 46px; padding: 0 22px; border-radius: var(--r-b); font: 600 var(--fs-3)/1 var(--font-ui); text-decoration: none; cursor: pointer; }
-	.go { border: 0; background: var(--harbor-grad); color: #fff; box-shadow: 0 10px 26px rgb(255 95 162 / 35%); }
+	.go { border: 0; background: var(--harbor-grad); color: var(--on-signal); box-shadow: none; }
 	.go:hover { filter: brightness(1.08); }
 	.go[aria-busy='true'] { opacity: 0.7; cursor: progress; }
 	.more { border: 1px solid var(--harbor-edge); background: var(--harbor-glass-2); color: var(--text); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }

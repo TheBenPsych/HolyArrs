@@ -64,7 +64,7 @@
 	.tag i { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--c); box-shadow: 0 0 8px var(--c); }
 	.tone-on { --c: var(--harbor-mint); } .tone-coming { --c: var(--harbor-sky); } .tone-asked { --c: var(--harbor-pink); } .tone-own { --c: var(--harbor-amber); }
 	.plus { position: absolute; top: calc(var(--harbor-poster, 158px) * 1.5 - 44px); right: 8px; display: grid; place-items: center; width: 36px; height: 36px; border: 0; border-radius: 50%; background: #fff; color: #0b1220; box-shadow: 0 6px 16px rgb(0 0 0 / 35%); cursor: pointer; transition: transform var(--speed-out) ease-out; }
-	.plus:hover { transform: scale(1.08); background: var(--harbor-grad); color: #fff; }
+	.plus:hover { transform: scale(1.08); background: var(--harbor-grad); color: var(--on-signal); }
 	.plus:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--bg), 0 0 0 5px var(--harbor-aqua); }
 	.plus[aria-busy='true'] { opacity: 0.6; cursor: progress; }
 	.cap { margin-top: 6px; font: 600 var(--fs-2)/1.25 var(--font-ui); color: var(--text); display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }

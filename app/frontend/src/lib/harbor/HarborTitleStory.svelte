@@ -136,7 +136,7 @@
 
 	.files ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 14px; margin: 0; padding: 0; list-style: none; }
 	.files li { display: flex; align-items: center; gap: 12px; min-width: 0; }
-	.ic { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: var(--r-c); background: var(--c); color: #0b1220; }
+	.ic { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: var(--r-c); background: var(--c); color: var(--on-signal); }
 	.fw { display: grid; gap: 2px; min-width: 0; }
 	.fw small { font: 600 var(--fs-1)/1.2 var(--font-ui); color: var(--text-muted); }
 	.fw strong { font: 650 var(--fs-3)/1.3 var(--font-ui); overflow-wrap: anywhere; }

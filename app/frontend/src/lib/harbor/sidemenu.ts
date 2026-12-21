@@ -1,8 +1,7 @@
-// Harbor's grouped side menu (redesign 3, concept A "Sidebar", picked by Ben
-// 2026-11-30): Home, Discover, Requests, Calendar on top; a Library group
-// (Movies, Shows, Anime, Music, Books, Manga, Missing); an Activity group
-// (Downloads, History); Tower and Settings at the bottom. Plain names, one
-// soft colour per place.
+// Harbor's side menu (redesign 4, R5, picked by Ben 2026-12-21): Home,
+// Discover, Requests, Downloads and Calendar on top; a Library row that folds
+// open and shut (Movies, Shows, Anime, Music, Books, Manga, Missing,
+// Subtitles); History; Tower and Settings at the bottom. Plain names.
 //
 // It is built from HolyArrs's own side menu (routes/(frame)/nav.ts), so no
 // permission rule changes: a row only shows when the page it opens is in
@@ -112,6 +111,9 @@ export function harborSideMenu(sections: HarborSection[], opts: { manager: boole
 	}
 	const req = has('/requests');
 	if (req) top.push(row('requests', 'Requests', 'requests', '/requests', req));
+	// Requests and Downloads are what gets opened most, so they sit together near the top.
+	const dl = hasBase('/downloads');
+	if (dl) top.push(row('downloads', 'Downloads', 'download', '/downloads', dl));
 	if (has('/calendar')) top.push(row('calendar', 'Calendar', 'calendar', '/calendar'));
 
 	const lib: SideRow[] = [];
@@ -131,8 +133,6 @@ export function harborSideMenu(sections: HarborSection[], opts: { manager: boole
 	}
 
 	const act: SideRow[] = [];
-	const dl = hasBase('/downloads');
-	if (dl) act.push(row('downloads', 'Downloads', 'download', '/downloads', dl));
 	if (has('/downloads/history')) act.push(row('history', 'History', 'clock', '/downloads/history'));
 
 	const bottom: SideRow[] = [];
@@ -164,7 +164,7 @@ export function harborSideMenu(sections: HarborSection[], opts: { manager: boole
 
 	const groups: SideGroup[] = [{ id: 'top', label: null, rows: top }];
 	if (lib.length) groups.push({ id: 'library', label: 'Library', rows: lib });
-	if (act.length) groups.push({ id: 'activity', label: 'Activity', rows: act });
+	if (act.length) groups.push({ id: 'activity', label: null, rows: act });
 	return { groups, bottom };
 }
 
@@ -201,36 +201,33 @@ export function sideHere(menu: SideMenu, path: string, search: Pick<URLSearchPar
 	return { row: rows.find((r) => r.id === id) ?? null, tab: null };
 }
 
-/** The phone tab bar: Home, Discover, Requests, Library, and More (the whole menu). */
+/** The Library's own rows, which fold under one Library row. */
+export const LIBRARY_ROWS: readonly RowId[] = ['movies', 'shows', 'anime', 'music', 'books', 'manga', 'missing', 'subtitles'];
+
+/** The phone tab bar: Home, Discover, Requests, Downloads, and More (everything else). */
 export interface SideTabItem { id: string; label: string; icon: string; href?: string; current: boolean; badge?: number; dot?: boolean }
+
+const TABBED: readonly RowId[] = ['home', 'discover', 'requests', 'downloads'];
 
 export function sideTabs(menu: SideMenu, here: RowId | null): SideTabItem[] {
 	const rows = [...menu.groups.flatMap((g) => g.rows), ...menu.bottom];
 	const pick = (id: RowId) => rows.find((r) => r.id === id);
-	const libIds: RowId[] = ['movies', 'shows', 'anime', 'music', 'books', 'manga', 'missing', 'subtitles'];
-	const lib = libIds.map(pick).find(Boolean);
-	const out: SideTabItem[] = [pick('home'), pick('discover'), pick('requests')]
+	const out: SideTabItem[] = TABBED.map(pick)
 		.filter((r): r is SideRow => !!r)
 		.map((r) => ({ id: r.id, label: r.label, icon: r.icon, href: r.href, current: r.id === here, badge: r.badge }));
-	if (lib) out.push({ id: 'library', label: 'Library', icon: 'library', href: lib.href, current: !!here && libIds.includes(here), badge: undefined });
-	const shown = new Set<string>(out.map((t) => t.id));
-	const elsewhere = !!here && !shown.has(here) && !libIds.includes(here);
+	const elsewhere = !!here && !out.some((t) => t.id === here);
 	out.push({ id: 'more', label: 'More', icon: 'menu', href: undefined, current: elsewhere, badge: undefined, ...(pick('tower')?.dot === 'red' ? { dot: true } : {}) });
 	return out;
 }
 
-/**
- * The phone's More menu (part 6): what the tab bar does not hold, in the side
- * menu's groups. Home, Discover and Requests are tabs; Calendar joins Activity.
- */
+/** The phone's More menu: what the tab bar does not hold. The Library first, then Calendar and History, then Tower and Settings. */
 export function moreGroups(menu: SideMenu): SideGroup[] {
-	const tabbed = new Set<RowId>(['home', 'discover', 'requests']);
-	const top = menu.groups.find((g) => g.id === 'top')?.rows.filter((r) => !tabbed.has(r.id)) ?? [];
+	const top = menu.groups.find((g) => g.id === 'top')?.rows.filter((r) => !TABBED.includes(r.id)) ?? [];
 	const lib = menu.groups.find((g) => g.id === 'library')?.rows ?? [];
 	const act = [...top, ...(menu.groups.find((g) => g.id === 'activity')?.rows ?? [])];
 	const out: SideGroup[] = [];
 	if (lib.length) out.push({ id: 'library', label: 'Library', rows: lib });
-	if (act.length) out.push({ id: 'activity', label: 'Activity', rows: act });
+	if (act.length) out.push({ id: 'activity', label: null, rows: act });
 	if (menu.bottom.length) out.push({ id: 'top', label: null, rows: menu.bottom });
 	return out;
 }

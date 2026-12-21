@@ -40,9 +40,9 @@ describe('harborSideMenu', () => {
 	it('groups the owner menu the way Ben picked, with Books between Music and Manga', () => {
 		const m = harborSideMenu(owner, { manager: true, towerDot: 'red' });
 		expect(m.groups.map((g) => [g.label, g.rows.map((r) => r.label)])).toEqual([
-			[null, ['Home', 'Discover', 'Requests', 'Calendar']],
+			[null, ['Home', 'Discover', 'Requests', 'Downloads', 'Calendar']],
 			['Library', ['Movies', 'Shows', 'Anime', 'Music', 'Books', 'Manga', 'Missing', 'Subtitles']],
-			['Activity', ['Downloads', 'History']]
+			[null, ['History']]
 		]);
 		expect(m.bottom.map((r) => r.label)).toEqual(['Tower', 'Settings']);
 		expect(m.bottom[0].dot).toBe('red');
@@ -62,7 +62,7 @@ describe('harborSideMenu', () => {
 	it('shows family members only what HolyArrs lets them open', () => {
 		const m = harborSideMenu(member, { manager: false });
 		const all = [...m.groups.flatMap((g) => g.rows), ...m.bottom].map((r) => r.label);
-		expect(all).toEqual(['Home', 'Discover', 'Requests', 'Movies', 'Anime', 'Books', 'Downloads']);
+		expect(all).toEqual(['Home', 'Discover', 'Requests', 'Downloads', 'Movies', 'Anime', 'Books']);
 	});
 });
 
@@ -92,22 +92,24 @@ describe('sideHere', () => {
 });
 
 describe('sideTabs', () => {
-	it('gives phones Home, Discover, Requests, Library and More', () => {
+	it('gives phones Home, Discover, Requests, Downloads and More', () => {
 		const m = harborSideMenu(owner, { manager: true, towerDot: 'red' });
 		const t = sideTabs(m, 'tower');
-		expect(t.map((x) => x.label)).toEqual(['Home', 'Discover', 'Requests', 'Library', 'More']);
+		expect(t.map((x) => x.label)).toEqual(['Home', 'Discover', 'Requests', 'Downloads', 'More']);
 		expect(t[4].current).toBe(true);
 		expect(t[4].dot).toBe(true);
-		expect(sideTabs(m, 'music')[3].current).toBe(true);
+		expect(sideTabs(m, 'downloads')[3].current).toBe(true);
+		// The Library lives under More now.
+		expect(sideTabs(m, 'music')[4].current).toBe(true);
 	});
 });
 
 describe('moreGroups', () => {
-	it('lists what the tab bar does not: Library, Activity with Calendar, then Tower and Settings', () => {
+	it('lists what the tab bar does not: Library, then Calendar and History, then Tower and Settings', () => {
 		const g = moreGroups(harborSideMenu(owner, { manager: true, towerDot: 'red' }));
 		expect(g.map((x) => [x.label, x.rows.map((r) => r.label)])).toEqual([
 			['Library', ['Movies', 'Shows', 'Anime', 'Music', 'Books', 'Manga', 'Missing', 'Subtitles']],
-			['Activity', ['Calendar', 'Downloads', 'History']],
+			[null, ['Calendar', 'History']],
 			[null, ['Tower', 'Settings']]
 		]);
 	});

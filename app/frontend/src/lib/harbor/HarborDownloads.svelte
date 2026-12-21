@@ -1,16 +1,15 @@
-<!-- Harbor's Downloads page (redesign 3, part 4; Ben approved batch 5 on
-     2026-11-30). Four facts on top (speed, VPN, space, all done by), then
-     problems first in red with one fix button each, then Coming in, then
-     Next up. Tabs: Now, Problems, Finished (the last 30 days) and Skipped
-     copies (the old apps' Blocklist). A problem opens a drawer with the
-     story and three choices. Replaces the old apps' Queue and Blocklist. -->
+<!-- Harbor's Downloads page (redesign 4, batch 1, R6, picked by Ben
+     2026-12-21). The top says how many are on the way and when they are all
+     here, with Pause all, which asks the download apps whether they are really
+     paused. Then speed, VPN (compares the internet addresses) and space. Tabs:
+     Now, Problems, Finished and Skipped copies. Stuck titles come first, then
+     what Harbor downloads, what other apps started, what is next, and what it
+     keeps looking for. Covers fill with colour as they download. -->
 <script lang="ts">
 	import { everyWhileVisible } from './while-visible.ts';
-	import HarborEmpty from './HarborEmpty.svelte';
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
 	import Icon from '#lib/ui/Icon.svelte';
-	import HarborPageHead from './HarborPageHead.svelte';
 	import Menu, { type MenuItem } from '#lib/ui/Menu.svelte';
 	import Sheet from '#lib/ui/Sheet.svelte';
 	import { api, message } from '#lib/core/api.ts';
@@ -18,15 +17,17 @@
 	import { toasts } from '#lib/core/toasts.svelte.ts';
 	import { live } from '#lib/core/live.svelte.ts';
 	import { session } from '#lib/core/session.svelte.ts';
-	import { sized } from '#lib/core/tmdb-image.ts';
 	import type { Decision, DownloadRow, EventPage, EventRecord, LibraryFolder, ReleasePage, ReleaseView, TitleView } from '#lib/core/types.ts';
 	import { libraryGrid } from '#lib/mediafiles/index.ts';
 	import { plainReason } from '#lib/core/plain.ts';
+	import { finishAt, whenHere } from './finish.ts';
+	import { createFixes, fixPage } from './fixes.svelte.ts';
+	import { moveRow } from './moving.ts';
+	import HarborTide from './HarborTide.svelte';
 	import HarborProblemDrawer from './HarborProblemDrawer.svelte';
-	import { KIND_LOOK } from './library.ts';
 	import { spaceShort } from './home.ts';
 	import {
-		FINISHED_DAYS, KIND_ONE, allDoneBy, byDayGroups, clockWords, flowItems, historyLine, problemItems, rate,
+		FINISHED_DAYS, KIND_ONE, byDayGroups, clockWords, epShort, flowItems, historyLine, nextWords, problemItems, rate,
 		type FlowItem, type HistoryLine, type ProblemItem
 	} from './activity.ts';
 
@@ -41,7 +42,6 @@
 	let rows = $state.raw<DownloadRow[]>([]);
 	let decisions = $state<Decision[]>([]);
 	let titles = $state(new Map<number, TitleView>());
-	let speed = $state(0);
 	let health = $state<ClientHealth[]>([]);
 	let freeBytes = $state<number | null>(null);
 	let loaded = $state(false);
@@ -49,46 +49,44 @@
 	let now = $state(new Date());
 	let open = $state<ProblemItem | null>(null);
 
-	// ---------- Wait: hidden until Harbor's next try (this device) ----------
-	const WAIT_KEY = 'harbor.downloads.waiting';
-	let waiting = $state<Record<string, number>>({});
-	function readWaiting(): Record<string, number> {
-		try {
-			const v = JSON.parse(localStorage.getItem(WAIT_KEY) ?? '{}') as Record<string, number>;
-			const t = Date.now();
-			return Object.fromEntries(Object.entries(v).filter(([, until]) => until > t));
-		} catch {
-			return {};
-		}
-	}
-	function wait(p: ProblemItem) {
-		const until = p.retryAt && Date.parse(p.retryAt) > Date.now() ? Date.parse(p.retryAt) + 10 * 60_000 : Date.now() + 12 * 3_600_000;
-		waiting = { ...waiting, [p.key]: until };
-		try {
-			localStorage.setItem(WAIT_KEY, JSON.stringify(waiting));
-		} catch {
-			// Private windows: it lasts this visit.
-		}
-	}
-
 	const allProblems = $derived(problemItems(rows, decisions, titles, now.getTime()));
-	const problems = $derived(allProblems.filter((p) => !waiting[p.key]));
+	// Every choice hides its row, can be undone for a few seconds, then goes out.
+	const fixes = createFixes(() => load());
+	const problems = $derived(fixes.left(allProblems));
+	const kept = $derived(fixes.kept(allProblems));
 	const flow = $derived(flowItems(rows, new Set(allProblems.map((p) => p.key)), titles));
-	const etas = $derived(rows.filter((r) => flow.coming.some((c) => c.id === r.id)).map((r) => r.eta ?? 0));
-	const doneBy = $derived(allDoneBy(flow.coming, etas, now));
-	const vpnBad = $derived(health.filter((c) => c.health === 'offline' || c.health === 'degraded'));
-	const vpnWords = $derived(!health.length ? (loaded ? 'No download app' : '–') : vpnBad.length ? 'Not answering' : 'On');
+	const speed = $derived(rows.reduce((n, r) => n + (r.speed || 0), 0));
+	// Harbor's own first, then what other apps started, so the speed above adds up.
+	const groups = $derived(
+		[...new Set(['Harbor', ...flow.coming.map((f) => f.by)])].map((by) => ({ by, items: flow.coming.filter((f) => f.by === by).sort((a, b) => Number(a.paused) - Number(b.paused) || (a.eta || Infinity) - (b.eta || Infinity)) }))
+	);
+	const moving = $derived(flow.coming.filter((f) => !f.paused));
+	const doneAt = $derived(finishAt(moving.map((f) => ({ size: f.size, progress: f.progress, speed: f.bps, eta: f.eta })), now));
+
+	// ---------- VPN: is the download app's address really another one? ----------
+	type IpCheck = { setting: string; own_state: string; downloaders: { name: string; ips: string[]; same: boolean }[] };
+	let ip = $state<IpCheck | null>(null);
+	const down = $derived(health.filter((c) => c.health === 'offline' || c.health === 'degraded'));
+	const vpn = $derived.by<{ words: string; tone: '' | 'good' | 'bad'; why: string }>(() => {
+		if (down.length) return { words: 'Not answering', tone: 'bad', why: `${down.map((c) => c.name).join(', ')} is not answering, so nothing downloads.` };
+		const seen = ip?.downloaders.filter((d) => d.ips.length) ?? [];
+		if (seen.some((d) => d.same) && ip?.own_state === 'ok') return { words: 'Not hiding your address', tone: 'bad', why: 'Downloads go out with the same internet address as Harbor.' };
+		if (seen.length && ip?.own_state === 'ok') return { words: 'Working', tone: 'good', why: 'Downloads go out with a different internet address than yours.' };
+		return { words: loaded ? "Can't tell" : '–', tone: '', why: 'Harbor could not compare the two internet addresses. The check is in Settings, under Downloaders.' };
+	});
+	async function checkVpn() {
+		if (session.can('settings')) ip = await api.get<IpCheck>('/settings/ip-check').catch(() => null);
+	}
 
 	async function load() {
 		try {
 			const [v, d, ts, f] = await Promise.all([
-				api.get<{ downloads: DownloadRow[]; totals?: { speed: number }; clients?: ClientHealth[] }>(manager ? '/downloads/view?limit=100' : '/downloads/view?asked=1'),
+				api.get<{ downloads: DownloadRow[]; clients?: ClientHealth[] }>(manager ? '/downloads/view?limit=100&outside_limit=2000' : '/downloads/view?asked=1'),
 				manager ? api.get<{ items: Decision[] }>('/needs-decision').catch(() => ({ items: [] as Decision[] })) : Promise.resolve({ items: [] as Decision[] }),
 				titles.size ? Promise.resolve(null) : libraryGrid().catch(() => [] as TitleView[]),
 				manager ? api.get<{ library_folders: LibraryFolder[] }>('/library-folders').catch(() => null) : Promise.resolve(null)
 			]);
 			rows = v.downloads ?? [];
-			speed = v.totals?.speed ?? rows.reduce((n, r) => n + (r.speed || 0), 0);
 			health = v.clients ?? [];
 			decisions = d.items ?? [];
 			if (ts) titles = new Map(ts.map((t) => [t.id, t]));
@@ -107,10 +105,12 @@
 
 	// ---------- Finished (the last 30 days) ----------
 	let finished = $state<HistoryLine[] | null>(null);
+	/** How far back it reads; Show older adds another stretch. */
+	let stretch = $state(1);
 	async function loadFinished() {
-		const from = new Date(Date.now() - FINISHED_DAYS * 86_400_000).toISOString().slice(0, 10);
+		const from = new Date(Date.now() - stretch * FINISHED_DAYS * 86_400_000).toISOString().slice(0, 10);
 		try {
-			const r = await api.get<EventPage>(`/events?kind=import_done,import_partly_done,file_replaced&from=${from}&limit=300`);
+			const r = await api.get<EventPage>(`/events?kind=import_done,import_partly_done,file_replaced&from=${from}&limit=${stretch * 300}`);
 			finished = (r.events ?? []).map((e: EventRecord) => historyLine(e, titles, now));
 		} catch (e) {
 			finished = [];
@@ -146,16 +146,26 @@
 	});
 
 	onMount(() => {
-		waiting = readWaiting();
 		void load();
+		void checkVpn();
+		void readClients();
 		let soon: ReturnType<typeof setTimeout> | undefined;
 		const later = () => {
 			clearTimeout(soon);
 			soon = setTimeout(() => void load(), 1200);
 		};
-		const offs = ['download', 'import', 'slot', 'resync'].map((t) => live.on(t, later));
-		const tick = everyWhileVisible(15_000, () => void load());
-		return () => (offs.forEach((o) => o()), tick(), clearTimeout(soon));
+		const offs = ['import', 'slot', 'resync'].map((t) => live.on(t, later));
+		// "A bit further along" only moves the numbers; anything else reads the list again.
+		offs.push(
+			live.on('download', (data) => {
+				const moved = moveRow(rows, data);
+				if (!moved) return later();
+				rows = moved;
+				now = new Date();
+			})
+		);
+		const ticks = [everyWhileVisible(15_000, () => void load()), everyWhileVisible(60_000, () => void readClients()), everyWhileVisible(300_000, () => void checkVpn())];
+		return () => ([...offs, ...ticks].forEach((o) => o()), clearTimeout(soon));
 	});
 
 	function href(show: Tab): string {
@@ -182,21 +192,17 @@
 			busy = n;
 		}
 	}
-	function fix(p: ProblemItem) {
-		switch (p.fix.action) {
-			case 'another':
-				return void act(p.key, () => api.post(`/downloads/${p.downloadId}/mark-failed`), `Harbor is getting another copy of ${p.name}.`);
-			case 'look':
-				return void act(p.key, () => api.post(`/needs-decision/${p.slotId}/decide`, { action: 'search' }), `Harbor is looking for ${p.name} again.`);
-			case 'import':
-				return void act(p.key, () => api.post(`/downloads/${p.downloadId}/import`), `Harbor is trying ${p.name} again.`);
-			case 'resume':
-				return void act(p.key, () => api.post(`/downloads/${p.downloadId}/resume`), `${p.name} started again.`);
+	// Asked from the download apps themselves, so it is right after a restart or a pause made somewhere else.
+	let pausedAll = $state(false);
+	async function readClients() {
+		if (!manager) return;
+		try {
+			const on = (await api.get<{ clients: ClientView[] }>('/downloads/clients')).clients.filter((c) => c.controls && c.status);
+			pausedAll = on.length > 0 && on.every((c) => c.status!.paused);
+		} catch {
+			// The button keeps what it last knew.
 		}
 	}
-	const fixHref = (p: ProblemItem) => (p.fix.action === 'choose' ? to(`/library/${p.titleId}?tab=library`) : p.fix.action === 'tower' ? to('/tower') : null);
-
-	let pausedAll = $state(false);
 	async function pauseAll() {
 		const pause = !pausedAll;
 		await act('all', async () => {
@@ -206,21 +212,18 @@
 			pausedAll = pause;
 		}, pause ? 'Every download is paused.' : 'Every download started again.');
 	}
+	/** One action on a download: Harbor's own by its number, another app's through the download app that holds it. */
+	const send = (f: FlowItem, own: string, bulk: string) =>
+		f.outside ? api.post(`/downloaders/${f.outside.downloader}/bulk`, { action: bulk, hashes: [f.outside.hash] }) : api.post(`/downloads/${f.id}/${own}`, {});
+	const mayAct = (f: FlowItem) => manager && (f.canAct || !!f.outside);
+	const first = (f: FlowItem) => void act(f.key, () => send(f, 'top', 'top'), `${f.name} is first in line now.`);
+	const pause = (f: FlowItem) => void act(f.key, () => (f.paused ? send(f, 'resume', 'start') : send(f, 'pause', 'pause')), f.paused ? `${f.name} started again.` : `${f.name} is paused.`);
 	function flowMenu(f: FlowItem): MenuItem[] {
 		return [
-			{ label: 'Do this first', icon: 'arrowUpRight', onselect: () => void act(f.key, () => api.post(`/downloads/${f.id}/top`, {}), `${f.name} is first in line now.`) },
-			{ label: 'Get another copy', icon: 'refresh', onselect: () => void act(f.key, () => api.post(`/downloads/${f.id}/mark-failed`), `Harbor is getting another copy of ${f.name}.`) },
+			{ label: 'Do this first', icon: 'arrowUpRight', onselect: () => first(f) },
+			...(f.outside ? [] : [{ label: 'Get another copy', icon: 'refresh' as const, onselect: () => void act(f.key, () => api.post(`/downloads/${f.id}/mark-failed`), `Harbor is getting another copy of ${f.name}.`) }]),
 			...(f.titleId ? [{ label: 'Open its page', icon: 'arrowUpRight' as const, href: to(`/library/${f.titleId}`) }] : []),
 			{ label: 'All the details (old page)', icon: 'list', href: to(`/downloads?old=1`) }
-		];
-	}
-	function pause(f: FlowItem) {
-		void act(f.key, () => api.post(`/downloads/${f.id}/${f.paused ? 'resume' : 'pause'}`), f.paused ? `${f.name} started again.` : `${f.name} is paused.`);
-	}
-	function problemMenu(p: ProblemItem): MenuItem[] {
-		return [
-			{ label: 'See what happened', icon: 'info', onselect: () => (open = p) },
-			...(p.titleId ? [{ label: 'Open its page', icon: 'arrowUpRight' as const, href: to(`/library/${p.titleId}`) }] : [])
 		];
 	}
 
@@ -253,245 +256,248 @@
 	}
 
 	const finishedDays = $derived(byDayGroups(finished ?? [], now));
-	const nowCount = $derived(flow.coming.length + flow.next.length);
+	const says = $derived.by(() => {
+		if (!loaded) return 'Reading the downloads…';
+		if (pausedAll) return 'Everything is paused. Nothing comes in until you start again.';
+		const n = flow.coming.length;
+		if (!n) return flow.next.length ? 'Nothing is downloading. A few are waiting their turn.' : 'Nothing is on the way';
+		return doneAt && !down.length ? `${n} on the way, all here by about ${whenHere(doneAt, now)}` : `${n} on the way`;
+	});
+	const TABS: { id: Tab; label: string }[] = [{ id: 'now', label: 'Now' }, { id: 'problems', label: 'Problems' }, { id: 'finished', label: 'Finished' }, { id: 'skipped', label: 'Skipped copies' }];
+	const big = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+	const pageOf = (id: number) => (id ? to(`/library/${id}`) : undefined);
 </script>
 
-{#snippet art(src: string | undefined, w: number)}
-	{#if src}<img class="art" style:width="{w}px" style:height="{Math.round(w * 1.5)}px" src={sized(src, 'poster', 92)} alt="" loading="lazy" decoding="async" />{:else}<span class="art blank" style:width="{w}px" style:height="{Math.round(w * 1.5)}px"></span>{/if}
-{/snippet}
-{#snippet kindTag(k: keyof typeof KIND_ONE)}
-	<span class="kt" style:--c={KIND_LOOK[k].color}><i></i>{KIND_ONE[k]}</span>
-{/snippet}
-{#snippet problemRow(p: ProblemItem)}
-	<div class="prow" data-testid="harbor-problem-row">
-		<button type="button" class="pr-open" onclick={() => (open = p)} aria-label="What happened to {p.name}">{@render art(p.art, 46)}</button>
-		<button type="button" class="pr-main" onclick={() => (open = p)}>
-			<span class="nm">{p.name} {@render kindTag(p.kind)}</span>
-			<span class="bad">{p.what ? `${p.what} · ` : ''}{p.reason}</span>
-		</button>
-		{#if fixHref(p)}
-			<a class="btn sm" href={fixHref(p)}>{p.fix.label}</a>
-		{:else}
-			<button type="button" class="btn sm" disabled={busy.has(p.key)} onclick={() => fix(p)}>{busy.has(p.key) ? 'Working…' : p.fix.label}</button>
+{#snippet nm(name: string, what: string)}<b>{name}{#if what}{' '}<span>{what}</span>{/if}</b>{/snippet}
+
+{#snippet stuck(p: ProblemItem)}
+	{@const page = fixPage(p)}
+	<article class="stuck" data-testid="harbor-problem-row">
+		<button type="button" class="cover" onclick={() => (open = p)} aria-label="What happened to {p.name}"><HarborTide src={p.art} name={p.name} dim width={84} /></button>
+		<div class="words">
+			{@render nm(p.name, p.what)}
+			<small>{KIND_ONE[p.kind]}{p.who ? `, ${p.who.split(/[,;]/)[0].trim()} asked` : ''}</small>
+			<small class="bad">{big(p.reason)}</small>
+		</div>
+		{#if manager}
+			<div class="hb-acts">
+				{#if page}<a class="hb-btn y" href={page}>{p.fix.label}</a>
+				{:else if p.fix.action === 'choose'}<button type="button" class="hb-btn y" onclick={() => (open = p)}>{p.fix.label}</button>
+				{:else}<button type="button" class="hb-btn y" onclick={() => fixes.fix(p)}>{p.fix.label}</button>{/if}
+				<button type="button" class="hb-btn q" onclick={() => fixes.wait(p)}>Keep looking</button>
+			</div>
 		{/if}
-		<button type="button" class="btn sm see" onclick={() => (open = p)}>See</button>
-		<Menu label="More for {p.name}" items={problemMenu(p)} width={210} />
+	</article>
+{/snippet}
+
+{#snippet moves(f: FlowItem)}
+	{@const secs = f.eta && f.eta > 0 && !f.paused && !pausedAll ? f.eta : 0}
+	<div class="dl" data-testid="harbor-coming-row">
+		<a class="cover" href={pageOf(f.titleId)} tabindex="-1" aria-hidden="true"><HarborTide src={f.art} name={f.name} progress={f.progress} width={78} /></a>
+		<div class="words">
+			{#if f.titleId}<a href={pageOf(f.titleId)}>{@render nm(f.name, f.what)}</a>{:else}{@render nm(f.name, f.what)}{/if}
+			<small>{[KIND_ONE[f.kind], f.why, f.line].filter(Boolean).join(', ')}</small>
+			<small>{f.done || `${Math.round(f.progress * 100)}%`}{f.speed && !f.paused ? `, ${f.speed}` : ''}</small>
+		</div>
+		<div class="eta">
+			<strong>{f.paused || pausedAll ? 'Paused' : f.left ? big(f.left.replace(/ left$/, '')) : 'No time yet'}</strong>
+			{#if secs}<span>here {secs < 86_400 ? 'at ' : ''}{whenHere(new Date(now.getTime() + secs * 1000), now)}</span>{/if}
+		</div>
+		{#if mayAct(f)}
+			<div class="tools">
+				<button type="button" class="hb-ib" aria-label={f.paused ? `Start ${f.name}` : `Pause ${f.name}`} title={f.paused ? 'Start' : 'Pause'} disabled={busy.has(f.key)} onclick={() => pause(f)}><Icon name={f.paused ? 'play' : 'pause'} size={19} /></button>
+				<Menu label="More for {f.name}" items={flowMenu(f)} width={220} />
+			</div>
+		{/if}
 	</div>
 {/snippet}
 
 <svelte:head><title>Downloads · Harbor</title></svelte:head>
 
 <section class="hd" data-testid="harbor-downloads">
-	<HarborPageHead icon="download" title="Downloads">
-		{#snippet actions()}
-			{#if manager}
-				<button type="button" class="btn" disabled={busy.has('all')} onclick={() => void pauseAll()}><Icon name={pausedAll ? 'play' : 'pause'} size={16} />{pausedAll ? 'Start all' : 'Pause all'}</button>
-				<button type="button" class="btn hide-phone" onclick={() => void openLimits()}><Icon name="sliders" size={16} />Speed limits</button>
-			{/if}
-		{/snippet}
-	</HarborPageHead>
+	<header>
+		<div>
+			<h1>Downloads</h1>
+			<p>{says}</p>
+		</div>
+		{#if manager}
+			<div class="hb-links">
+				<button type="button" class="hb-btn" class:y={pausedAll} disabled={busy.has('all')} onclick={() => void pauseAll()}><Icon name={pausedAll ? 'play' : 'pause'} size={17} />{pausedAll ? 'Start again' : 'Pause all'}</button>
+				<button type="button" class="hb-btn" onclick={() => void openLimits()}><Icon name="gauge" size={17} />Speed limits</button>
+			</div>
+		{/if}
+	</header>
 
-	<nav class="hp-chips" aria-label="Downloads">
-		<a class="hp-chip" href={href('now')} class:on={tab === 'now'} aria-current={tab === 'now' ? 'page' : undefined}>Now{#if loaded && nowCount}<b>{nowCount}</b>{/if}</a>
-		<a class="hp-chip" href={href('problems')} class:on={tab === 'problems'} aria-current={tab === 'problems' ? 'page' : undefined}>Problems{#if problems.length}<b class="bad">{problems.length}</b>{/if}</a>
-		<a class="hp-chip" href={href('finished')} class:on={tab === 'finished'} aria-current={tab === 'finished' ? 'page' : undefined}>Finished</a>
-		<a class="hp-chip" href={href('skipped')} class:on={tab === 'skipped'} aria-current={tab === 'skipped' ? 'page' : undefined}>Skipped copies</a>
+	<div class="facts">
+		<div><span>Speed</span><b>{speed ? rate(speed) : 'Nothing moving'}</b></div>
+		{#if session.can('settings') || down.length}<div title={vpn.why}><span>VPN</span><b class={vpn.tone}>{vpn.words}</b></div>{/if}
+		{#if manager && freeBytes != null}<div><span>Space left</span><b>{spaceShort(freeBytes)}</b></div>{/if}
+	</div>
+
+	<nav class="hb-tabs" aria-label="Downloads">
+		{#each TABS as x (x.id)}<a href={href(x.id)} aria-current={tab === x.id ? 'page' : undefined}>{x.label}{#if x.id === 'problems' && problems.length}<em>{problems.length}</em>{/if}</a>{/each}
 	</nav>
 
-	{#if tab === 'now' || tab === 'problems'}
-		<div class="facts">
-			<div class="fact"><span class="fi"><Icon name="download" size={18} /></span><div><small>Speed</small><b>{speed ? `${rate(speed)} down` : 'Nothing moving'}</b></div></div>
-			<div class="fact"><span class="fi"><Icon name="shield" size={18} /></span><div><small>VPN</small><b class:badtxt={vpnBad.length} class:oktxt={!vpnBad.length && health.length}>{vpnWords}</b></div></div>
-			{#if manager}<div class="fact hide-phone"><span class="fi"><Icon name="folder" size={18} /></span><div><small>Download space</small><b>{freeBytes != null ? `${spaceShort(freeBytes)} free` : '–'}</b></div></div>{/if}
-			<div class="fact hide-phone"><span class="fi"><Icon name="clock" size={18} /></span><div><small>All done by</small><b>{vpnBad.length ? 'paused' : doneBy}</b></div></div>
-		</div>
-	{/if}
-
 	{#if failed && !rows.length}
-		<HarborEmpty icon="alert">Harbor could not read the downloads: {failed}{#snippet action()}<button type="button" class="btn" onclick={() => void load()}>Try again</button>{/snippet}</HarborEmpty>
+		<div class="hb-empty"><b>Harbor could not read the downloads</b>{failed} <button type="button" class="hb-btn" onclick={() => void load()}>Try again</button></div>
 	{:else if tab === 'now' || tab === 'problems'}
 		{#if problems.length}
-			<h2 class="sec red">Needs a look</h2>
-			<div class="box problems">{#each problems as p (p.key)}{@render problemRow(p)}{/each}</div>
+			<h2 class="hb-sect">Stuck<small>Harbor needs a decision</small></h2>
+			<div class="cards">{#each problems as p (p.key)}{@render stuck(p)}{/each}</div>
 		{:else if tab === 'problems' && loaded}
-			<HarborEmpty icon="download">No problems. Everything is moving.</HarborEmpty>
+			<div class="hb-empty"><b>No problems</b>Anything Harbor cannot sort out by itself shows up here.</div>
 		{/if}
 
 		{#if tab === 'now'}
-			<h2 class="sec">Coming in</h2>
-			{#if flow.coming.length}
-				<div class="box">
-					{#each flow.coming as f (f.key)}
-						<div class="frow" data-testid="harbor-coming-row">
-							<a class="fa" href={f.titleId ? to(`/library/${f.titleId}`) : undefined}>{@render art(f.art, 46)}</a>
-							<div class="fmain">
-								<span class="ftop"><b>{f.name}</b><span class="muted hide-phone">{f.line}</span>{@render kindTag(f.kind)}<span class="right">{f.paused ? 'Paused' : f.left}</span></span>
-								<span class="bar" style:--c={KIND_LOOK[f.kind].color}><i style:width="{Math.round(f.progress * 100)}%"></i></span>
-								<span class="fbot"><span class="muted nums">{#if f.line}<span class="show-phone">{f.line}&nbsp;·&nbsp;</span>{/if}{f.done}{#if f.speed}<span class="sp">{f.speed}</span>{/if}</span><span class="right muted hide-phone">{f.why}</span></span>
-							</div>
-							{#if manager && f.canAct}
-								<button type="button" class="ib hide-phone" aria-label={f.paused ? `Start ${f.name}` : `Pause ${f.name}`} disabled={busy.has(f.key)} onclick={() => pause(f)}><Icon name={f.paused ? 'play' : 'pause'} size={16} /></button>
-								<Menu label="More for {f.name}" items={flowMenu(f)} width={220} />
-							{/if}
-						</div>
+			{#each groups as g (g.by)}
+				<h2 class="hb-sect">{g.by === 'Harbor' ? 'Coming in' : `Started by ${g.by}`}{#if g.by !== 'Harbor'}<small>Harbor watches these too</small>{/if}</h2>
+				<section class="hb-deck">
+					{#each g.items as f (f.key)}{@render moves(f)}{:else}
+						<div class="hb-empty">{#if loaded}<b>Harbor is not downloading anything</b>Approve a request and it starts here.{:else}Reading the downloads…{/if}</div>
 					{/each}
-				</div>
-			{:else if loaded}
-				<HarborEmpty icon="download">Nothing is downloading right now.</HarborEmpty>
-			{/if}
+				</section>
+			{/each}
 
 			{#if flow.next.length}
-				<h2 class="sec">Next up</h2>
-				<div class="box">
+				<h2 class="hb-sect">Next up</h2>
+				<section class="hb-deck">
 					{#each flow.next as f (f.key)}
-						<div class="frow next">
-							<a class="fa" href={f.titleId ? to(`/library/${f.titleId}`) : undefined}>{@render art(f.art, 46)}</a>
-							<div class="fmain">
-								<span class="ftop"><b>{f.name}</b>{@render kindTag(f.kind)}</span>
-								<span class="muted">{f.stepLine}</span>
-							</div>
-							<span class="step" class:filing={f.step === 'Filing'}><i></i>{f.step}</span>
+						<div class="hb-row">
+							<a class="c" href={pageOf(f.titleId)} tabindex="-1" aria-hidden="true"><HarborTide src={f.art} name={f.name} dim={f.step !== 'Filing'} width={50} /></a>
+							<div class="g">{@render nm(f.name, f.what)}<small>{f.stepLine}</small></div>
 						</div>
 					{/each}
-				</div>
+				</section>
 			{/if}
 		{/if}
-	{:else if tab === 'finished'}
-		<p class="note">Everything that arrived in the last {FINISHED_DAYS} days. Older ones are in <a href={to('/downloads/history')}>History</a>.</p>
-		{#if finished === null}
-			<p class="empty">Reading…</p>
-		{:else if !finished.length}
-			<HarborEmpty icon="download">Nothing arrived in the last {FINISHED_DAYS} days.</HarborEmpty>
-		{:else}
-			{#each finishedDays as g (g.day)}
-				<h2 class="sec">{g.label}</h2>
-				<div class="box">
-					{#each g.items as l (l.key)}
-						<div class="hrow">
-							<span class="hi {l.tone}"><Icon name={l.icon === 'arrow' ? 'upload' : 'check'} size={15} /></span>
-							<div class="fmain"><b>{l.head}</b>{#if l.sub}<span class="muted">{l.sub}</span>{/if}</div>
-							{#if l.kind}<span class="hide-phone">{@render kindTag(l.kind)}</span>{/if}
-							<time class="muted">{clockWords(new Date(l.at))}</time>
-						</div>
-					{/each}
-				</div>
-			{/each}
-		{/if}
-	{:else if tab === 'skipped'}
-		<p class="note">Copies Harbor turned down, so it never picks them again. Allow one again if it was turned down by mistake.</p>
-		{#if skipped === null}
-			<p class="empty">Reading…</p>
-		{:else if !skipped.list.length}
-			<HarborEmpty icon="download">No skipped copies.</HarborEmpty>
-		{:else}
-			<div class="box">
-				{#each skipped.list as r (r.id)}
-					<div class="hrow">
-						<span class="hi fail"><Icon name="x" size={15} /></span>
-						<div class="fmain"><b>{r.title_name ?? 'A copy'}{r.episode ? ` ${r.episode}` : ''}</b><span class="muted rel">{r.name}</span><span class="badtxt small">{r.turned_down_for || r.reasons?.[0]?.text || 'Turned down'}</span></div>
-						<time class="muted hide-phone">{new Date(r.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</time>
-						{#if manager}<button type="button" class="btn sm" onclick={() => void allowAgain(r)}>Allow again</button>{/if}
+
+		{#if kept.length}
+			<h2 class="hb-sect">Still looking for a copy</h2>
+			<section class="hb-deck">
+				{#each kept as p (p.key)}
+					<div class="hb-row">
+						<button type="button" class="c" onclick={() => (open = p)} aria-label="What happened to {p.name}"><HarborTide src={p.art} name={p.name} dim width={50} /></button>
+						<div class="g">{@render nm(p.name, p.what)}<small>{nextWords(p.retryAt, now)}</small></div>
+						{#if manager}<button type="button" class="hb-btn q" onclick={() => (open = p)}>Choose a copy</button>{/if}
 					</div>
 				{/each}
-			</div>
-			{#if skipped.total > skipped.list.length}<div class="more"><button type="button" class="btn" onclick={() => ((skipLimit += 50), void loadSkipped())}>Show more ({skipped.total - skipped.list.length} left)</button></div>{/if}
+			</section>
+		{/if}
+	{:else if tab === 'finished'}
+		{#if finished === null}
+			<p class="hb-empty">Reading…</p>
+		{:else if !finished.length}
+			<div class="hb-empty"><b>Nothing arrived in the last {stretch * FINISHED_DAYS} days</b>New files show up here as they land.</div>
+		{:else}
+			{#each finishedDays as g (g.day)}
+				<h2 class="hb-sect">{g.label}</h2>
+				<section class="hb-deck">
+					{#each g.items as l (l.key)}
+						{@const t = l.titleId ? titles.get(l.titleId) : undefined}
+						<div class="hb-row">
+							<a class="c" href={pageOf(l.titleId ?? 0)} tabindex="-1" aria-hidden="true"><HarborTide src={t?.artwork?.[0]} name={l.head} width={50} /></a>
+							<div class="g"><b>{l.head}</b><small>{l.sub.replaceAll(' · ', ', ')}</small></div>
+							<time>{clockWords(new Date(l.at))}</time>
+						</div>
+					{/each}
+				</section>
+			{/each}
+		{/if}
+		{#if finished}<p class="mid"><button type="button" class="hb-btn q" onclick={() => ((stretch += 1), void loadFinished())}>Show older</button></p>{/if}
+	{:else}
+		<h2 class="hb-sect">Copies Harbor will not use again</h2>
+		{#if skipped === null}
+			<p class="hb-empty">Reading…</p>
+		{:else if !skipped.list.length}
+			<div class="hb-empty"><b>No skipped copies</b>A copy Harbor turned down, or one you blocked, is listed here.</div>
+		{:else}
+			<section class="hb-deck">
+				{#each skipped.list as r (r.id)}
+					<div class="hb-row ask">
+						<div class="g">{@render nm(r.title_name ?? 'A copy', epShort(r.episode))}<small class="bad">{r.turned_down_for || r.reasons?.[0]?.text || 'Turned down'}</small><small class="file">{r.name}</small></div>
+						{#if manager}<button type="button" class="hb-btn q" onclick={() => void allowAgain(r)}>Allow it again</button>{/if}
+					</div>
+				{/each}
+			</section>
+			{#if skipped.total > skipped.list.length}<p class="mid"><button type="button" class="hb-btn q" onclick={() => ((skipLimit += 50), void loadSkipped())}>Show {skipped.total - skipped.list.length} more</button></p>{/if}
 		{/if}
 	{/if}
 	<p class="old"><a href={to('/downloads?old=1')}>Open the old Downloads page</a> for every detail and setting.</p>
 </section>
 
-<HarborProblemDrawer bind:problem={open} onwait={wait} onchanged={() => void load()} />
+<HarborProblemDrawer bind:problem={open} {fixes} />
 
 <Sheet bind:open={limitOpen} title="Speed limits" size="sm">
 	<form class="limits" onsubmit={saveLimits}>
-		{#if limitErr}<p class="badtxt">{limitErr}</p>{/if}
+		{#if limitErr}<p class="bad">{limitErr}</p>{/if}
 		{#each clients as c (c.id)}
 			<label><span>{c.name}</span><span class="lin"><input type="number" min="0" step="0.5" bind:value={limits[c.id]} /> MB/s</span></label>
 		{:else}
-			{#if !limitErr}<p class="muted">Reading the download apps…</p>{/if}
+			{#if !limitErr}<p class="soft">Reading the download apps…</p>{/if}
 		{/each}
-		<p class="muted small">0 means no limit.</p>
-		<div class="lact"><button type="button" class="btn" onclick={() => (limitOpen = false)}>Cancel</button><button type="submit" class="btn primary" disabled={!clients.length}>Save</button></div>
+		<p class="soft">0 means no limit.</p>
+		<div class="lact"><button type="button" class="hb-btn q" onclick={() => (limitOpen = false)}>Cancel</button><button type="submit" class="hb-btn y" disabled={!clients.length}>Save</button></div>
 	</form>
 </Sheet>
 
 <style>
-	.hd { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; min-width: 0; padding: 0 0 64px; font-family: var(--font-ui); color: var(--text); }
-	.grow { flex: 1; }
-	.btn { display: inline-flex; align-items: center; gap: 7px; height: 40px; padding: 0 16px; border-radius: var(--r-b); border: 1px solid var(--line-strong); background: var(--surface-2); color: var(--text); font: 500 var(--fs-2)/1 var(--font-ui); text-decoration: none; white-space: nowrap; cursor: pointer; flex: none; }
-	.btn:hover:not(:disabled) { background: var(--surface-3); }
-	.btn:disabled { opacity: 0.55; cursor: default; }
-	.btn.sm { height: 36px; padding: 0 14px; background: transparent; }
-	.btn.primary { background: var(--accent-fill); border-color: transparent; color: var(--accent-ink); font-weight: 600; }
-	.btn:focus-visible, .ib:focus-visible, .pr-main:focus-visible, .pr-open:focus-visible { outline: none; box-shadow: var(--focus-ring); }
-	.facts { display: flex; gap: 14px; flex-wrap: wrap; }
-	.fact { display: flex; align-items: center; gap: 12px; min-width: 200px; padding: 12px 18px 12px 14px; border: 1px solid var(--line); border-radius: var(--r-c); background: var(--surface-1); }
-	.fact div { display: grid; gap: 3px; }
-	.fact small { color: var(--text-muted); font-size: var(--fs-2); }
-	.fact b { font-weight: 600; font-size: var(--fs-3); white-space: nowrap; }
-	.fi { width: 34px; height: 34px; display: grid; place-items: center; border-radius: var(--r-b); background: var(--surface-3); color: var(--text-muted); }
-	.oktxt { color: var(--ok-text); }
-	.badtxt { color: var(--fail-text); }
-	.sec { margin: 8px 0 -4px; color: var(--text-muted); font: 600 var(--fs-2)/1 var(--font-ui); letter-spacing: 0.12em; text-transform: uppercase; }
-	.sec.red { color: var(--fail-text); }
-	.box { border: 1px solid var(--line); border-radius: var(--r-c); overflow: hidden; background: var(--surface-1); }
-	.box.problems { background: color-mix(in srgb, var(--fail) 5%, var(--surface-1)); }
-	.box > * + * { border-top: 1px solid var(--line); }
-	.prow, .frow, .hrow { display: flex; align-items: center; gap: 16px; padding: 14px 18px; min-height: 72px; }
-	.pr-open, .pr-main { border: 0; background: none; padding: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; border-radius: var(--r-s); }
-	.pr-main { flex: 1; min-width: 0; display: grid; gap: 5px; }
-	.nm { display: flex; align-items: center; gap: 10px; font-weight: 500; font-size: var(--fs-3); }
-	.bad { color: var(--fail-text); font-size: var(--fs-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-	.btn.see { display: none; }
-	.art { display: block; border-radius: var(--r-s); object-fit: cover; background: var(--surface-3); flex: none; }
-	.kt { display: inline-flex; align-items: center; gap: 6px; color: var(--c); font: 500 var(--fs-2)/1 var(--font-ui); white-space: nowrap; }
-	.kt i { width: 7px; height: 7px; border-radius: 50%; background: var(--c); }
-	.fa { flex: none; }
-	.fmain { flex: 1; min-width: 0; display: grid; gap: 7px; }
-	.ftop, .fbot { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
-	.ftop b { font-weight: 500; font-size: var(--fs-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-	.ftop .muted { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-	.muted { color: var(--text-muted); font-size: var(--fs-3); }
-	.right { margin-left: auto; white-space: nowrap; }
-	.sp { margin-left: 18px; }
-	.nums { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-	.bar { display: block; height: 6px; border-radius: var(--r-s); background: var(--surface-3); overflow: hidden; }
-	.bar i { display: block; height: 100%; background: var(--c); border-radius: var(--r-s); }
-	.ib { width: 34px; height: 34px; display: grid; place-items: center; border: 0; border-radius: var(--r-b); background: transparent; color: var(--text-muted); cursor: pointer; flex: none; }
-	.ib:hover { background: var(--surface-2); color: var(--text); }
-	.step { display: inline-flex; align-items: center; gap: 8px; color: var(--text-muted); font-size: var(--fs-3); white-space: nowrap; }
-	.step i { width: 8px; height: 8px; border-radius: 50%; background: var(--text-faint); }
-	.step.filing { color: var(--sea-home); }
-	.step.filing i { background: var(--sea-home); }
-	.hi { width: 34px; height: 34px; flex: none; display: grid; place-items: center; border-radius: var(--r-b); background: var(--surface-3); color: var(--text-muted); }
-	.hi.ok { background: color-mix(in srgb, var(--ok) 18%, transparent); color: var(--ok-text); }
-	.hi.info { background: color-mix(in srgb, var(--sea-home) 18%, transparent); color: var(--sea-home); }
-	.hi.fail { background: color-mix(in srgb, var(--fail) 18%, transparent); color: var(--fail-text); }
-	.hrow b { font-weight: 500; font-size: var(--fs-3); }
-	.rel { font-size: var(--fs-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-	.small { font-size: var(--fs-2); }
-	.note { margin: 0; color: var(--text-muted); font-size: var(--fs-3); }
-	.note a, .old a { color: var(--accent-text, var(--sea-home)); }
-	.old { margin: 12px 0 0; color: var(--text-faint); font-size: var(--fs-2); }
-	.empty { display: grid; justify-items: start; gap: 10px; margin: 8px 0; color: var(--text-muted); font-size: var(--fs-3); }
-	.more { display: grid; place-items: center; }
+	.hd { min-width: 0; padding-bottom: 48px; font-family: var(--font-ui); color: var(--text); }
+	header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+	h1 { margin: 0; font: 500 var(--fs-6)/1.15 var(--font-ui); letter-spacing: -0.015em; }
+	header p { margin: 6px 0 0; color: var(--text-muted); font-size: var(--fs-3); }
+	.facts { display: flex; flex-wrap: wrap; gap: 10px 34px; margin: 20px 0 22px; }
+	.facts span { display: block; color: var(--text-muted); font-size: var(--fs-1); }
+	.facts b { font: 500 var(--fs-4)/1.3 var(--font-ui); }
+	.good { color: var(--accent-text); }
+	.bad { color: var(--fail-text); }
+	.soft { margin: 0; color: var(--text-muted); font-size: var(--fs-2); }
+
+	b { font: 500 var(--fs-3)/1.3 var(--font-ui); overflow-wrap: anywhere; }
+	b span { color: var(--text-muted); font-weight: 400; }
+	.words { min-width: 0; }
+	.words small { display: block; margin-top: 2px; font: 400 var(--fs-2)/1.4 var(--font-ui); }
+	.words small:not(.bad) { color: var(--text-muted); }
+	.words a { color: inherit; text-decoration: none; }
+	.words a:hover b { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+	.cover { display: block; padding: 0; border: 0; border-radius: var(--r-cover); background: none; color: inherit; }
+
+	.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 14px; }
+	.stuck { display: grid; grid-template-columns: 84px minmax(0, 1fr); align-content: space-between; gap: 14px 15px; padding: 14px; border-radius: var(--r-c); background: var(--surface-1); }
+	.stuck .cover { cursor: pointer; align-self: start; }
+	.stuck .cover:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+	.stuck .hb-acts { grid-column: 1 / -1; }
+	.stuck .hb-btn { flex: 1; }
+
+	.dl { display: grid; grid-template-columns: 78px minmax(0, 1fr) auto auto; gap: 18px; align-items: center; padding: 14px 0; }
+	.dl + .dl { border-top: 1px solid var(--line); }
+	.eta { text-align: end; }
+	.eta strong { display: block; font: 500 var(--fs-5)/1.2 var(--font-ui); white-space: nowrap; }
+	.eta span { color: var(--text-muted); font-size: var(--fs-2); white-space: nowrap; }
+	.tools { display: flex; align-items: center; }
+
+	time { flex: none; color: var(--text-muted); font-size: var(--fs-2); }
+	.file { overflow-wrap: anywhere; }
+	.mid { display: grid; place-items: center; margin: 16px 0 0; }
+	.old { margin: 32px 0 0; color: var(--text-muted); font-size: var(--fs-2); }
+	.old a { color: var(--accent-text); }
 	.limits { display: grid; gap: 14px; font-family: var(--font-ui); }
 	.limits label { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-	.limits input { width: 90px; height: 36px; padding: 0 10px; border-radius: var(--r-b); border: 1px solid var(--line-strong); background: var(--surface-1); color: var(--text); font: inherit; }
+	.limits input { width: 90px; height: 40px; padding: 0 10px; border: 0; border-radius: var(--r-b); background: var(--surface-2); color: var(--text); font: inherit; }
 	.lin { display: inline-flex; align-items: center; gap: 8px; color: var(--text-muted); }
 	.lact { display: flex; justify-content: flex-end; gap: 10px; }
-	.show-phone { display: none; }
+
 	@media (max-width: 767px) {
-		.hide-phone { display: none !important; }
-		.sp { margin-left: 10px; }
-		.show-phone { display: inline; }
-					.facts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-		.fact { min-width: 0; padding: 12px 14px; }
-		.fi { display: none; }
-		.prow, .frow, .hrow { padding: 12px 14px; gap: 12px; }
-		.prow .btn.sm:not(.see) { display: none; }
-		.btn.see { display: inline-flex; }
-		.bad { white-space: normal; }
-		.sec { margin-top: 4px; }
+		header .hb-links { width: 100%; }
+		header .hb-btn { flex: 1; }
+		.facts { gap: 12px 24px; margin: 16px 0 14px; }
+		.facts b { font-size: var(--fs-3); }
+		.cards { display: flex; overflow-x: auto; margin-inline: calc(-1 * var(--gutter)); padding-inline: var(--gutter); scroll-padding-inline: var(--gutter); scroll-snap-type: x proximity; scrollbar-width: none; }
+		.stuck { flex: 0 0 88%; scroll-snap-align: start; }
+		.stuck:only-child { flex-basis: 100%; }
+		.dl { grid-template-columns: 64px minmax(0, 1fr) auto; gap: 4px 14px; }
+		.dl .cover { grid-row: 1 / 3; }
+		.dl .words { grid-column: 2 / 4; }
+		.eta { grid-column: 2; display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 8px; text-align: start; }
+		.eta strong { font-size: var(--fs-3); }
 	}
 </style>
