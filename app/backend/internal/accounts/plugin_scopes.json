@@ -925,7 +925,7 @@
   "POST /api/v1/harbor/tower/games/{id}/{action}",
   "POST /api/v1/harbor/tower/speed/run",
   "PUT /api/v1/harbor/shrinker/settings",
-  "PUT /api/v1/harbor/tower/amp"
+  "PUT /api/v1/harbor/tower/amp",
   "GET /api/v1/theme-packs",
   "POST /api/v1/theme-packs/import",
   "POST /api/v1/theme-packs/{id}",
