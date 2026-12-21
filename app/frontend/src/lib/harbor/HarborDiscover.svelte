@@ -1,126 +1,258 @@
-<!-- Harbor's Discover (redesign 3, part 3; Ben approved batch 4 on
-     2026-11-30). Replaces Seerr and the "Add new" pages of Sonarr, Radarr
-     and Lidarr: one big search box that finds every kind at once (movies,
-     shows, anime, music and manga), kind buttons that narrow it, then rows.
-     Covers say Here or Asked; everything else gets a small + that opens the
-     Add box. Ben's extras: Hide what you already have, "Because you have…"
-     rows, "New on Netflix" style rows. -->
+<!-- Harbor's Discover (redesign 4, batch 2, Ben 2026-12-21: "go with what you
+     think is best"). One page for finding anything: it replaces the old
+     Discover, Explore, New & Popular and Search. One big box takes a title or
+     what you are in the mood for; the words Harbor understood come back as
+     chips you can take off. Under it: popular now, what is out soon by day, one
+     "New on" row for the service you pick, and titles like the ones you have.
+     A title opens in place under its row (HarborTitleOpen). -->
 <script lang="ts">
-	import HarborEmpty from './HarborEmpty.svelte';
 	import { onMount, untrack } from 'svelte';
 	import { page } from '$app/state';
 	import { replaceState } from '$app/navigation';
 	import Icon from '#lib/ui/Icon.svelte';
-	import HarborPageHead from './HarborPageHead.svelte';
+	import HarborCovers from './HarborCovers.svelte';
 	import { api } from '#lib/core/api.ts';
-	import { detailPath, to } from '#lib/core/paths.ts';
-	import { session } from '#lib/core/session.svelte.ts';
-	import { sized } from '#lib/core/tmdb-image.ts';
-	import type { Ask } from '#lib/core/types.ts';
+	import { to } from '#lib/core/paths.ts';
+	import type { TitleView } from '#lib/core/types.ts';
 	import { libraryBrief } from '#lib/mediafiles/index.ts';
-	import { suggestHref, type SuggestAnswer, type SuggestRow } from '#lib/discover/index.ts';
-	import HarborAddBox, { type AddPick } from './HarborAddBox.svelte';
-	import { agoWords, badgeOf, becauseSeeds, DKINDS, foundCounts, hideHave, kindLook, parseDKind, rowPlan, sortFound, type DItem, type DKind, type Found, type RowPlan } from './discover.ts';
+	import type { SuggestAnswer, SuggestRow } from '#lib/discover/index.ts';
+	import { createBoardData } from './board-data.svelte.ts';
+	import type { BoardCard } from './board.ts';
+	import { becauseSeeds, DKINDS, kindLook, NEW_ON, parseDKind, type DItem, type DKind } from './discover.ts';
+	import { didYouMean } from './explore.ts';
+	import { coverKey, coverOf, isAnime, moodOn, MOODS, soonWords, standing, tabOfCover, toggleMood, type Cover } from './finding.ts';
+	import { createGetting } from './getting.svelte.ts';
 	import type { MangaSearch, MangaView } from './manga.ts';
 
 	const HIDE_KEY = 'harbor.discover.hideHave';
+	const SERVICE_KEY = 'harbor.discover.service';
+
+	const data = createBoardData();
+	const getting = createGetting(() => void data.load());
 
 	let kind = $state<DKind>(parseDKind(page.url.searchParams.get('kind')));
 	let term = $state(page.url.searchParams.get('q') ?? '');
 	let input = $state<HTMLInputElement>();
 	let hide = $state(false);
-	let because = $state<{ id: number; name: string; kind: string }[]>([]);
-	let rows = $state<Record<string, DItem[] | 'loading' | 'failed'>>({});
-	let asks = $state<Ask[]>([]);
-	let found = $state<Found[] | null>(null);
-	let looking = $state(false);
+	let service = $state(NEW_ON[0].id);
+	let open = $state('');
+	let phone = $state(false);
 	let mangaOn = $state(false);
-	let mangaFound = $state<Found[]>([]);
-	let adding = $state<AddPick | null>(null);
-	/** What was added or asked for on this visit, by key ("movie:123"). */
-	let done = $state<Record<string, 'here' | 'asked'>>({});
+	let now = $state(new Date());
 
-	const manager = $derived(session.can('manage_library'));
-	const mayAdd = $derived(session.can('ask') || manager || session.can('approve'));
 	const words = $derived(term.trim());
-	const plan = $derived<RowPlan[]>(rowPlan(kind, because));
+	const box = $derived(phone ? 'A title, or a mood' : 'A title, or what you are in the mood for');
 
-	onMount(() => {
+	const readKept = (k: string) => {
 		try {
-			hide = localStorage.getItem(HIDE_KEY) === '1';
+			return localStorage.getItem(k);
 		} catch {
-			// Private windows: off.
+			return null; // Private windows: it lasts this visit.
 		}
-		void libraryBrief().then((ts) => (because = becauseSeeds(ts as { id: number; name: string; kind: string; added_at?: string }[])), () => {});
-		if (session.can('approve')) void api.get<{ asks: Ask[] }>('/asks?state=asked').then((r) => (asks = r.asks ?? []), () => {});
-		if (manager) void api.get<MangaView>('/harbor/manga').then((v) => (mangaOn = !!(v.on && v.engine)), () => {});
-		const key = (e: KeyboardEvent) => {
-			if (e.key === '/' && !(e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLSelectElement)) {
-				e.preventDefault();
-				input?.focus();
-			}
-		};
-		addEventListener('keydown', key);
-		return () => removeEventListener('keydown', key);
-	});
-
-	function setHide(v: boolean) {
-		hide = v;
+	};
+	const keep = (k: string, v: string) => {
 		try {
-			localStorage.setItem(HIDE_KEY, v ? '1' : '0');
+			localStorage.setItem(k, v);
 		} catch {
 			// It lasts this visit.
 		}
-	}
+	};
 
-	function setKind(k: DKind) {
-		kind = k;
-		keepAddress();
-	}
-	function keepAddress() {
-		const u = new URL(page.url.href);
-		if (kind === 'all') u.searchParams.delete('kind');
-		else u.searchParams.set('kind', kind);
-		if (words) u.searchParams.set('q', words);
-		else u.searchParams.delete('q');
-		replaceState(u, page.state);
-	}
-
-	// Rows: each loads on its own, so a slow one never holds up the rest.
-	$effect(() => {
-		if (words) return;
-		for (const r of plan) {
-			const q = r.query;
-			if (untrack(() => rows[q]) !== undefined) continue;
-			rows[q] = 'loading';
-			api.get<{ items: DItem[] }>(`/discover?${q}`).then(
-				(a) => (rows[q] = a.items ?? []),
-				() => (rows[q] = 'failed')
-			);
-		}
+	onMount(() => {
+		hide = readKept(HIDE_KEY) === '1';
+		const s = Number(readKept(SERVICE_KEY));
+		if (NEW_ON.some((x) => x.id === s)) service = s;
+		void data.load();
+		void readLibrary();
+		if (getting.manager) void api.get<MangaView>('/harbor/manga').then((v) => (mangaOn = !!(v.on && v.engine)), () => {});
+		const narrow = matchMedia('(max-width: 767px)');
+		const size = () => (phone = narrow.matches);
+		size();
+		narrow.addEventListener('change', size);
+		const key = (e: KeyboardEvent) => {
+			const t = e.target;
+			if (e.key === '/' && !e.ctrlKey && !e.metaKey && !(t instanceof HTMLInputElement || t instanceof HTMLTextAreaElement || t instanceof HTMLSelectElement)) {
+				e.preventDefault();
+				e.stopPropagation(); // Elsewhere this key opens Find or ask.
+				input?.focus();
+			}
+		};
+		addEventListener('keydown', key, true);
+		const tick = setInterval(() => (now = new Date()), 60_000);
+		return () => {
+			narrow.removeEventListener('change', size);
+			removeEventListener('keydown', key, true);
+			clearInterval(tick);
+		};
 	});
 
-	// Search: 250 ms after the last key, every kind in one list.
+	// ---------- What is already here ----------
+	/** Library movies: whether their file is there. */
+	let whole = $state.raw(new Map<number, boolean>());
+	let artists = $state.raw(new Map<string, number>());
+	let because = $state.raw<{ id: number; name: string; kind: string }[]>([]);
+	const hasFile = new Set(['in_library', 'no_hardlink']);
+	async function readLibrary() {
+		try {
+			const ts = (await libraryBrief()) as TitleView[];
+			whole = new Map(ts.filter((t) => t.kind === 'movie').map((t) => [t.id, t.slots.some((s) => hasFile.has(s.state))]));
+			artists = new Map(ts.filter((t) => t.kind === 'artist').map((t) => [t.name.toLowerCase(), t.id]));
+			// Only what is really here: "Because you have" a movie that never came is odd.
+			because = becauseSeeds(ts.filter((t) => t.kind !== 'movie' || whole.get(t.id)));
+		} catch {
+			// The rows work without it.
+		}
+	}
+
+	// ---------- Where each title is now ----------
+	const byTitle = $derived.by(() => {
+		const m = new Map<number, BoardCard>();
+		// A request's card says more than one of its downloads, and the liveliest one speaks for the rest.
+		for (const c of data.cards) if (c.titleId && (!m.has(c.titleId) || (c.askId != null && m.get(c.titleId)!.askId == null))) m.set(c.titleId, c);
+		return m;
+	});
+	const askByTmdb = $derived(new Map(data.asks.filter((a) => a.state === 'asked' || a.state === 'approved').map((a) => [a.kind === 'artist' ? coverKey('artist', a.artist_id) : coverKey(a.kind, a.tmdb_id), a])));
+	const cardByAsk = $derived(new Map(data.cards.filter((c) => c.askId != null).map((c) => [c.askId!, c])));
+	function stateOf(c: Cover) {
+		const ask = askByTmdb.get(c.key);
+		const id = c.titleId ?? getting.ids.get(c.key) ?? ask?.title_id;
+		const live = (ask && cardByAsk.get(ask.id)) || (id ? byTitle.get(id) : undefined);
+		return standing(c, { live, ask, mine: getting.mine.get(c.key), approver: data.approver, whole: id && c.kind === 'movie' ? whole.get(id) : undefined });
+	}
+	const answer = (askId: number, yes: boolean) => data.answerSoon(askId, yes);
+	const shown = (cs: Cover[]) => cs.filter((c) => (kind === 'all' || tabOfCover(c) === kind) && !(hide && stateOf(c).at === 'here'));
+
+	// ---------- Rows ----------
+	interface Row { id: string; title: string; path: string; dated?: boolean; services?: boolean; quiet?: boolean }
+	const plan = $derived.by<Row[]>(() => {
+		if (kind === 'manga') return [];
+		if (kind === 'music') return [{ id: 'music', title: 'Most played this week', path: '/music-trending?kind=artist&region=global' }];
+		const anime: Row = { id: 'anime', title: 'Anime this season', path: '/discover?row=harbor_anime_season&kind=show' };
+		if (kind === 'anime') return [anime];
+		const k = kind === 'all' ? '' : `&kind=${kind}`;
+		const like = because.filter((t) => kind === 'all' || t.kind === kind).map((t) => ({ id: `like-${t.id}`, title: `Because you have ${t.name}`, path: `/discover?row=similar&id=${t.id}`, quiet: true }));
+		return [
+			{ id: 'popular', title: 'Popular right now', path: `/discover?row=trending${k}` },
+			{ id: 'soon', title: 'Out soon', path: `/harbor/soon${kind === 'all' ? '' : `?kind=${kind}`}`, dated: true },
+			{ id: 'on', title: 'New on', path: `/discover?row=harbor_new_on&services=${service}&region=US${k}`, services: true },
+			...like.slice(0, 1),
+			...(kind === 'all' ? [anime] : []),
+			...like.slice(1)
+		];
+	});
+	let rows = $state<Record<string, Cover[] | 'loading' | 'failed'>>({});
+	type Trend = { mbid: string; name: string };
+	const artistCover = (mbid: string, name: string, art?: string): Cover => {
+		const id = artists.get(name.toLowerCase());
+		return { key: coverKey('artist', mbid), kind: 'artist', name, mbid, art: art ?? to(`/api/v1/music-trending/art/artist/${mbid}`), titleId: id, was: id ? 'here' : 'new' };
+	};
+	function loadRow(path: string) {
+		rows[path] = 'loading';
+		api.get<{ items: unknown[] | null }>(path).then(
+			(a) => (rows[path] = path.startsWith('/music') ? ((a.items ?? []) as Trend[]).map((t) => artistCover(t.mbid, t.name)) : ((a.items ?? []) as DItem[]).map(coverOf)),
+			() => (rows[path] = 'failed')
+		);
+	}
+	// Each row loads on its own, so a slow one never holds up the rest.
+	$effect(() => {
+		if (words) return;
+		for (const r of plan) if (untrack(() => rows[r.path]) === undefined) loadRow(r.path);
+	});
+	const rowOf = (r: Row): Cover[] | 'loading' | 'failed' => {
+		const v = rows[r.path] ?? 'loading';
+		return typeof v === 'string' ? v : shown(v);
+	};
+
+	// ---------- Search ----------
+	interface Chip { label: string; without: string; fixed?: boolean }
+	type Plain = { titles?: TitleView[]; more?: DItem[]; chips?: Chip[]; note?: string };
+	let found = $state.raw<Cover[] | null>(null);
+	let chips = $state.raw<Chip[]>([]);
+	let named = $state.raw<Cover[]>([]);
+	let fixed = $state('');
+	let note = $state('');
+	let mangaFound = $state.raw<Cover[]>([]);
+	let looking = $state(false);
+	let names: string[] | null = null;
+
+	function suggested(r: SuggestRow): Cover | null {
+		if (r.kind === 'person' || r.kind === 'song' || r.kind === 'album') return null;
+		const was = r.title_id || r.state === 'have' || r.state === 'missing' || r.state === 'following' ? 'here' : r.state === 'asked' ? 'asked' : 'new';
+		const year = Number(/\b(19|20)\d{2}\b/.exec(r.sub ?? '')?.[0]) || undefined;
+		if (r.kind === 'artist') return r.mbid ? { ...artistCover(r.mbid, r.name, r.art), titleId: r.title_id, was } : null;
+		return { key: coverKey(r.kind, r.tmdb ?? `t${r.title_id}`), kind: r.kind, name: r.name, year, art: r.art, tmdb: r.tmdb, titleId: r.title_id, anime: (r as SuggestRow & { anime?: boolean }).anime, was };
+	}
+	const inLibrary = (t: TitleView): Cover => ({
+		key: coverKey(t.kind, t.ids?.tmdb ?? t.ids?.musicbrainz ?? `t${t.id}`), kind: t.kind as Cover['kind'], name: t.name, year: t.year, art: t.artwork?.[0], wide: t.backdrop, story: t.overview, genres: t.genres,
+		anime: isAnime(t), tmdb: t.ids?.tmdb, titleId: t.id, was: 'here'
+	});
+	const once = (cs: (Cover | null)[]) => {
+		const seen = new Set<string>();
+		return cs.filter((c): c is Cover => !!c && !seen.has(c.key) && !!seen.add(c.key));
+	};
+	async function suggest(q: string, signal: AbortSignal): Promise<Cover[]> {
+		const a = await api.get<SuggestAnswer>(`/search/suggest?q=${encodeURIComponent(q)}`, signal);
+		return once((a.items ?? []).map(suggested));
+	}
+	async function look(q: string, signal: AbortSignal) {
+		const [byName, plain] = await Promise.all([suggest(q, signal), api.get<Plain>(`/search?q=${encodeURIComponent(q)}`, signal).catch(() => ({}) as Plain)]);
+		if (signal.aborted) return;
+		const read = plain.chips ?? [];
+		if (read.length) {
+			const list = once([...(plain.more ?? []).map(coverOf), ...(plain.titles ?? []).map(inLibrary)]);
+			chips = read;
+			fixed = '';
+			note = plain.note ?? '';
+			found = list;
+			// A mood word can be a name too ("space" and Space Jam): those come after.
+			const had = new Set(list.map((c) => c.key));
+			named = byName.filter((c) => !had.has(c.key)).slice(0, 12);
+			return;
+		}
+		let list = byName;
+		let to = '';
+		if (!list.length) {
+			names ??= await api.get<{ names: string[] }>('/harbor/names', signal).then((r) => r.names ?? [], () => []);
+			const known = [...names, ...Object.values(rows).flatMap((r) => (typeof r === 'string' ? [] : r.map((c) => c.name)))];
+			const near = didYouMean(q, known);
+			if (near) {
+				list = await suggest(near, signal);
+				if (list.length) to = near;
+			}
+		}
+		if (signal.aborted) return;
+		chips = [];
+		named = [];
+		note = '';
+		fixed = to;
+		found = list;
+	}
+	// 250 ms after the last key, names and plain words together.
 	$effect(() => {
 		const q = words;
-		found = null;
-		if ([...q].length < 2) return void (looking = false);
+		if ([...q].length < 2) {
+			found = null;
+			chips = [];
+			named = [];
+			looking = false;
+			return;
+		}
 		looking = true;
 		const ctl = new AbortController();
 		const wait = setTimeout(async () => {
 			try {
-				const a = await api.get<SuggestAnswer>(`/search/suggest?q=${encodeURIComponent(q)}`, ctl.signal);
-				found = sortFound((a.items ?? []).map(toFound).filter((f): f is Found => !!f));
+				await look(q, ctl.signal);
 			} catch {
-				if (!ctl.signal.aborted) found = [];
+				if (!ctl.signal.aborted) {
+					found = [];
+					note = 'Search did not answer. Try again in a moment.';
+				}
 			} finally {
 				if (!ctl.signal.aborted) looking = false;
 			}
 		}, 250);
-		const t = setTimeout(keepAddress, 600);
 		return () => {
 			clearTimeout(wait);
-			clearTimeout(t);
 			ctl.abort();
 		};
 	});
@@ -128,12 +260,12 @@
 	$effect(() => {
 		const q = words;
 		mangaFound = [];
-		if (!mangaOn || q.length < 3) return;
+		if (!mangaOn || q.length < 3 || (kind !== 'all' && kind !== 'manga')) return;
 		const wait = setTimeout(() => {
 			api.get<MangaSearch>(`/harbor/manga/search?q=${encodeURIComponent(q)}`).then(
 				(r) => {
 					if (words !== q) return;
-					mangaFound = r.hits.slice(0, 4).map((h) => ({ key: `manga-${h.key}`, kind: 'manga' as const, name: h.title, sub: `${h.on.length} ${h.on.length === 1 ? 'site' : 'sites'}${h.official ? ' · official' : ''}`, art: h.cover ? to(h.cover) : undefined, state: 'new' as const, manga: h.on }));
+					mangaFound = r.hits.slice(0, 12).map((h) => ({ key: coverKey('manga', h.key), kind: 'manga' as const, name: h.title, art: h.cover ? to(h.cover) : undefined, was: 'new' as const, on: h.on, story: `On ${h.on.length} ${h.on.length === 1 ? 'site' : 'sites'}${h.official ? ', the official one among them' : ''}.` }));
 				},
 				() => {}
 			);
@@ -141,221 +273,183 @@
 		return () => clearTimeout(wait);
 	});
 
-	function toFound(r: SuggestRow): Found | null {
-		if (r.kind === 'person' || r.kind === 'song') return null;
-		const k: Found['kind'] = r.kind === 'artist' || r.kind === 'album' ? 'music' : (r as SuggestRow & { anime?: boolean }).anime ? 'anime' : r.kind;
-		const state = r.state === 'have' ? 'here' : r.state === 'asked' ? 'asked' : 'new';
-		return { key: `${r.kind}-${r.title_id ?? r.tmdb ?? r.mbid ?? r.name}`, kind: k, name: r.name, sub: r.sub ?? '', art: r.art, state, tmdb: r.tmdb, titleId: r.title_id, mbid: r.kind === 'artist' ? r.mbid : undefined, manga: r };
-	}
+	const results = $derived(found ? shown(chips.length ? found : [...found, ...mangaFound]) : null);
+	const others = $derived(chips.length ? shown([...named, ...mangaFound]) : []);
+	// The only match opens itself, when there is room beside the box.
+	$effect(() => {
+		if (phone || looking || chips.length || results?.length !== 1) return;
+		const only = results[0].key;
+		untrack(() => (open = `found ${only}`));
+	});
 
-	const allFound = $derived(found ? [...found, ...mangaFound] : null);
-	const counts = $derived(foundCounts(allFound ?? []));
-	const shownFound = $derived((allFound ?? []).filter((f) => (kind === 'all' || f.kind === kind) && !(hide && f.state === 'here')));
-
-	const doneKey = (k: string, id: string | undefined) => `${k}:${id ?? ''}`;
-
-	function cardState(i: DItem): 'here' | 'asked' | null {
-		return done[doneKey(i.kind, i.tmdb_id)] ?? badgeOf(i);
+	// ---------- The box, the tabs and the address ----------
+	function type() {
+		open = '';
+		if (scrollY > 0) scrollTo({ top: 0 });
 	}
-	function foundState(f: Found): Found['state'] {
-		const key = f.kind === 'manga' ? doneKey('manga', `manga-${f.name}`) : f.kind === 'music' ? doneKey('artist', f.mbid) : doneKey((f.manga as SuggestRow).kind, f.tmdb);
-		return done[key] ?? f.state;
+	function mood(w: string) {
+		term = toggleMood(term, w);
+		type();
 	}
-	function whoAsked(tmdb: string | undefined): Ask | undefined {
-		return tmdb ? asks.find((a) => a.tmdb_id === tmdb) : undefined;
+	function clear() {
+		term = '';
+		open = '';
+		input?.focus();
 	}
-
-	function openAdd(i: DItem) {
-		adding = { kind: i.kind, name: i.name, year: i.year, art: i.poster, tmdb: i.tmdb_id, anime: (i.genres ?? []).includes('Animation') && i.kind === 'show' };
+	function setKind(k: DKind) {
+		kind = k;
+		open = '';
 	}
-	function openAddFound(f: Found) {
-		const r = f.manga as SuggestRow | undefined;
-		if (f.kind === 'manga') adding = { kind: 'manga', name: f.name, art: f.art, on: f.manga as unknown[] };
-		else if (f.kind === 'music') adding = { kind: 'artist', name: f.name, art: f.art, mbid: f.mbid };
-		else adding = { kind: r?.kind === 'show' ? 'show' : 'movie', name: f.name, art: f.art, tmdb: f.tmdb, anime: f.kind === 'anime', year: Number(/\d{4}/.exec(f.sub)?.[0]) || undefined };
+	function setService(id: number) {
+		service = id;
+		open = '';
+		keep(SERVICE_KEY, String(id));
 	}
-	function added(p: AddPick, state: 'here' | 'asked') {
-		done = { ...done, [doneKey(p.kind, p.tmdb ?? p.mbid ?? `manga-${p.name}`)]: state };
+	function setHide() {
+		hide = !hide;
+		keep(HIDE_KEY, hide ? '1' : '0');
 	}
-
-	const coverHref = (i: DItem) => (i.title_id ? to(`/library/${i.title_id}`) : to(detailPath(i.kind, i.tmdb_id)));
-	const coverSub = (i: DItem, r: RowPlan) => {
-		const when = r.key === 'soon' && i.kind === 'show' ? 'New season' : i.year ? String(i.year) : '';
-		return [when, i.kind === 'show' ? 'Show' : 'Movie'].filter(Boolean).join(' · ');
-	};
+	$effect(() => {
+		const q = words;
+		const k = kind;
+		const wait = setTimeout(() => {
+			const u = new URL(location.href);
+			if (k === 'all') u.searchParams.delete('kind');
+			else u.searchParams.set('kind', k);
+			if (q) u.searchParams.set('q', q);
+			else u.searchParams.delete('q');
+			if (u.href !== location.href) replaceState(u, page.state);
+		}, 500);
+		return () => clearTimeout(wait);
+	});
+	const moods = $derived(MOODS.filter((m) => !m.only || m.only.includes(kind)));
+	const tabHref = (k: DKind) => to(k === 'all' ? '/discover' : `/discover?kind=${k}`);
+	const shared = $derived({ phone, now, stateOf, getting, onanswer: answer });
 </script>
 
-<section class="hd" data-testid="harbor-discover">
-	<HarborPageHead icon="compass" title="Discover" />
+<svelte:head><title>Discover · Harbor</title></svelte:head>
 
-	<label class="hd-search" class:on={!!words}>
-		<Icon name="search" size={20} />
-		<input bind:this={input} type="search" bind:value={term} placeholder="Find a movie, show, anime, artist or manga to add" autocomplete="off" spellcheck="false" enterkeyhint="search" aria-label="Find something to add" data-testid="harbor-discover-search" />
-		{#if words && allFound}<span class="hd-count">{shownFound.length} found</span>{:else if !words}<kbd aria-hidden="true">/</kbd>{/if}
+<section class="hd" data-testid="harbor-discover">
+	<header class="hb-head"><h1>Discover</h1></header>
+
+	<label class="box" data-testid="discover-search">
+		<Icon name="search" size={21} />
+		<input bind:this={input} bind:value={term} oninput={type} type="text" enterkeyhint="search" placeholder={box} aria-label={box} autocomplete="off" spellcheck="false" />
+		{#if term}<button type="button" class="hb-ib" onclick={clear} aria-label="Clear"><Icon name="x" size={18} /></button>{/if}
 	</label>
 
-	<div class="hd-bar">
-		<div class="hd-chips hp-chips" role="group" aria-label="Kind">
-			{#each DKINDS as k (k.id)}
-				<button type="button" class="hp-chip" class:on={kind === k.id} aria-pressed={kind === k.id} onclick={() => setKind(k.id)}>{k.label}{#if words && allFound}<b>{counts[k.id]}</b>{/if}</button>
-			{/each}
+	{#if kind !== 'music' && kind !== 'manga'}
+		<div class="moods" role="group" aria-label="In the mood for">
+			{#each moods as m (m.words)}<button type="button" aria-pressed={moodOn(term, m.words)} onclick={() => mood(m.words)}>{m.name}</button>{/each}
 		</div>
-		<span class="hd-grow"></span>
-		<label class="hd-hide"><input type="checkbox" checked={hide} onchange={(e) => setHide(e.currentTarget.checked)} /><span class="hd-knob" aria-hidden="true"></span>Hide what I have</label>
+	{/if}
+
+	<div class="kinds">
+		<nav class="hb-tabs" aria-label="Kinds">
+			{#each DKINDS.filter((k) => k.id !== 'manga' || mangaOn) as k (k.id)}
+				<a href={tabHref(k.id)} aria-current={kind === k.id ? 'page' : undefined} onclick={(e) => { if (e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); setKind(k.id); }}>{k.label}</a>
+			{/each}
+		</nav>
+		<button type="button" class="hide" role="switch" aria-checked={hide} onclick={setHide}><i></i>Hide what I have</button>
 	</div>
 
-	{#if words}
-		{#if !allFound}
-			<HarborEmpty icon="compass">{looking ? 'Looking…' : 'Type two letters or more.'}</HarborEmpty>
-		{:else if !shownFound.length}
-			<HarborEmpty icon="compass">Nothing found for “{words}”{kind !== 'all' ? ` in ${kindLook(kind).label}` : ''}.</HarborEmpty>
-		{:else}
-			<ul class="hd-list" data-testid="harbor-discover-results">
-				{#each shownFound as f (f.key)}
-					{@const st = foundState(f)}
-					{@const asked = st === 'asked' ? whoAsked(f.tmdb) : undefined}
-					{@const look = kindLook(f.kind)}
-					<li class="hd-row">
-						<span class="hd-thumb">{#if f.art}<img src={f.kind === 'manga' ? f.art : sized(f.art, 'poster', 92)} alt="" loading="lazy" />{:else}<span>{f.name.slice(0, 1)}</span>{/if}</span>
-						<span class="hd-words">
-							{#if f.kind === 'manga'}<b>{f.name}</b>{:else}<a href={suggestHref(f.manga as SuggestRow)}>{f.name}</a>{/if}
-							<small><i style:--c={look.color}></i><em style:color={look.color}>{look.one}</em>{f.sub.replace(/^(Movie|Show|Artist)( · )?/, '')}</small>
-						</span>
-						<span class="hd-act">
-							{#if st === 'asked'}
-								<span class="hd-said asked"><i></i>{asked ? `${asked.asked_by.name} asked ${agoWords(asked.asked_at, new Date())}` : 'Asked'}</span>
-								<a class="hd-btn" href={to(asked ? `/requests?tab=needs#ask-${asked.id}` : '/requests')}>See request</a>
-							{:else if st === 'here'}
-								<span class="hd-said here"><i></i>Here</span>
-								<a class="hd-btn" href={f.titleId ? to(`/library/${f.titleId}`) : suggestHref(f.manga as SuggestRow)}>Open</a>
-							{:else if mayAdd && (f.kind !== 'manga' || manager) && (f.tmdb || f.mbid || f.kind === 'manga')}
-								<button type="button" class="hd-btn add" onclick={() => openAddFound(f)}><Icon name="plus" size={16} />{manager ? 'Add' : 'Ask'}</button>
-							{/if}
-						</span>
-					</li>
-				{/each}
-			</ul>
-			{#if mangaOn && words.length >= 3 && !mangaFound.length && (kind === 'all' || kind === 'manga')}<p class="hd-note">Still asking the manga sites…</p>{/if}
-		{/if}
-	{:else if kind === 'music' || kind === 'manga'}
-		<div class="hd-card">
-			<span class="hd-card-ic" style:--c={kindLook(kind).color}><Icon name={kind === 'music' ? 'music' : 'image'} size={24} /></span>
-			<div>
-				<h2>{kind === 'music' ? 'Find an artist or album' : 'Find a manga'}</h2>
-				<p>{kind === 'music' ? 'Type a name in the box above. For the charts and new albums, open Music charts.' : 'Type a name in the box above. Harbor asks every manga site you turned on.'}</p>
-			</div>
-			{#if kind === 'music'}<a class="hd-btn" href={to('/explore?type=music')}>Music charts</a>{:else if manager}<a class="hd-btn" href={to('/library?kind=manga')}>Your manga</a>{/if}
+	{#if words.length > 1}
+		<div aria-live="polite">
+			{#if chips.length}
+				<p class="read" data-testid="discover-read">Harbor read that as {#each chips as c, i (c.label)}{#if c.fixed}<span class="word">{c.label}</span>{:else}<button type="button" class="word" onclick={() => { term = c.without; type(); }} aria-label="Take off {c.label}">{c.label}<Icon name="x" size={13} /></button>{/if}{i < chips.length - 1 ? ' ' : ''}{/each}</p>
+			{:else if fixed}
+				<p class="read">Showing <b>{fixed}</b>. Nothing is called “{words}”.</p>
+			{/if}
+			<h2 class="hb-sect">{results == null || (looking && !results.length) ? 'Looking…' : results.length ? `${results.length} found` : 'Nothing found'}</h2>
 		</div>
+		{#if results?.length}
+			<HarborCovers id="found" wrap kinds={kind === 'all'} covers={results} bind:open label="What Harbor found" {...shared} />
+		{:else if results && !looking}
+			<p class="none">{note || (hide ? 'You may have it already: turn off “Hide what I have” to see it.' : chips.length ? 'Take off one of the words above.' : 'Try fewer letters, or say what you are in the mood for, like “funny movies from the 90s”.')}</p>
+		{/if}
+		{#if others.length}
+			<h2 class="hb-sect">With those words in the name</h2>
+			<HarborCovers id="named" wrap kinds={kind === 'all'} covers={others} bind:open label="Names with those words" {...shared} />
+		{/if}
 	{:else}
-		{#each plan as r (r.key)}
-			{@const list = rows[r.query]}
-			{@const items = Array.isArray(list) ? hideHave(list, hide) : []}
-			{#if list === undefined || list === 'loading' || items.length > 0}
-				<section class="hd-rowbox" data-testid="harbor-discover-row">
-					<div class="hd-rowhead"><h2>{r.title}</h2>{#if r.note}<span>{r.note}</span>{/if}</div>
-					<div class="hd-covers">
-						{#if !Array.isArray(list)}
-							{#each [0, 1, 2, 3, 4, 5, 6, 7] as n (n)}<span class="hd-cover sk" aria-hidden="true"><span class="hd-pic"></span></span>{/each}
-						{:else}
-							{#each items.slice(0, 20) as i (i.kind + i.tmdb_id)}
-								{@const st = cardState(i)}
-								<div class="hd-cover">
-									<a class="hd-pic" href={coverHref(i)} aria-label={i.name}>
-										{#if i.poster}<img src={sized(i.poster, 'poster', 180)} alt="" loading="lazy" decoding="async" />{:else}<span class="hd-noart">{i.name}</span>{/if}
-										{#if st === 'here'}<span class="hd-badge here"><i></i>Here</span>{:else if st === 'asked'}<span class="hd-badge asked"><i></i>Asked</span>{/if}
-									</a>
-									{#if !st && mayAdd}<button type="button" class="hd-plus" aria-label="Add {i.name}" onclick={() => openAdd(i)}><Icon name="plus" size={18} /></button>{/if}
-									<a class="hd-name" href={coverHref(i)}>{i.name}</a>
-									<small>{coverSub(i, r)}</small>
-								</div>
-							{/each}
+		{#each plan as r (r.id)}
+			{@const v = rowOf(r)}
+			{#if v === 'loading' || v === 'failed' || v.length || r.services}
+				<section class="line" data-testid="discover-row-{r.id}">
+					<div class="rowh">
+						<h2 class="hb-sect">{r.title}</h2>
+						{#if r.services}
+							<div class="svc" role="group" aria-label="Streaming service">
+								{#each NEW_ON as s (s.id)}<button type="button" aria-pressed={service === s.id} onclick={() => setService(s.id)}>{s.name}</button>{/each}
+							</div>
 						{/if}
 					</div>
+					{#if v === 'loading'}
+						<div class="ghost" aria-hidden="true">{#each [1, 2, 3, 4, 5, 6, 7, 8] as i (i)}<span></span>{/each}</div>
+					{:else if v === 'failed'}
+						<p class="none">This row did not load. <button type="button" class="hb-btn" onclick={() => loadRow(r.path)}>Try again</button></p>
+					{:else if v.length}
+						<HarborCovers id={r.id} kinds={kind === 'all' && r.id !== 'anime'} covers={v} bind:open label={r.title} over={r.dated ? (c) => soonWords(c.out ?? '', now) : undefined} {...shared} />
+					{:else}
+						<p class="none">{hide ? 'You have everything new there.' : `Nothing new on ${NEW_ON.find((s) => s.id === service)?.name} for this tab.`}</p>
+					{/if}
 				</section>
 			{/if}
 		{/each}
+		{#if kind === 'manga'}<p class="none">Type the name of a series above. Harbor asks every manga site at once, then gets every chapter it can find.</p>{/if}
+		{#if kind === 'music'}<p class="none">Looking for something else? Type an artist above.</p>{/if}
 	{/if}
 </section>
 
-<HarborAddBox bind:pick={adding} ondone={added} />
-
 <style>
-	.hd { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; min-width: 0; padding: 0 0 64px; font-family: var(--font-ui); }
-	.hd-search { display: flex; align-items: center; gap: 14px; height: 60px; padding: 0 20px; border: 1px solid var(--line-strong); border-radius: var(--r-c); background: var(--surface-1); color: var(--text-muted); cursor: text; }
-	.hd-search.on, .hd-search:focus-within { border-color: var(--accent); }
-	.hd-search input { flex: 1; min-width: 0; border: 0; background: transparent; color: var(--text); font: 400 var(--fs-4)/1 var(--font-ui); outline: none; }
-	.hd-search input::placeholder { color: var(--text-faint); }
-	.hd-search input::-webkit-search-cancel-button { filter: grayscale(1); }
-	.hd-count { color: var(--text-muted); font-size: var(--fs-3); white-space: nowrap; }
-	kbd { padding: 2px 8px; border: 1px solid var(--line-strong); border-radius: var(--r-s); font: 500 var(--fs-2)/1.2 var(--font-ui); color: var(--text-faint); }
-	.hd-bar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-	.hd-grow { flex: 1; }
-	.hd-chips { display: flex; gap: 10px; overflow-x: auto; scrollbar-width: none; }
-	.hd-hide { display: inline-flex; align-items: center; gap: 10px; color: var(--text-muted); font: 500 var(--fs-2)/1 var(--font-ui); cursor: pointer; white-space: nowrap; }
-	.hd-hide input { position: absolute; opacity: 0; width: 1px; height: 1px; }
-	.hd-knob { position: relative; width: 42px; height: 24px; border-radius: var(--r-pill); background: var(--surface-3); }
-	.hd-knob::after { content: ''; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; transition: transform var(--speed-out); }
-	.hd-hide input:checked + .hd-knob { background: var(--accent-fill); }
-	.hd-hide input:checked + .hd-knob::after { transform: translateX(18px); }
-	.hd-hide input:focus-visible + .hd-knob, .hd-btn:focus-visible, .hd-plus:focus-visible, .hd-pic:focus-visible { outline: none; box-shadow: var(--focus-ring); }
-	.hd-note { margin: 12px 0; color: var(--text-muted); font-size: var(--fs-3); }
-	.hd-list { list-style: none; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: var(--r-c); background: var(--surface-1); overflow: hidden; }
-	.hd-row { display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; gap: 18px; align-items: center; min-height: 92px; padding: 12px 20px; border-top: 1px solid var(--line); }
-	.hd-row:first-child { border-top: 0; }
-	.hd-row:hover { background: var(--surface-2); }
-	.hd-thumb { width: 56px; height: 84px; border-radius: var(--r-s); overflow: hidden; background: var(--surface-3); display: grid; place-items: center; color: var(--text-faint); font-weight: 600; }
-	.hd-thumb img { width: 100%; height: 100%; object-fit: cover; }
-	.hd-words { display: grid; gap: 6px; min-width: 0; }
-	.hd-words a, .hd-words b { color: var(--text); font: 500 var(--fs-3)/1.25 var(--font-ui); text-decoration: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-	.hd-words a:hover { text-decoration: underline; }
-	.hd-words small { display: flex; align-items: center; gap: 8px; color: var(--text-muted); font-size: var(--fs-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-	.hd-words i { width: 7px; height: 7px; border-radius: 50%; background: var(--c); flex: none; }
-	.hd-words em { font-style: normal; }
-	.hd-act { display: flex; align-items: center; gap: 14px; justify-content: flex-end; }
-	.hd-said { display: inline-flex; align-items: center; gap: 8px; font-size: var(--fs-3); white-space: nowrap; }
-	.hd-said i { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
-	.hd-said.here { color: var(--ok-text); }
-	.hd-said.asked { color: var(--sea-requests); }
-	.hd-btn { display: inline-flex; align-items: center; gap: 7px; height: 40px; padding: 0 16px; border-radius: var(--r-b); border: 1px solid var(--line-strong); background: transparent; color: var(--text); font: 500 var(--fs-2)/1 var(--font-ui); text-decoration: none; white-space: nowrap; cursor: pointer; }
-	.hd-btn:hover { background: var(--surface-3); }
-	.hd-btn.add { border-color: transparent; background: var(--accent-fill); color: var(--accent-ink); font-weight: 600; }
-	.hd-btn.add:hover { background: var(--accent-fill-hover); }
-	.hd-rowbox { display: grid; gap: 12px; min-width: 0; }
-	.hd-rowhead { display: flex; align-items: baseline; gap: 12px; }
-	.hd-rowhead h2 { margin: 0; font: 600 var(--fs-4)/1.2 var(--font-ui); }
-	.hd-rowhead span { color: var(--text-muted); font-size: var(--fs-3); }
-	.hd-covers { display: grid; grid-auto-flow: column; grid-auto-columns: calc((100% - 7 * 18px) / 8); gap: 18px; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: thin; padding-bottom: 6px; }
-	.hd-cover { position: relative; display: grid; gap: 4px; min-width: 0; scroll-snap-align: start; }
-	.hd-pic { position: relative; display: block; aspect-ratio: 2 / 3; border-radius: var(--r-b); overflow: hidden; background: var(--surface-2); }
-	.hd-pic img { width: 100%; height: 100%; object-fit: cover; display: block; }
-	.hd-noart { position: absolute; inset: auto 10px 14px; color: var(--text); font: 600 var(--fs-2)/1.25 var(--font-ui); text-align: center; }
-	.hd-cover.sk .hd-pic { background: var(--surface-2); }
-	.hd-badge { position: absolute; top: 10px; left: 10px; display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border-radius: var(--r-s); background: rgb(8 14 22 / 82%); font: 500 var(--fs-2)/1 var(--font-ui); }
-	.hd-badge i { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
-	.hd-badge.here { color: #4ad295; }
-	.hd-badge.asked { color: #f472b6; }
-	.hd-plus { position: absolute; top: 10px; right: 10px; width: 38px; height: 38px; display: grid; place-items: center; border: 0; border-radius: var(--r-b); background: rgb(8 14 22 / 82%); color: #fff; cursor: pointer; }
-	.hd-plus:hover { background: var(--accent-fill); color: var(--accent-ink); }
-	.hd-name { margin-top: 6px; color: var(--text); font: 500 var(--fs-3)/1.25 var(--font-ui); text-decoration: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-	.hd-name:hover { text-decoration: underline; }
-	.hd-cover small { color: var(--text-muted); font-size: var(--fs-2); }
-	.hd-card { display: flex; align-items: center; gap: 18px; padding: 24px; border: 1px solid var(--line); border-radius: var(--r-c); background: var(--surface-1); }
-	.hd-card > div { flex: 1; }
-	.hd-card h2 { margin: 0 0 4px; font: 600 var(--fs-4)/1.3 var(--font-ui); }
-	.hd-card p { margin: 0; color: var(--text-muted); font-size: var(--fs-3); }
-	.hd-card-ic { width: 52px; height: 52px; flex: none; display: grid; place-items: center; border-radius: var(--r-c); background: color-mix(in srgb, var(--c) 16%, transparent); color: var(--c); }
-	@media (max-width: 1300px) { .hd-covers { grid-auto-columns: calc((100% - 5 * 16px) / 6); gap: 16px; } }
-	@media (max-width: 1000px) { .hd-covers { grid-auto-columns: calc((100% - 3 * 14px) / 4); gap: 14px; } }
+	.hd { min-width: 0; padding-bottom: 64px; font-family: var(--font-ui); }
+	.box { display: flex; align-items: center; gap: 13px; height: 58px; padding: 0 18px; border-radius: var(--r-c); background: var(--surface-1); color: var(--text-muted); cursor: text; }
+	.box:focus-within { box-shadow: var(--focus-ring); }
+	.box input { flex: 1; min-width: 0; height: 100%; border: 0; background: none; color: var(--text); font: 400 var(--fs-4)/1.2 var(--font-ui); outline: none; }
+	.box input::placeholder { color: var(--text-muted); opacity: 1; }
+	.box .hb-ib { margin-inline-end: -10px; }
+	.moods, .svc { display: flex; gap: 7px; overflow-x: auto; scrollbar-width: none; }
+	.moods::-webkit-scrollbar, .svc::-webkit-scrollbar { display: none; }
+	.moods { margin-top: 14px; }
+	.moods button { flex: none; height: 38px; padding: 0 15px; border: 0; border-radius: var(--r-pill); background: var(--surface-1); color: var(--text-muted); font: 400 var(--fs-2)/1 var(--font-ui); white-space: nowrap; cursor: pointer; }
+	.moods button:hover { color: var(--text); }
+	.moods button[aria-pressed='true'] { background: var(--accent-soft); color: var(--text); }
+	.kinds { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 0 24px; margin-top: 12px; border-bottom: 1px solid var(--line); }
+	.kinds .hb-tabs { border: 0; }
+	.hide { display: inline-flex; align-items: center; gap: 10px; min-height: 42px; padding: 0; border: 0; background: none; color: var(--text-muted); font: 400 var(--fs-2)/1.2 var(--font-ui); cursor: pointer; }
+	.hide:hover { color: var(--text); }
+	.hide i { width: 36px; height: 21px; padding: 3px; border-radius: var(--r-pill); background: var(--surface-3); box-shadow: inset 0 0 0 1px var(--text-muted); }
+	.hide i::after { content: ''; display: block; width: 15px; height: 15px; border-radius: 50%; background: var(--text-muted); transition: transform var(--speed-in); }
+	.hide[aria-checked='true'] i { background: var(--accent); box-shadow: none; }
+	.hide[aria-checked='true'] i::after { transform: translateX(15px); background: var(--surface-1); }
+	.rowh { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 26px 0 12px; }
+	.rowh .hb-sect { margin: 0; }
+	.svc { gap: 2px; }
+	.svc button { flex: none; height: 36px; padding: 0 12px; border: 0; border-radius: var(--r-b); background: none; color: var(--text-muted); font: 400 var(--fs-3)/1 var(--font-ui); white-space: nowrap; cursor: pointer; }
+	.svc button:hover { color: var(--text); }
+	.svc button[aria-pressed='true'] { background: var(--surface-2); color: var(--text); }
+	.read { margin: 20px 0 0; color: var(--text); font: 400 var(--fs-3)/2.1 var(--font-ui); }
+	.read b { font-weight: 500; }
+	.read + .hb-sect { margin-top: 14px; }
+	.word { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; margin-inline-start: 4px; padding: 0 12px; border: 0; border-radius: var(--r-pill); background: var(--accent-soft); color: var(--text); font: 400 var(--fs-3)/1.2 var(--font-ui); vertical-align: middle; }
+	button.word { cursor: pointer; }
+	button.word:hover { background: var(--surface-3); }
+	.none { max-width: 60ch; margin: 20px 0 0; color: var(--text-muted); font: 400 var(--fs-3)/1.5 var(--font-ui); }
+	.line .none { margin-top: 0; }
+	.none .hb-btn { margin-inline-start: 8px; }
+	.ghost { display: flex; gap: clamp(12px, 1.25vw, 18px); overflow: hidden; }
+	.ghost span { flex: 0 0 clamp(118px, 11.6vw, 160px); aspect-ratio: 2 / 3.55; border-radius: var(--r-cover); background: linear-gradient(var(--surface-1) 84%, transparent 0); }
+	.moods button:focus-visible, .svc button:focus-visible, .word:focus-visible, .hide:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 	@media (max-width: 767px) {
-		.hd-search { height: 54px; padding: 0 14px; }
-		.hd-search input { font-size: var(--fs-3); }
-		kbd { display: none; }
-		.hd-covers { grid-auto-columns: 40%; gap: 12px; }
-		.hd-row { grid-template-columns: 48px minmax(0, 1fr); gap: 12px; padding: 12px 14px; }
-		.hd-thumb { width: 48px; height: 72px; }
-		.hd-act { grid-column: 1 / -1; justify-content: flex-start; }
-		.hd-btn { height: 46px; padding: 0 18px; }
-		.hd-plus { width: 44px; height: 44px; }
-		.hd-card { flex-wrap: wrap; }
+		.box { height: 54px; padding-inline: 15px; }
+		.box input { font-size: var(--fs-3); }
+		.moods, .svc { margin-inline: -16px; padding-inline: 16px; }
+		.svc { flex-basis: calc(100% + 32px); }
+		.svc button { height: 42px; }
+		.moods button { height: 42px; }
+		.kinds { border: 0; }
+		.kinds .hb-tabs { width: 100%; gap: 20px; border-bottom: 1px solid var(--line); }
+		.rowh { margin-top: 22px; }
 	}
+	@media (prefers-reduced-motion: reduce) { .hide i::after { transition: none; } }
 </style>

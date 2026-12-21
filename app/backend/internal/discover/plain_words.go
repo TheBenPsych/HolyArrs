@@ -89,6 +89,8 @@ type PlainQuery struct {
 	Without []string `json:"without"`
 	// Series asks for the whole film series of the named movie ("harry potter collection").
 	Series bool `json:"series,omitempty"`
+	// MaxMinutes is the longest running time ("under 2 hours", Harbor); 0 means any.
+	MaxMinutes int `json:"max_minutes,omitempty"`
 	// Words are things the title is about, like "robot", matched in the overview.
 	Words []string `json:"words"`
 }
@@ -385,7 +387,7 @@ func allGenres(low []string) bool {
 
 // stop reports whether w ends the run of words after "with".
 func stop(w string) bool {
-	return kinds[w] != "" || decade(w) > 0 || year(w) > 0 || w == "with" || w == "from" || w == "in" ||
+	return kinds[w] != "" || without[w] || decade(w) > 0 || year(w) > 0 || w == "with" || w == "from" || w == "in" ||
 		w == "after" || w == "before" || w == "since" || w == "and" || w == "on" || w == "at" || w == "starring" || w == "about" || w == "where" || w == "who"
 }
 

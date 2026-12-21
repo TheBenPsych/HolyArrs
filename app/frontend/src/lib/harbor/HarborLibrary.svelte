@@ -163,7 +163,7 @@
 		return u.pathname + u.search;
 	}
 	const sortItems = $derived<MenuItem[]>((Object.keys(LIB_SORT_NAME) as LibSort[]).map((s) => ({ label: LIB_SORT_NAME[s], checked: s === sort, onselect: () => goto(href({ order: s === 'added' ? null : s }), { reset: false }) })));
-	const addHref = $derived(kind === 'manga' ? to('/library/manga') : kind === 'artist' ? to('/explore?kind=music') : to('/explore'));
+	const addHref = $derived(kind === 'manga' ? to('/library/manga') : kind === 'artist' ? to('/discover?kind=music') : to(kind === 'movie' || kind === 'show' || kind === 'anime' ? `/discover?kind=${kind}` : '/discover'));
 
 	// The A to Z jump bar: sorts A to Z if needed, then goes to the first title of that letter.
 	async function jump(letter: string) {

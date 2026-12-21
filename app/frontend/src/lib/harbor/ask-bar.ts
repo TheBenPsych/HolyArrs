@@ -20,14 +20,13 @@ export type AskCommand =
 /** Places and settings you can jump to by name. Several words can lead to one place. */
 export const JUMPS: { words: string[]; href: string; label: string }[] = [
 	{ words: ['today', 'home'], href: '/', label: 'Home' },
-	{ words: ['board'], href: '/board', label: 'the old Board' },
-	{ words: ['discover', 'explore', 'popular', 'trending'], href: '/discover', label: 'Discover' },
+	{ words: ['discover', 'explore', 'popular', 'trending', 'search'], href: '/discover', label: 'Discover' },
 	{ words: ['shelves', 'library'], href: '/library', label: 'the Library' },
 	{ words: ['tower', 'status', 'health'], href: '/tower', label: 'Tower' },
 	{ words: ['jobs', 'tasks'], href: '/tower?tab=jobs', label: 'Tower › Jobs' },
 	{ words: ['rules'], href: '/tower?tab=rules', label: 'Tower › Rules' },
 	{ words: ['calendar', 'coming up', 'tonight'], href: '/calendar', label: 'the Calendar' },
-	{ words: ['requests'], href: '/requests', label: 'Requests' },
+	{ words: ['requests', 'board'], href: '/requests', label: 'Requests' },
 	{ words: ['downloads', 'queue'], href: '/downloads', label: 'Downloads' },
 	{ words: ['history'], href: '/downloads/history', label: 'History' },
 	{ words: ['settings'], href: '/settings', label: 'Settings' },

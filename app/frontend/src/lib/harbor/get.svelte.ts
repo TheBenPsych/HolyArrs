@@ -33,13 +33,13 @@ export async function harborGet(kind: 'movie' | 'show', tmdb: string, name: stri
 				await api.post(`/asks/${r.ask.id}/approve`, { note: '', library_folder_id: 0, pick_rules_id: 0 });
 				state = 'approved';
 			} catch {
-				// It stays asked; the Board shows it.
+				// It stays asked; Requests shows it.
 			}
 		}
 		gotten.set(key, { ask: state });
-		if (state === 'approved') toasts.push(`Getting ${name}`, 'ok', { body: 'It follows your quality rules (1080p at most). Watch it on the Board.' });
+		if (state === 'approved') toasts.push(`Getting ${name}`, 'ok', { body: 'It follows your quality rules (1080p at most). Watch it on Home.' });
 		else if (r.joined) toasts.push(`${name} was already asked for`, 'ok', { body: 'Harbor is on it.' });
-		else toasts.push(`Asked for ${name}`, 'ok', { body: 'It waits for a yes on the Board.' });
+		else toasts.push(`Asked for ${name}`, 'ok', { body: 'It waits for a yes on Requests.' });
 		void refreshInbox();
 	} catch (err) {
 		if (err instanceof ApiError && err.status === 409 && typeof err.body.title_id === 'number') {

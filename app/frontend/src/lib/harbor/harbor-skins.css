@@ -115,10 +115,11 @@ html[data-skin='retro'] :is(input[type='checkbox'], input[type='radio']) { accen
 /* Cards and tiles: raised grey panels. */
 html[data-skin='retro'] main :is(.card, .tile, .ui-poster-card, .ui-wide) { border: 0 !important; box-shadow: var(--w95-raised); background: var(--w95-face); }
 /* The tide look's panels and buttons (harbor-deck.css) as bevelled ones. */
-html[data-skin='retro'] main :is(.hb-deck, .stuck) { box-shadow: var(--w95-raised); }
+html[data-skin='retro'] main :is(.hb-deck, .stuck, article.rq, section.open) { box-shadow: var(--w95-raised); }
 html[data-skin='retro'] .hb-btn:not(.q) { background: var(--w95-face); color: var(--text); box-shadow: var(--w95-raised); }
 html[data-skin='retro'] .hb-btn:not(.q):active { box-shadow: var(--w95-sunk); }
 html[data-skin='retro'] .hb-btn.y { outline: 1px solid var(--w95-dk); outline-offset: -1px; font-weight: 600; }
+html[data-skin='retro'] .seg button[aria-pressed='true'] { background: #fff; box-shadow: var(--w95-sunk); }
 html[data-skin='retro'] .ui-seg { background: var(--w95-face); box-shadow: var(--w95-sunk); border: 0; }
 
 /* Progress bars: chunky blue blocks. */

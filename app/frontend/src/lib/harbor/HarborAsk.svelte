@@ -39,7 +39,7 @@
 		if ((r.kind === 'movie' || r.kind === 'show') && r.title_id) return to(`/library/${r.title_id}`);
 		if ((r.kind === 'movie' || r.kind === 'show') && r.tmdb) return to(detailPath(r.kind, r.tmdb));
 		if (r.kind === 'artist' && r.mbid) return artistHref(r.mbid);
-		return to(`/search?q=${encodeURIComponent(r.name)}`);
+		return to(`/discover?q=${encodeURIComponent(r.name)}`);
 	}
 
 	let asks: Ask[] | null = null;
@@ -76,7 +76,7 @@
 					}
 				: { says: 'Only people who look after downloads can do that', enter: '', run: () => {} };
 		} else if (c.kind === 'get') {
-			plan = { says: `Looking for “${c.q}”…`, enter: 'search', run: () => goto(to(`/search?q=${encodeURIComponent(c.q)}`)) };
+			plan = { says: `Looking for “${c.q}”…`, enter: 'search', run: () => goto(to(`/discover?q=${encodeURIComponent(c.q)}`)) };
 			await new Promise((r) => setTimeout(r, 200));
 			if (my !== seq) return;
 			try {
@@ -85,19 +85,19 @@
 				const hit = (a.items ?? []).find((r) => r.kind === 'movie' || r.kind === 'show' || r.kind === 'artist');
 				plan = hit
 					? { says: `Ask for ${hit.name}`, detail: hit.sub, enter: 'open it and ask', run: () => goto(rowHref(hit)) }
-					: { says: `Nothing called “${c.q}” found yet`, enter: 'search everywhere', run: () => goto(to(`/search?q=${encodeURIComponent(c.q)}`)) };
+					: { says: `Nothing called “${c.q}” found yet`, enter: 'search everywhere', run: () => goto(to(`/discover?q=${encodeURIComponent(c.q)}`)) };
 			} catch {
 				// Keep the plain search plan.
 			}
 		} else if (c.kind === 'why') {
-			plan = { says: 'Reading the requests…', enter: 'search', run: () => goto(to(`/search?q=${encodeURIComponent(c.q)}`)) };
+			plan = { says: 'Reading the requests…', enter: 'search', run: () => goto(to(`/discover?q=${encodeURIComponent(c.q)}`)) };
 			try {
 				const list = await readAsks();
 				if (my !== seq) return;
 				const a = bestMatch(list, c.q);
 				plan = a
 					? { says: a.name, detail: story(a), enter: 'open its request', run: () => goto(to(`/requests?ask=${a.id}`)) }
-					: { says: `No request for “${c.q}” yet`, detail: 'Nobody has asked for it, so Harbor is not looking for it.', enter: 'search for it', run: () => goto(to(`/search?q=${encodeURIComponent(c.q)}`)) };
+					: { says: `No request for “${c.q}” yet`, detail: 'Nobody has asked for it, so Harbor is not looking for it.', enter: 'search for it', run: () => goto(to(`/discover?q=${encodeURIComponent(c.q)}`)) };
 			} catch {
 				// Keep the plain search plan.
 			}

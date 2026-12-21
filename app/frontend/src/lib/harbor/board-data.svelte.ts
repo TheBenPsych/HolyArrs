@@ -22,6 +22,13 @@ const ALL_DOWNLOADS = '/downloads/view?limit=100&outside_limit=2000';
 /** Only downloads for requests (what a member may see). */
 const ASKED_DOWNLOADS = '/downloads/view?asked=1';
 
+/** What an approver changed before saying yes. */
+export interface ApproveHow {
+	library_folder_id: number;
+	pick_rules_id: number;
+	seasons: number[];
+}
+
 export function createBoardData() {
 	let asks = $state.raw<Ask[]>([]);
 	let downloads = $state.raw<DownloadRow[]>([]);
@@ -116,9 +123,9 @@ export function createBoardData() {
 	);
 	const cards = $derived<BoardCard[]>(boardCards({ asks: shownAsks, live: titleLive, downloads: manager ? downloads : [], rows: downloads, now }));
 
-	/** Sends one answer. keepalive: it still goes out while the tab closes. */
-	const send = (id: number, yes: boolean, note: string) =>
-		api.request(`/asks/${id}/${yes ? 'approve' : 'turn-down'}`, { method: 'POST', body: yes ? { note, library_folder_id: 0, pick_rules_id: 0 } : { note }, keepalive: true });
+	/** Sends one answer. keepalive: it still goes out while the tab closes. how: another folder, rule or fewer seasons ("Change it"). */
+	const send = (id: number, yes: boolean, note: string, how: Partial<ApproveHow> = {}) =>
+		api.request(`/asks/${id}/${yes ? 'approve' : 'turn-down'}`, { method: 'POST', body: yes ? { note, library_folder_id: 0, pick_rules_id: 0, ...how } : { note }, keepalive: true });
 	const nameOf = (id: number) => asks.find((x) => x.id === id)?.name ?? 'the request';
 	const refused = (id: number, name: string, e: unknown) => {
 		mark([id], null);
@@ -144,7 +151,7 @@ export function createBoardData() {
 	 * answerSoon shows the answer at once and offers Undo (and "Say why" for a
 	 * no). It is only sent when the Undo runs out, so an Undo costs nothing.
 	 */
-	function answerSoon(ids: number | number[], yes: boolean) {
+	function answerSoon(ids: number | number[], yes: boolean, how?: Partial<ApproveHow>) {
 		const list = Array.isArray(ids) ? ids : [ids];
 		if (!list.length) return;
 		const names = list.map(nameOf);
@@ -156,7 +163,7 @@ export function createBoardData() {
 			commit: async (reason) => {
 				await Promise.all(
 					list.map((id, i) =>
-						send(id, yes, reason).then(
+						send(id, yes, reason, how).then(
 							() => void sent.add(id),
 							(e) => refused(id, names[i], e)
 						)

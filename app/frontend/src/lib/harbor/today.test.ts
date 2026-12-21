@@ -61,7 +61,7 @@ describe('Ask bar', () => {
 		expect(ask('get dune part three')).toEqual({ kind: 'get', q: 'dune part three' });
 		expect(ask('Why is One Piece missing?')).toEqual({ kind: 'why', q: 'One Piece' });
 		expect(ask('subtitles')).toMatchObject({ kind: 'go', href: '/settings/subtitles' });
-		expect(ask('board')).toMatchObject({ kind: 'go', href: '/board' });
+		expect(ask('board')).toMatchObject({ kind: 'go', href: '/requests' });
 	});
 	it('reads the quick actions', () => {
 		expect(ask('approve all')).toEqual({ kind: 'approveAll' });

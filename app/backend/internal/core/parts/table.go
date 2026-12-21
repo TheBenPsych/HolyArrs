@@ -619,6 +619,8 @@ var routeOwners = map[string]Owner{
 	"GET /api/v1/harbor/home/report":                 Core,
 	"GET /api/v1/harbor/missing":                     Media,
 	"GET /api/v1/harbor/usual-times":                 Media,
+	"GET /api/v1/harbor/soon":                        Media,
+	"GET /api/v1/harbor/sizes":                       Media,
 	"GET /api/v1/harbor/askers":                      wishlist,
 	"GET /api/v1/harbor/shrinker":                    Core,
 	"POST /api/v1/harbor/shrinker/action":            Core,

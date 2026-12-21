@@ -80,6 +80,8 @@ type Request struct {
 	// all of. Lang is an original language and Cert the highest US movie
 	// certification.
 	Genres, Without, Lang, Cert string
+	// MaxMinutes is the longest running time (Harbor: "under 2 hours").
+	MaxMinutes int `json:",omitempty"`
 	// Scope is ScopeShared for region-wide lists. It is left out of the cache
 	// key so it never splits a shared list.
 	Scope string
@@ -531,6 +533,10 @@ func Kinds(sw string) []string {
 // String is the cache key of the Request. It leaves out Scope, so a shared
 // list is never split from an identical member one.
 func (q Request) String() string {
+	if n := q.MaxMinutes; n > 0 { // Harbor: a list by running time is its own list
+		q.MaxMinutes = 0
+		return q.String() + fmt.Sprintf("|m=%d", n)
+	}
 	if q.AirFrom != "" || q.AirTo != "" || q.Types != "" {
 		return fmt.Sprintf("%s|%s|%s|%s|%s|%s|%s|%s|%.1f|%d|%d|%s|%s|a=%s-%s|t=%s", q.List, q.Kind, q.Ref, q.Genre, q.From, q.To, q.Services, q.Region, q.MinVote, q.MinVotes, q.MaxVotes, q.Sort, q.Keywords, q.AirFrom, q.AirTo, q.Types)
 	}

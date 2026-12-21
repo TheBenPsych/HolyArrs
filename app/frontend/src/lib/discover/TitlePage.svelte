@@ -548,11 +548,11 @@
 		].filter((x): x is { name: string; href: string } => !!x);
 	});
 	// The breadcrumb's parent for a page opened fresh is the title's section (Movies or TV shows). From the Library grid it goes back to the grid with its filters (backHref).
-	// Harbor: Library › Anime (or Movies, Shows) for a title on the shelves, Explore for one that is not.
+	// Harbor: Library › Anime (or Movies, Shows) for a title on the shelves, Discover for one that is not.
 	const harborCrumbs = $derived(
 		owned
 			? [{ href: to('/library'), label: 'Library' }, { href: backHref ?? to(`/library?kind=${isAnimeTitle(owned) ? 'anime' : owned.kind}`), label: isAnimeTitle(owned) ? 'Anime' : owned.kind === 'show' ? 'Shows' : 'Movies' }]
-			: [{ href: to('/explore'), label: 'Explore' }]
+			: [{ href: to('/discover'), label: 'Discover' }]
 	);
 	// Title page sections from running plugins, for titles in the Library: plain data drawn here.
 	let pluginSections = $state<PluginCard[]>([]);

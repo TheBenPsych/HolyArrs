@@ -49,14 +49,17 @@ describe('harborSideMenu', () => {
 		expect(m.groups[0].rows[2].badge).toBe(3);
 	});
 
-	it('keeps every old page as a tab of its row', () => {
+	it('keeps every other page as a tab of its row', () => {
 		const m = harborSideMenu(owner, { manager: true });
 		const rows = [...m.groups.flatMap((g) => g.rows), ...m.bottom];
 		const tabs = (id: string) => rows.find((r) => r.id === id)!.tabs.map((t) => t.href);
-		expect(tabs('discover')).toEqual(expect.arrayContaining(['/explore', '/popular', '/search']));
+		// Explore, New & Popular, Search and the Board became part of Discover and Requests.
+		expect(tabs('discover')).toEqual(['/discover']);
+		expect(tabs('requests')).toEqual(['/requests']);
 		expect(tabs('movies')).toEqual(expect.arrayContaining(['/library/stats', '/library/tidy']));
 		expect(tabs('tower')).toEqual(expect.arrayContaining(['/tower', '/health', '/plugins', '/tower?tab=jobs']));
-		for (const s of owner) for (const i of s.items) expect(rows.some((r) => r.tabs.some((t) => t.href === i.href))).toBe(true);
+		const gone = new Set(['/explore', '/popular']);
+		for (const s of owner) for (const i of s.items) if (!gone.has(i.href)) expect(rows.some((r) => r.tabs.some((t) => t.href === i.href))).toBe(true);
 	});
 
 	it('shows family members only what HolyArrs lets them open', () => {

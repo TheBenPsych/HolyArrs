@@ -19,5 +19,6 @@
   "Without": "s",
   "Lang": "s",
   "Cert": "s",
+  "MaxMinutes": 7,
   "Scope": "s"
 }

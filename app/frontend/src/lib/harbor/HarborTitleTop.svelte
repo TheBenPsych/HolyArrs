@@ -58,7 +58,7 @@
 		if (story) return story.sentence;
 		if (got?.titleId) return 'It is already in your library.';
 		if (got?.ask === 'approved' || d.ask?.state === 'approved') return 'Harbor is getting it, following your quality rules (1080p at most).';
-		if (got?.ask || d.ask) return d.ask?.mine || got?.ask ? 'You asked for it. It waits for a yes on the Board.' : 'Someone asked for it. It waits for a yes on the Board.';
+		if (got?.ask || d.ask) return d.ask?.mine || got?.ask ? 'You asked for it. It waits for a yes on Requests.' : 'Someone asked for it. It waits for a yes on Requests.';
 		if (d.neverAdd) return 'This one was turned down, so Harbor will not get it.';
 		return 'Not in your library yet.';
 	});
