@@ -9,10 +9,9 @@
 	import Icon from '#lib/ui/Icon.svelte';
 	import { api } from '#lib/core/api.ts';
 	import { to } from '#lib/core/paths.ts';
-	import { bytes } from '#lib/core/format.ts';
 	import type { EventPage, EventRecord, ReleasePage, ReleaseView } from '#lib/core/types.ts';
 	import HarborTide from './HarborTide.svelte';
-	import { STORY_QUERY, clockWords, copyWords, epShort, storyOf, waitWords, whyNot, type ProblemItem } from './activity.ts';
+	import { STORY_QUERY, clockWords, copyWords, epShort, sizeShort, storyOf, waitWords, whyNot, type ProblemItem } from './activity.ts';
 	import type { createFixes } from './fixes.svelte.ts';
 
 	let { problem = $bindable(null), fixes }: { problem?: ProblemItem | null; fixes: ReturnType<typeof createFixes> } = $props();
@@ -111,7 +110,7 @@
 							<li>
 								<div>
 									<b>{copyWords(r)}</b>
-									<small>{[bytes(r.size), r.source_name, r.seeders != null ? `${r.seeders} sharing it` : ''].filter(Boolean).join(', ')}</small>
+									<small>{[sizeShort(r.size), r.source_name, r.seeders != null ? `${r.seeders} sharing it` : ''].filter(Boolean).join(', ')}</small>
 									<small class:bad={!!no} class:ok={!no}>{no || 'Passed every check'}</small>
 									<small class="file">{r.name}</small>
 								</div>

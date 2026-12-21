@@ -6,15 +6,13 @@
 // Coming in, then Next up. A problem opens a drawer that tells the story of
 // what Harbor tried, with three choices: Wait, Choose a copy, Stop looking.
 // History: plain sentences grouped by day, with Put it back for anything in
-// the recycle bin. Calendar: each card says if it is here, or when Harbor
-// usually gets it.
+// the recycle bin (the day by day list is in past.ts). The Calendar's words are in when.ts.
 
 import { downloadProblem as dlProblem, stageOf } from '#lib/downloads/index.ts';
-import { itemDot, ymd } from '#lib/discover/index.ts';
+import { ymd } from '#lib/discover/index.ts';
 import { readTags } from '#lib/mediafiles/index.ts';
-import { bytes } from '#lib/core/format.ts';
 import { plainReason } from '#lib/core/plain.ts';
-import type { CalendarEntry, Decision, DownloadRow, EventRecord, ReleaseView, TitleView } from '#lib/core/types.ts';
+import type { Decision, DownloadRow, EventRecord, ReleaseView, TitleView } from '#lib/core/types.ts';
 import { rowWhat } from './board.ts';
 import { shelfOf, type ShelfId } from './shelves.ts';
 
@@ -286,7 +284,7 @@ export function flowItems(rows: DownloadRow[], problemKeys: Set<string>, titles:
 			what,
 			line,
 			progress: Math.max(0, Math.min(1, r.progress ?? 0)),
-			done: r.size ? `${bytes((r.progress ?? 0) * r.size)} of ${bytes(r.size)}` : '',
+			done: r.size ? `${sizeShort((r.progress ?? 0) * r.size)} of ${sizeShort(r.size)}` : '',
 			speed: rate(r.speed),
 			left: leftWords(r.eta),
 			why: r.outside ? '' : whyWords(r),
@@ -424,8 +422,8 @@ export const HISTORY_CHIPS: { id: HistoryChip; label: string; kinds: string[] }[
 	{ id: 'all', label: 'Everything', kinds: [] },
 	{ id: 'arrived', label: 'Arrived', kinds: ['import_done', 'import_partly_done'] },
 	{ id: 'better', label: 'Better copies', kinds: ['file_replaced'] },
-	{ id: 'skipped', label: 'Skipped', kinds: ['release_turned_down', 'download_failed', 'download_vanished', 'import_failed', 'import_rejected', 'stopped_looking'] },
-	{ id: 'asked', label: 'Asked', kinds: ['ask_made', 'ask_approved', 'ask_turned_down', 'ask_not_added'] },
+	{ id: 'skipped', label: 'Turned away', kinds: ['release_turned_down', 'download_failed', 'download_vanished', 'import_failed', 'import_rejected', 'stopped_looking'] },
+	{ id: 'asked', label: 'Requests', kinds: ['ask_made', 'ask_approved', 'ask_turned_down', 'ask_not_added'] },
 	{ id: 'subtitles', label: 'Subtitles', kinds: ['subtitle_saved', 'subtitle_upgraded', 'subtitle_synced'] },
 	{ id: 'removed', label: 'Removed', kinds: ['title_removed', 'episodes_removed', 'movie_file_removed', 'file_held', 'download_removed'] }
 ];
@@ -449,7 +447,15 @@ export interface HistoryLine {
 	titleId: number | null;
 	/** Put it back is offered (the files sit in the recycle bin). */
 	undo: boolean;
+	/** The event's own kind, and its parts, to fold twelve episodes of one show into one line (past.ts). */
+	what: string;
+	name: string;
+	ep: string;
+	bytes: number;
 }
+
+/** "8.1 GB", counted the way a drive's box does, so a file and the space left add up on every page. */
+export const sizeShort = (n: number): string => (n >= 1e12 ? `${(n / 1e12).toFixed(1)} TB` : n >= 1e10 ? `${Math.round(n / 1e9)} GB` : n >= 1e9 ? `${(n / 1e9).toFixed(1)} GB` : n > 0 ? `${Math.max(1, Math.round(n / 1e6))} MB` : '0 MB');
 
 /** "S4 E2" from "S04E02" or "S4E2"; anything else as it is. */
 export function epShort(ep: string | undefined): string {
@@ -458,11 +464,11 @@ export function epShort(ep: string | undefined): string {
 }
 
 const UNDO_KINDS = new Set(['file_replaced', 'movie_file_removed', 'episodes_removed', 'title_removed', 'file_held']);
-/** How long the recycle bin keeps files. */
+/** How long the recycle bin keeps files unless Settings says otherwise (0 there: until it is emptied). */
 export const BIN_DAYS = 7;
 
 /** One event as a plain sentence ("Sinners arrived in Movies"). */
-export function historyLine(e: EventRecord, titles: Map<number, TitleView>, now = new Date()): HistoryLine {
+export function historyLine(e: EventRecord, titles: Map<number, TitleView>, now = new Date(), keepDays = BIN_DAYS): HistoryLine {
 	const d = e.Data ?? {};
 	const t = e.TitleID ? titles.get(e.TitleID) : undefined;
 	const kind = t ? shelfOf(t) : null;
@@ -473,13 +479,14 @@ export function historyLine(e: EventRecord, titles: Map<number, TitleView>, now 
 	const asked = (e.asked_names ?? []).filter(Boolean)[0];
 	const release = str(d.release) || str(d.release_name);
 	const sizeN = typeof d.size === 'number' ? d.size : typeof d.new_size === 'number' ? d.new_size : 0;
-	const size = sizeN > 0 ? bytes(sizeN as number) : '';
+	const size = sizeN > 0 ? sizeShort(sizeN) : '';
 	const site = str(d.source) || str(d.source_name);
 	const why = str(d.reason) || str(d.why);
-	const base = { key: `e${e.ID}`, id: e.ID, kind, at: e.At, titleId: e.TitleID };
-	const recent = now.getTime() - Date.parse(e.At) < BIN_DAYS * 86_400_000;
+	const base = { key: `e${e.ID}`, id: e.ID, kind, at: e.At, titleId: e.TitleID, what: e.Kind, name, ep, bytes: sizeN };
+	const recent = !keepDays || now.getTime() - Date.parse(e.At) < keepDays * 86_400_000;
+	const inBin = keepDays ? `in the recycle bin for ${keepDays} days` : 'in the recycle bin';
 	const undo = recent && UNDO_KINDS.has(e.Kind) && !(e.Kind === 'title_removed' && d.delete_files !== true);
-	const join = (...p: (string | false | undefined)[]) => p.filter(Boolean).join(' · ');
+	const join = (...p: (string | false | undefined)[]) => p.filter(Boolean).join(', ');
 	switch (e.Kind) {
 		case 'import_done':
 		case 'import_partly_done':
@@ -487,18 +494,18 @@ export function historyLine(e: EventRecord, titles: Map<number, TitleView>, now 
 		case 'file_replaced': {
 			const from = str(d.old_quality);
 			const to = str(d.new_quality) || e.version;
-			return { ...base, head: `${full} got a better copy`, sub: join(from && to ? `${from} to ${to}` : to, 'old copy moved to the recycle bin'), icon: 'arrow', tone: 'info', undo };
+			return { ...base, head: `${full} got a better copy`, sub: join(from && to ? `${from} to ${to}` : to, undo && 'the old copy is in the recycle bin'), icon: 'arrow', tone: 'info', undo };
 		}
 		case 'release_turned_down': {
 			const td = turnedDown(e);
-			return { ...base, head: `Skipped a ${/fake|password|exe|virus/i.test(td.why) ? 'fake ' : ''}copy of ${full}`, sub: join(td.why, "blocked so it won't be picked again"), icon: 'x', tone: 'fail', undo: false };
+			return { ...base, head: `Skipped a ${/fake|password|exe|virus/i.test(td.why) ? 'fake ' : ''}copy of ${full}`, sub: join(td.why, "blocked so it won't be picked again"), icon: 'x', tone: 'idle', undo: false };
 		}
 		case 'download_failed':
 		case 'download_vanished':
 			return { ...base, head: `The download of ${full} failed`, sub: join(why.replace(/\.$/, ''), 'Harbor looks for another copy'), icon: 'x', tone: 'fail', undo: false };
 		case 'import_failed':
 		case 'import_rejected':
-			return { ...base, head: `A copy of ${full} was turned away`, sub: join(why.replace(/\.$/, ''), release), icon: 'x', tone: 'fail', undo: false };
+			return { ...base, head: `A copy of ${full} was turned away`, sub: join(why.replace(/\.$/, ''), release), icon: 'x', tone: e.Kind === 'import_failed' ? 'fail' : 'idle', undo: false };
 		case 'stopped_looking':
 			return { ...base, head: `Stopped looking for ${full}`, sub: who ? `${who} did this` : '', icon: 'x', tone: 'idle', undo: false };
 		case 'needs_decision':
@@ -519,11 +526,11 @@ export function historyLine(e: EventRecord, titles: Map<number, TitleView>, now 
 			return { ...base, head: `${verb} for ${full}`, sub: site ? `From ${site}` : '', icon: 'subtitle', tone: 'idle', undo: false };
 		}
 		case 'title_removed':
-			return { ...base, head: `Removed ${name}${d.delete_files === true ? ' from the disk' : ' from Harbor'}`, sub: join(who ? (who === 'you' ? 'You did this' : `${who} did this`) : '', size && `${size} freed`, undo && `in the recycle bin for ${BIN_DAYS} days`, d.delete_files !== true && 'the files stay'), icon: 'folder', tone: 'idle', undo };
+			return { ...base, head: `Removed ${name}${d.delete_files === true ? ' from the disk' : ' from Harbor'}`, sub: join(who ? (who === 'you' ? 'You did this' : `${who} did this`) : '', size && `${size} freed`, undo && inBin, d.delete_files !== true && 'the files stay'), icon: 'folder', tone: 'idle', undo };
 		case 'episodes_removed':
 		case 'movie_file_removed':
 		case 'file_held':
-			return { ...base, head: `Removed ${full} from the disk`, sub: join(who && `${who} did this`, size && `${size} freed`, undo && `in the recycle bin for ${BIN_DAYS} days`), icon: 'folder', tone: 'idle', undo };
+			return { ...base, head: `Removed ${full} from the disk`, sub: join(who && `${who} did this`, size && `${size} freed`, undo && inBin), icon: 'folder', tone: 'idle', undo };
 		case 'download_removed':
 			return { ...base, head: `Removed the download of ${full}`, sub: who ? `${who} did this` : '', icon: 'folder', tone: 'idle', undo: false };
 		case 'title_added':
@@ -561,73 +568,4 @@ export function byDayGroups<T extends { at: string }>(lines: T[], now = new Date
 export function heldForEvent<T extends { id: number; title_id: number; deleted_at: string }>(files: T[], e: Pick<EventRecord, 'TitleID' | 'At'>): T[] {
 	const at = Date.parse(e.At);
 	return files.filter((f) => f.title_id === e.TitleID && Math.abs(Date.parse(f.deleted_at) - at) <= 120_000);
-}
-
-/** Finished keeps 30 days. */
-export const FINISHED_DAYS = 30;
-
-// ---------- Calendar ----------
-
-export type CalView = 'week' | 'month' | 'list';
-export type CalChip = 'all' | 'movies' | 'shows' | 'anime' | 'music' | 'books' | 'manga';
-
-export function readCalView(v: string | null, phone: boolean): CalView {
-	if (v === 'week' || v === 'month' || v === 'list') return phone ? 'list' : v;
-	return phone ? 'list' : 'week';
-}
-
-export interface Usual {
-	title_id: number;
-	delay_min: number;
-	samples: number;
-}
-
-export interface CardStatus {
-	/** Under the name: "S4 E2", "In cinemas", "Out on disc". */
-	what: string;
-	/** The dot line: "Here", "Gets it at 9 PM", "Just so you know". */
-	when: string;
-	tone: 'here' | 'getting' | 'soon' | 'info' | 'late';
-}
-
-/** What a calendar card says: here already, or when Harbor usually gets it. */
-export function cardStatus(e: CalendarEntry, usual: Usual | undefined, now = new Date()): CardStatus {
-	const dot = itemDot(e, ymd(now));
-	const ep = e.kind === 'episode' ? (e.season != null && e.episode != null ? (e.season === 0 ? `Special ${e.episode}` : `S${e.season} E${e.episode}`) : e.episode_name ?? '') : '';
-	const what = e.kind === 'episode' ? ep : e.kind === 'album' ? (e.album ?? 'New album') : e.kind === 'cinema' ? 'In cinemas' : e.kind === 'physical' ? 'Out on disc' : 'Out to stream';
-	if (dot === 'have') return { what, when: 'Here', tone: 'here' };
-	if (dot === 'getting') return { what, when: 'Coming in now', tone: 'getting' };
-	if (e.kind === 'cinema' || e.kind === 'physical') return { what, when: 'Just so you know', tone: 'info' };
-	if (dot === 'problem' || (dot === 'missing' && Date.parse(e.date) < now.getTime() - 86_400_000)) return { what, when: 'Not here yet, still looking', tone: 'late' };
-	if (e.kind === 'episode' && usual && usual.samples >= 2) {
-		const at = roundHalfHour(new Date(Date.parse(e.date) + usual.delay_min * 60_000));
-		const airDay = e.timed ? ymd(new Date(e.date)) : (e.air_day ?? ymd(new Date(e.date)));
-		const days = Math.round((Date.parse(ymd(at)) - Date.parse(airDay)) / 86_400_000);
-		if (days <= 0) return { what, when: `Gets it at ${clockWords(at)}`, tone: 'soon' };
-		if (days === 1) return { what, when: `Gets it the next day, ${clockWords(at)}`, tone: 'soon' };
-		return { what, when: `Usually ${days} days after it airs`, tone: 'soon' };
-	}
-	return { what, when: 'Gets it that day', tone: 'soon' };
-}
-
-/** Which calendar chip an entry belongs to. */
-export function calChipOf(e: CalendarEntry, titles: Map<number, TitleView>): CalChip {
-	if (e.kind === 'album') return 'music';
-	if (e.kind === 'episode') {
-		const t = titles.get(e.title_id);
-		return t && shelfOf(t) === 'anime' ? 'anime' : 'shows';
-	}
-	return 'movies';
-}
-
-/** Seven days from a Monday. */
-export function weekDays(monday: Date): Date[] {
-	return Array.from({ length: 7 }, (_, i) => new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + i));
-}
-
-/** The six weeks a month view shows (Monday first). */
-export function monthGrid(month: Date): Date[] {
-	const first = new Date(month.getFullYear(), month.getMonth(), 1);
-	const start = new Date(first.getFullYear(), first.getMonth(), first.getDate() - ((first.getDay() + 6) % 7));
-	return Array.from({ length: 42 }, (_, i) => new Date(start.getFullYear(), start.getMonth(), start.getDate() + i));
 }

@@ -57,7 +57,16 @@
 .hb-tabs a[aria-current] { color: var(--text); border-bottom-color: var(--accent); font-weight: 500; }
 .hb-tabs em { margin-inline-start: 6px; font-style: normal; color: var(--wait); }
 
+/* One of two or three: the lit one is on. Buttons, or links when it changes the address. */
+.hb-seg { display: flex; padding: 3px; border-radius: var(--r-b); background: var(--surface-2); }
+.hb-seg :is(button, a) { flex: 1; display: grid; place-items: center; min-height: 36px; padding: 0 9px; border: 0; border-radius: var(--r-s); background: none; color: var(--text-muted); font: 400 var(--fs-2)/1.1 var(--font-ui); text-decoration: none; white-space: nowrap; cursor: pointer; }
+.hb-seg a { min-width: 78px; }
+.hb-seg :is(button, a):hover { color: var(--text); }
+.hb-seg :is([aria-pressed='true'], [aria-current]), .hb-seg :is([aria-pressed='true'], [aria-current]):hover { background: var(--accent-fill); color: var(--accent-ink); font-weight: 500; }
+.hb-seg :is(button, a):focus-visible { outline: none; box-shadow: var(--focus-ring); }
+
 @media (max-width: 767px) {
+	.hb-seg :is(button, a) { min-height: 44px; }
 	.hb-deck { padding: 14px 16px; }
 	.hb-btn { min-height: 44px; }
 	/* A row with a choice: the words on top, wide buttons under them. */

@@ -78,6 +78,10 @@ type EventFilter struct {
 	// HideKinds drops Events of these exact kinds (from the list and the
 	// count), whatever Kinds asks for.
 	HideKinds []string
+	// FindLike keeps Events of the titles in FindTitles and those whose own
+	// words match this LIKE pattern (Harbor's find box).
+	FindLike   string
+	FindTitles []int64
 }
 
 // SetEventGuard sets the function that runs each event hook.
@@ -234,6 +238,14 @@ func (s *Store) Events(ctx context.Context, f EventFilter) ([]Event, int, error)
 		for _, k := range f.HideKinds {
 			args = append(args, k)
 		}
+	}
+	if f.FindLike != "" {
+		ids, err := json.Marshal(append([]int64{}, f.FindTitles...))
+		if err != nil {
+			return nil, 0, err
+		}
+		where = append(where, "(title_id IN (SELECT value FROM json_each(?)) OR summary LIKE ?)")
+		args = append(args, string(ids), f.FindLike)
 	}
 	if f.HideFeed {
 		where = append(where, "kind <> 'feed_checked'")

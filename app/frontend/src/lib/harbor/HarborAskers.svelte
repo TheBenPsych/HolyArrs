@@ -104,7 +104,7 @@
 			<div class="p">
 				<div class="who"><i aria-hidden="true">{r.name.trim().slice(0, 1).toUpperCase() || '?'}</i><div><b>{r.name}</b><small>{profile(r)}</small></div></div>
 				{#if r.user && rule && !fixedRule(r.user)}
-					<div class="seg" role="group" aria-label="{r.name}'s requests">
+					<div class="hb-seg" role="group" aria-label="{r.name}'s requests">
 						{#each RULES as x (x)}<button type="button" aria-pressed={rule === x} onclick={() => void setRule(r, x)}>{ASK_RULE_NAME[x]}</button>{/each}
 					</div>
 				{:else}<div class="soft">{rule ? 'Always yes' : ''}</div>{/if}
@@ -137,17 +137,13 @@
 	small { display: block; color: var(--text-muted); font: 400 var(--fs-2)/1.4 var(--font-ui); }
 	.soft { color: var(--text-muted); font: 400 var(--fs-2)/1.4 var(--font-ui); }
 	.came { color: var(--text); font: 400 var(--fs-3)/1.35 var(--font-ui); }
-	.seg { display: flex; padding: 3px; border-radius: var(--r-b); background: var(--surface-2); }
-	.seg button { flex: 1; min-height: 36px; padding: 0 9px; border: 0; border-radius: var(--r-s); background: none; color: var(--text-muted); font: 400 var(--fs-2)/1.1 var(--font-ui); white-space: nowrap; cursor: pointer; }
-	.seg button:hover { color: var(--text); }
-	.seg button[aria-pressed='true'] { background: var(--accent-fill); color: var(--accent-ink); font-weight: 500; }
 	.step { display: flex; align-items: center; gap: 4px; margin-bottom: 3px; }
 	.step button { width: 36px; height: 36px; padding: 0; border: 0; border-radius: var(--r-b); background: var(--surface-2); color: var(--text); font: 400 var(--fs-4)/1 var(--font-ui); cursor: pointer; }
 	.step button:hover:not(:disabled) { background: var(--surface-3); }
 	.step button:disabled { opacity: 0.4; cursor: default; }
 	.step span { min-width: 78px; color: var(--text); font: 400 var(--fs-3)/1 var(--font-ui); text-align: center; }
-	.seg button:focus-visible, .step button:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+	.step button:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 	.note { max-width: 72ch; margin: 14px 0 0; color: var(--text-muted); font: 400 var(--fs-2)/1.5 var(--font-ui); }
 	@media (max-width: 1100px) { .p { grid-template-columns: 1fr 1.3fr; } }
-	@media (max-width: 767px) { .p { grid-template-columns: minmax(0, 1fr); } .seg button, .step button { min-height: 44px; } .step button { width: 44px; } }
+	@media (max-width: 767px) { .p { grid-template-columns: minmax(0, 1fr); } .step button { min-height: 44px; } .step button { width: 44px; } }
 </style>

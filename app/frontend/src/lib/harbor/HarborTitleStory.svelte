@@ -8,8 +8,8 @@
 	import { api } from '#lib/core/api.ts';
 	import { session } from '#lib/core/session.svelte.ts';
 	import type { EventPage, EventRecord, TitleView } from '#lib/core/types.ts';
+	import { sizeShort } from './activity.ts';
 	import { STORY_KINDS, fileHeadline, fileLines, lookingLine, storySteps, type FileFacts, type MovieMore } from './title.ts';
-	import { bytes } from '#lib/core/format.ts';
 
 	let { title, name }: { title: TitleView; name: string } = $props();
 
@@ -103,7 +103,7 @@
 			<h2>Extras <span>{more.extras.length} in the movie's folder</span></h2>
 			<ul>
 				{#each more.extras as x, i (i)}
-					<li><span class="ic" aria-hidden="true"><Icon name={x.kind === 'trailer' ? 'play' : 'film'} size={16} /></span><span class="fw"><strong>{x.name}</strong><small>{[bytes(x.size), x.from].join(' · ')}</small></span></li>
+					<li><span class="ic" aria-hidden="true"><Icon name={x.kind === 'trailer' ? 'play' : 'film'} size={16} /></span><span class="fw"><strong>{x.name}</strong><small>{[sizeShort(x.size), x.from].join(' · ')}</small></span></li>
 				{/each}
 			</ul>
 		</div>
