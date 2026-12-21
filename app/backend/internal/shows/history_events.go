@@ -209,6 +209,16 @@ func listEvents(store *database.Store, md metadata.Provider, w http.ResponseWrit
 		}
 		f.SourceID = id
 	}
+	if v := q.Get("find"); v != "" {
+		if len(v) > 200 {
+			webserver.Fail(w, http.StatusBadRequest, "find is at most 200 letters")
+			return
+		}
+		if err := harborFind(r.Context(), store.Read(), &f, v); err != nil {
+			webserver.Internal(w, "api", err)
+			return
+		}
+	}
 	// Feed checks are routine: History's today look hides them with feed=0,
 	// unless the kinds ask for them.
 	f.HideFeed = q.Get("feed") == "0"

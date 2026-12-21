@@ -1,49 +1,28 @@
-<!-- Harbor's Calendar (redesign 3, part 4; Ben approved batch 5 on
-     2026-11-30). Week, Month and List. Each card says if it is here
-     already, or when Harbor usually gets it ("Gets it at 9 PM"), worked out
-     from when the last episodes of that show arrived. Cinema and disc dates
-     are "Just so you know". Phones get the List. HolyArrs's own Calendar
-     stays at ?old=1. -->
+<!-- Harbor's Calendar (redesign 4, batch 3, Ben 2026-12-21). Its name says what
+     comes out today. Days (the way it opens, computer and phone): what is still
+     missing from last week, today with big covers, then each day that has
+     something. Month: a page of the month with small covers; a day opens under
+     its week. A cover is grey while Harbor still needs it and fills with colour
+     as it downloads. HolyArrs's own Calendar stays at ?old=1. -->
 <script lang="ts">
-	import HarborEmpty from './HarborEmpty.svelte';
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
 	import Icon from '#lib/ui/Icon.svelte';
-	import HarborPageHead from './HarborPageHead.svelte';
 	import { api, message } from '#lib/core/api.ts';
 	import { to } from '#lib/core/paths.ts';
 	import { live } from '#lib/core/live.svelte.ts';
-	import { sized } from '#lib/core/tmdb-image.ts';
+	import { session } from '#lib/core/session.svelte.ts';
+	import { toasts } from '#lib/core/toasts.svelte.ts';
 	import type { CalendarEntry, TitleView } from '#lib/core/types.ts';
-	import { addDays, entryDay, entryHref, entryKey, weekStart, ymd } from '#lib/discover/index.ts';
+	import { addDays, searchBody, ymd } from '#lib/discover/index.ts';
 	import { libraryGrid } from '#lib/mediafiles/index.ts';
-	import { calChipOf, cardStatus, monthGrid, readCalView, weekDays, type CalChip, type CalView, type Usual } from './activity.ts';
+	import HarborTide from './HarborTide.svelte';
+	import { createBoardData } from './board-data.svelte.ts';
 	import type { BookDate, MangaComing } from './media.ts';
+	import { bookItems, calDays, calItems, calTitle, calUnder, mangaItems, monthGrid, readCalView, stillMissing, type CalChip, type CalDay, type CalItem, type Coming, type Usual } from './when.ts';
 
-	// Books, audiobooks and manga chapters (the music and books pick page,
-	// 2026-11-30) ride along as extra entries: books from Chaptarr through
-	// Glowfin's helper, manga from when each followed title's chapters usually come.
-	type Extra = { key: string; chip: CalChip; what: string; when: string; tone: string; href: string };
-	type CalEntry = CalendarEntry & { extra?: Extra };
-	function bookEntries(list: BookDate[]): CalEntry[] {
-		return list.filter((b) => b.date).map((b, i) => ({
-			title_id: 0, kind: 'digital', name: b.name, date: b.date,
-			extra: { key: `b${i}${b.date}${b.name}`, chip: 'books', what: `${b.author} · ${b.format === 'audiobook' ? 'audiobook' : 'ebook'}`, when: b.here ? 'Here' : 'Gets it that day', tone: b.here ? 'here' : 'soon', href: to('/books') }
-		}));
-	}
-	function mangaEntries(list: MangaComing[]): CalEntry[] {
-		return list.map((m) => ({
-			title_id: 0, kind: 'digital', name: m.title, date: m.date,
-			extra: { key: `m${m.title}${m.date}`, chip: 'manga', what: `Chapter ${m.chapter}`, when: m.usual ? `Expected (${m.usual})` : 'Expected', tone: 'soon', href: to(`/library/manga/series?title=${encodeURIComponent(m.title)}`) }
-		}));
-	}
-	const chipOf = (e: CalEntry, titles: Map<number, TitleView>): CalChip => e.extra?.chip ?? calChipOf(e, titles);
-	const statusOf = (e: CalEntry, u: Usual | undefined) => (e.extra ? { what: e.extra.what, when: e.extra.when, tone: e.extra.tone } : cardStatus(e, u));
-	const hrefOf = (e: CalEntry) => e.extra?.href ?? to(entryHref(e));
-	const keyOf = (e: CalEntry) => (e.extra ? `x${e.extra.key}` : entryKey(e));
-
-	const CHIPS: { id: CalChip; label: string }[] = [
-		{ id: 'all', label: 'Everything I follow' },
+	const KINDS: { id: CalChip; label: string }[] = [
+		{ id: 'all', label: 'Everything' },
 		{ id: 'movies', label: 'Movies' },
 		{ id: 'shows', label: 'Shows' },
 		{ id: 'anime', label: 'Anime' },
@@ -51,259 +30,345 @@
 		{ id: 'books', label: 'Books' },
 		{ id: 'manga', label: 'Manga' }
 	];
-	const CHIP_COLOR: Record<CalChip, string> = { all: 'var(--sea-calendar)', movies: 'var(--sea-movies)', shows: 'var(--sea-shows)', anime: 'var(--sea-anime)', music: 'var(--sea-music)', books: 'var(--sea-books)', manga: 'var(--sea-manga)' };
+	const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+	/** How far "Show two more weeks" and "Earlier days" go: half a year on, three months back. */
+	const MOST = { on: 13, back: 12 };
 
-	let phone = $state(false);
 	const params = $derived(page.url.searchParams);
-	const view = $derived<CalView>(readCalView(params.get('view'), phone));
-	const chip = $derived<CalChip>((CHIPS.find((c) => c.id === params.get('only'))?.id ?? 'all') as CalChip);
-	const today = new Date();
-	let anchor = $state(new Date(today.getFullYear(), today.getMonth(), today.getDate()));
+	const view = $derived(readCalView(params.get('view')));
+	const kind = $derived<CalChip>(KINDS.find((k) => k.id === params.get('only'))?.id ?? 'all');
+	const manager = $derived(session.can('manage_library'));
 
-	let entries = $state<CalEntry[]>([]);
-	let usual = $state(new Map<number, Usual>());
-	let titles = $state(new Map<number, TitleView>());
-	let loaded = $state(false);
-	let failed = $state('');
+	let now = $state(new Date());
+	const today = $derived(ymd(now));
+	const midnight = $derived(new Date(now.getFullYear(), now.getMonth(), now.getDate()));
 
-	const range = $derived.by(() => {
-		if (view === 'week') {
-			const s = weekStart(anchor);
-			return { from: s, to: addDays(s, 7) };
-		}
-		if (view === 'month') {
-			const g = monthGrid(anchor);
-			return { from: g[0], to: addDays(g[41], 1) };
-		}
-		return { from: anchor, to: addDays(anchor, 35) };
-	});
+	// ---------- What is read ----------
+	let usual = $state.raw(new Map<number, Usual>());
+	let titles = $state.raw(new Map<number, TitleView>());
+	let manga = $state.raw<MangaComing[]>([]);
 
-	async function load(from: Date, to: Date) {
-		try {
-			const [c, ts, bk, mg] = await Promise.all([
-				api.get<{ dates: CalendarEntry[] | null }>(`/calendar?from=${ymd(addDays(from, -1))}&to=${ymd(addDays(to, 1))}`),
-				titles.size ? Promise.resolve(null) : libraryGrid().catch(() => [] as TitleView[]),
-				api.get<{ dates: BookDate[] }>(`/harbor/media/calendar?from=${ymd(addDays(from, -1))}&to=${ymd(addDays(to, 1))}`).catch(() => ({ dates: [] as BookDate[] })),
-				api.get<{ coming: MangaComing[] }>('/harbor/manga/coming').catch(() => ({ coming: [] as MangaComing[] }))
-			]);
-			entries = [...(c.dates ?? []), ...bookEntries(bk.dates ?? []), ...mangaEntries(mg.coming ?? [])];
-			if (ts) titles = new Map(ts.map((t) => [t.id, t]));
-			failed = '';
-			const ids = [...new Set(entries.filter((e) => e.kind === 'episode' && !e.extra).map((e) => e.title_id))].filter((id) => !usual.has(id));
-			if (ids.length) {
-				const u = await api.get<{ times: Usual[] }>(`/harbor/usual-times?titles=${ids.slice(0, 300).join(',')}`).catch(() => ({ times: [] as Usual[] }));
-				const m = new Map(usual);
-				for (const t of u.times ?? []) m.set(t.title_id, t);
-				usual = m;
+	/** One stretch of days. An answer that is not the newest is thrown away, so a slow one never lands on another month. */
+	function stretch() {
+		let entries = $state.raw<CalendarEntry[]>([]);
+		let books = $state.raw<BookDate[]>([]);
+		let loaded = $state(false);
+		let busy = $state(false);
+		let failed = $state('');
+		let turn = 0;
+		return {
+			get entries() { return entries; },
+			get books() { return books; },
+			get loaded() { return loaded; },
+			get busy() { return busy; },
+			get failed() { return failed; },
+			async read(from: Date, end: Date) {
+				const mine = ++turn;
+				// A day more on both sides: an air time can fall on the day before or after, by time zone.
+				const q = `from=${ymd(addDays(from, -1))}&to=${ymd(addDays(end, 1))}`;
+				busy = true;
+				try {
+					const [c, b] = await Promise.all([api.get<{ dates: CalendarEntry[] | null }>(`/calendar?${q}`), api.get<{ dates: BookDate[] | null }>(`/harbor/media/calendar?${q}`).catch(() => ({ dates: null }))]);
+					if (mine !== turn) return;
+					entries = c.dates ?? [];
+					books = b.dates ?? [];
+					failed = '';
+					loaded = true;
+					void readUsual(entries);
+				} catch (e) {
+					if (mine === turn) failed = message(e);
+				} finally {
+					if (mine === turn) busy = false;
+				}
 			}
-		} catch (e) {
-			failed = message(e);
-		} finally {
-			loaded = true;
-		}
+		};
 	}
-	$effect(() => {
-		void load(range.from, range.to);
-	});
+	async function readUsual(es: CalendarEntry[]) {
+		const ids = [...new Set(es.filter((e) => e.kind === 'episode' && e.title_id).map((e) => e.title_id))].filter((id) => !usual.has(id));
+		if (!ids.length) return;
+		const u = await api.get<{ times: Usual[] | null }>(`/harbor/usual-times?titles=${ids.slice(0, 300).join(',')}`).catch(() => ({ times: null }));
+		usual = new Map([...usual, ...(u.times ?? []).map((t) => [t.title_id, t] as const)]);
+	}
+
+	let on = $state(1);
+	let back = $state(0);
+	const near = stretch();
+	const nearRange = $derived({ from: addDays(midnight, -7 * Math.max(1, back)), end: addDays(midnight, 14 * on) });
+	const readNear = () => near.read(nearRange.from, nearRange.end);
+	$effect(() => void readNear());
+
+	/** Months from this one. */
+	let shift = $state(0);
+	const month = $derived(new Date(now.getFullYear(), now.getMonth() + shift, 1));
+	const grid = $derived(monthGrid(month));
+	const far = stretch();
+	const readFar = () => (view === 'month' ? far.read(grid[0], addDays(grid.at(-1)!, 1)) : undefined);
+	$effect(() => void readFar());
+
+	const board = createBoardData();
+	const coming = $derived(new Map<number, Coming>(board.cards.flatMap((c) => (c.lane === 'coming' && c.titleId ? [[c.titleId, c] as const] : []))));
 	onMount(() => {
-		const mq = window.matchMedia('(max-width: 767px)');
-		phone = mq.matches;
-		const on = () => (phone = mq.matches);
-		mq.addEventListener('change', on);
+		void board.load();
+		void libraryGrid().then((l) => (titles = new Map(l.map((t) => [t.id, t]))), () => {});
+		void api.get<{ coming: MangaComing[] | null }>('/harbor/manga/coming').then((r) => (manga = r.coming ?? []), () => {});
 		let soon: ReturnType<typeof setTimeout> | undefined;
 		const later = () => {
 			clearTimeout(soon);
-			soon = setTimeout(() => void load(range.from, range.to), 1500);
+			soon = setTimeout(() => {
+				now = new Date();
+				void readNear();
+				void readFar();
+			}, 1500);
 		};
-		const offs = [live.on('slot', later), live.on('title', later)];
-		return () => (mq.removeEventListener('change', on), offs.forEach((o) => o()), clearTimeout(soon));
+		const offs = [live.on('slot', later), live.on('title', later), live.on('resync', later)];
+		// "Not here yet" and "Today" depend on the clock.
+		const tick = setInterval(() => {
+			const n = new Date();
+			const next = ymd(n) !== today;
+			now = n;
+			if (next) later();
+		}, 60_000);
+		return () => (offs.forEach((o) => o()), clearTimeout(soon), clearInterval(tick));
 	});
 
-	const shown = $derived(entries.filter((e) => chip === 'all' || chipOf(e, titles) === chip));
-	const byDayMap = $derived.by(() => {
-		const m = new Map<string, CalEntry[]>();
-		for (const e of shown) {
-			const k = entryDay(e);
-			m.set(k, [...(m.get(k) ?? []), e]);
-		}
-		for (const list of m.values()) list.sort((a, b) => Date.parse(a.date) - Date.parse(b.date));
-		return m;
-	});
-	const todayKey = ymd(today);
+	// ---------- What is shown ----------
+	const itemsOf = (es: CalendarEntry[], books: BookDate[], from: Date, end: Date): CalItem[] =>
+		[...calItems(es, { titles, usual, coming, now }), ...bookItems(books), ...mangaItems(manga)].filter((i) => i.day >= ymd(from) && i.day < ymd(end) && (kind === 'all' || i.chip === kind));
+	const items = $derived(itemsOf(near.entries, near.books, nearRange.from, nearRange.end));
+	const days = $derived(calDays(items, ymd(addDays(midnight, -7 * back)), ymd(nearRange.end), now));
+	const missing = $derived(stillMissing(items, now).filter((i) => i.day >= ymd(addDays(midnight, -7))));
+	const what = $derived(kind === 'all' ? 'Nothing' : `No ${kind}`);
 
-	function step(n: number) {
-		anchor = view === 'month' ? new Date(anchor.getFullYear(), anchor.getMonth() + n, 1) : addDays(anchor, view === 'week' ? 7 * n : 35 * n);
+	const monthDays = $derived(view === 'month' ? new Map(calDays(itemsOf(far.entries, far.books, grid[0], addDays(grid.at(-1)!, 1)), ymd(grid[0]), ymd(addDays(grid.at(-1)!, 1)), now).map((d) => [d.key, d])) : new Map<string, CalDay>());
+	const weeks = $derived(Array.from({ length: grid.length / 7 }, (_, i) => grid.slice(i * 7, i * 7 + 7)));
+	let picked = $state(ymd(new Date()));
+	const monthName = (d: Date) => d.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+	function go(n: number) {
+		shift = n;
+		picked = n ? '' : today;
 	}
-	function goToday() {
-		anchor = new Date(today.getFullYear(), today.getMonth(), today.getDate());
-	}
-	function setHref(k: string, v: string | null): string {
+
+	function href(k: string, v: string | null): string {
 		const u = new URL(page.url.href);
 		if (v) u.searchParams.set(k, v);
 		else u.searchParams.delete(k);
 		return u.pathname + u.search;
 	}
-	const fmt = (d: Date, o: Intl.DateTimeFormatOptions) => d.toLocaleDateString('en-US', o);
-	const rangeWords = $derived(
-		view === 'month' ? fmt(anchor, { month: 'long', year: 'numeric' }) : `${fmt(range.from, { month: 'short', day: 'numeric' })} to ${fmt(addDays(range.to, -1), { month: 'short', day: 'numeric' })}`
-	);
-	const colorOf = (e: CalEntry) => CHIP_COLOR[chipOf(e, titles)];
-	const artOf = (e: CalEntry) => e.still || e.backdrop || e.poster;
-	const listDays = $derived([...byDayMap.keys()].filter((k) => k >= ymd(range.from) && k < ymd(range.to)).sort());
-	const dayLabel = (k: string) => {
-		const d = new Date(`${k}T12:00:00`);
-		if (k === todayKey) return `Today · ${fmt(d, { weekday: 'long', month: 'short', day: 'numeric' })}`;
-		if (k === ymd(addDays(today, 1))) return `Tomorrow · ${fmt(d, { weekday: 'long', month: 'short', day: 'numeric' })}`;
-		return fmt(d, { weekday: 'long', month: 'short', day: 'numeric' });
-	};
+
+	// ---------- Look again ----------
+	let looking = $state.raw(new Set<string>());
+	const left = $derived(missing.filter((i) => !looking.has(i.key)));
+	/** Starts a new search for what is missing; the cards say so at once. */
+	async function look(list: CalItem[]) {
+		looking = new Set([...looking, ...list.map((i) => i.key)]);
+		const bad: { i: CalItem; why: string }[] = [];
+		// One title after the other, so ten searches do not start in the same moment.
+		for (const i of list) {
+			try {
+				for (const e of i.missing) await api.post(`/titles/${e.title_id}/search`, searchBody(e));
+			} catch (e) {
+				bad.push({ i, why: message(e) });
+			}
+		}
+		if (bad.length) {
+			looking = new Set([...looking].filter((k) => !bad.some((b) => b.i.key === k)));
+			toasts.push(`Could not look for ${bad.length > 1 ? `${bad.length} titles` : bad[0].i.name}`, 'fail', { body: bad[0].why });
+		} else toasts.push(list.length > 1 ? `Looking for all ${list.length} now` : `Looking for ${list[0].name} now`, 'ok');
+	}
 </script>
 
-{#snippet card(e: CalEntry, big: boolean)}
-	{@const st = statusOf(e, usual.get(e.title_id))}
-	<a class="cc" class:big href={hrefOf(e)} style:--c={colorOf(e)} data-testid="harbor-cal-card">
-		{#if big}
-			{#if artOf(e)}<img src={sized(artOf(e)!, 'backdrop', 300)} alt="" loading="lazy" decoding="async" />{:else}<span class="blank"></span>{/if}
-		{/if}
-		<b>{e.name}</b>
-		<span class="what">{st.what}</span>
-		<span class="when {st.tone}"><i></i>{st.when}</span>
+{#snippet when(i: CalItem)}
+	{#if i.when}<span class="when {i.tone}">{#if i.tone === 'here'}<Icon name="check" size={14} />{/if}{i.when}</span>{/if}
+{/snippet}
+
+{#snippet big(i: CalItem)}
+	<a class="big" href={to(i.href)} data-testid="harbor-cal-card">
+		<HarborTide src={i.poster} name={i.name} width={140} dim={i.tone === 'late'} progress={i.tone === 'coming' ? (i.progress ?? 0) : null} />
+		<b>{i.name}</b><small>{i.what}</small>{@render when(i)}
+	</a>
+{/snippet}
+
+{#snippet small(i: CalItem)}
+	<a class="small" href={to(i.href)} data-testid="harbor-cal-card">
+		<span class="c"><HarborTide src={i.poster} name={i.name} width={52} dim={i.tone === 'late'} progress={i.tone === 'coming' ? (i.progress ?? 0) : null} /></span>
+		<span class="g"><b>{i.name}</b><small>{i.what}</small>{@render when(i)}</span>
 	</a>
 {/snippet}
 
 <svelte:head><title>Calendar · Harbor</title></svelte:head>
 
 <section class="hc" data-testid="harbor-calendar">
-	<HarborPageHead icon="calendar" title="Calendar" sub={rangeWords}>
-		{#snippet actions()}
-			<button type="button" class="ib" aria-label="Back" onclick={() => step(-1)}><Icon name="chevronLeft" size={18} /></button>
-			<button type="button" class="btn" onclick={goToday}>Today</button>
-			<button type="button" class="ib" aria-label="Next" onclick={() => step(1)}><Icon name="chevronRight" size={18} /></button>
-			{#if !phone}
-				<div class="seg" role="group" aria-label="View">
-					{#each ['week', 'month', 'list'] as CalView[] as v (v)}<a href={setHref('view', v === 'week' ? null : v)} class:on={view === v}>{v[0].toUpperCase() + v.slice(1)}</a>{/each}
-				</div>
-			{/if}
-		{/snippet}
-	</HarborPageHead>
+	<header class="hb-head">
+		<div><h1>{near.loaded ? calTitle(items, now) : 'Calendar'}</h1><p>{near.loaded ? calUnder(items, now) : 'What comes out, and when it is here'}</p></div>
+		<nav class="hb-seg" aria-label="How to show it">
+			<a href={href('view', null)} aria-current={view === 'days' ? 'page' : undefined} data-sveltekit-noscroll>Days</a>
+			<a href={href('view', 'month')} aria-current={view === 'month' ? 'page' : undefined} data-sveltekit-noscroll>Month</a>
+		</nav>
+	</header>
 
-	<div class="hx-bar">
-		<div class="hp-chips" role="group" aria-label="Show">
-			{#each CHIPS as c (c.id)}<a class="hp-chip" class:on={chip === c.id} href={setHref('only', c.id === 'all' ? null : c.id)}>{c.label}</a>{/each}
-		</div>
-		<span class="grow"></span>
-		<span class="note">Times are when Harbor usually gets it</span>
-	</div>
+	<nav class="hb-tabs" aria-label="Show">
+		{#each KINDS as k (k.id)}<a href={href('only', k.id === 'all' ? null : k.id)} aria-current={kind === k.id ? 'page' : undefined} data-sveltekit-noscroll>{k.label}</a>{/each}
+	</nav>
 
-	{#if failed && !entries.length}
-		<HarborEmpty icon="alert">Harbor could not read the calendar: {failed}{#snippet action()}<button type="button" class="btn" onclick={() => void load(range.from, range.to)}>Try again</button>{/snippet}</HarborEmpty>
-	{:else if view === 'week'}
-		<div class="week">
-			{#each weekDays(weekStart(anchor)) as d (ymd(d))}
-				{@const k = ymd(d)}
-				<div class="col" class:today={k === todayKey}>
-					<h2><b>{fmt(d, { weekday: 'short' })}</b> {k === todayKey ? 'Today' : fmt(d, { month: 'short', day: 'numeric' })}</h2>
-					{#each byDayMap.get(k) ?? [] as e (keyOf(e))}{@render card(e, true)}{/each}
-				</div>
-			{/each}
-		</div>
-		{#if loaded && !shown.length}<HarborEmpty icon="calendar">Nothing Harbor follows comes out this week.</HarborEmpty>{/if}
-	{:else if view === 'month'}
-		<div class="month">
-			{#each ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] as w (w)}<span class="wd">{w}</span>{/each}
-			{#each monthGrid(anchor) as d (ymd(d))}
-				{@const k = ymd(d)}
-				{@const items = byDayMap.get(k) ?? []}
-				<div class="mday" class:other={d.getMonth() !== anchor.getMonth()} class:today={k === todayKey}>
-					<span class="dn">{d.getDate()}</span>
-					{#each items.slice(0, 3) as e (keyOf(e))}{@const st = statusOf(e, usual.get(e.title_id))}<a class="mi" href={hrefOf(e)} style:--c={colorOf(e)} title="{e.name} · {st.what} · {st.when}"><i class={st.tone}></i>{e.name}</a>{/each}
-					{#if items.length > 3}<a class="mmore" href={setHref('view', 'list')}>+{items.length - 3} more</a>{/if}
-				</div>
-			{/each}
-		</div>
-	{:else}
-		{#if loaded && !listDays.length}<HarborEmpty icon="calendar">Nothing Harbor follows comes out in the next five weeks.</HarborEmpty>{/if}
-		{#each listDays as k (k)}
-			<h2 class="sec" class:today={k === todayKey}>{dayLabel(k)}</h2>
-			<div class="box">
-				{#each byDayMap.get(k) ?? [] as e (keyOf(e))}
-					{@const st = statusOf(e, usual.get(e.title_id))}
-					<a class="lrow" href={hrefOf(e)} style:--c={colorOf(e)}>
-						{#if e.poster}<img src={sized(e.poster, 'poster', 92)} alt="" loading="lazy" decoding="async" />{:else}<span class="pblank"></span>{/if}
-						<span class="lmain"><b>{e.name}</b><span class="muted">{st.what}</span></span>
-						<span class="when {st.tone}"><i></i>{st.when}</span>
-					</a>
+	{#if view === 'days'}
+		{#if near.failed && !near.loaded}
+			<div class="hb-empty"><b>Harbor could not read the calendar</b>{near.failed} <button type="button" class="hb-btn" onclick={() => void readNear()}>Try again</button></div>
+		{:else if !near.loaded}
+			<div class="hb-empty">Reading…</div>
+		{:else}
+			<div class="list" aria-busy={near.busy}>
+				{#if missing.length}
+					<section class="day" aria-labelledby="cal-missing">
+						<header>
+							<h2 id="cal-missing">Still missing</h2>
+							<p>From the last week</p>
+						</header>
+						<div class="hb-deck" data-testid="harbor-cal-missing">
+							{#each missing as i (i.key)}
+								<div class="hb-row">
+									<a class="c" href={to(i.href)} tabindex="-1" aria-hidden="true"><HarborTide src={i.poster} name={i.name} width={44} dim /></a>
+									<div class="g"><a href={to(i.href)}><b>{i.name} <span>{i.what}</span></b></a><small>{i.when}, came out {new Date(`${i.day}T12:00:00`).toLocaleDateString('en-US', { weekday: 'long' })}</small></div>
+									{#if manager}<button type="button" class="hb-btn" disabled={looking.has(i.key)} onclick={() => void look([i])}>{looking.has(i.key) ? 'Looking now' : 'Look again'}</button>{/if}
+								</div>
+							{/each}
+							{#if manager && left.length > 1}<div class="hb-row all"><button type="button" class="hb-btn" onclick={() => void look(left)}><Icon name="search" size={16} />Look for all {left.length}</button></div>{/if}
+						</div>
+					</section>
+				{/if}
+
+				{#if back < MOST.back}<p class="earlier"><button type="button" class="hb-btn q" disabled={near.busy} onclick={() => back++}><Icon name="chevronUp" size={16} />{back ? 'A week earlier' : 'Earlier days'}</button></p>{/if}
+
+				{#each days as d (d.key)}
+					<section class="day" class:today={d.key === today} aria-labelledby="cal-{d.key}">
+						<header><h2 id="cal-{d.key}">{d.name}</h2><p>{d.date}</p></header>
+						{#if !d.items.length}
+							<div class="hb-deck none">{what} today.</div>
+						{:else if d.key === today}
+							<div class="hb-deck bigs">{#each d.items as i (i.key)}{@render big(i)}{/each}</div>
+						{:else}
+							<div class="hb-deck smalls">{#each d.items as i (i.key)}{@render small(i)}{/each}</div>
+						{/if}
+					</section>
 				{/each}
+				<p class="end">
+					{#if on < MOST.on}<button type="button" class="hb-btn" disabled={near.busy} onclick={() => on++}>{near.busy ? 'Reading…' : 'Show two more weeks'}</button>{/if}
+				</p>
 			</div>
-		{/each}
+		{/if}
+	{:else}
+		<div class="mhead">
+			<h2 aria-live="polite">{monthName(month)}</h2>
+			{#if shift}<button type="button" class="hb-btn q" onclick={() => go(0)}>Back to today</button>{/if}
+			<button type="button" class="hb-ib" aria-label="The month before" onclick={() => go(shift - 1)}><Icon name="chevronLeft" size={20} /></button>
+			<button type="button" class="hb-ib" aria-label="The next month" onclick={() => go(shift + 1)}><Icon name="chevronRight" size={20} /></button>
+		</div>
+		{#if far.failed}<div class="hb-empty"><b>Harbor could not read this month</b>{far.failed} <button type="button" class="hb-btn" onclick={() => void readFar()}>Try again</button></div>{/if}
+		<div class="month" aria-busy={far.busy}>
+			<div class="week names" aria-hidden="true">{#each WEEKDAYS as w (w)}<span>{w}</span>{/each}</div>
+			{#each weeks as w (ymd(w[0]))}
+				<div class="week" class:quiet={!w.some((d) => monthDays.get(ymd(d))?.items.length)}>
+					{#each w as d (ymd(d))}
+						{@const k = ymd(d)}
+						{@const list = monthDays.get(k)?.items ?? []}
+						<button type="button" class="cell" class:other={d.getMonth() !== month.getMonth()} class:now={k === today} disabled={!list.length} aria-expanded={list.length ? picked === k : undefined} aria-label="{d.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}, {list.length || 'nothing'}{list.length ? ` coming out: ${list.map((i) => i.name).join(', ')}` : ''}" onclick={() => (picked = picked === k ? '' : k)}>
+							<span class="n">{d.getDate()}</span>
+							{#if list.length}
+								<span class="minis">
+									{#each list.slice(0, 3) as i (i.key)}<span class="mini"><HarborTide src={i.poster} name={i.name} width={44} dim={i.tone === 'late'} progress={i.tone === 'coming' ? (i.progress ?? 0) : null} /></span>{/each}
+									{#if list.length > 1}<span class="more phone">+{list.length - 1}</span>{/if}
+									{#if list.length > 3}<span class="more pc">+{list.length - 3}</span>{/if}
+								</span>
+							{/if}
+						</button>
+					{/each}
+				</div>
+				{#if w.some((d) => ymd(d) === picked) && monthDays.get(picked)?.items.length}
+					{@const d = monthDays.get(picked)!}
+					<section class="hb-deck opened" aria-labelledby="cal-open">
+						<div class="hb-dh"><h2 id="cal-open">{d.name}<small>{d.date}</small></h2><button type="button" class="hb-ib" aria-label="Close" onclick={() => (picked = '')}><Icon name="x" size={18} /></button></div>
+						<div class="smalls">{#each d.items as i (i.key)}{@render small(i)}{/each}</div>
+					</section>
+				{/if}
+			{/each}
+		</div>
 	{/if}
-	<p class="old"><a href={to('/calendar?old=1')}>Open the old Calendar</a> for following, filters and more.</p>
+	<p class="old">To follow more shows or pick which movie dates count, <a href={to('/calendar?old=1')}>open the old Calendar</a>.</p>
 </section>
 
 <style>
-	.hc { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; min-width: 0; padding: 0 0 64px; font-family: var(--font-ui); color: var(--text); }
-	.grow { flex: 1; }
-	.range { color: var(--text-muted); font-size: var(--fs-3); }
-	.btn { display: inline-flex; align-items: center; gap: 7px; height: 40px; padding: 0 16px; border-radius: var(--r-b); border: 1px solid var(--line-strong); background: var(--surface-2); color: var(--text); font: 500 var(--fs-2)/1 var(--font-ui); text-decoration: none; white-space: nowrap; cursor: pointer; }
-	.btn:hover { background: var(--surface-3); }
-	.ib { width: 36px; height: 36px; display: grid; place-items: center; border: 0; border-radius: var(--r-b); background: transparent; color: var(--text-muted); cursor: pointer; }
-	.ib:hover { background: var(--surface-2); color: var(--text); }
-	.btn:focus-visible, .ib:focus-visible, .seg a:focus-visible, .cc:focus-visible, .lrow:focus-visible, .mi:focus-visible { outline: none; box-shadow: var(--focus-ring); }
-	.seg { display: flex; padding: 3px; border: 1px solid var(--line-strong); border-radius: var(--r-b); }
-	.seg a { padding: 9px 16px; border-radius: var(--r-s); color: var(--text-muted); font: 500 var(--fs-3)/1 var(--font-ui); text-decoration: none; }
-	.seg a.on { background: var(--surface-3); color: var(--text); }
-	.hx-bar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-	.chips { display: flex; gap: 10px; overflow-x: auto; scrollbar-width: none; }
-	.note { color: var(--text-muted); font-size: var(--fs-3); }
-	.week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 14px; }
-	.col { display: grid; align-content: start; gap: 12px; min-width: 0; }
-	.col h2 { margin: 0; padding-bottom: 10px; border-bottom: 2px solid var(--line); color: var(--text-muted); font: 400 var(--fs-3)/1 var(--font-ui); white-space: nowrap; }
-	.col h2 b { color: var(--text); font-weight: 600; }
-	.col.today h2 { border-bottom-color: var(--accent); }
-	.col.today h2 b { color: var(--accent-text); }
-	.cc { display: grid; gap: 6px; padding: 10px 10px 12px 12px; border: 1px solid var(--line); border-left: 3px solid var(--c); border-radius: var(--r-b); background: var(--surface-1); color: var(--text); text-decoration: none; min-width: 0; }
-	.cc:hover { background: var(--surface-2); }
-	.cc img, .cc .blank { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; border-radius: var(--r-s); background: var(--surface-3); margin-bottom: 6px; }
-	.cc b { font-weight: 500; font-size: var(--fs-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-	.what { color: var(--text-muted); font-size: var(--fs-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-	.when { display: inline-flex; align-items: center; gap: 7px; color: var(--text-muted); font-size: var(--fs-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-	.cc .when { white-space: normal; align-items: flex-start; line-height: 1.3; }
-	.cc .when i { margin-top: 5px; }
-	.when i { width: 7px; height: 7px; flex: none; border-radius: 50%; background: var(--text-faint); }
-	.when.here { color: var(--ok-text); }
-	.when.here i { background: var(--ok); }
-	.when.getting { color: var(--sea-downloads); }
-	.when.getting i { background: var(--sea-downloads); }
+	.hc { min-width: 0; padding-bottom: 64px; font-family: var(--font-ui); color: var(--text); }
+	.hb-tabs { margin-bottom: 22px; }
+
+	/* Days on the left, what comes out on the right, as on History. */
+	.list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px; }
+	.day { display: grid; grid-template-columns: 158px minmax(0, 1fr); gap: 10px 22px; align-items: start; }
+	.day > header { position: sticky; top: 20px; padding-top: 14px; }
+	.day h2 { margin: 0; color: var(--text); font: 500 var(--fs-3)/1.35 var(--font-ui); }
+	.day.today h2 { color: var(--accent-text); font-size: var(--fs-4); }
+	.day header p { margin: 3px 0 0; color: var(--text-muted); font: 400 var(--fs-2)/1.4 var(--font-ui); }
+	.none { color: var(--text-muted); font: 400 var(--fs-3)/1.4 var(--font-ui); }
+	.earlier { margin: -8px 0 -14px; padding-inline-start: 165px; }
+	.end { display: grid; place-items: center; margin: 0; }
+	.hb-row .c { width: 44px; }
+	.hb-row.all { justify-content: flex-end; }
+
+	b { display: block; color: var(--text); font: 500 var(--fs-3)/1.3 var(--font-ui); overflow-wrap: anywhere; }
+	small { display: block; margin-top: 1px; color: var(--text-muted); font: 400 var(--fs-2)/1.4 var(--font-ui); }
+	.when { display: flex; align-items: center; gap: 5px; margin-top: 2px; color: var(--text-muted); font: 400 var(--fs-2)/1.4 var(--font-ui); }
+	.when.here, .when.coming { color: var(--accent-text); }
 	.when.late { color: var(--wait-text); }
-	.when.late i { background: var(--wait); }
-	.month { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); border-top: 1px solid var(--line); border-left: 1px solid var(--line); }
-	.wd { padding: 10px; color: var(--text-muted); font-size: var(--fs-2); border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); }
-	.mday { min-height: 112px; padding: 8px; display: grid; align-content: start; gap: 4px; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); min-width: 0; }
-	.mday.other { opacity: 0.45; }
-	.dn { color: var(--text-muted); font-size: var(--fs-2); }
-	.mday.today .dn { color: var(--accent-text); font-weight: 600; }
-	.mi { display: flex; align-items: center; gap: 6px; padding: 3px 6px; border-radius: var(--r-s); background: color-mix(in srgb, var(--c) 12%, transparent); color: var(--text); font-size: var(--fs-2); text-decoration: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-	.mi i { width: 6px; height: 6px; flex: none; border-radius: 50%; background: var(--c); }
-	.mi i.here { background: var(--ok); }
-	.mmore { color: var(--text-muted); font-size: var(--fs-1); text-decoration: none; }
-	.sec { margin: 8px 0 -4px; color: var(--text-muted); font: 600 var(--fs-2)/1 var(--font-ui); letter-spacing: 0.12em; text-transform: uppercase; }
-	.sec.today { color: var(--accent-text); }
-	.box { border: 1px solid var(--line); border-radius: var(--r-c); overflow: hidden; background: var(--surface-1); }
-	.box > * + * { border-top: 1px solid var(--line); }
-	.lrow { display: flex; align-items: center; gap: 14px; padding: 12px 16px; border-left: 3px solid var(--c); color: var(--text); text-decoration: none; }
-	.lrow:hover { background: var(--surface-2); }
-	.lrow img, .pblank { width: 40px; height: 60px; border-radius: var(--r-s); object-fit: cover; background: var(--surface-3); flex: none; }
-	.lmain { flex: 1; min-width: 0; display: grid; gap: 4px; }
-	.lmain b { font-weight: 500; font-size: var(--fs-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-	.muted { color: var(--text-muted); font-size: var(--fs-2); }
-	.empty { display: grid; justify-items: start; gap: 10px; margin: 8px 0; color: var(--text-muted); font-size: var(--fs-3); }
-	.old { margin: 12px 0 0; color: var(--text-faint); font-size: var(--fs-2); }
-	.old a { color: var(--sea-home); }
+
+	.bigs { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 20px 18px; }
+	.big { min-width: 0; max-width: 170px; color: inherit; text-decoration: none; border-radius: var(--r-cover); }
+	.big b { margin-top: 10px; }
+	.smalls { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 16px 24px; }
+	.small { display: flex; align-items: center; gap: 13px; min-width: 0; color: inherit; text-decoration: none; border-radius: var(--r-cover); }
+	.small .c { width: 52px; flex: none; }
+	.small .g { min-width: 0; }
+	.big:hover b, .small:hover b { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+	.big:focus-visible, .small:focus-visible, .cell:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+
+	.mhead { display: flex; align-items: center; gap: 4px; min-height: 42px; margin-bottom: 10px; }
+	.mhead .hb-ib:last-child { margin-inline-end: -11px; }
+	.mhead h2 { flex: 1; margin: 0; font: 500 var(--fs-4)/1.3 var(--font-ui); }
+	.month { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
+	.week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+	.names span { padding: 0 10px 2px; color: var(--text-muted); font: 400 var(--fs-2)/1.4 var(--font-ui); }
+	.cell { display: flex; flex-direction: column; gap: 8px; min-width: 0; min-height: 112px; padding: 9px 10px 11px; border: 0; border-radius: var(--r-b); background: var(--surface-1); color: var(--text); text-align: start; cursor: pointer; }
+	.quiet .cell { min-height: 46px; }
+	.cell:hover:not(:disabled) { background: var(--surface-2); }
+	.cell:disabled { background: none; box-shadow: inset 0 0 0 1px var(--line); color: var(--text-muted); cursor: default; }
+	.cell[aria-expanded='true'] { background: var(--surface-3); }
+	.cell.other { opacity: 0.5; }
+	.n { font: 400 var(--fs-2)/1.6 var(--font-ui); }
+	.now .n { min-width: 22px; padding: 0 5px; align-self: flex-start; border-radius: var(--r-pill); background: var(--accent-fill); color: var(--accent-ink); font-weight: 500; text-align: center; }
+	.minis { display: flex; align-items: center; gap: 5px; }
+	.mini { width: 38px; min-width: 0; }
+	.more { color: var(--text-muted); font: 400 var(--fs-2)/1 var(--font-ui); }
+	.more.phone { display: none; }
+	.opened h2 small { display: inline; margin-inline-start: 10px; }
+
+	.old { margin: 26px 0 0; color: var(--text-muted); font: 400 var(--fs-2)/1.4 var(--font-ui); }
+	.old a { color: var(--accent-text); }
+
 	@media (max-width: 1100px) {
-		.week { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+		.day { grid-template-columns: minmax(0, 1fr); }
+		.day > header { position: static; display: flex; align-items: baseline; gap: 10px; padding: 0; }
+		.day header p { margin: 0; }
+		.earlier { padding: 0; margin: -10px 0 -10px -15px; }
 	}
 	@media (max-width: 767px) {
-		.range, .note { display: none; }
-		.lrow { flex-wrap: wrap; }
-		.lrow .when { width: 100%; padding-left: 54px; }
+		.bigs { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px 12px; }
+		.smalls { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+		.week, .month { gap: 4px; }
+		.names span { padding: 0; text-align: center; }
+		.cell { align-items: center; gap: 4px; min-height: 86px; padding: 5px 4px 7px; }
+		.quiet .cell { min-height: 36px; }
+		.now .n { align-self: center; }
+		.minis { flex-direction: column; gap: 3px; }
+		.mini { width: 28px; }
+		.mini:nth-child(n + 2) { display: none; }
+		.more.phone { display: block; }
+		.more.pc { display: none; }
 	}
 </style>

@@ -49,6 +49,12 @@ describe('boardCards', () => {
 		});
 		expect(cards.map((c) => c.key)).toEqual(['ask-1']);
 	});
+	it('shows a new episode of a show whose request already landed, and its landing once', () => {
+		const asks = [ask({ id: 1, kind: 'show', state: 'available', title_id: 5, available_at: '2026-11-20T15:00:00' })];
+		const lanes = (d: DownloadRow) => boardCards({ asks, live: new Map(), downloads: [d], now }).map((c) => c.key);
+		expect(lanes(dl({ id: 2, title_id: 5 }))).toEqual(['dl-2', 'ask-1']);
+		expect(lanes(dl({ id: 2, title_id: 5, phase: 'done', finished_at: '2026-11-20T15:00:00' }))).toEqual(['ask-1']);
+	});
 	it('puts trouble first in its lane', () => {
 		const cards = boardCards({
 			asks: [ask({ id: 1, state: 'approved', title_id: 5 }), ask({ id: 2, state: 'approved', title_id: 6, problem: 'Only fakes so far' })],

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { CalendarEntry, Decision, DownloadRow, EventRecord, TitleView } from '#lib/core/types.ts';
-import { cardStatus, clockWords, epShort, episodeWords, flowItems, heldForEvent, historyLine, leftWords, problemItems, readCalView, startedBy, storyOf, turnedDown, whyWords } from './activity.ts';
+import type { Decision, DownloadRow, EventRecord, TitleView } from '#lib/core/types.ts';
+import { clockWords, epShort, episodeWords, flowItems, heldForEvent, historyLine, leftWords, problemItems, startedBy, storyOf, turnedDown, whyWords } from './activity.ts';
 
 const row = (over: Partial<DownloadRow>): DownloadRow =>
 	({ id: 1, state: 'downloading', label: '', text: '', progress: 0.5, speed: 1_000_000, active: true, phase: 'downloading', name: 'rel', title: 'Arcane', version: '1080p web', downloader: 'qBit', size: 2e9, updated_at: new Date().toISOString(), can_act: true, ...over }) as DownloadRow;
@@ -51,16 +51,6 @@ describe('harbor activity', () => {
 		expect(heldForEvent([{ id: 1, title_id: 5, deleted_at: '2026-11-30T10:00:30Z' }, { id: 2, title_id: 5, deleted_at: '2026-11-29T10:00:00Z' }], { TitleID: 5, At: '2026-11-30T10:00:00Z' }).map((f) => f.id)).toEqual([1]);
 	});
 
-	it('says when Harbor usually gets an episode', () => {
-		const e = { title_id: 1, name: 'Severance', kind: 'episode', date: '2026-12-02T02:00:00Z', timed: true, season: 3, episode: 1, state: 'wanted' } as CalendarEntry;
-		const now = new Date('2026-12-01T12:00:00Z');
-		const s = cardStatus(e, { title_id: 1, delay_min: 120, samples: 4 }, now);
-		expect(s.what).toBe('S3 E1');
-		expect(s.when).toMatch(/^Gets it at /);
-		expect(cardStatus({ ...e, state: 'in_library' }, undefined, now).when).toBe('Here');
-		expect(cardStatus({ ...e, kind: 'cinema' }, undefined, now).when).toBe('Just so you know');
-		expect(readCalView('month', true)).toBe('list');
-	});
 });
 
 describe('downloads another app started', () => {

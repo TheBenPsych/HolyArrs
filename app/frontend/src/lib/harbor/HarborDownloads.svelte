@@ -17,18 +17,19 @@
 	import { toasts } from '#lib/core/toasts.svelte.ts';
 	import { live } from '#lib/core/live.svelte.ts';
 	import { session } from '#lib/core/session.svelte.ts';
-	import type { Decision, DownloadRow, EventPage, EventRecord, LibraryFolder, ReleasePage, ReleaseView, TitleView } from '#lib/core/types.ts';
+	import type { Decision, DownloadRow, LibraryFolder, ReleasePage, ReleaseView, TitleView } from '#lib/core/types.ts';
 	import { libraryGrid } from '#lib/mediafiles/index.ts';
 	import { plainReason } from '#lib/core/plain.ts';
 	import { finishAt, whenHere } from './finish.ts';
 	import { createFixes, fixPage } from './fixes.svelte.ts';
 	import { moveRow } from './moving.ts';
+	import HarborPast from './HarborPast.svelte';
 	import HarborTide from './HarborTide.svelte';
 	import HarborProblemDrawer from './HarborProblemDrawer.svelte';
 	import { spaceShort } from './home.ts';
 	import {
-		FINISHED_DAYS, KIND_ONE, byDayGroups, clockWords, epShort, flowItems, historyLine, nextWords, problemItems, rate,
-		type FlowItem, type HistoryLine, type ProblemItem
+		KIND_ONE, epShort, flowItems, nextWords, problemItems, rate,
+		type FlowItem, type ProblemItem
 	} from './activity.ts';
 
 	type Tab = 'now' | 'problems' | 'finished' | 'skipped';
@@ -103,21 +104,6 @@
 		}
 	}
 
-	// ---------- Finished (the last 30 days) ----------
-	let finished = $state<HistoryLine[] | null>(null);
-	/** How far back it reads; Show older adds another stretch. */
-	let stretch = $state(1);
-	async function loadFinished() {
-		const from = new Date(Date.now() - stretch * FINISHED_DAYS * 86_400_000).toISOString().slice(0, 10);
-		try {
-			const r = await api.get<EventPage>(`/events?kind=import_done,import_partly_done,file_replaced&from=${from}&limit=${stretch * 300}`);
-			finished = (r.events ?? []).map((e: EventRecord) => historyLine(e, titles, now));
-		} catch (e) {
-			finished = [];
-			toasts.push('Could not read what finished.', 'fail', { body: message(e) });
-		}
-	}
-
 	// ---------- Skipped copies (the old Blocklist) ----------
 	let skipped = $state<{ list: ReleaseView[]; total: number } | null>(null);
 	let skipLimit = $state(50);
@@ -141,7 +127,6 @@
 	}
 
 	$effect(() => {
-		if (tab === 'finished' && finished === null && loaded) void loadFinished();
 		if (tab === 'skipped' && skipped === null) void loadSkipped();
 	});
 
@@ -255,7 +240,6 @@
 		}
 	}
 
-	const finishedDays = $derived(byDayGroups(finished ?? [], now));
 	const says = $derived.by(() => {
 		if (!loaded) return 'Reading the downloads…';
 		if (pausedAll) return 'Everything is paused. Nothing comes in until you start again.';
@@ -384,26 +368,7 @@
 			</section>
 		{/if}
 	{:else if tab === 'finished'}
-		{#if finished === null}
-			<p class="hb-empty">Reading…</p>
-		{:else if !finished.length}
-			<div class="hb-empty"><b>Nothing arrived in the last {stretch * FINISHED_DAYS} days</b>New files show up here as they land.</div>
-		{:else}
-			{#each finishedDays as g (g.day)}
-				<h2 class="hb-sect">{g.label}</h2>
-				<section class="hb-deck">
-					{#each g.items as l (l.key)}
-						{@const t = l.titleId ? titles.get(l.titleId) : undefined}
-						<div class="hb-row">
-							<a class="c" href={pageOf(l.titleId ?? 0)} tabindex="-1" aria-hidden="true"><HarborTide src={t?.artwork?.[0]} name={l.head} width={50} /></a>
-							<div class="g"><b>{l.head}</b><small>{l.sub.replaceAll(' · ', ', ')}</small></div>
-							<time>{clockWords(new Date(l.at))}</time>
-						</div>
-					{/each}
-				</section>
-			{/each}
-		{/if}
-		{#if finished}<p class="mid"><button type="button" class="hb-btn q" onclick={() => ((stretch += 1), void loadFinished())}>Show older</button></p>{/if}
+		<div class="past"><HarborPast kinds={['import_done', 'import_partly_done', 'file_replaced']} empty={['Nothing arrived yet', 'New files show up here as they land.']} /></div>
 	{:else}
 		<h2 class="hb-sect">Copies Harbor will not use again</h2>
 		{#if skipped === null}
@@ -475,7 +440,7 @@
 	.eta span { color: var(--text-muted); font-size: var(--fs-2); white-space: nowrap; }
 	.tools { display: flex; align-items: center; }
 
-	time { flex: none; color: var(--text-muted); font-size: var(--fs-2); }
+	.past { margin-top: 22px; }
 	.file { overflow-wrap: anywhere; }
 	.mid { display: grid; place-items: center; margin: 16px 0 0; }
 	.old { margin: 32px 0 0; color: var(--text-muted); font-size: var(--fs-2); }
