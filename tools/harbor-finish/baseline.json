@@ -1,16 +1,4 @@
 {
- "HarborAddBox.svelte": {
-  "colours": 1,
-  "corners": 1,
-  "sizes": 0,
-  "speeds": 0
- },
- "HarborBoard.svelte": {
-  "colours": 8,
-  "corners": 0,
-  "sizes": 4,
-  "speeds": 2
- },
  "HarborBooks.svelte": {
   "colours": 1,
   "corners": 0,
@@ -22,12 +10,6 @@
   "corners": 0,
   "sizes": 0,
   "speeds": 1
- },
- "HarborDiscover.svelte": {
-  "colours": 6,
-  "corners": 0,
-  "sizes": 0,
-  "speeds": 0
  },
  "HarborExploreTop.svelte": {
   "colours": 5,
@@ -54,12 +36,6 @@
   "speeds": 0
  },
  "HarborQualityRule.svelte": {
-  "colours": 1,
-  "corners": 0,
-  "sizes": 0,
-  "speeds": 0
- },
- "HarborRequests.svelte": {
   "colours": 1,
   "corners": 0,
   "sizes": 0,

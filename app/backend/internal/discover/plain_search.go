@@ -30,8 +30,8 @@ var showGenres = map[string]string{
 // the movie and show details (more). Kid limits and parts that are off
 // hide titles, as in the Library search.
 func (h *Handlers) plainSearch(w http.ResponseWriter, r *http.Request) {
-	q := WithFilters(ParsePlainWords(r.URL.Query().Get("q")), r.URL.Query())
-	out := map[string]any{"query": q, "titles": []TitleView{}, "more": []ItemView{}}
+	q := WithFilters(harborPlainWords(r.URL.Query().Get("q")), r.URL.Query())
+	out := map[string]any{"query": q, "titles": []TitleView{}, "more": []ItemView{}, "chips": harborChips(q.Text)}
 	if q.Text == "" && !q.Filtered() {
 		webserver.WriteJSON(w, http.StatusOK, out)
 		return
@@ -91,7 +91,7 @@ func (h *Handlers) plainLibrary(ctx context.Context, r *http.Request, q PlainQue
 			lang = *t.OriginalLanguage
 		}
 		if !inYears(q, year) || !plainGenre(q.Genres, t.Kind, t.Genres, lang) || !hasPeople(q.People, t.People) ||
-			!scoreFits(q.MinRating, q.MaxRating, libraryScore(t)) || leftOutBy(q.Without, t.Genres, lang) {
+			!scoreFits(q.MinRating, q.MaxRating, libraryScore(t)) || leftOutBy(q.Without, t.Genres, lang) || !q.harborFits(t) {
 			continue
 		}
 		overview := ""
@@ -156,7 +156,7 @@ func (h *Handlers) plainMore(ctx context.Context, r *http.Request, q PlainQuery)
 			items = append(items, metadata.DiscoverItem{TMDBID: m.IDs["tmdb"], Kind: "movie", Name: m.Name, Year: m.Year,
 				Poster: m.Poster, Backdrop: m.Backdrop, Overview: m.Overview, Genres: m.Genres})
 		}
-	case q.Name == "" && (len(q.Genres) > 0 || q.YearFrom != 0 || q.YearTo != 0 || q.MinRating > 0 || q.MaxRating > 0 || len(q.Without) > 0):
+	case q.Name == "" && (len(q.Genres) > 0 || q.YearFrom != 0 || q.YearTo != 0 || q.MinRating > 0 || q.MaxRating > 0 || len(q.Without) > 0 || q.harborLists()):
 		if h.Explore == nil {
 			return []ItemView{}, ""
 		}
@@ -170,7 +170,7 @@ func (h *Handlers) plainMore(ctx context.Context, r *http.Request, q PlainQuery)
 			if !ok {
 				continue
 			}
-			got, err := src.List(ctx, req)
+			got, err := src.List(ctx, q.harborNarrow(req))
 			if err != nil {
 				return []ItemView{}, busy
 			}

@@ -51,16 +51,17 @@ const base = (href: string) => href.split('?')[0];
 
 /** Pages Harbor adds itself, by the row they belong to (shown to managers). */
 const HARBOR_PAGES: { row: RowId; href: string; label: string; manager: boolean }[] = [
-	{ row: 'requests', href: '/board', label: 'Board', manager: false },
 	// Issues and Stats (Ben said yes 2026-12-17): what keeps going wrong, and the numbers behind it.
 	{ row: 'tower', href: '/tower?tab=issues', label: 'Issues', manager: true },
 	{ row: 'tower', href: '/tower?tab=stats', label: 'Stats', manager: true },
 	{ row: 'tower', href: '/tower?tab=jobs', label: 'Jobs', manager: true },
 	{ row: 'tower', href: '/tower?tab=shrinker', label: 'Shrinker', manager: true },
 	{ row: 'tower', href: '/tower?tab=rules', label: 'Rules', manager: true },
-	{ row: 'movies', href: '/library/tidy', label: 'Tidy', manager: true },
-	{ row: 'discover', href: '/search', label: 'Search', manager: false }
+	{ row: 'movies', href: '/library/tidy', label: 'Tidy', manager: true }
 ];
+
+/** Pages the one Discover page replaced (redesign 4, batch 2): their links lead there now, so the menu leaves them out. */
+const RETIRED = new Set(['/explore', '/popular', '/search', '/board']);
 
 /** Which row a page belongs to, for pages that are not a row themselves. */
 export function rowOf(path: string, search: Pick<URLSearchParams, 'get'> = new URLSearchParams()): RowId | null {
@@ -103,12 +104,8 @@ export function harborSideMenu(sections: HarborSection[], opts: { manager: boole
 	});
 
 	const top: SideRow[] = [row('home', 'Home', 'home', '/')];
-	// Discover opens Harbor's own page (part 3); HolyArrs's Explore stays as a tab.
-	if (has('/explore')) {
-		const d = row('discover', 'Discover', 'compass', '/discover');
-		d.tabs.push({ href: '/explore', label: 'Explore' });
-		top.push(d);
-	}
+	// One page for finding anything; it replaced Explore, New & Popular and Search.
+	if (has('/explore')) top.push(row('discover', 'Discover', 'compass', '/discover'));
 	const req = has('/requests');
 	if (req) top.push(row('requests', 'Requests', 'requests', '/requests', req));
 	// Requests and Downloads are what gets opened most, so they sit together near the top.
@@ -145,7 +142,7 @@ export function harborSideMenu(sections: HarborSection[], opts: { manager: boole
 	const taken = new Set(all.map((r) => r.href));
 	// Every other HolyArrs page in the menu becomes a tab of its row.
 	for (const i of items) {
-		if (taken.has(i.href)) continue;
+		if (taken.has(i.href) || RETIRED.has(i.href)) continue;
 		const q = new URLSearchParams(i.href.split('?')[1] ?? '');
 		const r = byId(rowOf(base(i.href), q)) ?? byId('tower') ?? byId('home');
 		if (r && !r.tabs.some((t) => t.href === i.href)) r.tabs.push({ href: i.href, label: i.label, badge: i.badge || undefined });

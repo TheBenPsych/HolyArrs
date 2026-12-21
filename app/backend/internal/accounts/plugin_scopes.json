@@ -913,6 +913,8 @@
   "GET /api/v1/harbor/tower/pulse",
   "GET /api/v1/harbor/tower/speed",
   "GET /api/v1/harbor/tower/week",
+  "GET /api/v1/harbor/soon",
+  "GET /api/v1/harbor/sizes",
   "GET /api/v1/harbor/usual-times",
   "GET /api/v1/media-servers/watching",
   "POST /api/v1/harbor/shrinker/action",

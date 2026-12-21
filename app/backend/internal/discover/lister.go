@@ -164,6 +164,10 @@ func (s ListerSource) List(ctx context.Context, q engine.Request) ([]engine.Item
 		if q.MinVote > 0 {
 			v.Set("vote_average.gte", strconv.FormatFloat(q.MinVote, 'f', 1, 64))
 		}
+		if q.MaxMinutes > 0 { // Harbor
+			v.Set("with_runtime.lte", strconv.Itoa(q.MaxMinutes))
+			v.Set("with_runtime.gte", "40")
+		}
 		if q.MinVotes > 0 {
 			v.Set("vote_count.gte", strconv.Itoa(q.MinVotes))
 		}

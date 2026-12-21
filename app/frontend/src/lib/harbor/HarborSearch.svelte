@@ -264,7 +264,7 @@
 		g.lines.push({ ...l, i });
 		return acc;
 	}, []));
-	const everything = $derived(words ? to(`/search?q=${encodeURIComponent(fixed?.answer?.items.length ? fixed.to : words)}`) : to('/search'));
+	const everything = $derived(words ? to(`/discover?q=${encodeURIComponent(fixed?.answer?.items.length ? fixed.to : words)}`) : to('/discover'));
 
 	function keyed(e: KeyboardEvent) {
 		if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
