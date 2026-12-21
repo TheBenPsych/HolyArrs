@@ -143,8 +143,10 @@ export function boardCards({ asks, live, downloads, rows, now }: BoardInput): Bo
 	const out: BoardCard[] = [];
 	const byId = new Map((rows ?? downloads).map((d) => [d.id, d]));
 	const askTitles = new Set<number>();
+	// A request that landed says nothing about the next episode: that download still gets its own card.
+	const doneTitles = new Set<number>();
 	for (const a of asks) {
-		if (a.title_id && a.state !== 'turned_down') askTitles.add(a.title_id);
+		if (a.title_id && a.state !== 'turned_down') (a.state === 'available' ? doneTitles : askTitles).add(a.title_id);
 		const placed = askLane(a, a.title_id ? live.get(a.title_id) : undefined);
 		if (!placed) continue;
 		const at = placed.lane === 'landed' ? a.available_at : a.asked_at;
@@ -195,7 +197,7 @@ export function boardCards({ asks, live, downloads, rows, now }: BoardInput): Bo
 		} else if (d.phase === 'done' && d.finished_at && now.getTime() - Date.parse(d.finished_at) <= LANDED_DAYS * DAY) {
 			lane = 'landed';
 		}
-		if (!lane) continue;
+		if (!lane || (lane === 'landed' && d.title_id && doneTitles.has(d.title_id))) continue;
 		out.push({
 			key: `dl-${d.id}`,
 			lane,
