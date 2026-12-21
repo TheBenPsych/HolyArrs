@@ -1420,6 +1420,7 @@ func (h *handler) artistHistory(w http.ResponseWriter, r *http.Request) {
 		return artist > 0 && x.ArtistID != artist || album > 0 && x.AlbumID != album ||
 			ev != "" && !strings.EqualFold(x.EventType, ev) && ev != historyNumber(h.side, x.EventType)
 	})
+	h.fillHistory(r.Context(), rows) // HolyArrs 1.4 fills release names after filtering
 	writeJSON(w, http.StatusOK, rows)
 }
 
