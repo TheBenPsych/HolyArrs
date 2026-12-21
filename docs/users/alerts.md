@@ -9,10 +9,10 @@ An Alert sends a message when something happens: a request waits, a download fin
 
 ## Add an Alert
 
-1. Open **Settings > Alerts** and select **Add an Alert**.
+1. Open **Settings > Where to Send** and select **Add an Alert**.
 2. Give it a **Name** and pick a **Kind**: Discord, email, Telegram, ntfy, Gotify, Pushover or **Webhook (JSON)**.
 3. Fill in the kind's fields (see [Kinds](#kinds)).
-4. Under **When to send**, untick the moments you do not want. All start ticked; **All of these** and **None of these** work on a whole group.
+4. Under **When to send**, untick the moments you do not want. All start ticked except **Daily summary** and **Cover art changed**; **All of these** and **None of these** work on a whole group.
 5. Leave **Send messages** on and select **Save**.
 6. Select **Send a test** on the card. You should see the message arrive and the card show **Last sent**.
 
@@ -29,7 +29,7 @@ In Discord, open the channel settings, then **Integrations > Webhooks**, and cop
 | **Mail server**, **Port** | Your mail server |
 | **Security** | STARTTLS (port 587), TLS (port 465) or None. None only for a mail server on your own network |
 | **From address** | The sender address |
-| **Mail username**, **Mail password** | The mail account |
+| **Mail user name**, **Mail password** | The mail account |
 | **Staff addresses** | One or more, split by commas |
 
 Messages about a request go to the people who asked, at their account address. Everything else goes to the staff addresses.
@@ -39,13 +39,15 @@ Messages about a request go to the people who asked, at their account address. E
 | Kind | Fields |
 | --- | --- |
 | Telegram | **Bot token** from @BotFather, **Chat ID** (user, group or channel ID, or `@channel`), optional **Topic ID** (in a group with Topics: the last number in the topic's link; empty posts to General). Message the bot or add it to the group first |
-| ntfy | **Server address** (empty means ntfy.sh), **Topic**, optional **Access token**. Anyone who knows the topic can read it |
+| ntfy | **Server address** (empty means ntfy.sh), **Topic**, optional **Access token**. Anyone who knows the topic can read it, including who asked for a title; pick a hard-to-guess name or use your own server |
 | Gotify | **Server address**, **App token** |
 | Pushover | **User key** (group keys work), **App token** |
 
 These four get the same short message as Discord: a title line and the details below it.
 
 Telegram sends it with the title's poster, or the album cover or artist photo for music. Request messages also say who asked and give a short description. Buttons under the message open the title on TMDB and IMDb, or on MusicBrainz for music. A message with no picture, with text too long for a photo caption, or whose photo Telegram refuses, arrives as text.
+
+ntfy sends the same picture as an attachment, with the same buttons, and request messages say who asked and give a short description. The ntfy app downloads the picture from where it is hosted, so your ntfy server does not need attachments turned on. A message with no picture, or that ntfy refuses with one, arrives as text. A phone that cannot reach the picture shows the text without it.
 
 ### Webhook
 
@@ -74,6 +76,9 @@ Paste your receiver's address into **Webhook link**. Each message is one JSON `P
 | **Deleted** | Staff | A movie, show, season or episodes left the Library |
 | **Health** | Staff | A [health check](../run/health.md) broke or is fixed |
 | **Needs a decision** | Staff | A download or import needs you |
+| **Daily summary** | Staff | Each morning, what came in and what failed |
+| **Cover art changed** | Staff | A title got new cover art |
+| **Plugin messages** | Staff | A plugin sends a message |
 
 ### Season packs
 

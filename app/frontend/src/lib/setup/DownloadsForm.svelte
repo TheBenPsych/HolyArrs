@@ -89,7 +89,7 @@
 					<div class="conn-row"><div class="conn-text"><b>{d.name}</b><span class="addr" dir="ltr">{d.url.replace(/^https?:\/\//, '')}</span>{#if downloaderStep.found[d.id]}<span class="found">{t('welcome.foundIn', { app: appName(downloaderStep.found[d.id]) })}</span>{/if}</div>
 					{#if test}<TestTag ok={test.ok} text={test.text} app={kindWords[d.kind]} />{/if}</div>
 					{#if test && !test.ok && downloaderStep.hidden[d.id]}<BroughtKey id={d.id} kind={d.kind} app={appName(downloaderStep.found[d.id])} needs={downloaderStep.hidden[d.id].needs} onsaved={(r) => downloaderStep.keySaved(d.id, r)} />
-					{:else if test && !test.ok && downloaderStep.found[d.id] && d.kind === 'sabnzbd'}<p class="hint" data-testid="dl-row-not-brought">{t('welcome.dl.keyNotBrought', { app: appName(downloaderStep.found[d.id]) })}{#if rowKeyPage(d.url)} <a href={rowKeyPage(d.url)} target="_blank" rel="noopener noreferrer">{t('welcome.link.getKey')}</a>{/if}</p>
+					{:else if test && !test.ok && downloaderStep.found[d.id] && d.kind === 'sabnzbd'}<p class="hint" data-testid="dl-row-not-brought">{t('welcome.dl.keyNotBrought', { app: appName(downloaderStep.found[d.id]) })}{#if rowKeyPage(d.url)}{' '}<a href={rowKeyPage(d.url)} target="_blank" rel="noopener noreferrer">{t('welcome.link.getKey')}</a>{/if}</p>
 					{:else if test && !test.ok && downloaderStep.found[d.id]}<p class="hint">{t('welcome.cantReachYet')}</p>
 					{:else if test && !test.ok}<p class="form-error" role="alert">{test.text}</p>{/if}
 					{#if test?.ok && !downloaderStep.dlForm}<KindCategories id={d.id} name={d.name} main={d.category} movies={d.category_movies} shows={d.category_shows} music={d.category_music} save />{/if}
@@ -209,13 +209,13 @@
 	.key-row { position: relative; }
 	.key-row .input.has-get { padding-inline-end: 110px; }
 	.key-acts { position: absolute; inset-inline-end: 6px; top: 6px; bottom: 6px; display: flex; gap: 6px; }
-	.key-get { display: inline-flex; align-items: center; gap: 4px; padding: 0 12px; border-radius: 10px; background: var(--accent); color: var(--on-accent, #fff); font: 600 13px/1 var(--font-ui); text-decoration: none; white-space: nowrap; }
-	.key-get:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+	.key-get { display: inline-flex; align-items: center; gap: 4px; padding: 0 12px; border-radius: var(--r-btn); background: var(--accent); color: var(--on-accent, #fff); font: 600 13px/1 var(--font-ui); text-decoration: none; white-space: nowrap; }
+	.key-get:focus-visible { outline: 2px solid color-mix(in srgb, var(--text, #fff) 35%, transparent); outline-offset: 2px; }
 	@media (hover: hover) { .key-get:hover { filter: brightness(1.08); } }
 	.brings h2 { margin: 0 0 10px; font: 600 15px/20px var(--font-ui); text-align: start; }
 	.brings .hint { margin: 10px 0 0; text-align: start; }
 	.btiles { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; text-align: start; }
-	.btile { display: flex; flex-direction: column; gap: 2px; padding: 7px 10px; min-height: 48px; box-sizing: border-box; border: 1px solid var(--g-line, rgb(255 255 255 / 0.12)); border-radius: 10px; background: var(--g-bg, rgb(255 255 255 / 0.05)); }
+	.btile { display: flex; flex-direction: column; gap: 2px; padding: 7px 10px; min-height: 48px; box-sizing: border-box; border: 1px solid var(--g-line, rgb(255 255 255 / 0.12)); border-radius: var(--r-btn); background: var(--g-bg, rgb(255 255 255 / 0.05)); }
 	.btile :global(svg) { color: var(--ok-text); }
 	.bname { font-size: 12px; opacity: 0.7; }
 	@media (max-width: 600px) {
@@ -247,7 +247,7 @@
 		gap: 10px;
 		min-height: 108px;
 		padding: 14px 8px;
-		border-radius: 16px;
+		border-radius: var(--r-panel);
 		border: 1px solid var(--line);
 		background: var(--surface-2);
 		color: var(--text-muted);
@@ -262,19 +262,19 @@
 	.tile-label { font: 600 14px/1.2 var(--font-ui); color: var(--text); text-align: center; }
 	@media (hover: hover) { .tile:hover { border-color: var(--line-strong); } }
 	.tile:active { transform: scale(0.98); }
-	.tile.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 7%, var(--surface-1)); color: var(--accent-text); }
+	.tile.on { border-color: color-mix(in srgb, var(--text) 35%, transparent); background: color-mix(in srgb, var(--text) 10%, transparent); color: var(--text); }
 	.tile:has(input:focus-visible) { box-shadow: var(--focus-ring); }
 	/* Family: a two-way switch, the picked side lifted. */
 	.way { margin-top: var(--s-4); }
 	.way legend { margin-bottom: 8px; }
-	.seg { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--line); }
+	.seg { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border-radius: var(--r-card); background: var(--surface-2); border: 1px solid var(--line); }
 	.seg label {
 		position: relative;
 		display: grid;
 		place-items: center;
 		min-height: 40px;
 		padding: 6px 10px;
-		border-radius: 9px;
+		border-radius: calc(9px * var(--radius-scale, 1));
 		color: var(--text-muted);
 		font: 500 15px/1.2 var(--font-ui);
 		text-align: center;
@@ -283,12 +283,12 @@
 		transition: background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out);
 	}
 	.seg input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
-	.seg label.on { background: var(--surface-1); color: var(--text); box-shadow: 0 1px 3px rgb(0 0 0 / 0.14), 0 0 0 0.5px var(--line); }
+	.seg label.on { background: var(--surface-1); color: var(--text); box-shadow: 0 1px 3px color-mix(in srgb, var(--shade, #000) 14%, transparent), 0 0 0 0.5px var(--line); }
 	.seg label:has(input:focus-visible) { box-shadow: var(--focus-ring); }
 	.hint { display: block; margin-top: var(--s-2); color: var(--text-muted); font: var(--t-footnote); }
 	/* A connected downloader or source: a plain row, its version as a small tag. */
 	.conn { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 10px; }
-	.conn-row { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-radius: 16px; background: var(--surface-2); border: 1px solid var(--line); }
+	.conn-row { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-radius: var(--r-panel); background: var(--surface-2); border: 1px solid var(--line); }
 	.conn-text { flex: 1; min-width: 0; }
 	.conn-text b { display: block; font: 600 15px/1.3 var(--font-ui); color: var(--text); }
 	.conn-text .addr, .conn-text .found { display: block; margin-top: 2px; font-size: 12.5px; color: var(--text-muted); overflow-wrap: anywhere; }
@@ -296,9 +296,9 @@
 	.quiet:hover:not(:disabled) { color: var(--text); }
 	.quiet.danger:hover:not(:disabled) { color: var(--danger-text, #ff6961); }
 	.row-acts { display: flex; gap: 16px; padding: 6px 4px 0; }
-	.quiet:focus-visible { outline: none; box-shadow: var(--focus-ring); border-radius: 6px; }
+	.quiet:focus-visible { outline: none; box-shadow: var(--focus-ring); border-radius: var(--r-sm); }
 	/* Add another: the same pill as Manage and Add another on every setup step. */
-	.add-row { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; min-height: 40px; height: 40px; padding: 0 16px; border: 1px solid var(--g-line-hover, var(--line-strong)); border-radius: 999px; background: none; color: var(--ink, var(--text)); font: 600 14px/1 var(--font-ui); white-space: nowrap; cursor: pointer; }
+	.add-row { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; min-height: 40px; height: 40px; padding: 0 16px; border: 1px solid var(--g-line-hover, var(--line-strong)); border-radius: var(--r-btn); background: none; color: var(--ink, var(--text)); font: 600 14px/1 var(--font-ui); white-space: nowrap; cursor: pointer; }
 	.add-row:hover:not(:disabled) { background: rgb(var(--ink-rgb, 255 255 255) / 0.12); }
 	.add-row:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 	.two { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: var(--s-4); margin-top: var(--s-4); align-items: start; }
@@ -310,7 +310,7 @@
 		.tile.small { min-height: 52px; }
 		/* Downloads on a phone: the seven apps in two short rows, user and password side by side, so Continue stays on screen. */
 		.tiles.seven { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-bottom: var(--s-3); }
-		.tile.small { min-height: 44px; padding: 4px 2px; border-radius: 12px; }
+		.tile.small { min-height: 44px; padding: 4px 2px; border-radius: var(--r-card); }
 		.tiles.seven .tile-label { font-size: 12px; overflow-wrap: anywhere; }
 		.two { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; margin-top: var(--s-3); }
 		.way { margin-top: var(--s-3); }

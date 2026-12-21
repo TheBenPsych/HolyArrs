@@ -96,6 +96,8 @@ export function createClient(fetchFn: FetchFn = (i, o) => fetch(i, o), early: ()
 	let signedOut: (() => void) | null = null;
 	// Set after a hide or its Undo: browsing answers are kept by the browser for minutes, so they are asked for again with a fresh address.
 	let fresh = 0;
+	// Counts the changes made from this page (live events are counted by who listens to them).
+	let changes = 0;
 
 	function takeEarly(url: string): Promise<Response> | undefined {
 		const e = early();
@@ -124,11 +126,17 @@ export function createClient(fetchFn: FetchFn = (i, o) => fetch(i, o), early: ()
 		if (method !== 'GET' && csrf) headers['X-CSRF-Token'] = csrf;
 		const url = to('/api/v1' + (fresh && method === 'GET' && BROWSING.test(path) ? `${path}${path.includes('?') ? '&' : '?'}fresh=${fresh}` : path));
 		const ahead = method === 'GET' && body === undefined ? takeEarly(url) : undefined;
-		// A read that never answers (a busy server, a full connection queue) ends after a while, so nothing waits on it
-		// forever and the shared copy is dropped, letting the next read ask again.
+		// A read that stalls waiting for headers or between body chunks ends after a while,
+		// so nothing waits forever and the shared copy is dropped, letting the next read ask again.
 		let late = false;
 		const stop = method === 'GET' ? new AbortController() : undefined;
-		const timer = stop ? setTimeout(() => ((late = true), stop.abort()), READ_WAIT) : undefined;
+		let timer: ReturnType<typeof setTimeout> | undefined;
+		const arm = () => {
+			if (!stop) return;
+			clearTimeout(timer);
+			timer = setTimeout(() => ((late = true), stop.abort()), READ_WAIT);
+		};
+		arm();
 		const quit = () => stop?.abort();
 		if (stop && opts.signal) opts.signal.aborted ? stop.abort() : opts.signal.addEventListener('abort', quit, { once: true });
 		const ask = () => fetchFn(url, { method, headers, body, signal: stop ? stop.signal : opts.signal, credentials: 'same-origin', ...(opts.keepalive ? { keepalive: true } : {}) });
@@ -146,9 +154,9 @@ export function createClient(fetchFn: FetchFn = (i, o) => fetch(i, o), early: ()
 		try {
 			seen?.(res);
 			if (res.status === 204) return undefined as T;
-			// The body can stall after the headers came, so the same limit covers reading it.
-			const body = res.text();
-			text = stop ? await Promise.race([body, new Promise<never>((_, no) => stop.signal.addEventListener('abort', () => no(new DOMException('Aborted', 'AbortError')), { once: true }))]) : await body;
+			// Reset the stall timer once headers arrive, and keep resetting as body bytes arrive.
+			arm();
+			text = await readBodyText(res, stop, arm);
 		} catch (e) {
 			if (!late && e instanceof DOMException && e.name === 'AbortError') throw e;
 			if (late) throw new ApiError(t('core.api.notAnswering'), 0);
@@ -192,6 +200,8 @@ export function createClient(fetchFn: FetchFn = (i, o) => fetch(i, o), early: ()
 		return data as T;
 	}
 
+	const unfinished = (v: unknown) => isIncomplete(v) || isFilling(v) || (!!v && typeof v === 'object' && (v as { building?: unknown }).building === true);
+
 	const shared = new Map<string, { p: Promise<unknown>; done: number; keep: number }>();
 
 	function start(path: string, entry: { keep: number }): Promise<unknown> {
@@ -208,7 +218,7 @@ export function createClient(fetchFn: FetchFn = (i, o) => fetch(i, o), early: ()
 			entry.p.then(
 				(v) => {
 					entry.done = Date.now();
-					if (isIncomplete(v) || isFilling(v) || (!!v && typeof v === 'object' && (v as { building?: unknown }).building === true)) entry.keep = 0;
+					if (unfinished(v)) entry.keep = 0;
 				},
 				() => shared.get(path) === entry && shared.delete(path)
 			);
@@ -221,6 +231,7 @@ export function createClient(fetchFn: FetchFn = (i, o) => fetch(i, o), early: ()
 
 	function change<T>(path: string, opts: RequestOptions): Promise<T> {
 		askWatch.seen?.(path);
+		changes++;
 		shared.clear();
 		dropEarly();
 		return request<T>(path, opts)
@@ -232,7 +243,10 @@ export function createClient(fetchFn: FetchFn = (i, o) => fetch(i, o), early: ()
 				csrf = me.csrf;
 				return request<T>(path, opts);
 			})
-			.finally(() => shared.clear());
+			.finally(() => {
+				changes++;
+				shared.clear();
+			});
 	}
 
 	return {
@@ -254,16 +268,18 @@ export function createClient(fetchFn: FetchFn = (i, o) => fetch(i, o), early: ()
 			fresh = Date.now();
 			shared.clear();
 		},
+		changes: () => changes,
 		forget: () => {
 			shared.clear();
 			dropEarly();
 		},
-		warm<T>(path: string, keep: number): Promise<T> {
+		/** With `lend`, a finished answer is shared even when the server said no-cache (a warm-up the page will use at once); unfinished answers never are. */
+		warm<T>(path: string, keep: number, lend = false): Promise<T> {
 			const answer = get<T>(path);
 			const hit = shared.get(path);
 			hit?.p.then(
-				() => {
-					if (hit.keep > 0 && hit.keep < keep) hit.keep = Math.min(keep, KEEP_MAX);
+				(v) => {
+					if ((hit.keep > 0 || (lend && !unfinished(v))) && hit.keep < keep) hit.keep = Math.min(keep, KEEP_MAX);
 				},
 				() => {}
 			);
@@ -323,5 +339,41 @@ function settle<T>(f: Follower<T>, ok: boolean, v: unknown) {
 	if (signal && stop) signal.removeEventListener('abort', stop);
 	if (ok) res?.(v as T);
 	else rej?.(v);
+}
+
+// Reads a response body as text while notifying onProgress whenever chunks arrive.
+async function readBodyText(res: Response, stop: AbortController | undefined, onProgress: () => void): Promise<string> {
+	const canStream = stop && res.body && typeof res.body.getReader === 'function' && (typeof Response === 'undefined' || res.text === Response.prototype.text);
+	if (!canStream || !res.body) {
+		const body = res.text();
+		return stop ? await Promise.race([body, new Promise<never>((_, no) => stop.signal.addEventListener('abort', () => no(new DOMException('Aborted', 'AbortError')), { once: true }))]) : await body;
+	}
+	const reader = res.body.getReader();
+	const dec = new TextDecoder();
+	let out = '';
+	let onAbort: (() => void) | undefined;
+	const aborted = new Promise<never>((_, no) => {
+		onAbort = () => no(new DOMException('Aborted', 'AbortError'));
+		if (stop.signal.aborted) onAbort();
+		else stop.signal.addEventListener('abort', onAbort, { once: true });
+	});
+	try {
+		for (;;) {
+			const { done, value } = await Promise.race([reader.read(), aborted]);
+			if (stop.signal.aborted) throw new DOMException('Aborted', 'AbortError');
+			if (done) break;
+			if (value?.byteLength) {
+				onProgress();
+				out += dec.decode(value, { stream: true });
+			}
+		}
+		if (stop.signal.aborted) throw new DOMException('Aborted', 'AbortError');
+		out += dec.decode();
+		return out;
+	} finally {
+		if (onAbort) stop.signal.removeEventListener('abort', onAbort);
+		if (stop.signal.aborted) void reader.cancel().catch(() => {});
+		reader.releaseLock();
+	}
 }
 

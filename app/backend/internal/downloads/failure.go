@@ -43,7 +43,21 @@ type RemoveChoice struct {
 	DeleteFiles bool `json:"delete_files"`
 	TurnDown    bool `json:"turn_down"`
 	SearchAgain bool `json:"search_again"`
+	// InClient is what happens in the Downloader: "remove" (with its files)
+	// or "leave". Empty keeps the old way: removed, files as DeleteFiles says.
+	InClient string `json:"in_client,omitempty"`
 }
+
+// stays reports whether the download stays in the Downloader.
+func (c RemoveChoice) stays() bool {
+	return c.InClient == InClientLeave
+}
+
+// The Remove dialog's choices for the Downloader.
+const (
+	InClientRemove = "remove"
+	InClientLeave  = "leave"
+)
 
 // MarkFailed fails an active download by hand. who is shown in the reason.
 func (m *Manager) MarkFailed(ctx context.Context, downloadID int64, by domain.Actor, who string) error {
@@ -87,7 +101,7 @@ func (m *Manager) Discard(ctx context.Context, downloadID int64) error {
 	if err := database.Get(ctx, m.Store.Read(), "downloaders", d.DownloaderID, &dr); err != nil {
 		return err
 	}
-	if ok, err := mediafiles.ImportRefused(ctx, m.Store.Read(), d.ID); err != nil || !ok {
+	if ok, err := mediafiles.ImportRefused(ctx, m.Store.Read(), d.ID, d.SlotIDs); err != nil || !ok {
 		return err
 	}
 	if dr.Protocol == "torrent" {
@@ -138,6 +152,9 @@ func (m *Manager) RemoveSaid(ctx context.Context, downloadID int64, c RemoveChoi
 	if d.State == "cleaned" {
 		// Already removed here: only a removal still waiting on the
 		// Downloader is asked again, with the files as now chosen.
+		if c.stays() {
+			return "", ErrNotActive
+		}
 		note, err := m.RetryRemoval(ctx, d.ID, c.DeleteFiles)
 		if errors.Is(err, ErrNoRemoval) {
 			err = ErrNotActive
@@ -159,13 +176,29 @@ func (m *Manager) RemoveSaid(ctx context.Context, downloadID int64, c RemoveChoi
 	if !removable(d.State) {
 		return "", ErrNotActive
 	}
-	if d.State == "failed" && readOnlyFor(dr) {
-		gone = true
+	// On a Downloader HolyArrs may only read, an ended job leaves only
+	// HolyArrs: its record ends and the job is hidden from Downloads, while
+	// the Downloader keeps it (#2547).
+	hide := false
+	if !gone && readOnlyFor(dr) && (d.State == "failed" || finishedState(d.State)) {
+		if finishedState(d.State) {
+			if err := m.doneSettled(ctx, d, &c); err != nil {
+				return "", err
+			}
+		}
+		gone, hide = true, d.ExternalID != ""
+		c.InClient, c.DeleteFiles = InClientLeave, false
 	}
 	// A running download on a Downloader HolyArrs may only read stays:
 	// removing it here would end HolyArrs' record while it goes on there.
 	if isActive(d.State) && !gone && readOnlyFor(dr) {
 		return "", ErrDownloaderReadOnly
+	}
+	switch c.InClient {
+	case InClientRemove:
+		c.DeleteFiles = true
+	case InClientLeave:
+		c.DeleteFiles = false
 	}
 	kept, later := "", false
 	if finishedState(d.State) && !gone {
@@ -174,6 +207,16 @@ func (m *Manager) RemoveSaid(ctx context.Context, downloadID int64, c RemoveChoi
 		}
 		if c.DeleteFiles {
 			if kept, later = m.doneKeepWhy(ctx, dr, d); kept != "" {
+				c.DeleteFiles = false
+			}
+		}
+	} else if c.DeleteFiles && !gone && d.ExternalID != "" {
+		// A cross-seed twin still in the client keeps the files.
+		if e, err := m.engine(ctx, dr); err == nil {
+			// A client that cannot list now is asked again when the removal is retried.
+			if kept = m.sharedKeep(ctx, e, dr, []string{d.ExternalID})[d.ExternalID]; kept == cantCheckShared {
+				kept = ""
+			} else if kept != "" {
 				c.DeleteFiles = false
 			}
 		}
@@ -206,6 +249,11 @@ func (m *Manager) RemoveSaid(ctx context.Context, downloadID int64, c RemoveChoi
 		if err := database.Update(tx, "downloads", &next, by); err != nil {
 			return err
 		}
+		if hide {
+			if err := hideItem(tx, d.DownloaderID, d.ExternalID, database.FormatTime(cleanNow)); err != nil {
+				return err
+			}
+		}
 		if !gone {
 			pending := 0
 			if later {
@@ -231,6 +279,16 @@ func (m *Manager) RemoveSaid(ctx context.Context, downloadID int64, c RemoveChoi
 				continue
 			}
 			if !active.Valid || active.Int64 != d.ID {
+				continue
+			}
+			// Clearing a failed download lets go of a Slot that has left it behind for
+			// another Release, unless the person picks the next one (Block it only).
+			if cur == "failed" && state != string(mediafiles.SlotDownloading) && state != string(mediafiles.SlotStalled) && state != string(mediafiles.SlotImporting) && state != string(mediafiles.SlotNeedsADecision) {
+				if search || !c.TurnDown {
+					if err := mediafiles.ClearSlotDownloadTx(tx, sid); err != nil {
+						return err
+					}
+				}
 				continue
 			}
 			if state == string(mediafiles.SlotNeedsADecision) {
@@ -286,7 +344,10 @@ func (m *Manager) RemoveSaid(ctx context.Context, downloadID int64, c RemoveChoi
 	} else {
 		m.eventWith(ctx, &next, "download_removed", said, extra)
 	}
-	if !gone && !later {
+	switch {
+	case gone || later:
+	case c.InClient == InClientLeave:
+	default:
 		note = m.removeFromClient(ctx, dr, d.ID, &next, c.DeleteFiles)
 	}
 	for _, sid := range freed {
@@ -523,12 +584,33 @@ func (m *Manager) failed(ctx context.Context, dr domain.Downloader, old, next do
 		}
 	}
 	m.eventWith(ctx, &next, kind, summary, extra)
-	if next.State == "failed" && st.removeFailed {
+	// Only a torrent has anything to seed; a stalled Usenet job is removed whatever the setting says.
+	leave := next.State == "failed" && st.removeFailed && !st.removeStalled && dr.Protocol == "torrent" && (stalled || st.deadRule)
+	if leave {
+		m.event(ctx, &next, "download_changed", "Left in "+dr.Name+" to keep seeding (Remove stalled and dead torrents is off)")
+	}
+	if next.State == "failed" && st.removeFailed && !leave {
 		if e, err := m.engine(ctx, dr); err == nil {
-			// Keep the files when the client itself reported the failure, so the user can look at them.
+			// Keep the files when a torrent client itself reported the failure, so the user can look at them.
+			// Usenet failures leave broken chunks in the client's incomplete folder once the history entry is removed.
 			// A stall keeps them too: the download may only have paused.
-			deleteFiles := !strings.HasPrefix(reason, clientSaysPrefix) && !stalled
-			if err := e.Remove(ctx, next.ExternalID, deleteFiles); err != nil && !errors.Is(err, ErrNotFound) {
+			clientKept := strings.HasPrefix(reason, clientSaysPrefix) && dr.Protocol != "usenet"
+			deleteFiles, kept := !clientKept && !stalled, ""
+			if deleteFiles {
+				if kept = m.sharedKeep(ctx, e, dr, []string{next.ExternalID})[next.ExternalID]; kept != "" {
+					deleteFiles = false
+				}
+			}
+			if kept != "" {
+				why := kept
+				m.event(ctx, &next, "download_changed", "Download removed; its files were kept: "+why)
+			}
+			err := e.Remove(ctx, next.ExternalID, deleteFiles)
+			if deleteFiles && errors.Is(err, ErrNotSupported) {
+				// A Downloader that cannot delete files still drops the failed job.
+				err = e.Remove(ctx, next.ExternalID, false)
+			}
+			if err != nil && !errors.Is(err, ErrNotFound) {
 				m.event(ctx, &next, "download_not_removed", fmt.Sprintf("Could not remove the failed download from %s: %v", dr.Name, firstLine(err.Error())))
 			}
 		}
@@ -551,6 +633,7 @@ func (m *Manager) failed(ctx context.Context, dr domain.Downloader, old, next do
 func (m *Manager) failDead(ctx context.Context, dr domain.Downloader, d domain.Download, reason string, st settings) {
 	next := d
 	next.State, next.StateReason = "failed", &reason
+	st.deadRule = true
 	m.failed(ctx, dr, d, next, st, domain.System)
 }
 

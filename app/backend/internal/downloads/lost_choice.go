@@ -26,18 +26,34 @@ const lostChoiceReason = "no Downloader was asked to take it; choose it again or
 
 // notSentEvent records in History that a chosen Release never reached a
 // Downloader, with the reason, so the choice does not read as sent.
-func (m *Manager) notSentEvent(ctx context.Context, slotID, releaseID int64, reason string, by domain.Actor) {
+func (m *Manager) notSentEvent(ctx context.Context, slotID, releaseID int64, reason string, by domain.Actor, extra ...map[string]any) {
 	db := m.Store.Read()
 	data := map[string]any{"reason": reason, "release_id": releaseID}
+	for _, x := range extra {
+		for k, v := range x {
+			data[k] = v
+		}
+	}
 	var rel domain.Release
 	if database.Get(ctx, db, "releases", releaseID, &rel) == nil {
 		data["release"] = rel.Name
 	}
-	e := &domain.Event{Actor: by, Kind: "download_failed", SlotID: &slotID, GroupKey: fmt.Sprintf("slot:%d", slotID), Summary: "Download failed: " + reason, Data: data}
+	e := &domain.Event{Actor: by, Kind: "download_failed", SlotID: &slotID, GroupKey: fmt.Sprintf("slot:%d", slotID), Summary: "Download failed: " + reason, Data: data, At: m.now()}
 	if id, err := mediafiles.SlotTitleID(ctx, db, slotID); err == nil {
 		e.TitleID = &id
 	}
 	if m.Store.AddEvent(ctx, e) == nil {
 		m.publish("event", e)
 	}
+}
+
+// notNZBMark flags a not-sent event whose Source answered with something other
+// than an NZB, so a second such answer for the Release can turn it down.
+const notNZBMark = "not_an_nzb"
+
+// notNZBBefore says whether a grab of the Release in the last 30 days already
+// got an answer that was not an NZB.
+func (m *Manager) notNZBBefore(ctx context.Context, releaseID int64) bool {
+	seen, err := m.Store.EventFlagSince(ctx, "download_failed", notNZBMark, releaseID, m.now().Add(-30*24*time.Hour))
+	return err == nil && seen
 }

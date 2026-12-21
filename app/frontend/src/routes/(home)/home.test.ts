@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { arrivedAt, libraryCards, n, arrivedTitle, arrivedHead, askProgressLine, attention, downloadMoved, downloadingNow, homeDownloadsURL, notSentNow, fallbackRows, groupAttention, homeFailures, homeStrip, downloadLine, downloadSubtitle, healthFix, homeFresh, isActive, mixLine, moreLink, shownState, soonLine, splitArrivals, upLine, uncheckedLine, freeSpace, partCount } from './home.ts';
+import { arrivedAt, libraryCards, n, arrivedTitle, arrivedHead, askProgressLine, attention, downloadMoved, downloadingNow, homeDownloadsURL, notSentNow, fallbackRows, groupAttention, homeFailures, homeStrip, downloadLine, downloadSubtitle, healthFix, homeFresh, isActive, mixLine, moreLink, shownState, soonLine, splitArrivals, upCard, upLine, uncheckedLine, freeSpace, partCount } from './home.ts';
 import type { HealthCheck } from '#lib/core/types.ts';
 
 const check = (key: string, state: HealthCheck['state'], kind: HealthCheck['kind'] = 'source'): HealthCheck => ({ id: 1, key, kind, subject: 'S', state, message: `${key} broke`, since: '', checked_at: '' });
@@ -31,13 +31,29 @@ describe('home', () => {
 		expect(healthFix('update')).toBe('/settings/this-app');
 	});
 
+	it('keeps the feed warning separate from a named Indexer problem', () => {
+		const health = [{ ...check('sources:feed', 'warning'), subject: 'Sources' }, check('source:1', 'warning')];
+		const groups = groupAttention(attention({ failed: [], decisions: [], health }));
+		expect(groups).toHaveLength(2);
+		expect(groups[0]).toMatchObject({ title: 'Indexers', href: '/settings/sources' });
+		expect(groups[0].reason).toContain('Turn on RSS monitoring');
+		expect(groups[0].items[0].detail).toBe(`Indexers: ${groups[0].reason}`);
+	});
+
+	it('shows the automatic search warning the same way', () => {
+		const groups = groupAttention(attention({ failed: [], decisions: [], health: [{ ...check('sources:auto', 'warning'), subject: 'Indexers' }] }));
+		expect(groups[0]).toMatchObject({ title: 'Indexers', href: '/settings/sources' });
+		expect(groups[0].reason).toContain('Turn on Automatic searches');
+		expect(groups[0].items[0].cause).toBe('health:sources:auto');
+	});
+
 	it('puts the title and the reason on one line, in the glossary words', () => {
 		const items = attention({
 			failed: [{ id: 1, title: 'Gladiator', title_id: 2, text: 'The Downloader says error.' }, { id: 2, title: 'Alien', title_id: 3, text: '' }],
 			decisions: [{ slot_id: 7, title: 'Harbour Lights', reason: 'Ran out.', episode: { label: 'S02E01' } }],
 			health: [check('s', 'error', 'source'), check('b', 'warning', 'backups')]
 		});
-		expect(items.map((i) => `${i.title} · ${i.reason}`)).toEqual(['Source · S not answering', 'Gladiator · download failed', 'Alien · download failed', 'Harbour Lights S02E01 · needs a decision', 'Backups · getting old']);
+		expect(items.map((i) => `${i.title} · ${i.reason}`)).toEqual(['Indexer · S not answering', 'Gladiator · download failed', 'Alien · download failed', 'Harbour Lights S02E01 · needs a decision', 'Backups · getting old']);
 		// What the Downloader said stays one tap away; an empty reason adds nothing.
 		expect(items[1].note).toBe('The Downloader says error.');
 		expect(items[2].note).toBeUndefined();
@@ -51,7 +67,7 @@ describe('home', () => {
 			health: [check('s1', 'error', 'source'), check('s2', 'error', 'source'), check('d', 'error', 'downloader'), check('w', 'warning', 'source')]
 		});
 		const rows = groupAttention(items);
-		expect(rows.map((r) => `${r.title} · ${r.reason}`)).toEqual(['2 Sources · S, S not answering', 'Downloader · S not answering', '2 downloads failed · Gladiator, Everything Everywhere All at Once', 'Source · S has a problem']);
+		expect(rows.map((r) => `${r.title} · ${r.reason}`)).toEqual(['2 Indexers · S, S not answering', 'Downloader · S not answering', '2 downloads failed · Gladiator, Everything Everywhere All at Once', 'Indexer · S has a problem']);
 		expect(rows.map((r) => r.items.length)).toEqual([2, 1, 2, 1]);
 		expect(rows[2]).toMatchObject({ tone: 'fail', word: 'Failed', href: '/downloads?show=problems.failed', action: 'Downloads' });
 		expect(rows.reduce((n, r) => n + r.items.length, 0)).toBe(items.length);
@@ -130,7 +146,7 @@ describe('home', () => {
 		expect(shownState(check('x', 'error'))).toBe('error');
 		expect(shownState({ state: 'error', confirmed: '' })).toBe('error');
 		const items = attention({ failed: [], decisions: [], health: [flaky, held] });
-		expect(items.map((i) => `${i.word} ${i.title} · ${i.reason}`)).toEqual(['Warning Source · S has a problem']);
+		expect(items.map((i) => `${i.word} ${i.title} · ${i.reason}`)).toEqual(['Warning Indexer · S has a problem']);
 	});
 
 	it('links the rows that do not fit to the page that holds them, counting rows', () => {
@@ -198,6 +214,15 @@ describe('home rows', () => {
 		expect(upLine({ line: 'S2E1 · Nov 14', at: '2026-11-14' }, '2026-11-12', 'de')).toEqual({ sub: 'S2E1', when: '14. Nov.', now: false });
 		expect(soonLine({ name: 'Dune', subtitle: 'Fri' })).toBe('Next up: Dune, Fri');
 		expect(soonLine(undefined)).toBe('The next 30 days');
+	});
+	it('says how soon a Coming up card airs, with its episode and weekday', () => {
+		const card = (line: string, at?: string, locale = 'en-US') => upCard(at, upLine({ line, at }, '2026-11-12', locale), '2026-11-12', locale);
+		expect(card('S2E1 · Nov 14', '2026-11-14')).toEqual({ soon: 'In 2 days', tag: 'S2E1', more: '', date: 'Sat, Nov 14' });
+		expect(card('Out Nov 13', '2026-11-13')).toEqual({ soon: 'Tomorrow', tag: '', more: '', date: 'Fri, Nov 13' });
+		expect(card('S1E4 · Nov 12', '2026-11-12')).toMatchObject({ soon: 'Today', tag: 'S1E4' });
+		expect(card('S3 · Out now', '2026-11-01')).toMatchObject({ soon: 'Out now', tag: '', more: 'S3' });
+		expect(card('S2E1 · Nov 14', '2026-11-14', 'de').soon).toBe('Übermorgen');
+		expect(card('New album')).toEqual({ soon: '', tag: '', more: 'New album', date: '' });
 	});
 	it('labels the server-filled Home cards', () => {
 		expect(homeStrip({ kind: 'show', name: 'Andor', line: 'S2 · 3 new episodes' })).toEqual({ kind: 'new_episode', text: 'S2 · 3 new episodes' });
@@ -321,7 +346,7 @@ describe('System grid numbers', () => {
 		expect(partCount([{ state: 'ok' }, { state: 'disabled' }, { state: 'unreachable' }])).toEqual({ total: 3, on: 2, working: 1, off: 1, failing: 1 });
 		expect(partCount(null)).toEqual({ total: 0, on: 0, working: 0, off: 0, failing: 0 });
 	});
-	it('counts a failing Source as on but not working, the way the server reports it (paused, with a failing check)', () => {
+	it('counts a failing Indexer as on but not working, the way the server reports it (paused, with a failing check)', () => {
 		expect(partCount([{ state: 'enabled' }, { state: 'paused' }, { state: 'paused' }, { state: 'disabled' }], 2)).toEqual({ total: 4, on: 3, working: 1, off: 1, failing: 2 });
 		// A failing check on a part whose state still says enabled also takes it out of working.
 		expect(partCount([{ state: 'enabled' }, { state: 'enabled' }], 1)).toMatchObject({ on: 2, working: 1, failing: 1 });

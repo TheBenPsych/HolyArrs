@@ -58,8 +58,31 @@ type MediaLinks struct {
 	// and returns its id there, Unmake deletes one again. Make answers
 	// ErrMediaNameTaken when the server has that name already.
 	Libraries func(ctx context.Context, serverID int64) ([]AccountLibrary, error)
-	Make      func(ctx context.Context, serverID int64, name, password string, libraries []string) (string, error)
-	Unmake    func(ctx context.Context, serverID int64, id string) error
+	// A copyFrom account id starts the new account with that account's
+	// settings in place of libraries; Template says whether it may.
+	Make     func(ctx context.Context, serverID int64, name, password string, libraries []string, copyFrom string) (string, error)
+	Unmake   func(ctx context.Context, serverID int64, id string) error
+	Template func(ctx context.Context, serverID int64, id string) error
+	// TurnOff disables an account an invite made, keeping it.
+	TurnOff func(ctx context.Context, serverID int64, id string) error
+	// Plex lists the switched-on Plex servers and PlexMachine gives one's
+	// machine identifier, so an invite can share its libraries.
+	Plex        func(ctx context.Context) ([]LinkServer, error)
+	PlexMachine func(ctx context.Context, serverID int64) (string, error)
+	// Owners lists the switched-on servers with one account that always
+	// counts for the owner (Kodi), so the picker can show them unpickable.
+	Owners func(ctx context.Context) ([]OwnerServer, error)
+}
+
+// OwnerServer is a media server with a single account that counts for the
+// owner without a link: Kodi keeps one watch state for the profile in use.
+// Account is that profile's name; Error says why it could not be read.
+type OwnerServer struct {
+	ID      int64  `json:"id"`
+	Name    string `json:"name"`
+	Kind    string `json:"kind"`
+	Account string `json:"account"`
+	Error   string `json:"error,omitempty"`
 }
 
 // SetMediaLinks wires the media servers in; call it before serving.
@@ -71,6 +94,7 @@ func (a *Auth) mediaLinkRoutes(m *http.ServeMux) {
 	m.HandleFunc("DELETE /api/v1/auth/media-link/{kind}", a.myMediaUnlink)
 	m.HandleFunc("GET /api/v1/users/media-accounts", a.serverAccounts)
 	m.HandleFunc("GET /api/v1/users/invite-media", a.inviteMediaServers)
+	m.HandleFunc("GET /api/v1/users/{id}/invite-accounts", a.userInviteAccounts)
 	m.HandleFunc("PUT /api/v1/users/{id}/media-link", a.userMediaLink)
 	m.HandleFunc("DELETE /api/v1/users/{id}/media-link/{kind}", a.userMediaUnlink)
 }
@@ -405,7 +429,8 @@ func (a *Auth) forgetSetupServer(ctx context.Context, kind string) {
 
 // serverAccounts lists every connected Jellyfin and Emby server with its
 // accounts, for the owner picking one in Settings > Users. A server that
-// does not answer comes with an empty list and its error.
+// does not answer comes with an empty list and its error. Kodi comes apart,
+// in owner_servers: its one account always counts for the owner.
 func (a *Auth) serverAccounts(w http.ResponseWriter, r *http.Request) {
 	if !ownerOnly(w, r) {
 		return
@@ -442,7 +467,16 @@ func (a *Auth) serverAccounts(w http.ResponseWriter, r *http.Request) {
 		}
 		out = append(out, v)
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"servers": out})
+	owners := []OwnerServer{}
+	if a.media.Owners != nil {
+		got, err := a.media.Owners(r.Context())
+		if err != nil {
+			serverError(w, "media accounts", err)
+			return
+		}
+		owners = append(owners, got...)
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"servers": out, "owner_servers": owners})
 }
 
 // userMediaLink links a person to an account the owner picked on a server.

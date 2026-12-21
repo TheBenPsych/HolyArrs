@@ -14,6 +14,7 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/doctor"
@@ -36,10 +37,18 @@ type Sabnzbd struct {
 	http  *http.Client
 	meter sabMeter
 	now   func() time.Time // nil is time.Now
+	// noStatsAt is when server_stats last answered 404, in Unix seconds; 0
+	// while it answers. SAB-like apps such as Decypharr have no such call.
+	noStatsAt atomic.Int64
 }
+
+// sabStatsRetry is how long a client without server_stats is not asked for
+// it again.
+const sabStatsRetry = 10 * time.Minute
 
 type sabQueue struct {
 	Queue struct {
+		Paused   bool   `json:"paused"`
 		Status   string `json:"status"`
 		KBPerSec string `json:"kbpersec"`
 		Slots    []struct {
@@ -50,6 +59,7 @@ type sabQueue struct {
 			MBLeft     string `json:"mbleft"`
 			Percentage string `json:"percentage"`
 			Status     string `json:"status"`
+			Priority   string `json:"priority"`
 			TimeLeft   string `json:"timeleft"`
 			AvgAge     string `json:"avg_age"`
 		} `json:"slots"`
@@ -116,13 +126,44 @@ func (s *Sabnzbd) HasCategory(ctx context.Context, cat string) (bool, error) {
 	if err != nil {
 		return false, err
 	}
-	var c struct {
-		Categories []string `json:"categories"`
+	cats, err := sabCategories(b)
+	if err != nil {
+		return false, err
 	}
-	if err := json.Unmarshal(b, &c); err != nil {
-		return false, fmt.Errorf("sabnzbd get_cats: %w", err)
+	return hasCategory(cats, cat), nil
+}
+
+// sabCategories reads a category list: SABnzbd's {"categories": [names]},
+// or the {"name": ...} objects and bare lists SAB-like apps such as
+// Decypharr send. Any other answer is an error, as before.
+func sabCategories(b []byte) ([]string, error) {
+	raw := json.RawMessage(b)
+	if t := bytes.TrimSpace(b); len(t) == 0 || t[0] != '[' {
+		var wrapped struct {
+			Categories json.RawMessage `json:"categories"`
+		}
+		if err := json.Unmarshal(b, &wrapped); err != nil || len(wrapped.Categories) == 0 {
+			return nil, fmt.Errorf("sabnzbd get_cats: no category list in the answer")
+		}
+		raw = wrapped.Categories
 	}
-	return hasCategory(c.Categories, cat), nil
+	var names []string
+	if json.Unmarshal(raw, &names) == nil {
+		return names, nil
+	}
+	var objs []struct {
+		Name string `json:"name"`
+	}
+	if err := json.Unmarshal(raw, &objs); err != nil {
+		return nil, fmt.Errorf("sabnzbd get_cats: %w", err)
+	}
+	out := []string{}
+	for _, o := range objs {
+		if o.Name != "" {
+			out = append(out, o.Name)
+		}
+	}
+	return out, nil
 }
 
 // finishedFolders tells where SABnzbd puts finished jobs, as it sees them: its
@@ -214,6 +255,12 @@ func (s *Sabnzbd) Add(ctx context.Context, r AddRequest) (string, error) {
 	} else {
 		q.Set("name", r.URL)
 		b, err = s.call(ctx, "addurl", q, true)
+		if errors.Is(err, errNoMode) {
+			// A SAB-like app that takes no address, only the file (RundfunkArr).
+			if r.File, err = readNZBFor(ctx, r); err == nil {
+				return s.Add(ctx, r)
+			}
+		}
 	}
 	if err != nil {
 		return "", err
@@ -228,6 +275,26 @@ func (s *Sabnzbd) Add(ctx context.Context, r AddRequest) (string, error) {
 		return "", errors.New("sabnzbd refused the NZB")
 	}
 	return out.IDs[0], nil
+}
+
+// readNZBFor reads a Release's NZB from its Source, under the Source's network rule.
+func readNZBFor(ctx context.Context, r AddRequest) ([]byte, error) {
+	b, _, err := fetchGrabLink(ctx, r.URL, sabMaxNZB, nil, sourceLocalHost(r.SourceURL, r.AllowLocal))
+	if err != nil {
+		return nil, err
+	}
+	b = gunzipNZB(b, sabMaxNZB)
+	warn, err := checkNZB(b)
+	if err != nil {
+		return nil, err
+	}
+	if warn != "" {
+		b, _ = repairNZB(b)
+	}
+	if len(b) == 0 {
+		return nil, notAnNZB{msg: "the Source gave no NZB"}
+	}
+	return b, nil
 }
 
 // refusal is SABnzbd's own warning about the uploaded file, "" when it has
@@ -362,7 +429,8 @@ func (s *Sabnzbd) do(req *http.Request, mode string) ([]byte, error) {
 		}
 		return nil, fmt.Errorf("sabnzbd refused the call (%s)", resp.Status)
 	}
-	if resp.StatusCode == http.StatusNotFound {
+	// RundfunkArr says it with a 400 and {"error":"Invalid mode"}.
+	if resp.StatusCode == http.StatusNotFound || resp.StatusCode == http.StatusBadRequest && bytes.Contains(bytes.ToLower(b), []byte("invalid mode")) {
 		return nil, fmt.Errorf("sabnzbd %s: %w", mode, errNoMode)
 	}
 	if resp.StatusCode < 200 || resp.StatusCode > 299 {
@@ -496,7 +564,16 @@ func parentDir(p string) string {
 }
 
 func (s *Sabnzbd) jobs(ctx context.Context, q url.Values) ([]Job, error) {
-	b, err := s.call(ctx, "queue", q, true)
+	// The queue is always read whole: which job is at the head, and so which
+	// one is really downloading, is only known from the whole queue. The
+	// category and id filters are applied here afterwards.
+	wq := url.Values{}
+	for k, v := range q {
+		if k != "category" && k != "nzo_ids" {
+			wq[k] = v
+		}
+	}
+	b, err := s.call(ctx, "queue", wq, true)
 	if err != nil {
 		return nil, err
 	}
@@ -505,6 +582,7 @@ func (s *Sabnzbd) jobs(ctx context.Context, q url.Values) ([]Job, error) {
 		return nil, fmt.Errorf("sabnzbd queue: %w", err)
 	}
 	var out []Job
+	paused := sabQueuePaused(qu.Queue.Paused, qu.Queue.Status)
 	for _, x := range qu.Queue.Slots {
 		mb, left := num(x.MB), num(x.MBLeft)
 		p := num(x.Percentage) / 100
@@ -512,11 +590,11 @@ func (s *Sabnzbd) jobs(ctx context.Context, q url.Values) ([]Job, error) {
 			p = (mb - left) / mb
 		}
 		j := Job{ID: x.ID, Name: x.Filename, Category: x.Cat, Size: int64(mb * 1024 * 1024), Progress: min(max(p, 0), 1),
-			ETA: clock(x.TimeLeft), State: sabQueueState(x.Status), Detail: x.Status, PostedAt: sabPostedAt(x.AvgAge, time.Now())}
+			ETA: clock(x.TimeLeft), State: sabSlotState(x.Status, x.Priority, paused), Detail: x.Status, PostedAt: sabPostedAt(x.AvgAge, time.Now())}
 		out = append(out, j)
 	}
-	whole := q.Get("category") == "" && q.Get("nzo_ids") == ""
-	sabShare(out, s.meter.rates(out, s.clock()), int64(num(qu.Queue.KBPerSec)*1024), whole)
+	sabFinalizeQueue(out, &s.meter, s.clock(), int64(num(qu.Queue.KBPerSec)*1024))
+	out = sabKeep(out, q.Get("category"), q.Get("nzo_ids"))
 	hq := url.Values{"start": {"0"}, "limit": {"200"}}
 	for _, k := range []string{"category", "nzo_ids"} {
 		if v := q.Get(k); v != "" {

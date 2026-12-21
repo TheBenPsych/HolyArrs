@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"net/http"
+
 	"sync"
 	"time"
 
@@ -17,28 +18,31 @@ import (
 // (pause, resume, recheck, move to top) and with everything (pause all,
 // speed limit). The state shown afterwards always comes from the client.
 func (a *Web) downloadControlRoutes(m *http.ServeMux) {
-	m.HandleFunc("POST /api/v1/downloads/{id}/pause", a.downloadAct(func(ctx context.Context, e Engine, id string) error {
+	m.HandleFunc("POST /api/v1/downloads/{id}/pause", a.downloadAct(true, func(ctx context.Context, e Engine, id string) error {
 		return asController(e, func(c Controller) error { return c.PauseItem(ctx, id) })
 	}))
-	m.HandleFunc("POST /api/v1/downloads/{id}/resume", a.downloadAct(func(ctx context.Context, e Engine, id string) error {
+	m.HandleFunc("POST /api/v1/downloads/{id}/resume", a.downloadAct(true, func(ctx context.Context, e Engine, id string) error {
 		return asController(e, func(c Controller) error { return c.ResumeItem(ctx, id) })
 	}))
-	m.HandleFunc("POST /api/v1/downloads/{id}/top", a.downloadAct(func(ctx context.Context, e Engine, id string) error {
+	m.HandleFunc("POST /api/v1/downloads/{id}/top", a.downloadAct(false, func(ctx context.Context, e Engine, id string) error {
 		return asController(e, func(c Controller) error { return c.MoveTop(ctx, id) })
 	}))
-	m.HandleFunc("POST /api/v1/downloads/{id}/recheck", a.downloadAct(func(ctx context.Context, e Engine, id string) error {
+	m.HandleFunc("POST /api/v1/downloads/{id}/recheck", a.downloadAct(false, func(ctx context.Context, e Engine, id string) error {
 		return asTorrent(e, func(t TorrentController) error { return t.Recheck(ctx, id) })
 	}))
-	m.HandleFunc("POST /api/v1/downloads/{id}/reannounce", a.downloadAct(func(ctx context.Context, e Engine, id string) error {
+	m.HandleFunc("POST /api/v1/downloads/{id}/reannounce", a.downloadAct(false, func(ctx context.Context, e Engine, id string) error {
 		return asTorrent(e, func(t TorrentController) error { return t.Reannounce(ctx, id) })
 	}))
 	m.HandleFunc("GET /api/v1/downloads/{id}/swarm", a.downloadSwarm)
 	m.HandleFunc("GET /api/v1/downloads/{id}/detail", a.downloadDetail)
 	m.HandleFunc("GET /api/v1/downloads/{id}/files", a.downloadFiles)
 	m.HandleFunc("PUT /api/v1/downloads/{id}/files", a.setDownloadFiles)
+	m.HandleFunc("GET /api/v1/downloads/{id}/piece-order", a.downloadPieceOrder)
+	m.HandleFunc("PUT /api/v1/downloads/{id}/piece-order", a.setDownloadPieceOrder)
 	m.HandleFunc("GET /api/v1/downloads/clients", a.downloadClients)
 	m.HandleFunc("POST /api/v1/downloads/pause-all", a.allAct(true))
 	m.HandleFunc("POST /api/v1/downloads/resume-all", a.allAct(false))
+	m.HandleFunc("POST /api/v1/downloads/refresh", a.refreshDownloads)
 	m.HandleFunc("PUT /api/v1/downloaders/{id}/speed-limit", a.speedLimit)
 	a.clientItemRoutes(m)
 	a.usenetRoutes(m)
@@ -78,13 +82,21 @@ func clientControlError(w http.ResponseWriter, err error) {
 	}
 }
 
-func (a *Web) downloadAct(f func(ctx context.Context, e Engine, id string) error) http.HandlerFunc {
+func (a *Web) downloadAct(manual bool, f func(ctx context.Context, e Engine, id string) error) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		id, ok := idIn(w, r, "download")
 		if !ok {
 			return
 		}
-		err := a.Manager().Control(r.Context(), id, func(e Engine, ext string) error { return f(r.Context(), e, ext) })
+		err := a.Manager().Control(r.Context(), id, func(e Engine, ext string) error {
+			if err := f(r.Context(), e, ext); err != nil {
+				return err
+			}
+			if manual {
+				return a.Manager().manualSpace(r.Context(), id, 0, "")
+			}
+			return nil
+		})
 		if err != nil {
 			clientControlError(w, err)
 			return
@@ -134,6 +146,20 @@ func asInspector(e Engine, f func(TorrentInspector) error) error {
 	return f(t)
 }
 
+// downloadLog reads a Download's Log, newest first: its current life only; older lines stay in
+// History. A life starts when the row is made or at its latest send, whichever is later, so a
+// row the Downloader's id came back to starts afresh, and lines from before the row belong to
+// another download that had this number (History is a separate database, so a main database
+// restored without it hands old numbers out again). The send line is stamped just before its
+// row is written, so it counts when it is at most a minute older than the row.
+func downloadLog(ctx context.Context, ev *sql.DB, d domain.Download) (*sql.Rows, error) {
+	made := database.FormatTime(d.CreatedAt)
+	return ev.QueryContext(ctx, `WITH s AS (SELECT max(at) AS at FROM events WHERE download_id = ? AND kind = 'download_sent')
+		SELECT e.at, e.kind, e.summary FROM events e, s WHERE e.download_id = ?
+		AND (e.at >= max(?, COALESCE(s.at, '')) OR e.kind = 'download_sent' AND e.at = s.at AND e.at >= ?)
+		ORDER BY e.at DESC, e.id DESC LIMIT 200`, d.ID, d.ID, made, database.FormatTime(d.CreatedAt.Add(-time.Minute)))
+}
+
 // DownloadLogLine is one thing HolyArrs did or saw for a download.
 type DownloadLogLine struct {
 	At      time.Time `json:"at"`
@@ -180,7 +206,7 @@ func (a *Web) downloadDetail(w http.ResponseWriter, r *http.Request) {
 	if out.RequestedBy == "" {
 		out.RequestedBy = "HolyArrs"
 	}
-	rows, err := a.Store.ReadEvents().QueryContext(ctx, "SELECT at, kind, summary FROM events WHERE download_id = ? ORDER BY at DESC, id DESC LIMIT 200", id)
+	rows, err := downloadLog(ctx, a.Store.ReadEvents(), d)
 	if err != nil {
 		webserver.Internal(w, "api", err)
 		return
@@ -344,6 +370,22 @@ func (a *Web) downloadClients(w http.ResponseWriter, r *http.Request) {
 	webserver.WriteJSON(w, http.StatusOK, map[string]any{"clients": out})
 }
 
+// refreshWait is the longest the Refresh button waits for the reads.
+const refreshWait = 10 * time.Second
+
+// refreshDownloads reads every Downloader now, including one waiting out a
+// slow retry, and answers once those reads are done (at most refreshWait), so
+// the page's next read shows them.
+func (a *Web) refreshDownloads(w http.ResponseWriter, r *http.Request) {
+	if a.DLSync != nil {
+		ctx, cancel := context.WithTimeout(r.Context(), refreshWait)
+		a.DLSync.Refresh(ctx)
+		cancel()
+	}
+	a.Manager().Poke()
+	webserver.WriteJSON(w, http.StatusOK, map[string]any{"ok": true})
+}
+
 // allAct pauses or resumes everything in every Downloader that can.
 func (a *Web) allAct(pause bool) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
@@ -354,9 +396,15 @@ func (a *Web) allAct(pause bool) http.HandlerFunc {
 			}
 			return asController(e, func(c Controller) error {
 				if pause {
-					return c.PauseAll(r.Context())
+					if err := c.PauseAll(r.Context()); err != nil {
+						return err
+					}
+					return a.Manager().manualSpace(r.Context(), 0, d.ID, "")
 				}
-				return c.ResumeAll(r.Context())
+				if err := c.ResumeAll(r.Context()); err != nil {
+					return err
+				}
+				return a.Manager().manualSpace(r.Context(), 0, d.ID, "")
 			})
 		})
 		if err != nil {

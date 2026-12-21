@@ -54,7 +54,7 @@ type harborOwnedCollection struct {
 func (h *Handlers) harborFinish(w http.ResponseWriter, r *http.Request) {
 	out := []HarborFinish{}
 	d, ok := metadata.DiscovererFor(r.Context(), h.Metadata)
-	if !ok || h.KidMax(r) != "" {
+	if !ok || h.KidMax(r).Limited() {
 		webserver.WriteJSON(w, http.StatusOK, map[string]any{"collections": out})
 		return
 	}
@@ -216,7 +216,7 @@ func idText(v any) string {
 // Kids get none (a name above their limit is not theirs to see).
 func (h *Handlers) harborNames(w http.ResponseWriter, r *http.Request) {
 	names := []string{}
-	if h.KidMax(r) == "" {
+	if !h.KidMax(r).Limited() {
 		rows, err := h.Store.Read().QueryContext(r.Context(), `SELECT DISTINCT name FROM titles WHERE state != 'removed' AND kind IN ('movie', 'show', 'artist') AND name != '' ORDER BY name`)
 		if err != nil {
 			webserver.Internal(w, "discover", err)

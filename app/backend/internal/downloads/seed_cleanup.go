@@ -84,11 +84,20 @@ func (m *Manager) cleanSeeded(ctx context.Context) {
 	// A torrent Discard marked goes while its refusal is still the last word;
 	// one imported by hand since goes as any imported torrent.
 	var list []domain.Download
+	ids := make([]int64, 0, len(found))
 	for _, d := range found {
+		ids = append(ids, d.ID)
+	}
+	// A video no episode fits keeps its torrent: it is the only copy (#2571).
+	unmatched, uerr := mediafiles.UnmatchedWaiting(ctx, m.Store.Read(), ids)
+	for _, d := range found {
+		if uerr != nil || len(unmatched[d.ID]) > 0 {
+			continue
+		}
 		ok, err := mediafiles.ImportSettled(ctx, m.Store.Read(), d.ID, d.SlotIDs)
 		refused[d.ID] = err == nil && !ok && refused[d.ID]
 		if refused[d.ID] {
-			ok, err = mediafiles.ImportRefused(ctx, m.Store.Read(), d.ID)
+			ok, err = mediafiles.ImportRefused(ctx, m.Store.Read(), d.ID, d.SlotIDs)
 		}
 		if err == nil && ok {
 			list = append(list, d)
@@ -329,21 +338,11 @@ func (m *Manager) keepFilesWhy(ctx context.Context, e Engine, dr domain.Download
 	if dr.Protocol == "usenet" {
 		return ""
 	}
-	all, err := listEverything(ctx, e, dr)
+	all, err := m.clientJobs(ctx, e, dr)
 	if err != nil {
-		return "HolyArrs could not check whether another torrent uses them"
+		return cantCheckShared
 	}
-	sep := theirSep(content)
-	for _, o := range all {
-		oc := contentOf(o)
-		if oc == "" || strings.EqualFold(o.ID, j.ID) {
-			continue
-		}
-		if oc == content || strings.HasPrefix(oc, content+sep) || strings.HasPrefix(content, oc+sep) {
-			return "another torrent in " + dr.Name + " uses " + content
-		}
-	}
-	return ""
+	return sharedWhy(dr, all, j, func(Job) bool { return false })
 }
 
 // contentOf is where a job's data is, as the client sees it.

@@ -8,7 +8,7 @@
 	"movies.versions.title": "Versions",
 	"movies.versions.showLess": "Show less",
 	"movies.versions.seeAll": "See all {count}",
-	"movies.versions.add": "Add a Version",
+	"movies.versions.add": "Add a copy",
 	"movies.versions.main": "Main",
 	"movies.versions.mainSr": ", the main Version",
 	"movies.versions.anyEdition": "Any edition",
@@ -37,12 +37,15 @@
 	"movies.versions.rulesLabel": "Pick rules for this Version",
 	"movies.versions.folderLabel": "Library folder for this Version",
 	"movies.versions.cancel": "Cancel",
-	"movies.versions.addButton": "Add version",
+	"movies.versions.addButton": "Add copy",
 	"movies.versions.setEdition": "Set edition",
 	"movies.versions.editionFileHint": "The cut this file is, like Theatrical or Directors Cut. Leave it empty to clear it.",
 	"movies.versions.unprotectConfirm": "Remove protection from {label}? A better copy can replace it again.",
 	"movies.versions.editionChars": "Not allowed:",
 	"movies.versions.editionInvalid": "That edition can't be used. Keep it short (accented and non-Latin letters take more room), leave out the characters listed above, and don't end it with a dot.",
 	"movies.versions.editionDevice": "{name} is a name Windows keeps for devices, so it can't be used. Type a different one.",
-	"movies.versions.becomesMain": "{next} becomes the main Version."
+	"movies.versions.becomesMain": "{next} becomes the main Version.",
+	"movies.versions.downloads": "Download settings",
+	"movies.versions.downloadsFor": "Download settings for {label}",
+	"movies.versions.routingSaved": "Download settings saved."
 }

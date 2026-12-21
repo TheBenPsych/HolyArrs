@@ -3,8 +3,8 @@
 	import { serverWords } from '#lib/core/i18n/server-words.ts';
 	import type { StatusKind } from '#lib/ui/StatusPill.svelte';
 	import { downloadTone } from '#lib/downloads/index.ts';
-	import { createTitleEdit } from '#lib/mediafiles/index.ts';
-	import { createTitleVersions } from '#lib/mediafiles/index.ts';
+	import { createTitleEdit, OwnTitleField } from '#lib/mediafiles/index.ts';
+	import { createTitleVersions, stopItems } from '#lib/mediafiles/index.ts';
 	import { createTitleChoose } from '#lib/mediafiles/index.ts';
 	import { createTitleRemove } from '#lib/mediafiles/index.ts';
 	import { createTitleSearch } from '#lib/mediafiles/index.ts';
@@ -16,9 +16,10 @@
 	import TitleHero, { richMetadata, runtimeWords, shortFolder, type RichMeta } from '#lib/ui/TitleHero.svelte';
 	import ActionButton from '#lib/ui/ActionButton.svelte';
 	import FollowButton from '#lib/ui/FollowButton.svelte';
-	import AskedByLine from '#lib/ui/AskedByLine.svelte';
+	import AskedByLine from './AskedByLine.svelte';
 	import { loadAskedBy, type AskedByAnswer } from '#lib/ui/asked-by.ts';
 	import ActionMenu from '#lib/ui/ActionMenu.svelte';
+	import { pluginPages, withPluginActions, type PluginPageEntry } from '#lib/ui/plugin-cards.ts';
 	import Menu from '#lib/ui/Menu.svelte';
 	import LoadError from '#lib/ui/LoadError.svelte';
 	import StatusPill from '#lib/ui/StatusPill.svelte';
@@ -31,7 +32,7 @@
 	import TitleSection from '#lib/ui/TitleSection.svelte';
 	import type { MenuItem } from '#lib/ui/Menu.svelte';
 	import { artistSheets, askShowSheet, quickAskSheet } from '#lib/requests/index.ts';
-	import { slotNotes, facts, keyReasons, pager, verdict, verdictTone, RenamePreview, CopyControls, deleteSummary, artName, crumbFor, qualityBadges } from '#lib/mediafiles/index.ts';
+	import { allChosen, slotNotes, facts, keyReasons, pager, verdict, verdictTone, RenamePreview, CopyControls, deleteSummary, artName, crumbFor, qualityBadges } from '#lib/mediafiles/index.ts';
 	import { ReportSheet } from '#lib/requests/index.ts';
 	import { percent, timeLeft, groupLabel, kindTone, FilePoints } from '#lib/downloads/index.ts';
 	import { SubtitlePanel } from '#lib/subtitles/index.ts';
@@ -101,6 +102,7 @@
 	const editFlow = createTitleEdit(editFlowCtx);
 	// Versions are one row; See all lays every Version out.
 	let allVersions = $state(false);
+	const playbackVersion = $derived(Number(page.url.searchParams.get('version')));
 	const leadVersion = (vs: VersionView[]) => (vs.find((v) => v.main) ?? vs[0])?.id;
 	const gates = $derived<[string, string][]>([
 		['announced', tr('mediafiles.gate.announced')],
@@ -256,7 +258,10 @@
 	// Report a problem: anyone, once the movie has a file; members get it as their only More item.
 	let reportOpen = $state(false);
 	const mayReport = $derived(!!title && files.length > 0);
-	const moreItems = $derived<MenuItem[]>([...(manage ? heroItems : []), ...(mayReport ? [...(manage ? [{ kind: 'separator' as const }] : []), { label: tr('library.title.report'), icon: 'alert' as const, onselect: () => (reportOpen = true) }] : [])]);
+	let actionPages = $state<PluginPageEntry[]>([]);
+	void pluginPages().then((p) => (actionPages = p));
+	const ownItems = $derived<MenuItem[]>([...(manage ? heroItems : []), ...(mayReport ? [...(manage ? [{ kind: 'separator' as const }] : []), { label: tr('library.title.report'), icon: 'alert' as const, onselect: () => (reportOpen = true) }] : [])]);
+	const moreItems = $derived(title ? withPluginActions(ownItems, actionPages, 'movie', title.id) : ownItems);
 	function toLibrary() {
 		const h = document.getElementById('h-library');
 		scrollToStart(h?.closest('section'));
@@ -304,6 +309,7 @@
 	<div class="tp">
 		<TitleHero
 			title={title.name}
+			originalName={title.custom_name ? title.provider_name : undefined}
 			kind="movie"
 			tmdb={title.ids?.tmdb}
 			poster={title.artwork[0] ?? rich?.poster}
@@ -325,7 +331,7 @@
 				{#if manage}
 					<ActionButton icon="library" label={tr('shows.page.goLibrary')} caption={tr('shows.page.inLibraryCaption')} primary onclick={toLibrary} data-testid="hero-library" />
 					<ActionMenu label={tr('shows.page.moreActions')} caption={tr('shows.page.more')} icon="more" items={moreItems} />
-				{:else if mayReport}
+				{:else if moreItems.length}
 					<ActionMenu label={tr('shows.page.moreActions')} caption={tr('shows.page.more')} icon="more" items={moreItems} />
 				{/if}
 				{#if manage}<WatchLinks titleId={title!.id} />{/if}
@@ -341,7 +347,7 @@
 					<div class="tp-dl" data-testid="download">
 						<StatusPill kind={dlKind(d.state, d.active)} testid="download-state" label="{s.version && title!.slots.length > 1 ? `${s.version}: ` : ''}{d.label}" />
 						{#if d.active}<div class="tp-bar"><ProgressBar value={d.progress * 100} label={tr('library.title.downloadProgress')} /></div>
-							<span class="small muted">{percent(d.progress)}{#if d.speed > 0} · {bytes(d.speed)}/s{/if}{#if timeLeft(d.eta)} · {timeLeft(d.eta)}{/if}</span>{/if}
+							<span class="small muted">{percent(d.progress)}{#if d.speed > 0}{' · '}{bytes(d.speed)}/s{/if}{#if timeLeft(d.eta)}{' · '}{timeLeft(d.eta)}{/if}</span>{/if}
 						<p class="tp-dl-text" data-testid="download-text">{d.text}</p>
 						{#if d.active && manage}
 							<Button class="tp-btn" size="sm" variant="plain" onclick={() => searchFlow.markFailed(d.id)} busy={searchFlow.failing === d.id}>{tr('library.title.markFailed')}</Button>
@@ -406,13 +412,13 @@
 						{#each title.versions as v (v.id)}
 							{@const s = versionsFlow.slotOf(v)}
 							{@const f = s?.file}
-							<li class="tp-row" data-testid="version" hidden={!allVersions && v.id !== leadVersion(title.versions)}>
+							<li class="tp-row" id={`version-${v.id}`} data-testid="version" hidden={!allVersions && v.id !== leadVersion(title.versions) && v.id !== playbackVersion}>
 								<div class="tp-row-main">
 									<b>{v.label}{v.main ? ` (${tr('shows.versions.mainShort')})` : ''}</b>
 									<span class="xs muted">{tr('library.title.editionAudio', { edition: v.edition || tr('library.title.notSpecified'), languages: v.audio_languages?.join(', ') || tr('shows.versions.any') })}</span>
 									<span class="xs muted">{tr('shows.versions.pickRules', { name: v.pick_rules_name })}{v.keep_up_to_date ? '' : ` · ${tr('movies.versions.notKeptUp')}`}</span>
 									{#if f}
-										<span class="xs muted">{bytes(f.Size)}{#if f.Quality?.resolution} · {f.Quality.resolution}p{f.Quality.source ? ` ${words(String(f.Quality.source))}` : ''}{/if} · {tr('movies.versions.added', { date: date(f.AddedAt) })}</span>
+										<span class="xs muted">{bytes(f.Size)}{#if f.Quality?.resolution}{' · '}{f.Quality.resolution}p{f.Quality.source ? ` ${words(String(f.Quality.source))}` : ''}{/if} · {tr('movies.versions.added', { date: date(f.AddedAt) })}</span>
 									{:else}
 										<span class="xs muted">{tr('movies.versions.noFile')}</span>
 									{/if}
@@ -430,9 +436,7 @@
 								</div>
 								<div class="tp-row-end">
 									{#if s}<span class="chip {tone(s.state)}">{serverWords(s.state_label)}</span>{/if}
-									{#if !v.main}
-										<Menu label={tr('movies.versions.actionsFor', { label: v.label })} items={[{ label: tr('movies.versions.remove', { label: v.label }), icon: 'trash', destructive: true, onselect: () => versionsFlow.removeVersion(v) }]} width={220} />
-									{/if}
+									<Menu label={tr('movies.versions.actionsFor', { label: v.label })} items={[...stopItems(title.id, v, { hasFiles: !!f && f.State !== 'missing' }, () => load('title')), ...(v.main ? [] : [{ label: tr('movies.versions.remove', { label: v.label }), icon: 'trash', destructive: true, onselect: () => versionsFlow.removeVersion(v) }])] as MenuItem[]} width={360} />
 								</div>
 							</li>
 						{/each}
@@ -462,7 +466,7 @@
 						</div>
 					{/if}
 					<p class="small muted" aria-live="polite" data-testid="search-running">
-						{running.length ? tr('mediafiles.showReleases.searching') : ''}
+						{running.length ? tr('mediafiles.showReleases.searching') : allChosen(releases) ? tr('mediafiles.releaseSheet.allChosen') : ''}
 					</p>
 					{#if releases.length === 0}
 						{#if !running.length}
@@ -599,7 +603,8 @@
 	{#if title && editFlow.editing}
 		<form onsubmit={editFlow.saveEdit}>
 			<h2 id="edit-title" class="h2">{tr('shows.page.editTitle', { name: title.name })}</h2>
-			<div class="field" style="margin-top: var(--s-5)">
+			<div style="margin-top: var(--s-5)"><OwnTitleField bind:value={editFlow.eName} original={title.provider_name || title.name} /></div>
+			<div class="field">
 				<label for="e-rules">{tr('shows.page.pickRules')}{title.versions.length > 1 ? ` ${tr('shows.page.mainVersionParen')}` : ''}</label>
 				<select id="e-rules" class="input" bind:value={editFlow.eRules}>
 					{#each editFlow.rules as r (r.id)}<option value={r.id}>{r.name}</option>{/each}
@@ -633,7 +638,7 @@
 	{#if title && removeFlow.renameOpen}
 		<h2 id="rename-title" class="h2">{tr('shows.page.renameTitle', { name: title.name })}</h2>
 		<p class="small muted">{tr('shows.page.renameNote')}</p>
-		<RenamePreview titleId={id} onDone={() => load('title')} />
+		<RenamePreview titleId={id} show={title.kind === 'show'} onDone={() => load('title')} />
 		<div class="row modal-actions">
 			<Button variant="plain" onclick={() => removeFlow.renameDialog?.close()}>{tr('shows.page.close')}</Button>
 		</div>

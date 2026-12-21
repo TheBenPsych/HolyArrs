@@ -49,7 +49,7 @@
 	:global(.light) .acct-end { color: rgb(0 0 0 / 0.35); }
 	:global(.light) .accts.editing .acct-end { color: #1d1d1f; }
 	/* People who signed in here: a list of rows, or one person's step. */
-	.accts { display: flex; flex-direction: column; border: 1px solid rgb(255 255 255 / 0.1); border-radius: 16px; overflow: hidden; }
+	.accts { display: flex; flex-direction: column; border: 1px solid rgb(255 255 255 / 0.1); border-radius: var(--r-panel); overflow: hidden; }
 	.acct + .acct { border-top: 1px solid rgb(255 255 255 / 0.08); }
 	.acct-pick {
 		display: flex;
@@ -67,7 +67,7 @@
 		transition: background-color var(--dur-fast) var(--ease-out);
 	}
 	/* One ring, inside the row (the global ring would bleed onto the next row). */
-	.acct-pick:focus-visible { outline: 2px solid var(--accent-text); outline-offset: -2px; box-shadow: none; }
+	.acct-pick:focus-visible { outline: 2px solid color-mix(in srgb, var(--text, #fff) 35%, transparent); outline-offset: -2px; box-shadow: none; }
 	@media (hover: hover) {
 		.acct-pick:hover { background: rgb(255 255 255 / 0.12); }
 		/* The arrow of the row under the pointer steps forward and darkens or brightens. */

@@ -4,7 +4,7 @@ export { default as LanguageWants } from './LanguageWants.svelte';
 export { default as SubtitlePanel } from './SubtitlePanel.svelte';
 export { jobsDone } from './api.ts';
 export { kindCovers } from './api.ts';
-export { langName } from './api.ts';
+export { langChoices, langName, titleChoices } from './api.ts';
 export { missingName } from './api.ts';
 export { missingQuery } from './api.ts';
 export { missingWords } from './api.ts';
@@ -25,3 +25,5 @@ export type { TitleSubtitles } from './api.ts';
 export type { Translator } from './api.ts';
 export type { TranslatorForm } from './api.ts';
 export type { Candidate, SubtitleRow, Want } from './api.ts'; // Harbor's subtitle manager
+export { subtitleChips } from './chips.ts';
+export { default as SubtitleChips } from './SubtitleChips.svelte';

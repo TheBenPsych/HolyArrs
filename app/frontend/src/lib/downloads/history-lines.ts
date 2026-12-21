@@ -1,6 +1,7 @@
 // The words for a History row. Line 1 says what it is (the title, the episode or the kind of title), a status tag says what kind of thing happened, and line 2 says what happened in plain words, never repeating the title.
 import { t as say, lang, appLocale } from '#lib/core/i18n/i18n.svelte.ts';
 import { asActor, bareNames, markAsked, shownPerson } from '#lib/core/plain.ts';
+import serverLines from '#lib/core/i18n/messages/en/server-lines.json';
 import { serverWords } from '#lib/core/i18n/server-words.ts';
 import type { IconName } from '#lib/ui/Icon.svelte';
 import { dayKey } from './history-kinds.ts';
@@ -24,6 +25,8 @@ export interface LineContext {
 	/** The signed-in member, named "you". */
 	me?: number;
 	now?: Date;
+	/** On a title's own page the poster and name repeat the page: rows show only what happened (episode, version, step). */
+	hideTitle?: boolean;
 }
 
 export interface Bit {
@@ -141,7 +144,7 @@ export function plainWhy(reason: string): string {
 	const dl = /^the downloader says (.+)$/i.exec(s);
 	if (dl) s = dl[1].toLowerCase() === 'error' ? say('downloads.hl.dlError') : say('downloads.hl.dlSays', { says: dl[1] });
 	s = s.replace(/[;,]?\s*(look at the import plan|match the files by hand)$/i, '');
-	s = s.replace(/\bno Usenet Downloader is set up\b/i, say('downloads.hl.noUsenetDl')).replace(/\bno torrent Downloader is set up\b/i, say('downloads.hl.noTorrentDl'));
+	s = s.replace(/\bno Usenet Downloader is set up\b/i, say('downloads.hl.noUsenetDl')).replace(/\bno torrent Downloader is set up\b/i, say('downloads.hl.noTorrentDl')).replace(/\bautomatic downloads are off\b/i, say('downloads.hl.autoOff'));
 	s = s.replace(/\bno Release passed the Pick rules\b/i, say('downloads.hl.nothingGood')).replace(/\bRelease(s?)\b/g, 'download$1').replace(/\bPick rules\b/g, say('downloads.hl.qualityRules'));
 	return s;
 }
@@ -169,10 +172,47 @@ export function folderName(e: EventRecord): string {
 	return n ? `${n} folder` : '';
 }
 
+// Older events kept only the English error. Match complete, fixed lines so
+// a remote message or a sign-in address cannot become the History text.
+const connectionErrors = new Set([
+	serverLines['server.core.blocked-local-network-turn-on-may'],
+	serverLines['server.core.certificate-not-trusted-use-the-name'],
+	serverLines['server.core.it-speaks-http-not-https-start'],
+	serverLines['server.core.it-speaks-https-not-http-start'],
+	serverLines['server.core.name-not-found-check-the-host'],
+	serverLines['server.core.no-answer-in-time-check-the'],
+	serverLines['server.core.nothing-answers-on-that-port-check'],
+	serverLines['server.mediaservers.the-server-did-not-answer'],
+	serverLines['server.mediaservers.the-server-is-on-the-local'],
+	serverLines['server.migrate.the-address-is-a-cloud-metadata']
+]);
+const mediaErrors = new Set(Object.entries(serverLines)
+	.filter(([key, line]) => /^server\.(core|mediaservers)\./.test(key) && !line.includes('{'))
+	.map(([, line]) => line));
+
+function mediaFailure(d: Record<string, unknown>): string {
+	const error = str(d.reason) || str(d.error);
+	const status = num(d.http_status) || Number(/^the server answered (\d{3})$/.exec(error)?.[1]);
+	// Other words (a plugin's, or ours with no fixed line) stay readable unless
+	// they could carry an address, a page or Kodi's own message.
+	const known = mediaErrors.has(error) || connectionErrors.has(error);
+	const plain = !status && !/:\/\/|<|^Kodi refused/.test(error);
+	const reason = known || plain ? plainWhy(error) : '';
+	if (Number.isInteger(status) && status >= 300 && status < 600) {
+		const rejected = d.media_server_kind === 'silo' && (status === 400 || status === 422) && !reason;
+		return join(say(rejected ? 'downloads.hl.siloRejected' : 'downloads.hl.mediaReply', { status }), reason);
+	}
+	if (error.startsWith('Kodi refused the call:')) return say('downloads.hl.kodiRefused');
+	const unreachable = connectionErrors.has(error) || error === 'context deadline exceeded';
+	return join(say(unreachable ? 'downloads.hl.mediaFailed' : 'downloads.hl.mediaUpdateFailed'), reason);
+}
+
 /** The words of one Event. */
 export function eventText(e: EventRecord, ctx: LineContext = {}): RowText {
 	const name = e.title_name ?? askedName(e) ?? 'HolyArrs';
 	const d = e.Data ?? {};
+	// The stored Summary names the title in English even when the row shows it in the picked language.
+	const rawName = e.title_original ?? name;
 	const now = ctx.now ?? new Date();
 	const kind = e.TitleID ? ctx.titles?.get(e.TitleID)?.kind : undefined;
 	const eps = episodeBits(e.episode);
@@ -199,8 +239,8 @@ export function eventText(e: EventRecord, ctx: LineContext = {}): RowText {
 		}
 		case 'list_synced': return t(TAG.added, say('downloads.hl.addedList'));
 		case 'title_removed': return t(TAG.removed, join(say('downloads.hl.removedLib'), d.delete_files === true ? say('downloads.hl.filesDeleted') : say('downloads.hl.filesKept')));
-		case 'episodes_removed': return t(TAG.removed, withoutTitle(e.Summary, name) || say('downloads.hl.episodesRemoved'));
-		case 'movie_file_removed': return t(TAG.removed, withoutTitle(e.Summary, name) || say('downloads.hl.filesDeleted'));
+		case 'episodes_removed': return t(TAG.removed, withoutTitle(e.Summary, rawName) || say('downloads.hl.episodesRemoved'));
+		case 'movie_file_removed': return t(TAG.removed, withoutTitle(e.Summary, rawName) || say('downloads.hl.filesDeleted'));
 		case 'folder_scanned': {
 			const v = Array.isArray(d.versions) ? (d.versions as Record<string, unknown>[]) : [];
 			const none = v.length > 0 && v.every((x) => x.exists === false);
@@ -210,7 +250,7 @@ export function eventText(e: EventRecord, ctx: LineContext = {}): RowText {
 			const changes = [num(d.missing) && say('downloads.hl.nMissing', { n: num(d.missing) }), num(d.back) && say('downloads.hl.nBack', { n: num(d.back) }), num(d.found) && say('downloads.hl.nFound', { n: num(d.found) }), num(d.unreachable) && say('downloads.hl.nOut', { n: num(d.unreachable) })].filter(Boolean) as string[];
 			return t(TAG.checked, join(say('downloads.hl.checkedN', { what: plural(num(d.folders) || 1, 'Library folder') }), changes.length ? changes.join(', ') : say('downloads.hl.nothingChanged')));
 		}
-		case 'library_scanned': return t(TAG.checked, join(say('downloads.hl.checkedFolders'), withoutTitle(e.Summary, name)));
+		case 'library_scanned': return t(TAG.checked, join(say('downloads.hl.checkedFolders'), withoutTitle(e.Summary, rawName)));
 		case 'library_folder_health':
 			return str(d.health) && str(d.health) !== 'ok' ? t(TAG.failed, join(say('downloads.hl.folderOut'), plainWhy(str(d.reason)))) : t(TAG.checked, say('downloads.hl.folderFine'));
 		case 'title_refreshed': {
@@ -224,7 +264,7 @@ export function eventText(e: EventRecord, ctx: LineContext = {}): RowText {
 		}
 		case 'album_changed': {
 			const album = /^.*?:\s*(.+?):\s*Keep up to date (on|off)$/i.exec(e.Summary)?.[1];
-			return t(TAG.changed, join(album, keepLine(d) || withoutTitle(e.Summary, name)));
+			return t(TAG.changed, join(album, keepLine(d) || withoutTitle(e.Summary, rawName)));
 		}
 		case 'season_changed': return t(TAG.changed, join(say('downloads.hl.season', { n: num(d.season) }), keepLine(d) || say('downloads.hl.settingsChanged')));
 		case 'title_edited': {
@@ -283,7 +323,7 @@ export function eventText(e: EventRecord, ctx: LineContext = {}): RowText {
 		case 'free_space_low': return t(TAG.warning, join(say('downloads.hl.lowSpace'), plainWhy(str(d.reason) || str(d.message)).replace(/\s*\([^)]*\)$/, '')));
 		case 'needs_decision': return t(TAG.needs, plainWhy(str(d.reason)));
 		case 'stopped_looking': return t(TAG.changed, join(say('downloads.hl.stoppedLooking'), plainWhy(str(d.reason))));
-		case 'health_broken': return t(str(d.state) === 'warning' ? TAG.warning : TAG.failed, plainWhy(checkMessage(d) || withoutTitle(e.Summary, name)));
+		case 'health_broken': return t(str(d.state) === 'warning' ? TAG.warning : TAG.failed, plainWhy(checkMessage(d) || withoutTitle(e.Summary, rawName)));
 		case 'health_recovered': return t(TAG.fixed, join(say('downloads.hl.workingAgain'), str(d.subject)));
 		// The tag says the step; the line keeps only who and what ("Maya · Every album").
 		case 'ask_made': return named(TAG.asked, who(e, ctx) || mine(e, str(d.asked_by)) || say('downloads.hl.aMember'), cap(str(d.albums) || str(d.seasons)));
@@ -303,26 +343,26 @@ export function eventText(e: EventRecord, ctx: LineContext = {}): RowText {
 			const plain = str(d.name) || bareNames(e.actor_name);
 			const user = (plain && asActor(plain, e.actor_name)) || shownPerson(e.actor_name) || '';
 			const said = e.Summary.trim();
-			return plain && said.startsWith(plain) ? { name, bits, tag: TAG.changed, line: user + said.slice(plain.length) } : t(TAG.changed, plainWhy(withoutTitle(said, name)) || say('downloads.hl.somethingChanged'));
+			return plain && said.startsWith(plain) ? { name, bits, tag: TAG.changed, line: user + said.slice(plain.length) } : t(TAG.changed, plainWhy(withoutTitle(said, rawName)) || say('downloads.hl.somethingChanged'));
 		}
-		case 'library_folder_unreachable': return t(TAG.failed, join(folderName(e), folderGone(e)) || plainWhy(withoutTitle(e.Summary, name)));
+		case 'library_folder_unreachable': return t(TAG.failed, join(folderName(e), folderGone(e)) || plainWhy(withoutTitle(e.Summary, rawName)));
 		case 'secrets_imported': return t(TAG.changed, join(say('downloads.hl.settingsImported'), say('downloads.hl.nSet', { n: num(d.set) })));
 		case 'media_server_told': return t(TAG.checked, say('downloads.hl.mediaTold'));
-		case 'media_server_failed': return t(TAG.failed, join(say('downloads.hl.mediaFailed'), plainWhy(str(d.reason) || str(d.error))));
+		case 'media_server_failed': return t(TAG.failed, mediaFailure(d));
 		case 'alert_failed': {
 			const to = str(d.alert);
 			const why = plainWhy(str(d.reason) || str(d.error));
 			return t(TAG.failed, join(to || say('downloads.hl.alertNotSent'), to && why.startsWith(to) ? cap(why.slice(to.length).replace(/^\s*(answered|says|said)?\s*/i, '')) : why));
 		}
-		case 'ai_action_failed': return t(TAG.failed, cap(plainWhy(str(d.error) || str(d.reason))) || withoutTitle(e.Summary, name));
+		case 'ai_action_failed': return t(TAG.failed, cap(plainWhy(str(d.error) || str(d.reason))) || withoutTitle(e.Summary, rawName));
 	}
 	if (k.startsWith('subtitle_')) {
 		const bad = /failed|none|not_found/.test(k);
-		return t(bad ? { word: say('downloads.hl.tag.subtitles'), icon: 'subtitle', tone: 'wait' } : TAG.changed, withoutTitle(e.Summary, name) || say('downloads.hl.subtitlesChanged'));
+		return t(bad ? { word: say('downloads.hl.tag.subtitles'), icon: 'subtitle', tone: 'wait' } : TAG.changed, withoutTitle(e.Summary, rawName) || say('downloads.hl.subtitlesChanged'));
 	}
-	if (k.startsWith('library_folder_')) return t(/unreach|missing|fail/.test(k) ? TAG.failed : TAG.checked, plainWhy(withoutTitle(e.Summary, name)));
-	if (k.startsWith('ask_')) return t(TAG.asked, markAsked(withoutTitle(e.Summary, name), e.asked_names));
-	return t(TAG.changed, plainWhy(withoutTitle(e.Summary, name)) || say('downloads.hl.somethingChanged'));
+	if (k.startsWith('library_folder_')) return t(/unreach|missing|fail/.test(k) ? TAG.failed : TAG.checked, plainWhy(withoutTitle(e.Summary, rawName)));
+	if (k.startsWith('ask_')) return t(TAG.asked, markAsked(withoutTitle(e.Summary, rawName), e.asked_names));
+	return t(TAG.changed, plainWhy(withoutTitle(e.Summary, rawName)) || say('downloads.hl.somethingChanged'));
 }
 
 /** The words of a History row; a folded download says how far it got. */

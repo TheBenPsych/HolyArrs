@@ -20,6 +20,7 @@ import (
 	domain "github.com/HolyArrs/holyarrs/app/backend/internal/core/model"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/outbound"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/library"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/mediaservers"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/metadata"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/shows"
 )
@@ -46,6 +47,9 @@ type OutsideLists struct {
 	// that lets private lists and watchlists be read. Without it, or
 	// signed out, only public ones are read.
 	TraktAuth *metadata.TraktAuth
+	// SimklAuth keeps each person's Simkl sign-in; a Simkl list is read
+	// with its saver's.
+	SimklAuth *metadata.SimklAuth
 	// TMDBRoute, when set, says where TMDB lists are read now (the metadata
 	// mode): the address, the credential and the client, in place of
 	// TMDBBase, TMDBToken and HTTP. metadata.ErrSourceOff: lookups are off.
@@ -59,6 +63,13 @@ type OutsideLists struct {
 	MDBListKey  func(ctx context.Context) (string, error)
 	HTTP        *http.Client
 	Now         func() time.Time
+	// Asks makes the Requests of lists set to request instead of add.
+	// It gives nil while the server is still starting.
+	Asks func() *Service
+	// Plugins reads plugin lists; nil while the plugin lists switch is off.
+	Plugins ListSource
+	// RequestsOn says the Requests part is on (nil: on).
+	RequestsOn func() bool
 }
 
 // ErrListsOff means TMDB lists are not read: lookups are off on this install.
@@ -66,13 +77,15 @@ var ErrListsOff = errors.New("TMDB lists are off on this install")
 
 // OutsideListResult counts what one sync of one list did.
 type OutsideListResult struct {
-	Found    int      `json:"found"`
-	Added    int      `json:"added"`
-	Already  int      `json:"already"`
-	NeverAdd int      `json:"never_add"`
-	Failed   int      `json:"failed"`
-	Skipped  int      `json:"skipped"`
-	Names    []string `json:"added_names"`
+	Found     int      `json:"found"`
+	Added     int      `json:"added"`
+	Requested int      `json:"requested"`
+	Already   int      `json:"already"`
+	NeverAdd  int      `json:"never_add"`
+	Owned     int      `json:"owned"`
+	Failed    int      `json:"failed"`
+	Skipped   int      `json:"skipped"`
+	Names     []string `json:"added_names"`
 }
 
 // entry is one movie or show on a list, with the ids the list gave.
@@ -101,9 +114,27 @@ func (s *OutsideLists) ProbeSync(ctx context.Context, now time.Time) (bool, any,
 // the result.
 func (s *OutsideLists) Sync(ctx context.Context, id int64, by domain.Actor) (OutsideListResult, error) {
 	res := OutsideListResult{Names: []string{}}
+	// A read is stamped with when it started: a list that changes while its
+	// titles are added is then newer than the stamp, so it is read again.
+	start := s.now()
 	l, err := GetOutsideList(ctx, s.Store.Read(), id)
 	if err != nil {
 		return res, err
+	}
+	var asker *Person
+	if l.MakeRequests {
+		if s.Asks == nil || s.Asks() == nil {
+			return res, nil // still starting: the list stays due
+		}
+		if s.RequestsOn != nil && !s.RequestsOn() {
+			err = errRequestsOff
+		} else {
+			asker, err = s.asker(ctx, l)
+		}
+		if err != nil {
+			s.record(ctx, l, res, err.Error(), by, start)
+			return res, err
+		}
 	}
 	var es []entry
 	switch l.Kind {
@@ -113,11 +144,21 @@ func (s *OutsideLists) Sync(ctx context.Context, id int64, by domain.Actor) (Out
 		es, err = s.fetchTrakt(ctx, l)
 	case ListMDBList:
 		es, err = s.fetchMDBList(ctx, l.Ref, l.TitleKind)
+	case ListSimkl:
+		es, err = s.fetchSimkl(ctx, l)
+		if errors.Is(err, errSimklUnchanged) {
+			return res, s.keepUnchanged(ctx, l, start)
+		}
+	case ListPlugin:
+		var unchanged bool
+		if es, unchanged, err = s.fetchPlugin(ctx, l); err == nil && unchanged {
+			return res, s.keepUnchanged(ctx, l, start)
+		}
 	default:
 		err = ErrKind
 	}
 	if err != nil {
-		s.record(ctx, l, res, err.Error(), by)
+		s.record(ctx, l, res, err.Error(), by, start)
 		return res, err
 	}
 	res.Found = len(es)
@@ -126,15 +167,24 @@ func (s *OutsideLists) Sync(ctx context.Context, id int64, by domain.Actor) (Out
 	if l.TitleKind == "show" {
 		add = s.addShow
 	}
+	if asker != nil {
+		add = s.requestEntry(*asker)
+	} else {
+		add = s.skipRequested(add)
+	}
 	for _, e := range es {
 		switch outcome, name, err := add(ctx, l, e, by); outcome {
 		case "added":
 			res.Added++
 			res.Names = append(res.Names, name)
+		case "requested":
+			res.Requested++
 		case "already":
 			res.Already++
 		case "never_add":
 			res.NeverAdd++
+		case "owned":
+			res.Owned++
 		case "skipped":
 			res.Skipped++
 		default:
@@ -144,8 +194,17 @@ func (s *OutsideLists) Sync(ctx context.Context, id int64, by domain.Actor) (Out
 			}
 		}
 	}
-	s.record(ctx, l, res, firstFail, by)
+	s.record(ctx, l, res, firstFail, by, start)
 	return res, nil
+}
+
+// keepUnchanged marks a list read when its service said nothing changed
+// since the last read, keeping the last result rather than an empty one.
+func (s *OutsideLists) keepUnchanged(ctx context.Context, l domain.OutsideList, start time.Time) error {
+	return s.Store.Write(ctx, func(tx *sql.Tx) error {
+		_, err := tx.Exec(unchangedSQL, database.FormatTime(start), database.FormatTime(s.now()), l.ID, l.Kind, l.Ref, l.TitleKind)
+		return err
+	})
 }
 
 // now returns the current time in UTC, from the test clock when one is set.
@@ -222,6 +281,9 @@ func (s *OutsideLists) addOne(ctx context.Context, l domain.OutsideList, e entry
 	default:
 		return "skipped", "", nil
 	}
+	if owned, err := ownedSkip(ctx, db, "movie", map[string]string{"tmdb": e.tmdb, "imdb": e.imdb}); err != nil || owned {
+		return outcomeOf(owned, err)
+	}
 	m, err := s.Metadata.Movie(ctx, lookup)
 	if err != nil {
 		return "failed", "", err
@@ -230,6 +292,9 @@ func (s *OutsideLists) addOne(ctx context.Context, l domain.OutsideList, e entry
 		SearchOnAdd: l.SearchOnAdd, WhyAdded: "list", ListName: l.Name}
 	if l.PickRulesID != nil {
 		opt.PickRulesID = *l.PickRulesID
+	}
+	if opt.Copies, err = s.listCopies(ctx, l); err != nil {
+		return "failed", "", err
 	}
 	_, _, err = s.Library.Add(ctx, m, opt, by)
 	var dup *library.AlreadyAddedError
@@ -242,6 +307,29 @@ func (s *OutsideLists) addOne(ctx context.Context, l domain.OutsideList, e entry
 		return "never_add", "", nil
 	}
 	return "failed", "", err
+}
+
+// listCopies is the copy choice of what a list adds: the Movies and TV
+// defaults under the list's own.
+func (s *OutsideLists) listCopies(ctx context.Context, l domain.OutsideList) (*library.Copies, error) {
+	db := s.Store.Read()
+	c, err := library.DefaultCopies(ctx, db, l.TitleKind)
+	if err != nil {
+		return nil, err
+	}
+	switch l.FourK {
+	case FourKOff:
+		c.FourK = false
+	case FourKOn:
+		c.FourK = true
+		if library.UsableDefault(ctx, db, "library_folders", l.TitleKind, l.FourKLibraryFolderID) {
+			c.FourKFolder = l.FourKLibraryFolderID
+		}
+		if library.UsableDefault(ctx, db, "pick_rules", l.TitleKind, l.FourKPickRulesID) {
+			c.FourKRules = l.FourKPickRulesID
+		}
+	}
+	return &c, nil
 }
 
 // addShow adds one list show unless it is already in the Library or on the
@@ -275,6 +363,20 @@ func (s *OutsideLists) addShow(ctx context.Context, l domain.OutsideList, e entr
 	} else if on {
 		return "never_add", "", nil
 	}
+	owned, err := ownedSkip(ctx, db, "show", ids)
+	if err == nil && !owned && ids["tvdb"] == "" {
+		// A TMDB list gives no TVDB id, the id media servers often match
+		// shows by: look the show's other ids up (a failed look-up is left
+		// to the add below).
+		if defs, derr := library.ReadShowDefaults(ctx, db); derr == nil {
+			if sh, lerr := shows.New(s.Library).LookupShow(ctx, lookup, defs.Source); lerr == nil {
+				owned, err = ownedSkip(ctx, db, "show", sh.IDs)
+			}
+		}
+	}
+	if err != nil || owned {
+		return outcomeOf(owned, err)
+	}
 	opt := shows.ShowAddOptions{LibraryFolderID: l.LibraryFolderID, KeepUpToDate: &l.KeepUpToDate, Seasons: l.Seasons,
 		NewSeasons: l.NewSeasons, SearchOnAdd: l.SearchOnAdd, WhyAdded: "list", ListName: l.Name}
 	if l.Seasons == SeasonsFirst {
@@ -282,6 +384,9 @@ func (s *OutsideLists) addShow(ctx context.Context, l domain.OutsideList, e entr
 	}
 	if l.PickRulesID != nil {
 		opt.PickRulesID = *l.PickRulesID
+	}
+	if opt.Copies, err = s.listCopies(ctx, l); err != nil {
+		return "failed", "", err
 	}
 	id, _, err := shows.New(s.Library).AddShow(ctx, lookup, opt, by)
 	var dup *shows.ShowAlreadyAddedError
@@ -298,13 +403,29 @@ func (s *OutsideLists) addShow(ctx context.Context, l domain.OutsideList, e entr
 	return "failed", "", err
 }
 
+// ownedSkip says a list title is already on a media server in a library
+// counted as owned, so the list does not add or grab it again (#1067), as a
+// request for it is not made.
+func ownedSkip(ctx context.Context, db database.Lister, kind string, ids map[string]string) (bool, error) {
+	on, err := mediaservers.OwnedOn(ctx, db, kind, ids)
+	return len(on) > 0, err
+}
+
+// outcomeOf is addOne's answer for an owned check that skipped or failed.
+func outcomeOf(owned bool, err error) (string, string, error) {
+	if err != nil {
+		return "failed", "", err
+	}
+	return "owned", "", nil
+}
+
 // record saves the outcome on the list and in History, then tells open pages.
-func (s *OutsideLists) record(ctx context.Context, l domain.OutsideList, res OutsideListResult, problem string, by domain.Actor) {
+func (s *OutsideLists) record(ctx context.Context, l domain.OutsideList, res OutsideListResult, problem string, by domain.Actor, start time.Time) {
 	now := s.now()
-	text := describe(res)
+	text := describe(res, l.MakeRequests)
 	err := s.Store.Write(ctx, func(tx *sql.Tx) error {
 		_, err := tx.Exec(recordSQL,
-			database.FormatTime(now), text, problem, database.FormatTime(now), l.ID)
+			database.FormatTime(start), text, problem, database.FormatTime(now), l.ID, l.Kind, l.Ref, l.TitleKind)
 		return err
 	})
 	if err != nil {
@@ -460,17 +581,18 @@ var errSignInRefused = errors.New("the sign-in was refused")
 
 // fetchTrakt reads a Trakt list or watchlist: its movies, or its shows for a
 // show list. Trakt gives the page count in a response header. A list the
-// person signed in with Trakt last saved is read with their access token,
-// so their private lists can be read too; a token Trakt refuses ends the
-// sign-in, and the read fails saying so. Any other list is read with the
-// key alone, so nobody can point a list at the signed-in person's private
-// lists and have them read with that sign-in.
+// person last saved is read with that person's own Trakt sign-in when they
+// have one, so their private lists can be read too; a token Trakt refuses
+// ends only their sign-in, and the read fails saying so. Any other list is
+// read with the key alone, so nobody can point a list at someone else's
+// private lists and have them read with that person's sign-in.
 func (s *OutsideLists) fetchTrakt(ctx context.Context, l domain.OutsideList) ([]entry, error) {
 	ref, titleKind := l.Ref, l.TitleKind
-	key, token := s.TraktAuth.ClientID(ctx), ""
-	if p := s.TraktAuth.Person(ctx); p != 0 && l.UpdatedBy.Kind == "user" && l.UpdatedBy.ID == p {
+	key, token, saver := s.TraktAuth.ClientID(ctx), "", int64(0)
+	if l.UpdatedBy.Kind == "user" && s.TraktAuth.SignedIn(ctx, l.UpdatedBy.ID) {
+		saver = l.UpdatedBy.ID
 		var err error
-		if key, token, err = s.TraktAuth.Access(ctx); err != nil {
+		if key, token, err = s.TraktAuth.Access(ctx, saver); err != nil {
 			return nil, err
 		}
 	}
@@ -516,7 +638,7 @@ func (s *OutsideLists) fetchTrakt(ctx context.Context, l domain.OutsideList) ([]
 		var body []json.RawMessage
 		h, err := s.get(ctx, "Trakt", base, base+path+"?limit=100&page="+strconv.Itoa(page), head, &body)
 		if errors.Is(err, errSignInRefused) {
-			s.TraktAuth.Refused(ctx, token)
+			s.TraktAuth.Refused(ctx, saver, token)
 			return nil, metadata.ErrTraktSignedOut
 		}
 		if err != nil {

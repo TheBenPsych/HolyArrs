@@ -4,7 +4,7 @@ description: Follow show downloads, see how season packs are settled and fix stu
 level: Setup
 ---
 
-See what is downloading, how finished episodes are placed and what to do when a download goes wrong. Only the owner and admins see these screens.
+See what is downloading, how finished episodes are placed and what to do when a download goes wrong. Everyone signed in can open Downloads. Members see only what they asked for; the actions below need the owner or an admin.
 
 When HolyArrs chooses a release, it sends it to a **Downloader** and watches it until each episode is in your Library. The tabs, **Mark failed** and **Remove** all work as on [Movie downloads](../movies/downloads.md).
 
@@ -23,7 +23,7 @@ Open **The episodes it covers** to see each episode's state: downloading, import
 
 1. HolyArrs reads each file's name and works out its episodes.
 2. A file with no show name, like `S01E02.mkv`, takes the show from its folder or the release name. A file that names another show is refused.
-3. HolyArrs checks the disk keeps the free space set in **Settings > Naming and files**. If not, nothing is placed and the episodes wait for you.
+3. HolyArrs checks the disk keeps the free space set in **Settings > Naming**. If not, nothing is placed and the episodes wait for you.
 4. Each file goes into its season folder under the name your patterns give it.
 
 You should see this in your Library:
@@ -39,6 +39,19 @@ Torrent files are hardlinked when the download and the Library share a disk: the
 :::tip
 A download fills one Version. For a show kept in HD and 4K, each pack goes to its own Version's folder, for example `Copper Valley (2025)` and `Copper Valley (2025) [4K]`.
 :::
+
+## Watch a pack's first episodes while it downloads
+
+A season pack can take hours. With this on, qBittorrent fetches the next episode first and the one after it second, and each episode joins your Library about a minute after its own file is complete. Openings, endings, previews, samples, specials and files in an extras or specials folder are not episodes, so they keep their usual place. It is off until you turn it on.
+
+1. Open **Settings > Download Handling**.
+2. Turn on **Import a pack's episodes as each one finishes** and save.
+
+You should see finished episodes in your Library while the others still say downloading. The rest follow as they finish, and no episode is imported twice. qBittorrent keeps seeding.
+
+- **Your own file priorities win.** If you set a priority on an episode in the torrent, HolyArrs leaves the order to you.
+- **These wait for the whole torrent as before:** other Downloaders, hands-off mode, downloads a plugin checks, path pairs that place links, and torrents qBittorrent keeps in a separate folder until they are done.
+- A read-only Downloader still imports early, but HolyArrs does not change its file order.
 
 ## Get a season pack a few episodes at a time
 
@@ -62,17 +75,19 @@ Good to know:
 - This works with qBittorrent only. Usenet and the other Downloaders get the whole season as usual.
 - Nothing is ever deleted for you. Watched episodes stay in your Library.
 - Torrent pieces cross the edges between files, so qBittorrent also writes a little of the files next to the ones you take. That uses a little extra disk. Those part files are never placed in your Library.
-- A pack is taken this way only when no single-episode release passes your Pick rules. See [Search for shows](search.md#season-packs).
+- A pack is taken this way only when no single-episode release passes your Quality Rules. See [Search for shows](search.md#season-packs).
 
 ## Settle episodes in Review
 
-An episode lands in **Review** (shown as Needs a decision in History) when HolyArrs ran out of releases, or a file it did not place already sits where the episode should go. After a failed download, **Keep waiting** under **When a download fails and nothing else passes** (Settings > Downloaders) keeps looking for the episode instead of sending it to Review.
+An episode lands in **Review** (shown as Needs a decision in History) when HolyArrs ran out of releases, or a file it did not place already sits where the episode should go. After a failed download, **Keep waiting** under **When a download fails and nothing else passes** (Settings > Download Handling) keeps looking for the episode instead of sending it to Review.
+
+When a file HolyArrs did not place already has the episode's name, the card offers two choices. **Keep the one there** links that file to the episode and changes nothing on disk. **Replace it** moves that file to Recently deleted, where you can bring it back, and imports the download in its place. If the import fails, the file goes back where it was. Neither choice is offered in a Look-only folder.
 
 For one episode, pick one:
 
 | Choice | What happens |
 | --- | --- |
-| Search again | Searches every Source now. |
+| Search again | Searches every Indexer now. |
 | Choose a release by hand | Opens the release list on the show page. |
 | Add to Turned down | For this episode only. |
 | Stop looking | Turns **Keep up to date** off for this episode only. |
@@ -99,7 +114,7 @@ A better copy takes the old one's place. The old file moves to `.holyarrs-replac
 ## If it does not work
 
 **A download makes no progress.**
-Cause: stalled past the time set in **Settings > Downloaders**.
+Cause: stalled past the time set in **Settings > Download Handling**.
 Fix: check the Downloader and its VPN. HolyArrs marks it stalled, then searches again after **Try the next Release after (hours)**. It keeps the files and the release, so the same release can resume.
 
 **A download failed.**
@@ -126,14 +141,14 @@ Fix: none needed. Watch an episode or press **Get the next 2 episodes**.
 
 ## For experts
 
-<details class="ha-more"><summary>Settings reference: Settings > Naming and files > Show names</summary>
+<details class="ha-more"><summary>Settings reference: Settings > Naming > Show names</summary>
 
 | Setting | Default | Change it when |
 | --- | --- | --- |
 | Show folder pattern | `{title} ({year})` | Your media server wants another layout. Applies to shows added from now on. |
 | `{title_first}` in a pattern | Not used. Puts the first letter of the sorted title in a name, such as `{title_first}/{title} ({year})` for A to Z folders. | You keep shows in letter folders. |
-| A folder for each season | On | You want every episode in the show folder. |
-| Season folder pattern | `Season {season}` | You prefer `Season 01` or similar. |
+| A folder for each season | On | You want every episode in the show folder. A show's own **Season folders** choice in its Edit dialog wins over this. |
+| Season folder pattern | `Season {season}` | You prefer `Season 01`, or the show name first (`{title} Season {season_padded}`). It takes `{title}`, `{sort_title}`, `{year}` and the ids. |
 | Episode file name pattern | `{title} - {episode} - {episode_title} {quality}` | Your media server wants another name. |
 | Folder for specials (season 0) | `Specials` | Your media server expects `Season 00`. |
 | For shows ordered by air day | `{title} - {air_date} - {episode_title} {quality}` | Talk shows and news need another layout. |
@@ -166,7 +181,7 @@ The same page sets the free space an import must leave (default and minimum 100 
 3. It starts the torrent. If any step fails, the torrent is removed without its data and the next release is tried.
 4. **Get the next episodes** and a watched episode switch on the next files in episode order. The torrent is never added again. Only aired episodes that **Keep up to date** covers are switched on.
 
-The window is the number of switched-on episodes nobody has watched yet. Plex is read with the owner's account, so it counts what the owner watched. Jellyfin and Emby count every user. Silo counts every episode anyone played to the end. Packs with several seasons are never taken this way. **A season pack is taken when** and **Season pack or single episodes** on **Settings > Search** do not apply to these shows: a single episode always comes first. If the torrent is removed from qBittorrent, the episodes not yet in your Library go back to looking.
+The window is the number of switched-on episodes nobody has watched yet. Plex is read with the owner's account, so it counts what the owner watched. Jellyfin and Emby count every user. Silo counts every episode anyone played to the end. Packs with several seasons are never taken this way. **A season pack is taken when** and **Season pack or single episodes** on **Settings > Searching** do not apply to these shows: a single episode always comes first. If the torrent is removed from qBittorrent, the episodes not yet in your Library go back to looking.
 
 </details>
 

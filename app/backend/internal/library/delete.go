@@ -6,9 +6,9 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"io/fs"
 	"os"
-	"path"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -38,6 +38,8 @@ type RemoveChoice struct {
 	DeleteFiles           bool `json:"delete_files"`
 	NeverAdd              bool `json:"never_add"`
 	AcknowledgeProtection bool `json:"acknowledge_protection"`
+	// Leftover lets a found file with a leftover reason go (RemoveLeftover).
+	Leftover bool `json:"-"`
 }
 
 // RemoveFile is one File in a delete. Paths are relative to the Library
@@ -52,11 +54,15 @@ type RemoveFile struct {
 	// Deleted: removed for good, so it has nothing to restore.
 	Deleted bool   `json:"deleted,omitempty"`
 	Why     string `json:"why"`
+	// Reason is Why as a word a screen can count and translate: kept,
+	// look_only, found, missing, error or protected (empty when held).
+	Reason string `json:"reason,omitempty"`
 	// Episodes the file holds (a show), such as S01E02, or its track (an
 	// artist), such as "Old Days: track 03 Song".
 	Episodes []string `json:"episodes,omitempty"`
 	// Subtitles are the subtitle files beside a held video; they go to the
-	// holding folder with it.
+	// holding folder with it. For an episode, the artwork and metadata a
+	// media server wrote are listed here too (addLeftovers).
 	Subtitles []SubtitleMove `json:"subtitles,omitempty"`
 	root      string
 }
@@ -65,55 +71,11 @@ type RemoveFile struct {
 func (f RemoveFile) Root() string { return f.root }
 
 // holdSubtitles plans the subtitle files beside a video that is held: each
-// goes to its own free place in the same day of the holding folder. The
-// two files of a VobSub pair get the same free name (name.N.idx and
-// name.N.sub when name is taken), so they still match once held.
-func holdSubtitles(root, rel string, now time.Time) []SubtitleMove {
-	var out []SubtitleMove
-	for _, group := range besideSubtitles(root, rel) {
-		ms := make([]SubtitleMove, len(group))
-		for i, sub := range group {
-			ms[i] = SubtitleMove{From: sub, pair: i > 0}
-		}
-		for n := 0; n < 1000; n++ {
-			free, skip := true, ""
-			for i, sub := range group {
-				want := sub
-				if n > 0 {
-					want = strings.TrimSuffix(sub, path.Ext(sub)) + "." + strconv.Itoa(n) + path.Ext(sub)
-				}
-				to, err := importer.HoldPath(root, want, now)
-				if err != nil {
-					skip = err.Error()
-					break
-				}
-				r, err := filepath.Rel(root, to)
-				if err != nil {
-					skip = err.Error()
-					break
-				}
-				if filepath.ToSlash(r) != path.Join(importer.HoldingDir, now.UTC().Format("2006-01-02"), want) {
-					free = false // HoldPath had to add its own suffix: taken
-				}
-				ms[i].To = filepath.ToSlash(r)
-			}
-			if skip != "" {
-				for i := range ms {
-					ms[i].To, ms[i].Skip = "", skip
-				}
-				break
-			}
-			if free || len(group) == 1 {
-				break
-			}
-		}
-		out = append(out, ms...)
-	}
-	return out
-}
-
 // moveSubtitle moves one held subtitle; tests make it fail.
 var moveSubtitle = moveFile
+
+// deleteHeld removes a video in place when delete at once is on; tests make it fail.
+var deleteHeld = removeInPlace
 
 // RemovePlan says what deleting a movie does.
 type RemovePlan struct {
@@ -172,10 +134,13 @@ func planRemove(ctx context.Context, db Reader, titleID int64, c RemoveChoice, n
 	if p.Skipped {
 		for _, h := range p.Held {
 			h.To = ""
-			h.Why = ErrProtectedCopy.Error()
+			h.Why, h.Reason = ErrProtectedCopy.Error(), "protected"
 			p.Kept = append(p.Kept, h)
 		}
 		p.Held = []RemoveFile{}
+	}
+	if err := addLeftovers(ctx, db, &p, t, nil, true, now); err != nil {
+		return p, t, err
 	}
 	_ = db.QueryRowContext(ctx, `SELECT count(*) FROM downloads WHERE state IN ('sent', 'queued', 'downloading', 'stalled', 'paused')
 		AND EXISTS (SELECT 1 FROM json_each(downloads.slot_ids) j JOIN slots s ON s.id = j.value JOIN items i ON i.id = s.item_id WHERE i.title_id = ?)`, t.ID).Scan(&p.ActiveDownloads)
@@ -210,17 +175,17 @@ func planFile(ctx context.Context, db Reader, p *RemovePlan, t mediafiles.Title,
 	}
 	switch {
 	case !c.DeleteFiles:
-		rf.Why = "kept: files stay on disk unless you choose to delete them"
+		rf.Why, rf.Reason = "kept: files stay on disk unless you choose to delete them", "kept"
 	case lf.LookOnly:
-		rf.Why = "kept: the Library folder is look-only; HolyArrs never deletes files there"
-	case f.Origin != "imported" && f.Origin != "adopted":
-		rf.Why = "kept: found on disk, not imported or adopted; HolyArrs never deletes it"
-	case f.State == "missing":
-		rf.Why = "kept: the file is not on disk"
+		rf.Why, rf.Reason = "kept: the Library folder is look-only; HolyArrs never deletes files there", "look_only"
+	case f.Origin != "imported" && f.Origin != "adopted" && !leftoverCopy(f, c):
+		rf.Why, rf.Reason = "kept: found on disk, not imported or adopted; HolyArrs never deletes it", "found"
+	case f.State == "missing" || (p.Scope == "title" || p.Scope == "version") && missingForRemoval(lf.Path, f.RelativePath):
+		rf.Why, rf.Reason = "kept: the file is not on disk", "missing"
 	default:
 		to, err := importer.HoldPath(lf.Path, f.RelativePath, now)
 		if err != nil {
-			rf.Why = "kept: " + err.Error()
+			rf.Why, rf.Reason = "kept: "+err.Error(), "error"
 			break
 		}
 		rel, _ := filepath.Rel(lf.Path, to)
@@ -240,6 +205,24 @@ func planFile(ctx context.Context, db Reader, p *RemovePlan, t mediafiles.Title,
 	}
 	p.Kept = append(p.Kept, rf)
 	return nil
+}
+
+// missingForRemoval distinguishes an absent file from an unreadable Library
+// folder. A delete can skip the former without inventing a restorable copy.
+func missingForRemoval(root, rel string) bool {
+	if !filepath.IsLocal(filepath.FromSlash(rel)) || !importer.InsideReal(root, filepath.Dir(filepath.Join(root, filepath.FromSlash(rel)))) {
+		return false
+	}
+	if _, err := os.Lstat(filepath.Join(root, filepath.FromSlash(rel))); !errors.Is(err, fs.ErrNotExist) {
+		return false
+	}
+	dir, err := os.Open(root)
+	if err != nil {
+		return false
+	}
+	defer dir.Close()
+	_, err = dir.Readdirnames(1)
+	return err == nil || errors.Is(err, io.EOF)
 }
 
 // Remove deletes a movie from the Library (apply false: only the plan).
@@ -332,6 +315,7 @@ func (s *Service) RemoveLocked(ctx context.Context, titleID int64, c RemoveChoic
 		return p, err
 	}
 	if c.DeleteFiles {
+		removeLeftoverDirs(p.Held)
 		s.removeEmptyFolders(ctx, t.ID, p.Held, true)
 	}
 	p.Applied = true
@@ -373,15 +357,25 @@ func (s *Service) unlinkDownloads(tx *sql.Tx, titleID int64) error {
 // or a link stays.
 func (s *Service) removeEmptyFolders(ctx context.Context, titleID int64, held []RemoveFile, showFolder bool) {
 	db := s.Store.Read()
+	if showFolder {
+		mediafiles.DropSavedTrailer(ctx, s.Store, titleID)
+	}
 	vs, _ := database.Select[mediafiles.Version](ctx, db, "versions", "title_id = ?", titleID)
 	names := map[string]bool{}
 	if st, err := mediafiles.ReadNaming(ctx, db); err == nil {
+		var t mediafiles.Title
+		_ = database.Get(ctx, db, "titles", titleID, &t)
+		st = st.ForShow(t)
+		show := mediafiles.NameFacts{Title: t.Name, TMDB: t.SourceIDs["tmdb"], TVDB: t.SourceIDs["tvdb"], IMDB: t.SourceIDs["imdb"]}
+		if t.Year != nil {
+			show.Year = *t.Year
+		}
 		rows, err := db.QueryContext(ctx, "SELECT DISTINCT json_extract(numbers, '$.season') FROM items WHERE title_id = ? AND json_extract(numbers, '$.season') IS NOT NULL", titleID)
 		if err == nil {
 			for rows.Next() {
 				var n int
 				if rows.Scan(&n) == nil {
-					for _, name := range []string{mediafiles.SeasonFolder(st, n), fmt.Sprintf("Season %d", n), fmt.Sprintf("Season %02d", n)} {
+					for _, name := range []string{mediafiles.SeasonFolder(st, show, n), fmt.Sprintf("Season %d", n), fmt.Sprintf("Season %02d", n)} {
 						if name != "" {
 							names[strings.ToLower(name)] = true
 						}
@@ -428,39 +422,25 @@ func (s *Service) removeEmptyFolders(ctx context.Context, titleID int64, held []
 	}
 }
 
-// removeEmptyTree removes dir and the folders in it when none of them holds
-// a file or a link; anything else leaves the whole tree as it is.
-func removeEmptyTree(dir string) {
-	var dirs []string
-	empty := true
-	_ = filepath.WalkDir(dir, func(p string, d fs.DirEntry, err error) error {
-		if err != nil || !d.IsDir() || d.Type()&os.ModeSymlink != 0 {
-			empty = false
-			return filepath.SkipAll
-		}
-		dirs = append(dirs, p)
-		return nil
-	})
-	if !empty {
-		return
-	}
-	for i := len(dirs) - 1; i >= 0; i-- { // deepest first
-		_ = os.Remove(dirs[i])
-	}
-}
-
-// holdFiles moves each held File of a plan to the holding folder. Each
-// row moves first: a stop between the two leaves the file where it was,
-// never lost. On a failure the rest stay and are listed as kept.
+// holdFiles moves each held File of a plan to the holding folder, or deletes
+// it in place when DeleteAtOnce is set. Each row updates first: a stop between
+// the two leaves the file where it was, never lost. On a failure the rest stay
+// and are listed as kept.
 func (s *Service) holdFiles(ctx context.Context, p *RemovePlan, titleID int64, by domain.Actor) error {
 	atOnce := p.DeleteAtOnce
 	for i, h := range p.Held {
+		targetRel := h.To
+		if atOnce {
+			if held, ok := strings.CutPrefix(h.To, importer.HoldingDir+"/"); ok {
+				targetRel = importer.GoneDir + "/" + held + "~" + strconv.FormatInt(h.FileID, 10)
+			}
+		}
 		err := s.Store.Write(ctx, func(tx *sql.Tx) error {
 			_, err := tx.Exec("UPDATE files SET state = 'gone', relative_path = ?, updated_at = ?, updated_by = ? WHERE id = ?",
-				h.To, database.FormatTime(s.now()), ActorText(by), h.FileID)
+				targetRel, database.FormatTime(s.now()), ActorText(by), h.FileID)
 			if err == nil {
 				// Built-in tracks leave with the video; a beside subtitle's
-				// row changes only once that subtitle has moved (below).
+				// row changes only once that subtitle has moved or been removed (below).
 				_, err = tx.Exec("UPDATE subtitles SET state = 'gone', updated_at = ? WHERE file_id = ? AND state = 'present' AND place <> 'beside'", database.FormatTime(s.now()), h.FileID)
 			}
 			return err
@@ -468,28 +448,37 @@ func (s *Service) holdFiles(ctx context.Context, p *RemovePlan, titleID int64, b
 		if err != nil {
 			return err
 		}
-		if err := moveFile(filepath.Join(h.root, filepath.FromSlash(h.Path)), filepath.Join(h.root, filepath.FromSlash(h.To))); err != nil {
+		var diskErr error
+		if atOnce {
+			diskErr = deleteHeld(h.root, h.Path)
+		} else {
+			diskErr = moveFile(filepath.Join(h.root, filepath.FromSlash(h.Path)), filepath.Join(h.root, filepath.FromSlash(h.To)))
+		}
+		if diskErr != nil {
 			_ = s.Store.Write(ctx, func(tx *sql.Tx) error {
 				_, err := tx.Exec("UPDATE files SET state = 'present', relative_path = ? WHERE id = ?", h.Path, h.FileID)
 				return err
 			})
 			// The rest stay; nothing is deleted half-way.
 			p.Held, p.Kept = p.Held[:i], append(p.Kept, p.Held[i:]...)
-			return fmt.Errorf("moving %s to the holding folder: %w", filepath.Base(h.Path), err)
+			if atOnce {
+				return fmt.Errorf("deleting %s: %w", filepath.Base(h.Path), diskErr)
+			}
+			return fmt.Errorf("moving %s to the holding folder: %w", filepath.Base(h.Path), diskErr)
 		}
-		// Only a successfully held, explicitly acknowledged copy loses its
-		// protection, so the holding retention policy can eventually clear it.
+		// Only a successfully held or removed, explicitly acknowledged copy loses
+		// its protection, so the holding retention policy can eventually clear it.
 		if h.Protected {
 			if err := s.Store.Write(ctx, func(tx *sql.Tx) error {
-				_, err := tx.Exec("UPDATE files SET protected = 0 WHERE id = ? AND state = 'gone' AND relative_path = ?", h.FileID, h.To)
+				_, err := tx.Exec("UPDATE files SET protected = 0 WHERE id = ? AND state = 'gone' AND relative_path = ?", h.FileID, targetRel)
 				return err
 			}); err != nil {
 				return err
 			}
 		}
-		// The subtitles beside it follow; one that cannot move stays where
-		// it is and says why. The two files of a VobSub pair (.idx, then its
-		// .sub) move together or not at all.
+		// The subtitles beside it follow; one that cannot move or be removed
+		// stays where it is and says why. The two files of a VobSub pair (.idx,
+		// then its .sub) move together or not at all when holding.
 		ms := p.Held[i].Subtitles
 		stay := map[string]bool{} // subtitles left in place: their rows stay
 		for j, m := range ms {
@@ -502,17 +491,21 @@ func (s *Service) holdFiles(ctx context.Context, p *RemovePlan, titleID int64, b
 				stay[m.From] = true
 				continue
 			}
-			from, to := filepath.Join(h.root, filepath.FromSlash(m.From)), filepath.Join(h.root, filepath.FromSlash(m.To))
-			err := error(nil)
-			if !importer.InsideReal(h.root, filepath.Dir(from)) || !importer.InsideReal(h.root, filepath.Dir(to)) {
-				err = errors.New("a link leads it outside the Library folder")
+			var err error
+			if atOnce {
+				err = removeInPlace(h.root, m.From)
 			} else {
-				err = moveSubtitle(from, to)
+				from, to := filepath.Join(h.root, filepath.FromSlash(m.From)), filepath.Join(h.root, filepath.FromSlash(m.To))
+				if !importer.InsideReal(h.root, filepath.Dir(from)) || !importer.InsideReal(h.root, filepath.Dir(to)) {
+					err = errors.New("a link leads it outside the Library folder")
+				} else {
+					err = moveSubtitle(from, to)
+				}
 			}
 			if err != nil {
 				ms[j].Result = "failed: " + err.Error()
 				stay[m.From] = true
-				if m.pair { // put its .idx back so the pair stays whole
+				if m.pair && !atOnce { // put its .idx back so the pair stays whole
 					prev := ms[j-1]
 					if moveFile(filepath.Join(h.root, filepath.FromSlash(prev.To)), filepath.Join(h.root, filepath.FromSlash(prev.From))) == nil {
 						ms[j-1].Result = "failed: its other half did not move"
@@ -554,13 +547,9 @@ func (s *Service) holdFiles(ctx context.Context, p *RemovePlan, titleID int64, b
 		})
 		e := &domain.Event{Actor: by, Kind: domain.EventFileHeld, TitleID: &titleID, Summary: "Moved " + filepath.Base(h.Path) + " to the holding folder",
 			Data: map[string]any{"file_id": h.FileID, "from": h.Path, "to": h.To, "episodes": h.Episodes, "subtitles": subs}, GroupKey: GroupKey(titleID)}
-		switch {
-		case !atOnce:
-		case importer.DropHeld(ctx, s.Store, h.FileID, subs, by):
+		if atOnce {
 			e.Summary, e.Data["deleted"] = "Deleted "+filepath.Base(h.Path)+" for good", true
 			p.Held[i].Deleted = true
-		default:
-			p.DeleteAtOnce = false // it waits in Recently deleted, so Undo is offered
 		}
 		s.Emit(ctx, e)
 	}
@@ -597,6 +586,12 @@ func (s *Service) CleanHolding(ctx context.Context, by domain.Actor) (int, error
 		if fi, err := os.Lstat(hold); err != nil || !fi.IsDir() {
 			continue
 		}
+		// A holding folder seen while the share is not mounted is a local
+		// one: removing from it and marking the share's entries gone would
+		// lose them (#1850). Leave it all until the folder is there.
+		if importer.FolderThere(ctx, db, lf) != nil {
+			continue
+		}
 		ents, err := os.ReadDir(hold)
 		if err != nil {
 			continue
@@ -608,7 +603,9 @@ func (s *Service) CleanHolding(ctx context.Context, by domain.Actor) (int, error
 			}
 			prefix := importer.HoldingDir + "/" + e.Name() + "/"
 			var protected int
-			if err := db.QueryRowContext(ctx, `SELECT count(*) FROM files WHERE protected = 1 AND substr(relative_path, 1, ?) = ?
+			// A protected copy, or an old copy that could not be put back
+			// (often the only one, #1849), keeps its whole day.
+			if err := db.QueryRowContext(ctx, `SELECT count(*) FROM files WHERE (protected = 1 OR hold_unresolved = 1 AND state IN ('gone', 'replaced')) AND substr(relative_path, 1, ?) = ?
 				AND version_id IN (SELECT id FROM versions WHERE library_folder_id = ?)`, len(prefix), prefix, lf.ID).Scan(&protected); err != nil {
 				return n, err
 			}

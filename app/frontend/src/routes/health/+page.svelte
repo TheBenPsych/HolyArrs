@@ -1,14 +1,14 @@
 <script lang="ts">
+	import '../(frame)/settings-content.css';
 	// Status: is every linked part working, and did every background job run? Reads only the existing health, schedules, lists, alerts and metadata routes.
 	import PageHeader from '#lib/ui/PageHeader.svelte';
-	import Button from '#lib/ui/Button.svelte';
 	import LoadError from '#lib/ui/LoadError.svelte';
 	import PageLoader from '#lib/ui/PageLoader.svelte';
 	import { checkMetadata, metadataHealth } from '#lib/metadata/index.ts';
 	import type { HealthChecks, HealthStates, ScheduleRow } from '#lib/health/index.ts';
 	import type { OutsideList } from '#lib/requests/index.ts';
 	import { Updates } from '#lib/updates/index.ts';
-	import { HealthSections as Sections, buildRows, groupOrder, groupRows, headline, type StatusInput, type StatusRow } from '#lib/health/index.ts';
+	import { HealthSections as Sections, buildRows, groupRows, type StatusInput, type StatusRow } from '#lib/health/index.ts';
 	import { onMount } from 'svelte';
 	import { markCopiesExpected } from '#lib/alerts/index.ts';
 	import { t } from '#lib/core/i18n/i18n.svelte.ts';
@@ -23,7 +23,7 @@
 	import { testLabel } from '#lib/core/test-tag.ts';
 	import { serverWords } from '#lib/core/i18n/server-words.ts';
 
-	const tab = $derived(['jobs', 'updates', 'support', 'about'].find((t) => t === page.url.searchParams.get('tab')) ?? 'parts');
+	const tab = $derived(['jobs', 'logs', 'updates', 'support', 'about'].find((t) => t === page.url.searchParams.get('tab')) ?? 'parts');
 	let input = $state<StatusInput | null>(null);
 	// The trailers check is the YouTube reader's state; it is not a part, so it is not a row.
 	const reader = $derived(input?.checks?.find((c) => (c.kind as string) === 'trailers'));
@@ -41,8 +41,6 @@
 
 	const rows = $derived(input ? buildRows({ ...input, now: Date.now() }) : []);
 	const groups = $derived(groupRows(rows));
-	const top = $derived(headline(rows, !failed.includes('parts')));
-	const labelOf = (r: StatusRow) => groupOrder.find((g) => g.id === r.group)?.label ?? '';
 	const failedWord: Record<string, string> = { parts: 'parts', 'health checks': 'healthChecks', jobs: 'jobs', 'outside lists': 'lists', alerts: 'alerts' };
 	const failedText = $derived(failed.length ? t('health.page.couldNotLoad', { what: failed.map((f) => t(`health.page.what.${failedWord[f] ?? 'parts'}`)).join(', ') }) : '');
 
@@ -212,13 +210,7 @@
 <svelte:head><title>{t('health.page.title')}</title></svelte:head>
 
 <div class="status" class:jobs={tab === 'jobs'} data-testid="status-page">
-	<PageHeader title={t('health.page.header')} subtitle={input ? top : undefined}>
-		{#snippet actions()}
-			{#if canAct && tab !== 'updates'}
-				<Button onclick={checkAll} busy={running.has('all')} disabled={running.has('all')} data-testid="status-check-all">{t('health.page.checkAgain')}</Button>
-			{/if}
-		{/snippet}
-	</PageHeader>
+	<PageHeader title={t('health.page.header')} subtitle={undefined} />
 
 	{#if !input && error}
 		<LoadError hasData={false} message={error} onretry={retry} />
@@ -228,7 +220,7 @@
 				<div class="body">
 					{#if error}<LoadError hasData message={error} onretry={retry} />
 					{:else if failedText}<LoadError hasData message={failedText} onretry={retry} />{/if}
-					<Sections {groups} {tab} ontab={setTab} {canAct} {busy} oncheck={check} oncopies={copies} {labelOf} {reader} {failed} {hidden} {checkRuns}>
+					<Sections {groups} {tab} ontab={setTab} {canAct} {busy} oncheck={check} oncopies={copies} oncheckall={checkAll} {reader} {failed} {hidden} {checkRuns}>
 						{#snippet updates(p)}<Updates {...p} />{/snippet}
 					</Sections>
 				</div>
@@ -247,5 +239,5 @@
 		display: flex; flex-direction: column; gap: 16px;
 	}
 	.status :global(.ui-head) { margin-bottom: 0; }
-	.body { display: flex; flex-direction: column; gap: 16px; }
+	.body { display: flex; flex-direction: column; gap: 22px; }
 </style>

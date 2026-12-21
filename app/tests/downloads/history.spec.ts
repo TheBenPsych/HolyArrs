@@ -39,14 +39,14 @@ test('history: day by day, with a Filter, one title and a details panel', async 
 
 	// Filter, then Renamed: only renames, kept in the address and shown as a chip.
 	await page.getByTestId('history-search-bar').getByRole('button', { name: /^Filter/ }).click();
-	await page.getByRole('dialog', { name: 'Filter' }).getByRole('button', { name: 'Renamed', exact: true }).click();
+	await page.getByRole('dialog', { name: 'Filter' }).getByRole('checkbox', { name: 'Renamed', exact: true }).click();
 	await expect(page).toHaveURL(/step=renamed/);
 	await page.keyboard.press('Escape');
 	await expect(page.getByTestId('history-chips')).toContainText('Renamed');
 	await expect.poll(async () => (await rows.evaluateAll((els) => els.map((e) => e.getAttribute('data-kind')))).every((k) => /^rename/.test(k ?? ''))).toBe(true);
-	// The details panel tells the picked row's reasons and paths.
+	// The row opens in place and tells its reasons and paths.
 	await rows.first().click();
-	await expect(page.getByTestId('look-pane').locator('dl').first()).toContainText('From');
+	await expect(page.getByTestId('history-inplace').locator('dl').first()).toContainText('From');
 
 	// A date range in the future matches nothing.
 	await page.goto('/downloads/history?from=2099-01-01');
@@ -61,23 +61,43 @@ test('history: day by day, with a Filter, one title and a details panel', async 
 	for (const t of await page.getByTestId('history-title').allTextContents()) expect(t).toMatch(/^Cinder Waltz/);
 });
 
+test('history shows the rejected Silo folder and a path mapping hint', async () => {
+	const events = [{
+		ID: 1, Kind: 'media_server_failed', At: new Date().toISOString(), TitleID: null, Summary: 'Could not tell Silo',
+		Data: { media_server_kind: 'silo', http_status: 400, error: 'the server answered 400', error_code: 'malformed_request', paths: ['/tv/First', '/tv/Second'], folder: '/tv/Second' }
+	}];
+	await page.route('**/api/v1/events?*', (route) => route.fulfill({ json: { events, total: events.length } }));
+	try {
+		await page.goto('/downloads/history');
+		const row = page.getByTestId('history-row').first();
+		await expect(row).toContainText('Silo rejected the folder scan (HTTP 400)');
+		await row.click();
+		const panel = page.getByTestId('history-inplace');
+		await expect(panel).toContainText('/tv/Second');
+		await expect(panel).not.toContainText('/tv/First');
+		await expect(panel).toContainText('malformed_request');
+		await expect(panel).toContainText('path mapping');
+	} finally {
+		await page.unroute('**/api/v1/events?*');
+	}
+});
+
 test('history on the movie page links to the movie in History', async () => {
 	await page.goto('/library');
 	await page.getByRole('link', { name: /Cinder Waltz/ }).first().click();
-	// The movie's History sits in its Library tab; a row opens History kept to the movie.
-	await page.getByRole('tab', { name: /^Library/ }).click();
-	await expect(page.getByRole('heading', { name: 'History', exact: true })).toBeVisible();
-	const row = page.getByTestId('history-row').first();
+	// The movie's History has its own tab; a row opens History kept to the movie.
+	await page.getByRole('tab', { name: /^History/ }).click();
+	const row = page.getByTestId('history-pane').getByTestId('history-row').first();
 	await expect(row).toBeVisible();
 	await row.click();
 	await expect(page).toHaveURL(/\/downloads\/history\?title=\d+/);
 	await expect(page.getByTestId('history-chips')).toContainText('Cinder Waltz');
 });
 
-test('health: checks run on Health checks, show on Home, and their settings are saved', async () => {
+test('health: checks run on Maintenance, show on Home, and their settings are saved', async () => {
 	await page.goto('/settings/this-app');
-	await page.getByRole('link', { name: 'Health checks', exact: true }).click();
-	await expect(page.getByRole('heading', { name: 'Health checks', level: 1 })).toBeVisible();
+	await page.getByRole('link', { name: 'Maintenance', exact: true }).filter({ visible: true }).first().click();
+	await expect(page.getByRole('heading', { name: 'Maintenance', level: 1 })).toBeVisible();
 	await page.getByRole('button', { name: 'Check again' }).click();
 	const checks = page.getByTestId('health-check');
 	await expect(checks.first()).toBeVisible();
@@ -141,7 +161,7 @@ test('calendar: cards and list views, a movie on the day it is out to watch', as
 
 test('alerts: add a webhook with Library moments, send a test, the receiver gets a signed message', async () => {
 	await page.goto('/settings/alerts');
-	await page.getByRole('button', { name: 'Add an alert' }).first().click();
+	await page.getByRole('button', { name: 'Add an Alert' }).first().click();
 	await page.getByLabel('Name', { exact: true }).fill('Home server hook');
 	await page.getByLabel('Kind').selectOption('webhook');
 	await page.getByLabel('Webhook link').fill(`http://127.0.0.1:${discordPort}/hook`);
@@ -172,7 +192,7 @@ test('alerts: add a webhook with Library moments, send a test, the receiver gets
 
 test('alerts: add a Telegram bot, send a test, the chat gets the text', async () => {
 	await page.goto('/settings/alerts');
-	await page.getByRole('button', { name: 'Add an alert' }).first().click();
+	await page.getByRole('button', { name: 'Add an Alert' }).first().click();
 	await page.getByLabel('Name', { exact: true }).fill('Family Telegram');
 	await page.getByLabel('Kind').selectOption('telegram');
 	await page.getByLabel('Bot token').fill(['123456789', 'AAHstandInTokenForE2eTests_0123'].join(':'));
@@ -197,7 +217,7 @@ test('alerts: add a Telegram bot, send a test, the chat gets the text', async ()
 
 test('alerts: add an ntfy topic, send a test, the topic gets the text', async () => {
 	await page.goto('/settings/alerts');
-	await page.getByRole('button', { name: 'Add an alert' }).first().click();
+	await page.getByRole('button', { name: 'Add an Alert' }).first().click();
 	await page.getByLabel('Name', { exact: true }).fill('Phone ntfy');
 	await page.getByLabel('Kind').selectOption('ntfy');
 	await page.getByLabel('Server address').fill(`http://127.0.0.1:${discordPort}`);
@@ -224,9 +244,10 @@ test('alerts: add an ntfy topic, send a test, the topic gets the text', async ()
 
 test('media servers: add Jellyfin, test it, a wrong key is said plainly', async () => {
 	await page.goto('/settings');
-	// The Linked apps card opens on Media servers.
-	await page.getByTestId('settings-group').filter({ hasText: 'Linked apps' }).click();
-	await expect(page.getByRole('heading', { level: 1, name: 'Media servers' })).toBeVisible();
+	// The Connected Apps card opens its section; Media Servers is its first page.
+	await page.getByTestId('settings-group').filter({ hasText: 'Connected Apps' }).click();
+	await page.locator('main').getByRole('link', { name: /^Media Servers/ }).first().click();
+	await expect(page.getByRole('heading', { level: 1, name: 'Media Servers' })).toBeVisible();
 	await page.getByRole('button', { name: 'Add a media server' }).first().click();
 	await page.getByLabel('Name', { exact: true }).fill('Lab Jellyfin');
 	await page.getByLabel('Kind').selectOption('jellyfin');

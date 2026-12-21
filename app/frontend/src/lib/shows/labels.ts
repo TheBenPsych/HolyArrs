@@ -3,7 +3,7 @@ import type { EpisodeSlot, EpisodeView, SeasonSummary, ShowInfo, VersionView } f
 import { date } from '../core/format.ts';
 import { t } from '../core/i18n/i18n.svelte.ts';
 import { episodeCode } from '../core/episodes.ts';
-import { airedEpisodes, staleWhileImporting } from '#lib/mediafiles/index.ts';
+import { allEpisodes, staleWhileImporting } from '#lib/mediafiles/index.ts';
 
 export { episodeCode };
 
@@ -56,6 +56,11 @@ export function seasonName(n: number): string {
 	return n === 0 ? t('shows.season.specials') : t('shows.season.named', { n });
 }
 
+/** A season's own name, or the picked language's "Season N" when TMDB's name is only that in English. */
+export function shownSeasonName(n: number, name?: string): string {
+	return !name || /^(Season \d+|Specials)$/.test(name) ? seasonName(n) : name;
+}
+
 export function episodeLabel(e: Pick<EpisodeView, 'season' | 'episode' | 'absolute' | 'air_day'>, order: string): string {
 	if (order === 'daily' && e.air_day) return `${e.air_day} (${episodeCode(e.season, e.episode)})`;
 	if (order === 'absolute' && e.absolute) return `${e.absolute} (${episodeCode(e.season, e.episode)})`;
@@ -72,7 +77,7 @@ export function seasonLine(s: SeasonSummary): string {
 
 export function showProgress(s: ShowInfo | undefined): string {
 	if (!s) return '';
-	return t('shows.progress', { in: s.in_library, aired: airedEpisodes(s) });
+	return t('shows.progressListed', { in: s.in_library, total: allEpisodes(s) });
 }
 
 export function mainSlot(e: EpisodeView) {

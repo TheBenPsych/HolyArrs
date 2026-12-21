@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/url"
 	"regexp"
@@ -82,6 +83,7 @@ type ServerStat struct {
 type sabQueueFull struct {
 	Queue struct {
 		Paused     bool   `json:"paused"`
+		Status     string `json:"status"`
 		KBPerSec   string `json:"kbpersec"`
 		TimeLeft   string `json:"timeleft"`
 		DiskSpace1 string `json:"diskspace1"`
@@ -96,6 +98,7 @@ type sabQueueFull struct {
 			MBLeft     string `json:"mbleft"`
 			Percentage string `json:"percentage"`
 			Status     string `json:"status"`
+			Priority   string `json:"priority"`
 			TimeLeft   string `json:"timeleft"`
 			TimeAdded  int64  `json:"time_added"`
 			AvgAge     string `json:"avg_age"`
@@ -108,6 +111,7 @@ func (s *Sabnzbd) Queue(ctx context.Context) (QueuePage, error) {
 	var p QueuePage
 	var raw []Job
 	speed := int64(0)
+	paused := false
 	for start := 0; start < sabMaxRows; start += sabPage {
 		b, err := s.call(ctx, "queue", url.Values{"start": {strconv.Itoa(start)}, "limit": {strconv.Itoa(sabPage)}}, true)
 		if err != nil {
@@ -119,7 +123,8 @@ func (s *Sabnzbd) Queue(ctx context.Context) (QueuePage, error) {
 		}
 		if start == 0 {
 			speed = int64(num(qu.Queue.KBPerSec) * 1024)
-			p.Head = QueueHead{Paused: qu.Queue.Paused, Speed: speed, TimeLeft: clock(qu.Queue.TimeLeft), FreeSpace: freeOf(qu.Queue.DiskSpace1, qu.Queue.DiskSpace2)}
+			paused = sabQueuePaused(qu.Queue.Paused, qu.Queue.Status)
+			p.Head = QueueHead{Paused: paused, Speed: speed, TimeLeft: clock(qu.Queue.TimeLeft), FreeSpace: freeOf(qu.Queue.DiskSpace1, qu.Queue.DiskSpace2)}
 		}
 		for i, x := range qu.Queue.Slots {
 			mb, left := num(x.MB), num(x.MBLeft)
@@ -132,13 +137,13 @@ func (s *Sabnzbd) Queue(ctx context.Context) (QueuePage, error) {
 				pos = start + i + 1
 			}
 			raw = append(raw, Job{ID: x.ID, Name: x.Filename, Category: x.Cat, Size: int64(mb * 1024 * 1024), Progress: min(max(pr, 0), 1),
-				ETA: clock(x.TimeLeft), State: sabQueueState(x.Status), Detail: x.Status, AddedAt: x.TimeAdded, QueuePos: pos, PostedAt: sabPostedAt(x.AvgAge, time.Now())})
+				ETA: clock(x.TimeLeft), State: sabSlotState(x.Status, x.Priority, paused), Detail: x.Status, AddedAt: x.TimeAdded, QueuePos: pos, PostedAt: sabPostedAt(x.AvgAge, time.Now())})
 		}
 		if len(qu.Queue.Slots) < sabPage || start+len(qu.Queue.Slots) >= qu.Queue.Total {
 			break
 		}
 	}
-	sabShare(raw, s.meter.rates(raw, s.clock()), speed, true)
+	sabFinalizeQueue(raw, &s.meter, s.clock(), speed)
 	p.Jobs = raw
 	return p, nil
 }
@@ -172,7 +177,7 @@ func (s *Sabnzbd) JobStages(ctx context.Context, id string) ([]JobStage, error) 
 
 // ServerStats returns usage numbers per news server.
 func (s *Sabnzbd) ServerStats(ctx context.Context) (ServerStats, error) {
-	b, err := s.call(ctx, "server_stats", nil, true)
+	b, err := s.serverStats(ctx)
 	if err != nil {
 		return ServerStats{}, err
 	}
@@ -299,4 +304,24 @@ func sortServers(s []ServerStat) {
 		}
 		return s[i].Name < s[j].Name
 	})
+}
+
+// serverStats calls server_stats, unless the client lately answered it with
+// 404: then it is not asked again for a while, so its log stays quiet.
+func (s *Sabnzbd) serverStats(ctx context.Context) ([]byte, error) {
+	now := time.Now
+	if s.now != nil {
+		now = s.now
+	}
+	if at := s.noStatsAt.Load(); at != 0 && now().Sub(time.Unix(at, 0)) < sabStatsRetry {
+		return nil, fmt.Errorf("sabnzbd server_stats: %w", errNoMode)
+	}
+	b, err := s.call(ctx, "server_stats", nil, true)
+	switch {
+	case errors.Is(err, errNoMode):
+		s.noStatsAt.Store(now().Unix())
+	case err == nil:
+		s.noStatsAt.Store(0)
+	}
+	return b, err
 }

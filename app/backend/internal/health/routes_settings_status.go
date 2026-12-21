@@ -133,6 +133,11 @@ func SettingsStatus(in StatusInput) StatusAnswer {
 		if c.State == OK {
 			continue
 		}
+		// The live list includes failed tests and pauses, and can be newer
+		// than a saved connectivity check even after a successful retry.
+		if c.Kind == "source" && in.Sources != nil && strings.HasPrefix(c.Key, "source:") {
+			continue
+		}
 		text := c.Message
 		if text == "" {
 			text = "needs a look"
@@ -144,7 +149,11 @@ func SettingsStatus(in StatusInput) StatusAnswer {
 		if c.State == "error" {
 			sev = "error"
 		}
-		add(StatusItem{to.group, to.page, text, sev}, c.Kind+":"+c.Subject)
+		key := c.Kind + ":" + c.Subject
+		if c.Kind == "source" {
+			key = c.Key
+		}
+		add(StatusItem{to.group, to.page, text, sev}, key)
 		// A folder check only warns for no hardlinks; its other problems are errors.
 		if id, err := strconv.ParseInt(strings.TrimPrefix(c.Key, "library_folder:"), 10, 64); err == nil && c.State == Warning {
 			if a.NoHardlink == nil {
@@ -196,6 +205,9 @@ func SettingsStatus(in StatusInput) StatusAnswer {
 		for _, d := range in.Downloaders {
 			if d.State == "not_answering" || d.State == "sign_in_refused" {
 				add(StatusItem{"copies", "/settings/downloaders", "The Downloader " + d.Name + " is not answering", "error"}, "downloader:"+d.Name)
+			}
+			if d.State == "stalled" {
+				add(StatusItem{"copies", "/settings/downloaders", "The Downloader " + d.Name + " stalled and has not moved since", "warning"}, "downloader:"+d.Name)
 			}
 		}
 	}
@@ -332,6 +344,8 @@ type StatusHandlers struct {
 	// was not understood (nil: not known).
 	MetadataMode func() (mode, bad string)
 	UpdateNewer  func(context.Context) bool
+	// StalledDownloaders is the Manager's answer, which knows live speeds (nil: the database alone).
+	StalledDownloaders func(context.Context, time.Time) (map[int64]time.Time, map[int64]string, error)
 	// SkipLocal and OutsideJoin are the sign-in settings (nil: no sign-in).
 	SkipLocal   func() bool
 	OutsideJoin func(context.Context) bool
@@ -422,20 +436,39 @@ func (a *StatusHandlers) statusInput(ctx context.Context, now time.Time) (Status
 		}
 	}
 	// A failed count says nothing rather than failing the whole status.
-	if _, text, err := sources.Stranded(ctx, a.Store); err == nil {
-		in.SourcesStranded = text
+	// With the Sources part off the answer is thrown away below, so the
+	// count (every active keep-up-to-date title) is not read at all.
+	if a.Engine.SourcesOn == nil || a.Engine.SourcesOn() {
+		if _, text, err := sources.Stranded(ctx, a.Store); err == nil {
+			in.SourcesStranded = text
+		}
 	}
 	if a.Engine.SourcesOn != nil && !a.Engine.SourcesOn() {
 		// The Sources part is off: no Source needs a fix, and none is missing.
 		in.Sources, in.SourcesNear, in.SourcesStranded = nil, nil, ""
+		in.Checks = slices.DeleteFunc(in.Checks, func(c domain.HealthCheck) bool { return c.Kind == "source" })
+	} else {
+		in.Checks = slices.DeleteFunc(in.Checks, func(c domain.HealthCheck) bool {
+			return c.Key == "sources:feed" || c.Key == "sources:auto"
+		})
+		for _, r := range sourceCoverage(srcs) {
+			in.Checks = append(in.Checks, domain.HealthCheck{Key: r.Key, Kind: r.Kind, Subject: r.Subject, State: r.State, Message: r.Message})
+		}
 	}
 	dls, err := database.Select[domain.Downloader](ctx, db, "downloaders", "removed = 0 ORDER BY priority, name")
 	if err != nil {
 		return in, err
 	}
+	stalledNow := a.StalledDownloaders
+	if stalledNow == nil {
+		stalledNow = func(ctx context.Context, now time.Time) (map[int64]time.Time, map[int64]string, error) {
+			return downloads.StalledDownloaders(ctx, db, now)
+		}
+	}
+	stalled, _, _ := stalledNow(ctx, now) // no answer leaves the health as it is
 	in.Downloaders = []NamedState{}
 	for _, d := range dls {
-		in.Downloaders = append(in.Downloaders, NamedState{d.Name, downloads.HealthOf(d, now).State})
+		in.Downloaders = append(in.Downloaders, NamedState{d.Name, downloads.StalledHealth(downloads.HealthOf(d, now), stalled[d.ID]).State})
 	}
 	if a.NewestBackup != nil {
 		if newest, ok := a.NewestBackup(); ok {

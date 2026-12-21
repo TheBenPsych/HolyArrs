@@ -97,24 +97,165 @@ test('a SABnzbd is added and tested, a wrong key is said in plain words, it paus
 	await expect(r.getByTestId('downloader-state')).toHaveText('Working');
 });
 
-test('the settings for downloads that go wrong are saved and checked', async () => {
-	await page.goto('/settings/downloaders');
+// The two stall fields and Save, on a fresh load of the page with Advanced open. The card shows
+// once the settings load, so it is waited for before Advanced is opened.
+async function stallFields() {
+	await page.goto('/settings/download-handling');
+	await expect(page.locator('#wrong-card details.advanced > summary')).toBeVisible();
 	await openAdvanced(page.locator('#wrong-card'));
-	await expect(page.getByLabel('Stalled after (hours)')).toHaveValue('6');
-	await expect(page.getByLabel('Try the next Release after (hours)')).toHaveValue('24');
-	await page.getByLabel('Stalled after (hours)').fill('8');
-	await page.getByLabel('Try the next Release after (hours)').fill('4');
-	await page.getByTestId('savebar').getByRole('button', { name: 'Save' }).click();
+	return {
+		stalled: page.getByLabel('Stalled after'),
+		tryNext: page.getByLabel('Try the next Release after'),
+		save: page.getByTestId('savebar').getByRole('button', { name: 'Save' }),
+		saved: page.getByText('Downloader settings saved')
+	};
+}
+
+test('the settings for downloads that go wrong are saved and checked', async () => {
+	let { stalled, tryNext, save, saved } = await stallFields();
+	await expect(stalled).toHaveValue('6');
+	await expect(tryNext).toHaveValue('24');
+	await stalled.fill('8');
+	await tryNext.fill('4');
+	await save.click();
 	await expect(page.getByRole('alert')).toContainText('no sooner than it counts as stalled');
-	await page.getByLabel('Try the next Release after (hours)').fill('30');
-	await page.getByTestId('savebar').getByRole('button', { name: 'Save' }).click();
-	await expect(page.getByText('Downloader settings saved')).toBeVisible();
-	await page.reload();
-	await expect(page.getByLabel('Stalled after (hours)')).toHaveValue('8');
-	await page.getByLabel('Stalled after (hours)').fill('6');
-	await page.getByLabel('Try the next Release after (hours)').fill('24');
-	await page.getByTestId('savebar').getByRole('button', { name: 'Save' }).click();
-	await expect(page.getByText('Downloader settings saved')).toBeVisible();
+	// The refusal sits on the field that has to change, and the cursor goes there.
+	const error = page.locator('#st-act-error');
+	await expect(error).toContainText('no sooner than it counts as stalled');
+	await expect(tryNext).toBeFocused();
+	await expect(tryNext).toHaveAttribute('aria-invalid', 'true');
+	// With Advanced closed, a refused save opens it again so the field and its message show.
+	const advanced = page.locator('#wrong-card details.advanced');
+	await advanced.evaluate((d) => ((d as HTMLDetailsElement).open = false));
+	await save.click();
+	await expect(advanced).toHaveAttribute('open', '');
+	await expect(tryNext).toBeFocused();
+	// Discard puts the saved values back and takes the message away; so does editing the field.
+	await page.getByTestId('savebar').getByRole('button', { name: 'Discard' }).click();
+	await expect(error).toHaveCount(0);
+	await expect(tryNext).toHaveValue('24');
+	await stalled.fill('8');
+	await tryNext.fill('4');
+	await save.click();
+	await expect(error).toContainText('no sooner than it counts as stalled');
+	await tryNext.fill('30');
+	await expect(error).toHaveCount(0);
+	await save.click();
+	await expect(saved).toBeVisible();
+	({ stalled, tryNext, save, saved } = await stallFields());
+	await expect(stalled).toHaveValue('8');
+	await stalled.fill('6');
+	await tryNext.fill('24');
+	await save.click();
+	await expect(saved).toBeVisible();
+});
+
+test('a higher Stalled after raises Try the next Release after on save, when that one was left as it was', async () => {
+	let { stalled, tryNext, save, saved } = await stallFields();
+	await stalled.fill('1');
+	await tryNext.fill('1');
+	await save.click();
+	await expect(saved).toBeVisible();
+	({ stalled, tryNext, save, saved } = await stallFields());
+	await expect(stalled).toHaveValue('1');
+	await expect(tryNext).toHaveValue('1');
+	// Both at 1: a higher Stalled after used to be refused until the other field went up by hand.
+	// Now the other field follows as it is typed, before Save, and comes back down with it.
+	await stalled.fill('3');
+	await expect(tryNext).toHaveValue('3');
+	await stalled.fill('2');
+	await expect(tryNext).toHaveValue('2');
+	await stalled.fill('0.5');
+	await expect(tryNext).toHaveValue('1');
+	await stalled.fill('');
+	await expect(tryNext).toHaveValue('1');
+	await stalled.fill('169');
+	await expect(tryNext).toHaveValue('1');
+	await stalled.fill('3');
+	await expect(tryNext).toHaveValue('3');
+	await save.click();
+	await expect(saved).toBeVisible();
+	await expect(tryNext).toHaveValue('3');
+	// The same with Save pressed by script while the cursor is still in the field (no change event
+	// first), and with Enter in the field.
+	({ stalled, tryNext, save, saved } = await stallFields());
+	await expect(tryNext).toHaveValue('3');
+	await stalled.fill('5');
+	await save.evaluate((b) => (b as HTMLButtonElement).click());
+	await expect(saved).toBeVisible();
+	await expect(tryNext).toHaveValue('5');
+	({ stalled, tryNext, save, saved } = await stallFields());
+	await expect(tryNext).toHaveValue('5');
+	await stalled.fill('7');
+	await stalled.press('Enter');
+	await expect(saved).toBeVisible();
+	await expect(tryNext).toHaveValue('7');
+	// A number the field doesn't take is never copied over: the browser stops that save.
+	await stalled.fill('169');
+	await save.click();
+	await expect(tryNext).toHaveValue('7');
+	expect(await stalled.evaluate((i) => (i as HTMLInputElement).validity.valid)).toBe(false);
+	// Back to the defaults for the tests after this one.
+	({ stalled, tryNext, save, saved } = await stallFields());
+	await expect(stalled).toHaveValue('7');
+	await expect(tryNext).toHaveValue('7');
+	await tryNext.fill('24');
+	await stalled.fill('6');
+	await save.click();
+	await expect(saved).toBeVisible();
+	await expect(tryNext).toHaveValue('24');
+});
+
+test('a Try the next Release after changed by hand is kept, and the save says why it is refused', async () => {
+	let { stalled, tryNext, save, saved } = await stallFields();
+	await expect(stalled).toHaveValue('6');
+	await expect(tryNext).toHaveValue('24');
+	// Lowering Stalled after, but not enough, never overwrites what was typed in the other field.
+	// Save is pressed by script with the cursor still in Stalled after: the message has to stay
+	// when the cursor then moves to the other field and Stalled after reports its change.
+	await tryNext.fill('4');
+	await stalled.fill('5');
+	await save.evaluate((b) => (b as HTMLButtonElement).click());
+	await expect(tryNext).toBeFocused();
+	await expect(page.locator('#st-act-error')).toContainText('no sooner than it counts as stalled');
+	await expect(tryNext).toHaveValue('4');
+	// Discard puts the saved values back, and a higher Stalled after then raises the other field again.
+	await page.getByTestId('savebar').getByRole('button', { name: 'Discard' }).click();
+	await expect(tryNext).toHaveValue('24');
+	await stalled.fill('30');
+	await expect(tryNext).toHaveValue('30');
+	// Lowering it again puts the saved value back, never lower.
+	await stalled.fill('10');
+	await expect(tryNext).toHaveValue('24');
+	// A number typed by hand after Discard is theirs, even when it is the one followed before.
+	await page.getByTestId('savebar').getByRole('button', { name: 'Discard' }).click();
+	await tryNext.fill('30');
+	await stalled.fill('31');
+	await expect(tryNext).toHaveValue('30');
+	await page.getByTestId('savebar').getByRole('button', { name: 'Discard' }).click();
+	await stalled.fill('30');
+	await save.click();
+	await expect(saved).toBeVisible();
+	await expect(tryNext).toHaveValue('30');
+	// Back to the defaults for the tests after this one.
+	({ stalled, tryNext, save, saved } = await stallFields());
+	await expect(tryNext).toHaveValue('30');
+	await tryNext.fill('24');
+	await stalled.fill('6');
+	await save.click();
+	await expect(saved).toBeVisible();
+});
+
+// With only a SABnzbd added, settings that do something only for torrents are left out.
+test('Download Handling leaves out torrent settings while only Usenet Downloaders are added', async () => {
+	await page.goto('/settings/download-handling');
+	await expect(page.locator('#wrong-card details.advanced > summary')).toBeVisible();
+	await openAdvanced(page.locator('#wrong-card'));
+	await expect(page.getByLabel('Stalled after')).toBeVisible();
+	await expect(page.locator('#pack-episodes')).toHaveCount(0);
+	await expect(page.locator('#remove-stalled')).toHaveCount(0);
+	await expect(page.locator('#dead-rule')).toHaveCount(0);
+	await expect(page.locator('#st-prefer')).toHaveCount(0);
 });
 
 test('a movie downloads through qBittorrent; Mark failed sends the next Release by itself', async () => {
@@ -171,6 +312,17 @@ test('a movie downloads through qBittorrent; Mark failed sends the next Release 
 	await expect(td).toContainText('marked failed by');
 });
 
+
+// Once a qBittorrent is added, the torrent settings and the Usenet or torrent preference show again.
+test('Download Handling shows torrent settings again once a qBittorrent is added', async () => {
+	await page.goto('/settings/download-handling');
+	await expect(page.locator('#wrong-card details.advanced > summary')).toBeVisible();
+	await openAdvanced(page.locator('#wrong-card'));
+	await expect(page.locator('#pack-episodes')).toBeVisible();
+	await expect(page.locator('#remove-stalled')).toBeVisible();
+	await expect(page.locator('#dead-rule')).toBeVisible();
+	await expect(page.locator('#st-prefer')).toBeVisible();
+});
 test('the Downloaders page and the Downloads screen pass the accessibility scan and fit a phone', async ({ browser }) => {
 	for (const scheme of ['light', 'dark'] as const) {
 		const ctx = await browser.newContext({ colorScheme: scheme });
@@ -234,7 +386,7 @@ test('tags are set on a Downloader and on a title, and shown where they are kept
 		expect(tagged.ok(), await tagged.text()).toBe(true);
 		expect(((await (await call('GET', `/titles/${titleId}`)).json()) as { tags: string[] }).tags).toEqual(['kids']);
 		await page.goto(ironPage);
-		await page.getByTestId('own-tabs').getByRole('tab', { name: 'Library' }).click();
+		await page.getByTestId('own-tabs').getByRole('tab', { name: 'Settings' }).click();
 		await expect(page.getByTestId('tags-row')).toContainText('kids');
 		const cleared = await call('PUT', `/titles/${titleId}`, { tags: [] });
 		expect(cleared.ok(), await cleared.text()).toBe(true);
@@ -247,4 +399,27 @@ test('tags are set on a Downloader and on a title, and shown where they are kept
 	}
 	await page.goto('/settings/downloaders');
 	await expect(row('Lab SABnzbd').getByTestId('downloader-tags')).toHaveCount(0);
+});
+
+test('space for unpacking is optional and saves a separate output folder', async () => {
+	test.skip(!process.env.HOLYARRS_FLAGS?.split(',').includes('unpack_space'), 'Held back');
+	await page.goto('/settings/download-handling');
+	const toggle = page.getByTestId('reserve-space');
+	await expect(toggle).not.toBeChecked();
+	await toggle.check();
+	const download = page.locator('input[id^="space-from-"]').filter({ visible: true }).first();
+	const output = page.locator('input[id^="space-to-"]').first();
+	await download.fill('/downloads');
+	await output.fill('/unpack');
+	await page.locator('#space-estimate').fill('152');
+	const save = page.getByTestId('savebar').getByRole('button', { name: 'Save' });
+	await save.click();
+	await expect(page.getByText('Downloader settings saved')).toBeVisible();
+	await page.reload();
+	await expect(toggle).toBeChecked();
+	await expect(output).toHaveValue('/unpack');
+	await expect(page.locator('#space-estimate')).toHaveValue('152');
+	await toggle.uncheck();
+	await save.click();
+	await expect(page.getByText('Downloader settings saved')).toBeVisible();
 });

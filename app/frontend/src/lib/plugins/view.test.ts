@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { abilities, categories, categoryLabel, developers, findPlugins, inTab, notices, platformLabel, safeLink, shownName, sortPlugins, reaches, pluginName, pluginState, shownVersion, noLockNotice, showsNoLockCard, showsNoLockTag, stateLabel } from './view.ts';
+import { t } from '#lib/core/i18n/i18n.svelte.ts';
+import { abilities, categories, categoryLabel, categoryOf, developers, findPlugins, inTab, notices, platformLabel, safeLink, shownName, sortPlugins, reaches, pluginName, pluginState, shownVersion, noLockNotice, netLockNotice, showsNoLockCard, showsNoLockTag, stateLabel, pluginAbout } from './view.ts';
 import { eventLabel, needLabel, newAbilities } from './view.ts';
 import { isNew, freshUpdate, trendingIds, shortDate, pluginIcon, devPicture, takesOwnerHosts, showsSigned } from './view.ts';
+import { versionLink } from './view.ts';
 import { approveSnapshot, folderChoices, scopeLine, scopeLines } from './view.ts';
 import type { Plugin } from './types.ts';
 
@@ -50,6 +52,8 @@ describe('page notices and access', () => {
 		expect(noLockNotice(undefined)).toContain('too old for the plugin file lock');
 		expect(noLockNotice('blocked')).toContain("container's security profile (seccomp)");
 		expect(noLockNotice('turned_off')).toContain('lsm=');
+		expect(netLockNotice('check_failed')).not.toContain('too old');
+		expect(netLockNotice('check_failed')).toContain('log');
 		expect(notices({ key_set: true, can_run: true, blocklist_stale: false })).toEqual([]);
 	});
 	it('shows one file lock card, and the tag only once allowed', () => {
@@ -100,15 +104,32 @@ describe('directory tiles and panel', () => {
 		expect(sortPlugins([a, b, c], 'new').map((p) => p.id)).toEqual(['theme-pack', 'watch-sync', 'no-cat']);
 	});
 	it('groups by category with Other last, and filters tabs', () => {
-		expect(categories([c, a, b])).toEqual(['Look', 'Sync', 'Other']);
+		expect(categories([c, a, b])).toEqual(['Alerts', 'Other']);
 		expect(inTab([a, b, c], 'installed').map((p) => p.id)).toEqual(['theme-pack']);
-		expect(inTab([a, b, c], 'cat:Other').map((p) => p.id)).toEqual(['no-cat']);
-		expect(categoryLabel('Sync')).toBe('Sync');
+		expect(inTab([a, b, c], 'cat:Other').map((p) => p.id)).toEqual(['theme-pack', 'no-cat']);
+		expect(inTab([a, b, c], 'cat:Alerts').map((p) => p.id)).toEqual(['watch-sync']);
+		expect(categoryLabel('Alerts')).toBe('Alerts');
+		expect(categoryLabel('Media servers')).toBe('Media servers');
 		expect(categoryLabel('Weird')).toBe('Weird');
+	});
+	it('maps every listed category to the seven, in order, unknown to Other', () => {
+		const cat = (category: string) => categoryOf({ ...base, category });
+		expect(['Remote access', 'Library tools', 'Sources', 'Community', 'Subtitles', 'Library', 'Media servers', 'Downloads', 'Sync', 'Tools'].map(cat)).toEqual(['Remote access', 'Library', 'Sources', 'Alerts', 'Subtitles', 'Library', 'Media servers', 'Downloads', 'Alerts', 'Library']);
+		expect(cat('notifications')).toBe('Alerts');
+		expect(cat('media_servers')).toBe('Media servers');
+		expect(cat('Look')).toBe('Other');
+		const all = ['Remote access', 'Sync', 'Subtitles', 'Downloads', 'Library', 'Look', 'Sources', 'Media servers'].map((category, i) => ({ ...base, id: `p${i}`, category }));
+		expect(categories(all)).toEqual(['Downloads', 'Sources', 'Library', 'Subtitles', 'Media servers', 'Alerts', 'Remote access', 'Other']);
 	});
 	it('says actions, folders and any host in plain words', () => {
 		expect(reaches(a)).toEqual(['Connect to api.example.net', 'Reach nothing else: other websites and devices are blocked', 'See your library', 'Use HolyArrs for: odd.thing', 'Use the folders you choose: imports (read only), exports (read and write)']);
 		expect(reaches(b)).toEqual(['Connect to any web address']);
+	});
+	it('never says a list source can make requests', () => {
+		const lines = (scopes: string[]) => reaches({ ...base, id: 'x', scope_groups: [{ id: 'requests', change: true, scopes }] });
+		const own = 'Read lists for Outside lists you add: it picks which titles are on them';
+		expect(lines(['requests.list-source'])).toEqual([own]);
+		expect(lines(['requests.read', 'requests.list-source'])).toEqual([t('plugins.group.requests.read'), own]);
 	});
 	it('shows only GitHub logins as developers and only https links', () => {
 		expect(developers({ developers: ['CoderLuii', 'bad name'], author: 'x' })).toEqual(['CoderLuii']);
@@ -265,5 +286,29 @@ describe('the media server scope', () => {
 	it('names it in the approval list', () => {
 		const p = { id: 'tofa', scope_groups: [{ id: 'media-servers', scopes: ['media-servers.provider'] }] } as unknown as Plugin;
 		expect(needLabel('scope:media-servers.provider', p)).toContain('Act as a media server');
+	});
+});
+
+describe('pluginAbout', () => {
+	const line = 'Search and download music albums from Internet Archive.';
+	const of = (id: string, description?: string) => pluginAbout({ id, description } as Plugin);
+	it('uses our line only while the signed English is unchanged', () => {
+		expect(of('archive', line)).toBe(line);
+		expect(of('archive', 'Something new.')).toBe('Something new.');
+		expect(of('unlisted', line)).toBe(line);
+		expect(of('archive')).toBe('');
+	});
+});
+
+describe('versionLink', () => {
+	it('opens the releases page of a plugin\'s own repo, which may tag v1.0.0 or 1.0.0', () => {
+		expect(versionLink({ id: 'ha-sync', version: '0.4.7', repo: 'https://github.com/someone/ha-sync/' })).toBe('https://github.com/someone/ha-sync/releases');
+	});
+	it('opens the exact tag in the shared plugins repo', () => {
+		expect(versionLink({ id: 'tailscale', version: '1.0.0', repo: 'https://github.com/HolyArrs/HolyArrs-Plugins' })).toBe('https://github.com/HolyArrs/HolyArrs-Plugins/releases/tag/tailscale-v1.0.0');
+	});
+	it('gives no link outside a GitHub repo', () => {
+		expect(versionLink({ id: 'a', version: '1.0.0' })).toBe('');
+		expect(versionLink({ id: 'a', version: '1.0.0', repo: 'https://example.com/someone/a' })).toBe('');
 	});
 });

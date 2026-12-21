@@ -32,7 +32,7 @@ async function openSeason(p: Page, name: string) {
 	return s;
 }
 
-const states = (s: Locator) => s.locator('.lib-ep-st');
+const states = (s: Locator) => s.locator('[data-testid="status-label"]');
 
 // The Pick a release sheet a season or episode button opened: Search now when nothing was searched yet, then All.
 async function sheetReleases(p: Page, label: string): Promise<Locator> {
@@ -77,6 +77,40 @@ test('the owner adds Moss Parade with every season kept', async () => {
 	// Both can be looked for.
 	await expect(s1.getByRole('button', { name: 'Look for episode 1' })).toBeEnabled();
 	await expect(s1.getByRole('button', { name: 'Look for episode 2' })).toBeEnabled();
+});
+
+test('saved choices stay visible alongside recommendations and hidden refusals', async () => {
+	await openShow(page, 'Moss Parade');
+	const season = await openSeason(page, 'Season 1');
+	const row = { size: 1000, protocol: 'usenet', source_name: 'Lab', reasons: [], passed: true, outcome: 'chosen' };
+	const releases = [
+		{ ...row, id: 1, name: 'Saved.1080p', state: 'chosen' },
+		{ ...row, id: 2, name: 'New.720p', state: 'judged' },
+		{ ...row, id: 3, name: 'Saved.CAM', state: 'refused', outcome: 'refused', passed: false, needs_force: true }
+	];
+	const path = '**/titles/*/releases?*';
+	await page.route(path, (route) => route.fulfill({ json: { releases, total: releases.length } }));
+	try {
+		await season.getByRole('button', { name: 'Choose a release for season 1' }).click();
+		const panel = page.getByTestId('release-sheet');
+		const notice = panel.getByText('Every release shown here was already chosen.');
+		await expect(panel.getByTestId('release')).toHaveCount(2);
+		await expect(notice).toHaveCount(0);
+		await expect(release(panel, 'New').getByText('Recommended')).toBeVisible();
+		await expect(release(panel, 'New').getByRole('button', { name: 'Pick', exact: true })).toBeEnabled();
+		await panel.getByTestId('release-filter').fill('Saved');
+		await expect(notice).toBeVisible();
+		await expect(panel.getByTestId('verdict')).toHaveText('Previously chosen');
+		await expect(panel.getByText('Sent', { exact: true })).toHaveCount(0);
+		await expect(panel.getByRole('button', { name: 'Pick', exact: true })).toHaveCount(0);
+		await panel.getByRole('button', { name: 'Show the 1 that did not pass' }).click();
+		await expect(notice).toHaveCount(0);
+		await release(panel, 'CAM').getByRole('button', { name: 'Pick', exact: true }).click();
+		await expect(panel.getByRole('button', { name: 'Pick anyway' })).toBeVisible();
+		await page.keyboard.press('Escape');
+	} finally {
+		await page.unroute(path);
+	}
 });
 
 test('Choose a release for a season: the season pack fills both episodes with one download', async () => {
@@ -147,7 +181,8 @@ test('Settings > Search has the season pack choices', async () => {
 	await page.getByLabel('Season pack or single episodes').selectOption('rank');
 	await page.getByRole('button', { name: 'Save' }).click();
 	// Scan once the saved note is in, not while it fades in.
-	await expect(page.getByRole('status')).toContainText('Search settings saved');
+	await expect(page.getByRole('status').filter({ hasText: 'Search settings saved' })).toContainText('Search settings saved');
+	await page.evaluate(() => window.scrollTo(0, 0));
 	await axe(page, 'search settings');
 });
 
@@ -158,7 +193,9 @@ test('the show page searches from a phone', async ({ browser }) => {
 	await openShow(phone, 'Lantern Street');
 	await expect(phone.getByRole('button', { name: 'More actions', exact: true })).toBeVisible();
 	const s1 = await openSeason(phone, 'Season 1');
-	await s1.getByRole('button', { name: 'Choose a release for season 1' }).click();
+	// On a phone the season's search and choose live in its one ⋯ menu.
+	await s1.getByRole('button', { name: 'Season 1 tools' }).click();
+	await phone.getByRole('menuitem', { name: 'Choose a release for this season' }).click();
 	const panel = await sheetReleases(phone, 'Season 1');
 	await expect(panel.getByTestId('release').first()).toBeVisible({ timeout: 20_000 });
 	await noSidewaysScroll(phone);

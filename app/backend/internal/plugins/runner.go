@@ -27,6 +27,8 @@ const (
 	FileLockOldKernel = "old_kernel" // ENOSYS: the kernel has no Landlock
 	FileLockBlocked   = "blocked"    // EPERM: a container seccomp or security profile blocks it
 	FileLockTurnedOff = "turned_off" // EOPNOTSUPP: built in but turned off at boot (lsm=)
+	// NetLockUnknown: the network lock check itself failed, cause not confirmed.
+	NetLockUnknown = "check_failed"
 )
 
 // Spec is one program start. Env is the whole environment: nothing from the
@@ -53,6 +55,9 @@ type Spec struct {
 	AllowNoNetLock bool
 	// Folders are the folders the owner approved, already open.
 	Folders []GrantedFolder
+	// GPU opens the graphics devices and the system libraries their drivers
+	// load; the owner approved it for this plugin.
+	GPU bool
 	// Events is the program's stdin: one JSON line per approved event. Nil
 	// leaves stdin empty, as for every plugin that asks for no events. An
 	// *os.File here is the runner's to close once the program has it.

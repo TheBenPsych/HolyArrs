@@ -18,21 +18,39 @@ var ErrTitleSearchQuery = errors.New("find by name accepts at most 256 character
 // TitleSelection restricts related batch reads to a search result. Its zero
 // value keeps the ordinary whole-library queries free of an ID predicate.
 type TitleSelection struct {
-	ids string
+	ids  string
+	kind string
 }
+
+// SelectTitleKind selects every Title of one kind, for a list too long to
+// name by ID. An empty kind selects the whole Library.
+func SelectTitleKind(kind string) TitleSelection { return TitleSelection{kind: kind} }
+
+// Holds reports whether the selection can hold Titles of kind; a selection
+// by ID may hold any.
+func (s TitleSelection) Holds(kind string) bool { return s.kind == "" || s.kind == kind }
 
 func SelectTitleIDs(titles []Title) TitleSelection {
 	ids := make([]int64, len(titles))
 	for i, t := range titles {
 		ids[i] = t.ID
 	}
+	return SelectTitleIDList(ids)
+}
+
+func SelectTitleIDList(ids []int64) TitleSelection {
 	data, _ := json.Marshal(ids) // []int64 always encodes.
 	return TitleSelection{ids: string(data)}
 }
 
+func (s TitleSelection) HasIDs() bool { return s.kind == "" && s.ids != "" }
+
 // And appends a predicate on a caller-supplied SQL column. One named binding
 // can be reused in both arms of a UNION, even for large result sets.
 func (s TitleSelection) And(column string) string {
+	if s.kind != "" {
+		return " AND " + column + " IN (SELECT id FROM titles WHERE kind = :title_kind)"
+	}
 	if s.ids == "" {
 		return ""
 	}
@@ -40,6 +58,9 @@ func (s TitleSelection) And(column string) string {
 }
 
 func (s TitleSelection) Args() []any {
+	if s.kind != "" {
+		return []any{sql.Named("title_kind", s.kind)}
+	}
 	if s.ids == "" {
 		return nil
 	}
@@ -48,11 +69,23 @@ func (s TitleSelection) Args() []any {
 
 // SearchTitles matches literal word prefixes in local names, original names, aliases and years.
 func SearchTitles(ctx context.Context, s *database.Store, query string) ([]Title, error) {
+	return SearchTitlesOfKind(ctx, s, query, "")
+}
+
+// SearchTitlesOfKind is SearchTitles narrowed to one kind (movie, show, artist) when kind is non-empty.
+func SearchTitlesOfKind(ctx context.Context, s *database.Store, query, kind string) ([]Title, error) {
+	return searchTitleRecords[Title](ctx, s, query, kind)
+}
+
+func searchTitleRecords[T any](ctx context.Context, s *database.Store, query, kind string) ([]T, error) {
 	if utf8.RuneCountInString(query) > 256 {
 		return nil, ErrTitleSearchQuery
 	}
 	if strings.TrimSpace(query) == "" {
-		return database.Select[Title](ctx, s.Read(), "titles", "state != 'removed' ORDER BY sort_name, id")
+		if kind != "" {
+			return database.Select[T](ctx, s.Reader(ctx), "titles", "state != 'removed' AND kind = ? ORDER BY sort_name, id", kind)
+		}
+		return database.Select[T](ctx, s.Reader(ctx), "titles", "state != 'removed' ORDER BY sort_name, id")
 	}
 	words := strings.FieldsFunc(norm.NFC.String(query), func(r rune) bool {
 		return !unicode.IsLetter(r) && !unicode.IsNumber(r) && !unicode.IsMark(r)
@@ -69,13 +102,18 @@ func SearchTitles(ctx context.Context, s *database.Store, query string) ([]Title
 		return nil, ErrTitleSearchQuery
 	}
 	if len(words) == 0 {
-		return []Title{}, nil
+		return []T{}, nil
 	}
 	for i, word := range words {
 		// A quoted phrase keeps FTS operators and punctuation out of the query.
 		words[i] = `"` + word + `"*`
 	}
-	return database.Select[Title](ctx, s.Read(), "titles",
+	if kind != "" {
+		return database.Select[T](ctx, s.Reader(ctx), "titles",
+			"state != 'removed' AND kind = ? AND id IN (SELECT rowid FROM title_search WHERE title_search MATCH ?) ORDER BY sort_name, id",
+			kind, strings.Join(words, " AND "))
+	}
+	return database.Select[T](ctx, s.Reader(ctx), "titles",
 		"state != 'removed' AND id IN (SELECT rowid FROM title_search WHERE title_search MATCH ?) ORDER BY sort_name, id",
 		strings.Join(words, " AND "))
 }

@@ -84,7 +84,7 @@ func (h *Handlers) harborTitleFiles(w http.ResponseWriter, r *http.Request) {
 		webserver.WriteJSON(w, http.StatusBadRequest, map[string]any{"error": "title is needed"})
 		return
 	}
-	if h.KidMax(r) != "" {
+	if h.KidMax(r).Limited() {
 		webserver.WriteJSON(w, http.StatusOK, out)
 		return
 	}

@@ -42,7 +42,7 @@ func (h *handler) glowfinRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("PUT /releaseprofile/{id}", h.saveReleaseProfile)
 	mux.HandleFunc("DELETE /releaseprofile/{id}", h.deleteReleaseProfile)
 	mux.HandleFunc("POST /history/failed/{id}", h.markFailed)
-	mux.HandleFunc("GET /downloadclient", h.downloadClients)
+	// GET /downloadclient is HolyArrs's own now (download_clients.go).
 	mux.HandleFunc("GET /manualimport", h.manualImportList) // the files of a finished download still to sort
 	// One file deletes and the TMDB lookup are HolyArrs's own now
 	// (file_delete.go, lookupMovieByID); Harbor turns "Let these apps delete
@@ -353,8 +353,9 @@ func (h *handler) deleteEpisodeFiles(w http.ResponseWriter, r *http.Request) {
 
 // ---------------------------------------------------------------- read-only answers
 
-// downloadClients lists Harbor's downloaders as the old apps list theirs.
-func (h *handler) downloadClients(w http.ResponseWriter, r *http.Request) {
+// harborDownloadClients lists Harbor's downloaders as Lidarr lists its own
+// (Radarr and Sonarr use HolyArrs's listDownloadClients).
+func (h *handler) harborDownloadClients(w http.ResponseWriter, r *http.Request) {
 	ds, err := database.Select[domain.Downloader](r.Context(), h.Store.Read(), "downloaders", "1=1 ORDER BY priority, id")
 	if err != nil {
 		internalError(w, err)

@@ -36,7 +36,7 @@ type HarborDoubleFile struct {
 
 func (h *Handlers) harborDoubles(w http.ResponseWriter, r *http.Request) {
 	out := []HarborDouble{}
-	if h.KidMax(r) != "" {
+	if h.KidMax(r).Limited() {
 		webserver.WriteJSON(w, http.StatusOK, map[string]any{"doubles": out})
 		return
 	}

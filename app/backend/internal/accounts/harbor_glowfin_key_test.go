@@ -44,7 +44,7 @@ func TestHarborGlowfinKey(t *testing.T) {
 		t.Fatalf("key file: %q %v", first, err)
 	}
 	var who webserver.Caller
-	if _, _, _, _, _, err := keyBy(ctx, st.Read(), sum(first), &who); err != nil || who.Name != "ben" {
+	if _, _, _, _, _, _, err := keyBy(ctx, st.Read(), sum(first), &who); err != nil || who.Name != "ben" {
 		t.Fatalf("the key should work as the owner: %+v %v", who, err)
 	}
 	// Running again keeps a working key.

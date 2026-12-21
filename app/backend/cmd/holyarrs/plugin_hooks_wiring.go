@@ -13,12 +13,14 @@ import (
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/accounts"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/database"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/core/startup"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/webserver"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/downloads"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/mediafiles"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/mediaservers"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/plugins"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/plugins/hooks"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/requests"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/sources"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/subtitles/sites"
 )
@@ -179,6 +181,22 @@ func pluginDownloader(reg *hooks.Registry) func(id string) downloads.Engine {
 	return func(id string) downloads.Engine { return &hooks.PluginEngine{Broker: reg.Broker, Plugin: id} }
 }
 
+// wirePluginLists lets plugins read Outside lists while the plugin lists
+// switch is on. With it off ol.Plugins stays nil, so a saved plugin list
+// keeps what it added and says why it is not read. engine is nil until the
+// plugins start; until then a list shows the plugin's id instead of its name.
+func wirePluginLists(ol *requests.OutsideLists, b *hooks.Broker, engine func() *plugins.Engine) {
+	if !startup.FeatureOn(startup.PluginLists) {
+		return
+	}
+	ol.Plugins = &hooks.PluginLists{Broker: b, Name: func(id string) string {
+		if e := engine(); e != nil {
+			return e.DisplayName(id)
+		}
+		return ""
+	}}
+}
+
 // pluginMediaServer is the media server a plugin serves.
 func pluginMediaServer(reg *hooks.Registry) func(id string) mediaservers.Provider {
 	return func(id string) mediaservers.Provider { return &hooks.PluginServer{Broker: reg.Broker, Plugin: id} }
@@ -192,6 +210,7 @@ func (a *handlers) pluginHookRoutes(m *http.ServeMux) {
 	}
 	h := &hooks.Handlers{Reg: reg, ValidScope: accounts.ValidPluginScope}
 	if a.s.Plugins != nil {
+		h.Name = a.s.Plugins.DisplayName
 		h.HostOK = a.s.Plugins.LinkHostOK // widget rows may link to the websites the owner approved
 	}
 	if a.s.Auth != nil {
@@ -218,6 +237,26 @@ func (a *handlers) pluginHookRoutes(m *http.ServeMux) {
 	if a.s.Alerts != nil {
 		h.Notify = a.s.Alerts.SendPlugin
 	}
+	h.Access = func(plugin, page string) (string, bool) {
+		if a.s.Plugins == nil {
+			return "", false
+		}
+		v := a.s.Plugins.PageAccess(plugin)[page]
+		return v.For, v.Kids
+	}
+	h.Pinned = func() map[string]map[string]hooks.Place {
+		out := map[string]map[string]hooks.Place{}
+		if a.s.Plugins == nil {
+			return out
+		}
+		for id, pages := range a.s.Plugins.PinnedPages() {
+			out[id] = map[string]hooks.Place{}
+			for page, at := range pages {
+				out[id][page] = hooks.Place(at)
+			}
+		}
+		return out
+	}
 	h.BridgeAllowed = func(plugin string, who webserver.Caller, r *http.Request) error {
 		_, pattern := m.Handler(r)
 		return accounts.PluginBridgeAllowed(accounts.PluginTokenScopes(plugin), who, pattern)
@@ -227,7 +266,9 @@ func (a *handlers) pluginHookRoutes(m *http.ServeMux) {
 		if len(scopes) == 0 {
 			return nil, errors.New("the plugin is not running")
 		}
-		who := webserver.Caller{Via: "plugin", PluginID: plugin, Name: "plugin " + plugin, Scopes: scopes}
+		viewer, _ := webserver.From(r.Context())
+		_, pattern := m.Handler(r)
+		who := accounts.PluginPageCaller(plugin, scopes, viewer, pattern)
 		rec := httptest.NewRecorder()
 		accounts.Gate(m).ServeHTTP(rec, r.WithContext(webserver.ContextWith(r.Context(), who)))
 		return rec.Result(), nil

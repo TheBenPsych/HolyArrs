@@ -107,6 +107,21 @@ test('rename: the whole Library preview lists each movie, and skipped files say 
 	await noSidewaysScroll(page);
 });
 
+test('rename: a big plan draws its rows in steps and still renames every file', async () => {
+	const steps = Array.from({ length: 1000 }, (_, i) => ({ file_id: i + 1, title_id: 1, title_name: `Movie ${i}`, origin: 'library', from: `/m/old ${i}.mkv`, to: `/m/New ${i}.mkv` }));
+	const skipped = Array.from({ length: 500 }, (_, i) => ({ file_id: 5000 + i, title_id: 1, title_name: `Skip ${i}`, origin: 'library', from: `/m/skip ${i}.mkv`, skip: 'in use' }));
+	await page.route('**/api/v1/rename', (r) => (r.request().method() === 'GET' ? r.fulfill({ json: { steps: [...steps, ...skipped], plan_hash: 'h' } }) : r.fallback()));
+	await page.goto('/library/rename');
+	const rows = page.getByTestId('rename-step');
+	await expect(rows).toHaveCount(200);
+	await expect(page.getByRole('button', { name: 'Rename 1000 files' })).toBeVisible();
+	await page.getByRole('button', { name: 'Show more (200 of 1000)' }).click();
+	await expect(rows).toHaveCount(400);
+	await page.getByText('500 skipped').click();
+	await expect(page.getByTestId('rename-skip')).toHaveCount(200);
+	await page.unroute('**/api/v1/rename');
+});
+
 test('rename: a plan that changed since the preview renames nothing and says to look again', async () => {
 	// The preview this page shows is made stale, as if a file arrived after it.
 	await page.route('**/api/v1/rename', async (route) => {
@@ -158,40 +173,35 @@ test('delete: the plan shows first, changes with each choice, and files go to th
 test('settings: patterns show a live example, a bad word is caught, and the choices save', async () => {
 	await page.goto('/settings');
 	await page.getByTestId('settings-group').filter({ hasText: 'Library' }).click();
-	await page.getByRole('navigation', { name: 'Settings sections' }).getByRole('link', { name: 'Naming and files', exact: true }).click();
-	await expect(page.getByRole('heading', { level: 1, name: 'Naming and files' })).toBeVisible();
+	await page.locator('main').getByRole('link', { name: /^Naming/ }).first().click();
+	await expect(page.getByRole('heading', { level: 1, name: 'Naming' })).toBeVisible();
 	const ex = page.getByTestId('naming-example');
 	await expect(ex).toContainText('Dune - Part Two (2024)/Dune - Part Two (2024) 1080p BluRay.mkv');
+	// The "?" at the end of a pattern box opens the words list for it.
+	await page.getByTestId('file-pattern-help').click();
+	await expect(page.locator('details.words').first()).toHaveAttribute('open', '');
 	await page.getByLabel('File name pattern', { exact: true }).fill('{title} [{year}]');
 	await expect(ex).toContainText('Dune - Part Two [2024].mkv');
 	await openAdvanced(page);
-	await page.getByRole('region', { name: 'Movie names' }).getByLabel('A colon in a name becomes').selectOption('remove');
+	await page.getByLabel('A colon in a name becomes').selectOption('remove');
 	await expect(ex).toContainText('Dune Part Two [2024].mkv');
 	await page.getByLabel('File name pattern', { exact: true }).fill('{title} {nope}');
 	await expect(ex.getByRole('alert')).toBeVisible();
 	await expect(page.getByRole('button', { name: 'Save' })).toBeDisabled();
 	await page.getByLabel('File name pattern', { exact: true }).fill('{title} ({year}) {quality}');
-	await page.getByRole('region', { name: 'Movie names' }).getByLabel('A colon in a name becomes').selectOption('smart');
-	await page.getByLabel('Keep deleted files for (days)').fill('14');
-	await page.getByLabel('Always leave this much free space (MB)').fill('250');
+	await page.getByLabel('A colon in a name becomes').selectOption('smart');
+	await page.getByLabel('Keep deleted files for').fill('14');
+	await page.getByLabel('Always leave this much free space').fill('250');
 	await expect(page.getByRole('button', { name: 'Save' })).toBeEnabled();
 	await page.getByRole('button', { name: 'Save' }).click();
 	await expect(page.getByText('Naming settings saved')).toBeVisible();
 	await page.reload();
-	await expect(page.getByLabel('Keep deleted files for (days)')).toHaveValue('14');
-	await expect(page.getByLabel('Always leave this much free space (MB)')).toHaveValue('250');
-	// 5.1.7: the folders one Import a library scan reads.
-	await expect(page.getByLabel('Folders read per library scan')).toHaveValue('5000');
-	await page.getByLabel('Folders read per library scan').fill('5');
-	await page.getByRole('button', { name: 'Save' }).click();
-	// The browser holds the form back: under 10 is not a valid number here.
-	expect(await page.getByLabel('Folders read per library scan').evaluate((e) => (e as HTMLInputElement).validity.valid)).toBe(false);
-	// Nothing was saved; put the change back so leaving does not ask first.
-	await page.getByTestId('savebar').getByRole('button', { name: 'Discard' }).click();
-	await page.reload();
-	await expect(page.getByLabel('Folders read per library scan')).toHaveValue('5000');
+	await expect(page.getByLabel('Keep deleted files for')).toHaveValue('14');
+	await expect(page.getByLabel('Always leave this much free space')).toHaveValue('250');
+	// The folders a library scan reads is a fixed default now, not a setting.
+	await expect(page.getByLabel('Folders read per library scan')).toHaveCount(0);
 	await page.getByRole('button', { name: 'Clear', exact: true }).click();
-	await expect(page.getByText('Removing held files')).toBeVisible();
+	await expect(page.getByText('Clearing old files')).toBeVisible();
 });
 
 test('the new screens fit a phone and pass the accessibility scan', async ({ browser }) => {

@@ -2,7 +2,8 @@
 	// Sheet that lists the releases found for a title and lets the user pick or reject one.
 	import Sheet from '#lib/ui/Sheet.svelte';
 	import Icon from '#lib/ui/Icon.svelte';
-	import { keyReasons, verdict, verdictTone, sortReleases, releaseSorts, resolutionsOf, resolutionWord, nameMatches, sourcesOf, languagesOf, type ReleaseSort } from './releases.ts';
+	import { bitrateWords } from './title-page.ts';
+	import { allChosen, keyReasons, verdict, verdictTone, sortReleases, releaseSorts, resolutionsOf, resolutionWord, nameMatches, sourcesOf, languagesOf, releaseAge, type ReleaseSort } from './releases.ts';
 	import { copyGroup, copyHead, copyTone, copyWhy, sharing } from './copy-words.ts';
 	import { toasts } from '#lib/core/toasts.svelte.ts';
 	import { api, message, ApiError } from '#lib/core/api.ts';
@@ -79,13 +80,10 @@
 		}
 	}
 
-	// Good view hides failed and turned down ones; the resolution chip and name text narrow it further.
-	const sorted = $derived(
-		sortReleases(
-			releases.filter((r) => (filter === 'all' || (r.passed && r.state !== 'turned_down')) && (!res || r.read?.resolution === res) && (!src || r.source_id === src) && (!lang || !!r.read?.languages?.includes(lang)) && (!q.trim() || nameMatches(r.name, q))),
-			sortBy
-		)
-	);
+	// Count only the hidden rows that switching to All would reveal.
+	const matching = $derived(releases.filter((r) => (!res || r.read?.resolution === res) && (!src || r.source_id === src) && (!lang || !!r.read?.languages?.includes(lang)) && (!q.trim() || nameMatches(r.name, q))));
+	const good = $derived(matching.filter((r) => r.passed && r.state !== 'turned_down'));
+	const sorted = $derived(sortReleases(filter === 'all' ? matching : good, sortBy));
 	const resolutions = $derived(resolutionsOf(releases));
 	const languages = $derived(languagesOf(releases));
 	// A filter for a resolution, Source or language the list no longer has would hide every row with no chip left to clear it: drop it.
@@ -94,7 +92,7 @@
 		if (src && !sources.some((s) => s.id === src)) src = 0;
 		if (lang && !languages.includes(lang)) lang = '';
 	});
-	const hidden = $derived(releases.length - releases.filter((r) => r.passed && r.state !== 'turned_down').length);
+	const hidden = $derived(matching.length - good.length);
 	// Harbor (redesign 3): the drawer's sort chips and the sites the copies came from.
 	const CHIPS: { k: ReleaseSort; label: string }[] = [{ k: 'best', label: 'Best first' }, { k: 'small', label: 'Smallest' }, { k: 'seeders', label: 'Most sharing' }, { k: 'age', label: 'Newest' }];
 	const siteCount = $derived(new Set(releases.map((r) => r.source_name).filter(Boolean)).size);
@@ -226,12 +224,6 @@
 		return { releases, total: releases.length, limit: 60, offset: 0, running_job_ids: [] };
 	}
 
-	// Rough age words for a release row.
-	function age(iso: string): string {
-		const d = Math.max(0, (Date.now() - Date.parse(iso)) / 864e5);
-		return d < 1 ? t('mediafiles.releaseSheet.today') : d < 60 ? t('mediafiles.releaseSheet.days', { n: Math.round(d) }) : d < 365 ? t('mediafiles.releaseSheet.months', { n: Math.round(d / 30) }) : t('mediafiles.releaseSheet.years', { n: Math.round(d / 365) });
-	}
-
 	async function more() {
 		limit = Math.min(500, limit + 100);
 		await load();
@@ -268,7 +260,9 @@
 		{#if releases.length > 6}
 			<div class="rs-tools">
 				{#if resolutions.length > 1}
-					<div class="rs-chips" role="group" aria-label={t('mediafiles.releaseSheet.sort.quality')}>
+					<div class="rs-chips" role="group" aria-label={t('library.stats.fact.resolution')}>
+						<!-- Named on screen: unlabelled, a "4K" chip under Pick rules "4K" reads as the same choice twice. -->
+						<span aria-hidden="true">{t('library.stats.fact.resolution')}</span>
 						<button type="button" class:on={!res} aria-pressed={!res} onclick={() => (res = 0)}>{t('mediafiles.releaseSheet.anyQuality')}</button>
 						{#each resolutions as n (n)}<button type="button" class:on={res === n} aria-pressed={res === n} onclick={() => (res = res === n ? 0 : n)}>{resolutionWord(n)}</button>{/each}
 					</div>
@@ -320,6 +314,12 @@
 				{/if}
 			</div>
 		{:else}
+			{#if !loading && !running.length && allChosen(sorted)}
+				<div class="rs-run rs-wrap" aria-live="polite" data-testid="release-all-chosen">
+					<span>{t('mediafiles.releaseSheet.allChosen')}</span>
+					{#if filter === 'good' && hidden}<button type="button" class="rs-link" onclick={() => (filter = 'all')}>{t('mediafiles.releaseSheet.showHidden', { n: hidden })}</button>{/if}
+				</div>
+			{/if}
 			<ul class="rs-list">
 				{#each sorted as r (r.id)}
 					{@const why = deciding(r)}
@@ -331,10 +331,13 @@
 							<p class="rs-head"><b>{copyHead(r)}</b> <span class="muted">· {copyGroup(r)}</span>{#if r.state === 'chosen'}<span class="rs-rec">{t('mediafiles.release.chosen')}</span>{/if}</p>
 							<p class="rs-facts">
 								<span>{bytes(r.size)}</span>
+								{#if r.est_bitrate}<span data-testid="release-bitrate">≈ {bitrateWords(r.est_bitrate)}</span>{/if}
 								{#if sharing(r)}<span class:low={r.seeders != null && r.seeders < 5}>{sharing(r)}</span>{/if}
+								{#if r.freeleech}<span class="rs-free" data-testid="release-freeleech">{t('mediafiles.release.freeleech')}</span>{/if}
+								{#if r.double_upload}<span class="rs-free" data-testid="release-double-upload">{t('mediafiles.release.doubleUpload')}</span>{/if}
 								{#if r.protocol === 'torrent' && r.id > 0}<button type="button" class="rs-filesbtn" aria-expanded={filesId === r.id} aria-controls={filesId === r.id ? `rs-files-${r.id}` : undefined} onclick={() => toggleFiles(r)} data-testid="release-files">{fileCount(r) ? tn('mediafiles.unit.file', fileCount(r)) : t('mediafiles.releaseSheet.files')}<Icon name={filesId === r.id ? 'chevronUp' : 'chevronDown'} size={12} /></button>{:else if fileCount(r)}<span>{tn('mediafiles.unit.file', fileCount(r))}</span>{/if}
 								<span>{r.source_name}</span>
-								{#if r.published_at}<span>{age(r.published_at)}</span>{/if}
+								{#if r.published_at}<span>{releaseAge(r.published_at)}</span>{/if}
 							</p>
 							<p class="rs-say {copyTone(r)}" data-testid="verdict">{copyWhy(r)}</p>
 							<p class="rs-name" title={r.name}>{#if page}<a class="rs-link" href={page} target="_blank" rel="noopener noreferrer" aria-label={t('mediafiles.releaseSheet.openPage', { name: r.name, source: r.source_name })} data-testid="release-page-link">{r.name}<Icon name="arrowUpRight" size={13} /></a>{:else}{r.name}{/if}</p>
@@ -356,15 +359,13 @@
 							{#if confirmId === r.id}<p class="rs-warn" role="alert">{t('mediafiles.releaseSheet.anywayWarn')}</p>{/if}
 							{#if r.reasons.length > shown && confirmId !== r.id}<button type="button" class="rs-link rs-whybtn" aria-expanded={whyId === r.id} onclick={() => (whyId = whyId === r.id ? 0 : r.id)}>{whyId === r.id ? t('mediafiles.releaseSheet.whyHide') : t('mediafiles.releaseSheet.whyAll', { n: r.reasons.length })}</button>{/if}
 						</div>
-						<div class="rs-act">
-							{#if r.state === 'chosen'}
-								<span class="rs-sent"><Icon name="check" size={15} />{t('mediafiles.releaseSheet.sent')}</span>
-							{:else}
+						{#if r.state !== 'chosen'}
+							<div class="rs-act">
 								<button type="button" class="rs-choose" class:quiet={!best} class:warn={confirmId === r.id} disabled={busyId === r.id} onclick={() => choose(r)}>{confirmId === r.id ? t('mediafiles.releaseSheet.pickAnyway') : t('mediafiles.releaseSheet.pick')}</button>
 								{#if r.state !== 'turned_down' && !check}<button type="button" class="rs-x" aria-label={t('mediafiles.releaseSheet.neverPick', { name: r.name })} title={t('mediafiles.releaseSheet.neverPickThis')} disabled={busyId === r.id} onclick={() => turnDown(r)}><Icon name="x" size={14} /></button>{/if}
 								{#if r.state !== 'turned_down' && !check && r.read?.group}<button type="button" class="rs-x" aria-label={t('mediafiles.releaseSheet.blockGroup', { group: r.read.group })} title={t('mediafiles.releaseSheet.blockGroup', { group: r.read.group })} disabled={busyId === r.id} onclick={() => blockGroup(r, r.read?.group ?? '')} data-testid="release-block-group"><Icon name="declined" size={14} /></button>{/if}
-							{/if}
-						</div>
+							</div>
+						{/if}
 					</li>
 				{:else}
 					<li class="rs-none muted">{#if filter === 'good'}{t('mediafiles.releaseSheet.noMatches')}{' '}{#if hidden}<button type="button" class="rs-link" onclick={() => (filter = 'all')}>{t('mediafiles.releaseSheet.showHidden', { n: hidden })}</button>{/if}{:else}{t('mediafiles.releaseSheet.noFilterMatches')}{/if}</li>
@@ -385,13 +386,16 @@
 	.rs-say.best { color: var(--accent-text); }
 	.rs-say.no { color: var(--fail-text); }
 	.rs-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; row-gap: 8px; }
-	.rs-search, .rs-primary { display: inline-flex; align-items: center; gap: 7px; height: 34px; padding: 0 14px; border: 0; border-radius: 999px; background: color-mix(in srgb, var(--text) 8%, transparent); color: var(--text); font: 600 13px/1 var(--font-ui); cursor: pointer; white-space: nowrap; }
+	.rs-search, .rs-primary { display: inline-flex; align-items: center; gap: 7px; height: 34px; padding: 0 14px; border: 0; border-radius: var(--r-btn); background: color-mix(in srgb, var(--text) 8%, transparent); color: var(--text); font: 600 13px/1 var(--font-ui); cursor: pointer; white-space: nowrap; }
 	.rs-primary { height: 40px; padding: 0 18px; background: var(--text); color: var(--bg); font-size: 14px; }
-	.rs-run { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 12px; background: color-mix(in srgb, var(--info) 12%, transparent); font: 500 13px/1.3 var(--font-ui); }
-	.rs-spin { width: 14px; height: 14px; border-radius: 99px; border: 2px solid color-mix(in srgb, var(--info) 30%, transparent); border-top-color: var(--info); animation: spin .8s linear infinite; }
+	.rs-run { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: var(--r-card); background: color-mix(in srgb, var(--info) 12%, transparent); font: 500 13px/1.3 var(--font-ui); }
+	.rs-spin { width: 14px; height: 14px; border-radius: calc(99px * var(--radius-scale, 1)); border: 2px solid color-mix(in srgb, var(--info) 30%, transparent); border-top-color: var(--info); animation: spin .8s linear infinite; }
 	@keyframes spin { to { transform: rotate(360deg); } }
 	.rs-list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
-	.rs-row { display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-radius: 14px; background: var(--surface-2); }
+	/* Text first, the link drops under it when the line is short (phone). */
+	.rs-wrap { flex-wrap: wrap; row-gap: 4px; }
+	.rs-wrap .rs-link { white-space: nowrap; }
+	.rs-row { display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-radius: calc(14px * var(--radius-scale, 1)); background: var(--surface-2); }
 	.rs-row.best { box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--ok) 70%, transparent); }
 	.rs-row.off { color: var(--text-muted); }
 	.rs-row.skel { height: 92px; animation: pulse 1.2s ease-in-out infinite alternate; }
@@ -399,7 +403,7 @@
 	.rs-main { flex: 1; min-width: 0; display: grid; gap: 6px; }
 	.rs-main p { margin: 0; }
 	.rs-tags { display: flex; flex-wrap: wrap; gap: 5px; }
-	.rs-rec, .rs-verdict { display: inline-flex; align-items: center; height: 20px; padding: 0 7px; border-radius: 5px; font: 700 11px/1 var(--font-ui); letter-spacing: .03em; }
+	.rs-rec, .rs-verdict { display: inline-flex; align-items: center; height: 20px; padding: 0 7px; border-radius: calc(5px * var(--radius-scale, 1)); font: 700 11px/1 var(--font-ui); letter-spacing: .03em; }
 	.rs-rec { background: var(--ok-fill); color: #fff; }
 	.rs-verdict { color: var(--text); background: color-mix(in srgb, var(--text) 7%, transparent); }
 	.rs-verdict.fail { color: var(--fail-text); background: color-mix(in srgb, var(--fail) 12%, transparent); }
@@ -409,14 +413,14 @@
 	.rs-link :global(svg) { display: inline-block; vertical-align: -1px; margin-inline-start: 4px; opacity: 0.55; }
 	.rs-link:hover { text-decoration: underline; text-underline-offset: 3px; }
 	.rs-link:hover :global(svg) { opacity: 1; }
-	.rs-link:focus-visible { outline: none; box-shadow: var(--focus-ring); border-radius: 4px; }
+	.rs-link:focus-visible { outline: none; box-shadow: var(--focus-ring); border-radius: calc(4px * var(--radius-scale, 1)); }
 	.rs-name { font: 500 12px/1.35 var(--font-ui); color: var(--text-faint, var(--text-muted)); overflow: hidden; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 1; line-clamp: 1; -webkit-box-orient: vertical; }
 	.rs-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
 	.rs-sort { display: inline-flex; align-items: center; gap: 6px; color: var(--text-muted); font: 600 12.5px/1 var(--font-ui); }
-	.rs-sort select, .rs-q { height: 34px; padding: 0 12px; border: 0; border-radius: 999px; background: color-mix(in srgb, var(--text) 7%, transparent); color: var(--text); font: 600 13px/1 var(--font-ui); }
+	.rs-sort select, .rs-q { height: 34px; padding: 0 12px; border: 0; border-radius: var(--r-btn); background: color-mix(in srgb, var(--text) 7%, transparent); color: var(--text); font: 600 13px/1 var(--font-ui); }
 	.rs-q { flex: 1 1 160px; min-width: 0; }
-	.rs-chips { display: inline-flex; flex-wrap: wrap; gap: 6px; }
-	.rs-chips button { height: 30px; padding: 0 12px; border: 1px solid color-mix(in srgb, var(--text) 18%, transparent); border-radius: 999px; background: none; color: var(--text); font: 600 12.5px/1 var(--font-ui); cursor: pointer; }
+	.rs-chips { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; color: var(--text-muted); font: 600 12.5px/1 var(--font-ui); }
+	.rs-chips button { height: 30px; padding: 0 12px; border: 1px solid color-mix(in srgb, var(--text) 18%, transparent); border-radius: var(--r-btn); background: none; color: var(--text); font: 600 12.5px/1 var(--font-ui); cursor: pointer; }
 	.rs-chips button.on { background: var(--text); color: var(--bg); border-color: transparent; }
 	.rs-all { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
 	.rs-warn { color: var(--wait-text); font: 600 12.5px/1.35 var(--font-ui); }
@@ -424,15 +428,16 @@
 	.rs-more { justify-self: center; }
 	.rs-acts { display: inline-flex; align-items: center; gap: 12px; }
 	.rs-words-open { font: 600 13px/1 var(--font-ui); }
-	.rs-words { display: flex; align-items: center; gap: 8px; height: 42px; padding: 0 4px 0 14px; border-radius: 999px; background: color-mix(in srgb, var(--text) 7%, transparent); color: var(--text-muted); }
+	.rs-words { display: flex; align-items: center; gap: 8px; height: 42px; padding: 0 4px 0 14px; border-radius: 14px; background: color-mix(in srgb, var(--text) 7%, transparent); color: var(--text-muted); }
 	.rs-words:focus-within { box-shadow: var(--focus-ring); }
 	.rs-wq { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; background: none; color: var(--text); font: 600 14px/1 var(--font-ui); outline: none; }
 	@media (pointer: coarse) { .rs-x { width: 44px; height: 44px; } .rs-choose, .rs-sort select, .rs-q { height: 44px; } .rs-chips button { height: 40px; } }
 	.rs-facts { display: flex; flex-wrap: wrap; gap: 4px 12px; color: var(--text-muted); font: 500 12.5px/1.2 var(--font-ui); }
 	.rs-facts .low { color: var(--wait-text); }
+	.rs-facts .rs-free { color: var(--ok-text); font-weight: 700; }
 	.rs-filesbtn { display: inline-flex; align-items: center; gap: 3px; margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
 	.rs-filesbtn:hover { color: var(--text); text-decoration: underline; }
-	.rs-filesbtn:focus-visible { outline: 2px solid var(--focus, var(--text)); outline-offset: 2px; border-radius: 4px; }
+	.rs-filesbtn:focus-visible { outline: 2px solid var(--focus, var(--text)); outline-offset: 2px; border-radius: calc(4px * var(--radius-scale, 1)); }
 	/* A bigger touch target without making the facts line taller. */
 	@media (pointer: coarse) { .rs-filesbtn { position: relative; } .rs-filesbtn::after { content: ''; position: absolute; inset: -14px -10px; } }
 	.rs-files { display: grid; gap: 4px; font: 500 12.5px/1.35 var(--font-ui); }
@@ -445,12 +450,11 @@
 	.rs-why.fail { color: var(--fail-text); }
 	.rs-why.hold, .rs-why.warn { color: var(--wait-text); }
 	.rs-act { display: flex; align-items: center; gap: 8px; flex: none; }
-	.rs-choose { height: 34px; padding: 0 16px; border: 0; border-radius: 999px; background: var(--text); color: var(--bg); font: 600 13px/1 var(--font-ui); cursor: pointer; white-space: nowrap; }
+	.rs-choose { height: 34px; padding: 0 16px; border: 0; border-radius: var(--r-btn); background: var(--text); color: var(--bg); font: 600 13px/1 var(--font-ui); cursor: pointer; white-space: nowrap; }
 	.rs-choose.quiet { background: color-mix(in srgb, var(--text) 10%, transparent); color: var(--text); }
 	.rs-choose.warn { background: var(--wait); color: #111; }
-	.rs-x { display: grid; place-items: center; width: 32px; height: 32px; border: 0; border-radius: 999px; background: none; color: var(--text-muted); cursor: pointer; }
+	.rs-x { display: grid; place-items: center; width: 32px; height: 32px; border: 0; border-radius: var(--r-btn); background: none; color: var(--text-muted); cursor: pointer; }
 	.rs-x:hover { background: color-mix(in srgb, var(--text) 8%, transparent); }
-	.rs-sent { display: inline-flex; align-items: center; gap: 5px; color: var(--ok-text); font: 600 13px/1 var(--font-ui); }
 	.rs-empty { display: grid; justify-items: center; gap: 6px; padding: 48px 16px; text-align: center; color: var(--text); }
 	.rs-empty p { margin: 0; max-width: 34ch; }
 	.rs-empty .rs-primary { margin-top: 12px; }
