@@ -27,7 +27,7 @@ const wrenFiles = {
 
 /** artistSetting opens an artist's Library tab and presses one of its Settings rows. */
 async function artistSetting(p: Page, name: RegExp) {
-	await p.getByTestId('artist-tabs').getByRole('tab', { name: 'Library' }).click();
+	await p.getByTestId('artist-tabs').getByRole('tab', { name: 'Settings' }).click();
 	await p.getByTestId('artist-library').getByRole('button', { name }).click();
 }
 
@@ -55,7 +55,9 @@ test('Settings > Naming has music patterns with a live example', async () => {
 	await expect(card.getByRole('heading', { name: 'Music names' })).toBeVisible();
 	const ex = card.getByTestId('music-examples');
 	await expect(ex).toContainText('The Lab Lanterns/Small Hours (2025)/03 - Harbour Light.flac');
-	await expect(ex).toContainText('Long Night (2025)/2-04 - Second Wind.flac');
+	// Each pattern has its own example line; the two-disc album shows under its own pattern.
+	const multi = card.getByTestId('multi-disc-pattern-example');
+	await expect(multi).toContainText('Long Night (2025)/2-04 - Second Wind.flac');
 	await card.getByRole('textbox', { name: 'Artist folder pattern', exact: true }).fill('{artist_sort}');
 	await expect(ex).toContainText('Lab Lanterns, The/Small Hours (2025)/03 - Harbour Light.flac');
 	await card.getByRole('textbox', { name: 'Artist folder pattern', exact: true }).fill('{artist}');
@@ -63,7 +65,7 @@ test('Settings > Naming has music patterns with a live example', async () => {
 	await expect(ex).toContainText('The Lab Lanterns/2025 - Small Hours/03 - Harbour Light.flac');
 	await openAdvanced(card);
 	await card.getByRole('checkbox', { name: /A folder for each disc/ }).check();
-	await expect(ex).toContainText('2025 - Long Night/Disc 2/04 - Second Wind.flac');
+	await expect(multi).toContainText('2025 - Long Night/Disc 2/04 - Second Wind.flac');
 	await card.getByRole('checkbox', { name: /A folder for each disc/ }).uncheck();
 	await card.getByRole('textbox', { name: 'Track file name pattern', exact: true }).fill('{track_title}');
 	// The page shows one problem in one place (under Movie names); the music examples point there.
@@ -92,7 +94,7 @@ test('Rename files on the album page renames its tracks into the new album folde
 	await page.getByRole('link', { name: 'Tin Lanterns' }).first().click();
 	await openInLibrary(page);
 	// The Rename files row only shows while something needs renaming.
-	await page.getByTestId('artist-tabs').getByRole('tab', { name: 'Library' }).click();
+	await page.getByTestId('artist-tabs').getByRole('tab', { name: 'Settings' }).click();
 	await expect(page.getByTestId('artist-library').getByRole('button', { name: /^Delete artist/ })).toBeVisible();
 	await expect(page.getByTestId('artist-library').getByRole('button', { name: /^Rename files/ })).toHaveCount(0);
 	// Back to the default album folder pattern for the tests after this one.
@@ -219,7 +221,7 @@ test('the album page, import and delete work at phone width', async ({ browser }
 
 test('delete an album from the Library list without opening its page', async () => {
 	await page.goto('/library?kind=artist');
-	await page.getByRole('link', { name: /Copper Wren/ }).first().click();
+	await page.locator('[data-testid="library-card"], [data-testid="library-row"]', { hasText: 'Copper Wren' }).click();
 	await openInLibrary(page);
 	await page.getByTestId('artist-tabs').getByRole('tab', { name: 'Library' }).click();
 	const album = page.getByTestId('album').filter({ hasText: 'Low Orbit' });
@@ -269,7 +271,7 @@ test('delete an album from the Library list without opening its page', async () 
 
 test('deleting the whole artist with Never-add keeps files it only found and leaves the Library', async () => {
 	await page.goto('/library?kind=artist');
-	await page.getByRole('link', { name: /Copper Wren/ }).first().click();
+	await page.locator('[data-testid="library-card"], [data-testid="library-row"]', { hasText: 'Copper Wren' }).click();
 	// The Library card opens the music artist page; Delete artist sits in the Library tab of its Library page.
 	await openInLibrary(page);
 	await artistSetting(page, /^Delete artist/);

@@ -145,8 +145,8 @@
 				</div>
 				<div class="facts">
 					{facts(r, bytes)}
-					{#if held && r.hold_until} · {t('mediafiles.releaseList.sent', { date: dateTime(r.hold_until) })}{/if}
-					{#if !held} · {t('mediafiles.releaseList.since', { date: date(r.created_at) })}{/if}
+					{#if held && r.hold_until}{' · '}{t('mediafiles.releaseList.sent', { date: dateTime(r.hold_until) })}{/if}
+					{#if !held}{' · '}{t('mediafiles.releaseList.since', { date: date(r.created_at) })}{/if}
 				</div>
 				{#if key.length}
 					<ul class="reasons">
@@ -168,7 +168,7 @@
 
 <style>
 	/* Tab style links inside the shared capsule. */
-	.switch-list a { display: inline-flex; align-items: center; height: 44px; padding: 0 14px; border-radius: 10px; color: var(--text-muted); font: 600 13.5px/1 var(--font-ui); white-space: nowrap; transition: background var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out); }
+	.switch-list a { display: inline-flex; align-items: center; height: 44px; padding: 0 14px; border-radius: var(--r-btn); color: var(--text-muted); font: 600 13.5px/1 var(--font-ui); white-space: nowrap; transition: background var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out); }
 	.switch-list a:hover { color: var(--text); background: color-mix(in srgb, var(--text) 7%, transparent); }
 	.switch-list a:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 	.switch-list a[aria-current='page'] { background: var(--surface-1); color: var(--text); box-shadow: var(--shadow-card); }

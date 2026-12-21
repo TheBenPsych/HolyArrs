@@ -14,6 +14,8 @@ var languageCorpus = []struct {
 	langs string
 	flags string
 }{
+	// #1718.
+	{"How to Train Your Dragon (2025)(CZ/EN)[1080p][WEB-DL]", "cs en", ""},
 	// Toloka names.
 	{"Oppenheimer (2023) BDRip-AVC Ukr/Eng | Sub Eng", "uk en", ""},
 	{"The Bear S01 (2022) WEB-DL 1080p 2xUkr/Eng | Sub Eng", "uk en", ""},
@@ -131,6 +133,10 @@ var languageCorpus = []struct {
 	{"Movie.Title.2019.Farsi.1080p.WEB-DL-GRP", "fa", ""},
 	{"Movie Title (2020) [1080p] [x265] [Hindi-English]", "hi en", ""},
 	{"Movie Title (2020) [1080p] [x265] [Hindi-GRP]", "", ""},
+	// A subtitle upload suffix follows the release group.
+	{"A.Quiet.Place.Day.One.2024.2160p.WEB-DL.DDPA5.1.HDR.DV.HEVC-FLUX.heb", "", ""},
+	{"Movie.2024.1080p.WEB.English-GRP.heb.mkv", "en", ""},
+	{"Movie.2024.1080p.WEB.Hebrew-GRP.heb", "he", ""},
 	// Verifier names.
 	{"Movie.Title.2019.1080p.BluRay.DUAL-AUDIO.ENG.JPN-GRP", "en ja", "dual"},
 	{"Movie.Title.2019.Multi-Audio.1080p.BluRay-GRP", "", "multi"},

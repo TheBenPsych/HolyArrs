@@ -63,16 +63,36 @@ func (l *Linker) siloStartScan(ctx context.Context, m domain.MediaServer, body s
 	return err
 }
 
+// A server can echo credentials even in a short identifier. Only keep
+// known codes, never a free-form message or an echoed path.
+func siloScanCode(body []byte) string {
+	var reply struct {
+		Code string `json:"error_code"`
+	}
+	if json.Unmarshal(body, &reply) == nil && reply.Code == "malformed_request" {
+		return reply.Code
+	}
+	return ""
+}
+
+type siloScanFailure struct {
+	error
+	folder, change string
+}
+
+func (e *siloScanFailure) Unwrap() error { return e.error }
+
 // siloTell scans each changed folder. A deleted folder is gone from disk,
 // which Silo refuses to scan, so its parent is scanned instead and Silo
-// drops what went missing. Every folder is tried; the first refusal is
+// drops what went missing. A flat Library folder's root still exists, so it
+// is scanned itself. Every folder is tried; the first refusal is
 // returned so a wrong path map shows on the server.
 func (l *Linker) siloTell(ctx context.Context, m domain.MediaServer, us []Update) error {
 	seen := map[string]bool{}
 	var first error
 	for _, u := range us {
 		p := u.Path
-		if u.Change == Deleted {
+		if u.Change == Deleted && !u.Flat { // a flat root is not gone, only a file in it
 			p = path.Dir(strings.TrimRight(strings.ReplaceAll(p, `\`, "/"), "/"))
 		}
 		// A bare drive ("D:") or the root would scan everything.
@@ -81,11 +101,17 @@ func (l *Linker) siloTell(ctx context.Context, m domain.MediaServer, us []Update
 		}
 		seen[p] = true
 		if err := l.siloStartScan(ctx, m, siloScanBody{Path: p}); err != nil {
-			if ctx.Err() != nil {
-				return err
-			}
 			if first == nil {
-				first = err
+				// A mistaken URL in a path mapping may contain a sign-in.
+				// Check the original because path.Dir collapses the double slash.
+				folder := p
+				if strings.Contains(u.Path, "://") {
+					folder = ""
+				}
+				first = &siloScanFailure{error: err, folder: folder, change: u.Change}
+			}
+			if ctx.Err() != nil {
+				break
 			}
 		}
 	}

@@ -108,9 +108,16 @@ var tableOwner = map[string]string{
 	"explore_pool":   "metadata",
 	"explore_titles": "metadata",
 	"card_art":       "metadata",
+	"trakt_people":   "metadata",
+	"wetrakr_people": "requests",
+	"wetrakr_items":  "requests",
+	"wetrakr_added":  "requests",
+	"simkl_people":   "metadata",
 
 	// mediafiles
 	"titles":                  "mediafiles",
+	"saved_trailers":          "mediafiles",
+	"processed_files":         "mediafiles",
 	"items":                   "mediafiles",
 	"versions":                "mediafiles",
 	"slots":                   "mediafiles",
@@ -156,14 +163,17 @@ var tableOwner = map[string]string{
 	"subtitle_wishes":      "subtitles",
 
 	// mediaservers
-	"media_servers":      "mediaservers",
-	"watch_state":        "mediaservers",
-	"media_labels":       "mediaservers",
-	"media_tracks":       "mediaservers",
-	"trakt_watch_state":  "mediaservers",
-	"media_server_owned": "mediaservers",
-	"cleanup_rules":      "mediaservers",
-	"cleanup_marks":      "mediaservers",
+	"media_servers":         "mediaservers",
+	"watch_state":           "mediaservers",
+	"media_labels":          "mediaservers",
+	"media_tracks":          "mediaservers",
+	"media_track_items":     "mediaservers",
+	"trakt_watch_state":     "mediaservers",
+	"simkl_watch_state":     "mediaservers",
+	"media_server_owned":    "mediaservers",
+	"cleanup_rules":         "mediaservers",
+	"cleanup_marks":         "mediaservers",
+	"cleanup_episode_marks": "mediaservers",
 
 	// alerts
 	"alerts": "alerts",

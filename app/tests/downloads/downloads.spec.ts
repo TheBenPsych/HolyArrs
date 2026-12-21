@@ -98,21 +98,19 @@ test('Seeding rules: the sheet opens from the details, sets a ratio and saves it
 	await expect(pane()).toBeHidden();
 });
 
-test('Remove asks first, starts from the settings and can turn the Release down and search again', async () => {
+test('Remove asks first, starts from the settings and can block the release and search again', async () => {
 	const r = iron();
 	await removeFromMenu(r);
 	const dialog = page.getByRole('dialog');
 	await expect(dialog.getByRole('heading', { name: 'Remove this download?' })).toBeVisible();
-	await expect(dialog.getByLabel('Also delete files')).toBeChecked();
-	await expect(dialog.getByLabel('Add its Release to Turned down')).not.toBeChecked();
-	await expect(dialog.getByLabel('Search again')).toBeDisabled();
+	await expect(dialog.getByRole('radio', { name: /^Remove it/ })).toBeChecked();
+	await expect(dialog.getByRole('radio', { name: 'Block, search again' })).toBeChecked();
+	await expect(dialog.getByRole('radio', { name: /^Leave it there/ })).not.toBeChecked();
 	await dialog.getByRole('button', { name: 'Cancel' }).click();
 	await expect(dialog).toBeHidden();
 
 	const before = (await (await fetch(`${qbit}/state`)).json()).deleted.length;
 	await removeFromMenu(r);
-	await dialog.getByLabel('Add its Release to Turned down').check();
-	await expect(dialog.getByLabel('Search again')).toBeChecked();
 	// The confirm button names what goes: "Remove and delete files" here.
 	await dialog.getByTestId('dl-remove-confirm').click();
 	await expect(page.getByText('Download removed')).toBeVisible();
@@ -126,6 +124,8 @@ test('Remove asks first, starts from the settings and can turn the Release down 
 });
 
 test('Needs a decision says why and offers every choice in the row\'s details; stopping clears it', async () => {
+	// Search again runs a real search round and Stop looking waits for the next refresh: more than the default 30 s in all.
+	test.setTimeout(90_000);
 	await decideChip().click();
 	const r = page.getByTestId('dl-table-row').filter({ hasText: 'Iron Lullaby' }).filter({ hasText: 'Review' });
 	await r.getByTestId('dl-line').click();
@@ -219,4 +219,34 @@ test('a failed download its Downloader no longer has can still be removed (#695)
 	await page.getByTestId('dl-remove-confirm').click();
 	await expect(page.getByText('Download removed')).toBeVisible();
 	await expect(failed).toHaveCount(0);
+});
+
+test('a read-only Downloader: Select all + Remove hides its finished jobs and leaves them there (#2547)', async () => {
+	const list = (await (await page.request.get('/api/v1/downloaders')).json()) as Record<string, unknown>[] | { downloaders: Record<string, unknown>[] };
+	const dl = (Array.isArray(list) ? list : list.downloaders).find((d) => d.kind === 'qbittorrent' || d.adapter === 'qbittorrent')!;
+	const put = (writable: boolean) => page.request.put(`/api/v1/downloaders/${dl.id}`, { data: { name: dl.name, kind: dl.kind ?? dl.adapter, url: dl.url, writable } });
+	await fetch(`${qbit}/set?outside=3`);
+	expect((await put(false)).ok()).toBe(true);
+	try {
+		await page.goto('/downloads');
+		const old = page.locator('[data-testid="dl-table-row"]').filter({ hasText: 'Old.Outside.Job' });
+		await expect(old).toHaveCount(3, { timeout: 30_000 });
+		for (const box of await old.getByTestId('dl-pick').all()) await box.click();
+		await page.getByTestId('tb-remove-btn').click();
+		const dialog = page.getByRole('dialog');
+		await expect(dialog.getByTestId('dl-remove-hide-only')).toContainText('only hides them here');
+		await expect(dialog.getByTestId('dl-remove-files')).toHaveCount(0);
+		const before = (await (await fetch(`${qbit}/state`)).json()).deleted.length;
+		await expect(dialog.getByTestId('dl-remove-confirm')).toHaveText('Hide 3');
+		await dialog.getByTestId('dl-remove-confirm').click();
+		await expect(page.getByText('3 downloads hidden')).toBeVisible();
+		await expect(old).toHaveCount(0);
+		await page.reload();
+		await expect(page.getByRole('heading', { level: 1, name: 'Downloads' })).toBeVisible();
+		await expect(old).toHaveCount(0);
+		// The Downloader keeps them: nothing was deleted there.
+		expect((await (await fetch(`${qbit}/state`)).json()).deleted.length).toBe(before);
+	} finally {
+		await put(true);
+	}
 });

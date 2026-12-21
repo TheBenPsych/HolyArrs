@@ -2,8 +2,6 @@ package discover
 
 import (
 	"context"
-	"github.com/HolyArrs/holyarrs/app/backend/internal/core/database"
-	"github.com/HolyArrs/holyarrs/app/backend/internal/requests"
 	"net/http"
 	"slices"
 	"sort"
@@ -11,6 +9,9 @@ import (
 	"strings"
 	"time"
 	"unicode/utf8"
+
+	"github.com/HolyArrs/holyarrs/app/backend/internal/core/database"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/requests"
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/webserver"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/mediafiles"
@@ -147,7 +148,7 @@ type Suggest struct {
 	Music         func() SuggestMusic
 	ShowSource    func(name string) (metadata.ShowProvider, error)
 	PartOn        func(parts.Part) bool
-	KidMax        func(*http.Request) string
+	KidMax        func(*http.Request) metadata.View
 	UserID        func(*http.Request) int64
 	TitleAllowed  func(*http.Request, mediafiles.Title) bool
 	TitleView     func(ctx context.Context, t mediafiles.Title) (TitleView, error)
@@ -193,11 +194,12 @@ func (h *Suggest) searchSuggest(w http.ResponseWriter, r *http.Request) {
 		p, ok := parts.ForTitleKind(k)
 		return !ok || h.PartOn(p) || h.SafeMode()
 	}
-	kid := h.KidMax(r) != ""
+	view := h.KidMax(r)
+	kid := view.Max != ""
 	// Music has no ratings, so a Kid limit shows none of it (as Explore does).
 	// An id names a movie or show, never an artist or a person.
 	_, _, byID := mediafiles.IDTerm(q)
-	withMusic := want("music") && h.Music().MusicOn() && !kid && !byID
+	withMusic := want("music") && h.Music().MusicOn() && !view.NoMusic() && !byID
 	ctx, cancel := context.WithTimeout(r.Context(), suggestWait)
 	defer cancel()
 	results := make(chan []SuggestRow, 4)
@@ -213,10 +215,10 @@ func (h *Suggest) searchSuggest(w http.ResponseWriter, r *http.Request) {
 	// results page, where their rating checks and lookup limit run.
 	if !kid && h.Metadata() != nil {
 		if want("movie") && on("movie") {
-			run(func(ctx context.Context) []SuggestRow { return h.suggestMovies(ctx, r, q) })
+			run(func(ctx context.Context) []SuggestRow { return h.suggestMovies(metadata.SearchContext(ctx, r), r, q) })
 		}
 		if want("show") && on("show") {
-			run(func(ctx context.Context) []SuggestRow { return h.suggestShows(ctx, r, q) })
+			run(func(ctx context.Context) []SuggestRow { return h.suggestShows(metadata.SearchContext(ctx, r), r, q) })
 		}
 		if want("people") && !byID {
 			run(func(ctx context.Context) []SuggestRow { return h.suggestPeople(ctx, q) })
@@ -232,6 +234,8 @@ wait:
 			break wait
 		}
 	}
+	// A Library part hidden from the person suggests nothing (#1346).
+	rows = slices.DeleteFunc(rows, func(x SuggestRow) bool { return view.Hides(x.Kind) })
 	words, items := pickSuggest(mergeSuggest(rows), q)
 	h.CoverAlbums(items)
 	webserver.WriteJSON(w, http.StatusOK, map[string]any{"q": q, "completions": words, "items": items})

@@ -89,9 +89,9 @@
 	}
 </script>
 
-<svelte:head><title>{t('settings.music.title')} · HolyArrs</title></svelte:head>
+<svelte:head><title>{t('core.settings.music.label')} · HolyArrs</title></svelte:head>
 
-<PageHeader title={t('settings.music.title')} />
+<PageHeader title={t('core.settings.music.label')} />
 
 {#if !loaded}
 	<SkSettings rows={3} />
@@ -99,7 +99,7 @@
 	<LoadError hasData={false} message={loadError} onretry={load} />
 {:else}
 	<form class="sc-form" id="music-form" onsubmit={save} aria-label={t('settings.music.title')}>
-		<SettingsCard id="new-artist" title={t('settings.music.artist')} description={t('settings.music.artistDesc')}>
+		<SettingsCard id="new-artist" title={t('settings.music.artist')} description={t('settings.music.artistDesc')} advancedName={t('settings.music.artistAdvanced')}>
 			<Field id="m-albums" label={t('settings.music.albums')}>
 				<select id="m-albums" class="input" bind:value={settings.album_choice}>
 					{#each albumChoices as [v, l] (v)}<option value={v}>{l}</option>{/each}
@@ -151,14 +151,14 @@
 				{#if dirty}<span class="hint">{t('settings.music.existingSave')}</span>{/if}
 			</div>
 		</SettingsCard>
-		<SettingsCard id="musicbrainz" title="MusicBrainz" description={t('settings.music.mbDesc')}>
+		<SettingsCard id="musicbrainz" title="MusicBrainz" description={t('settings.music.mbDesc')} advancedName={t('settings.music.mbAdvanced')}>
 			{#snippet advanced()}
 				<div class="field">
 					<label for="m-url">{t('settings.music.mbAddress')} <span class="muted">{t('settings.music.optional')}</span></label>
 					<input id="m-url" class="input mono" bind:value={settings.musicbrainz_url} placeholder="https://musicbrainz.org" autocomplete="off" spellcheck="false" />
 					<span class="hint">{t('settings.music.mbHint')}</span>
 				</div>
-				<Field id="m-hours" label={t('settings.music.cache')}>
+				<Field id="m-hours" label={t('settings.music.cache')} unit={t('health.unit.hours')}>
 					<input id="m-hours" class="input narrow" type="number" min="1" max="720" bind:value={settings.cache_hours} />
 				</Field>
 			{/snippet}
@@ -198,5 +198,9 @@
 		gap: var(--s-2);
 		min-height: var(--tap);
 		font-size: var(--text-sm);
+	}
+	/* A label that wraps must not squeeze its box below a tappable size. */
+	.box input {
+		flex: none;
 	}
 </style>

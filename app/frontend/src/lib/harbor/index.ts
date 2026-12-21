@@ -62,3 +62,4 @@ export { default as HarborFollowNews } from './HarborFollowNews.svelte';
 export { default as HarborDrops } from './HarborDrops.svelte';
 export { default as HarborSwitchover } from './HarborSwitchover.svelte';
 export { default as HarborMangaGrid } from './HarborMangaGrid.svelte';
+export { default as HarborAskedByLine } from './HarborAskedByLine.svelte';

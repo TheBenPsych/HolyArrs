@@ -22,8 +22,9 @@ import (
 
 // LanguageCodes are the languages that come as signed packs. English is
 // built into the app and never is one.
-var LanguageCodes = []string{"es", "pt-br", "pt-pt", "fr", "de", "it", "nl", "sv", "nb", "da", "fi", "ru", "uk", "pl", "cs", "hu", "ro", "el",
-	"sk", "bg", "sr", "hr", "ca", "lt", "lv", "et", "is", "zh-cn", "zh-tw", "ja", "ko", "hi", "bn", "ta", "id", "ms", "fil", "vi", "th", "tr", "he", "fa", "ar"}
+var LanguageCodes = []string{"es", "es-419", "pt-br", "pt-pt", "fr", "de", "it", "nl", "sv", "nb", "da", "fi", "ru", "uk", "pl", "cs", "hu", "ro", "el",
+	"sk", "bg", "sr", "hr", "bs", "sl", "ca", "eu", "lt", "lv", "et", "is", "zh-cn", "zh-tw", "ja", "ko", "hi", "bn", "ta", "te", "ml", "id", "ms", "fil", "vi", "th", "tr", "he", "fa", "ar",
+	"ur", "ps", "mr", "gu", "kn", "pa", "ne", "si", "my", "km", "am", "sw", "zu", "af", "uz", "kk", "az", "ka", "hy", "mn", "sq", "mk", "gl", "cy", "fr-ca"}
 
 // Size caps for a pack: packed as sent, and unpacked.
 const (
@@ -43,6 +44,9 @@ type Languages struct {
 	// state file.
 	Dir    string
 	Engine *Engine
+	// ListURL is the https base languages.json and the packs come from.
+	// Empty uses the Engine's list address.
+	ListURL string
 	// Upgraded says whether this install existed before packs did; it is
 	// read once, when the state file is first written, and kept there.
 	Upgraded func() bool
@@ -87,7 +91,12 @@ type LanguageRow struct {
 	Version string `json:"version,omitempty"`
 	Size    int64  `json:"size,omitempty"`
 	Error   string `json:"error,omitempty"`
+	// Downloads is how often the pack was downloaded, from stats.json, when known.
+	Downloads *int64 `json:"downloads,omitempty"`
 }
+
+// englishSize is about what the built-in English text weighs.
+const englishSize = 225 * 1024
 
 const langStateFile = "state.json"
 
@@ -203,10 +212,14 @@ func (l *Languages) Current(code string) bool {
 
 // List shows English, then every pack language with its state.
 func (l *Languages) List() []LanguageRow {
+	var stats map[string]Stat
+	if l.Engine != nil && l.Engine.ListURL != "" {
+		stats = l.Engine.stats() // the same public file the Plugins page reads
+	}
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	st := l.load()
-	rows := []LanguageRow{{Code: "en", State: "built_in"}}
+	rows := []LanguageRow{{Code: "en", State: "built_in", Size: englishSize}}
 	for _, c := range LanguageCodes {
 		r := LanguageRow{Code: c, State: "available"}
 		if p, ok := st.Packs[c]; ok {
@@ -219,6 +232,7 @@ func (l *Languages) List() []LanguageRow {
 		} else if f, ok := l.fails[c]; ok && r.State != "installed" {
 			r.State, r.Error = "failed", f.reason
 		}
+		r.Downloads = stats["language-"+c].Downloads
 		rows = append(rows, r)
 	}
 	return rows
@@ -275,7 +289,7 @@ func (l *Languages) install(ctx context.Context, code string) error {
 	l.mu.Lock()
 	last, lastBlock := l.st.ListCounter, l.st.BlockCounter
 	l.mu.Unlock()
-	list, block, err := l.fetchLists(ctx, last, lastBlock)
+	list, block, base, err := l.fetchLists(ctx, last, lastBlock)
 	if err != nil {
 		return err
 	}
@@ -304,12 +318,7 @@ func (l *Languages) install(ctx context.Context, code string) error {
 	if rel == "" {
 		rel = "languages/" + code + "/" + en.Version + ".json.bz2"
 	}
-	body, err := e.fetchBody(ctx, rel, maxPackSize)
-	if err != nil {
-		return err
-	}
-	tmp, err := spoolPack(body, l.Dir, en.SHA256)
-	body.Close()
+	tmp, err := l.fetchPack(ctx, base, rel, en.SHA256)
 	if err != nil {
 		return err
 	}
@@ -380,7 +389,7 @@ func (l *Languages) LoadSizes(ctx context.Context) {
 	}
 	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
-	list, _, err := l.fetchLists(ctx, last, lastBlock)
+	list, _, _, err := l.fetchLists(ctx, last, lastBlock)
 	if err != nil {
 		return
 	}
@@ -407,6 +416,16 @@ func pickPack(entries []Entry, code, app string) (Entry, bool) {
 		}
 	}
 	return best, found
+}
+
+// fetchPack spools the pack from base, the address the list came from.
+func (l *Languages) fetchPack(ctx context.Context, base, rel, sha string) (string, error) {
+	body, err := l.Engine.fetchBodyFrom(ctx, base, rel, maxPackSize)
+	if err != nil {
+		return "", err
+	}
+	defer body.Close()
+	return spoolPack(body, l.Dir, sha)
 }
 
 // spoolPack keeps r in a temp file below dir when its hash is want.
@@ -577,7 +596,9 @@ func (l *Languages) Keep(ctx context.Context, want func() []string) {
 	wait := time.Minute
 	for {
 		next := 24 * time.Hour
-		if err := l.keepCycle(ctx, want()); err != nil {
+		if !l.Engine.AutoUpdatesOn() {
+			next = time.Hour // "Add-on updates" is off: look again later
+		} else if err := l.keepCycle(ctx, want()); err != nil {
 			next = wait
 			wait = min(wait*2, 6*time.Hour)
 		} else {

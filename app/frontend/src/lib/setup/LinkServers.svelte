@@ -252,7 +252,7 @@
 					{:else}<svg viewBox="0 0 24 24"><path d="M12 2l9 5v10l-9 5-9-5V7z" fill="#52B54B" /><path d="M10 8.5v7l6-3.5z" fill="#fff" /></svg>{/if}</span>
 					<span class="lwords">
 						<span class="lname" id="lname-{k}">{word[k]}</span>
-						{#if linked[k]}<small class="lstate">{t('welcome.link.linkedAs', { name: linked[k] })}{#if loaded && !ready[k] && !libs[k]} · {t('welcome.link.finish')}{/if}</small>
+						{#if linked[k]}<small class="lstate">{t('welcome.link.linkedAs', { name: linked[k] })}{#if loaded && !ready[k] && !libs[k]}{' · '}{t('welcome.link.finish')}{/if}</small>
 						{:else}<small class="desc" id="desc-{k}">{t('welcome.way.server', { name: word[k] })}</small>{/if}
 					</span>
 					{#if linked[k]}<span class="lpills"><button class="pb" type="button" disabled={busy} onclick={() => ((error = ''), (lastKind = k), (connecting = k))} aria-describedby="lname-{k}" data-testid="edit-{k}">{t('welcome.link.edit')}</button><button class="pb" type="button" disabled={busy} onclick={() => unlink(k)} aria-describedby="lname-{k}" data-testid="unlink-{k}">{t('welcome.link.unlink')}</button></span>{/if}
@@ -314,7 +314,7 @@
 	.lwords .lstate { color: var(--ok-text); font: 400 15px/1.3 var(--font-ui); }
 	.lwords .desc { color: var(--text-muted); font: 400 14px/1.3 var(--font-ui); }
 	.lpills { position: relative; z-index: 1; display: flex; gap: 6px; }
-	.lpills .pb { min-height: 40px; height: 40px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--g-line-hover, var(--line-strong)); background: none; color: var(--ink, var(--text)); font: 600 14px/1 var(--font-ui); white-space: nowrap; cursor: pointer; }
+	.lpills .pb { min-height: 40px; height: 40px; padding: 0 16px; border-radius: var(--r-btn); border: 1px solid var(--g-line-hover, var(--line-strong)); background: none; color: var(--ink, var(--text)); font: 600 14px/1 var(--font-ui); white-space: nowrap; cursor: pointer; }
 	.lpills .pb:disabled { opacity: 0.5; cursor: not-allowed; }
 	@media (hover: hover) { .lpills .pb:hover:not(:disabled) { background: rgb(var(--ink-rgb, 255 255 255) / 0.12); } }
 	/* One column that always fits: the rows share the card's free height (82 px at most, smaller on shorter screens), so the step never scrolls. */

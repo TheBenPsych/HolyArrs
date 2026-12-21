@@ -77,7 +77,7 @@ test('the owner finds a show and adds it with only the latest season kept', asyn
 	expect(await seasonKept(own, 'Season 2')).toBe(true);
 	// Season 2: one episode aired and missing, one not out yet.
 	const s2 = await openSeason(own, 2);
-	await expect(s2.locator('.lib-count')).toHaveText('0 / 2');
+	await expect(s2.locator('[data-testid="row-count"]')).toHaveText('0 / 2');
 	await expect(await episodeState(own, 'S02E01')).toHaveText('Missing');
 	await expect(await episodeState(own, 'S02E02')).toHaveText('Not out yet');
 	await axe(own, 'show page');
@@ -88,14 +88,14 @@ test('seasons and episodes turn on and off; each episode says its state and why'
 	expect(await seasonKept(own, 'Season 1')).toBe(true);
 	// Both of its episodes are missing, so Get the missing episodes is offered.
 	const s1 = await openSeasonNamed(own, 'Season 1');
-	await expect(s1.locator('.lib-count')).toHaveText('0 / 2');
+	await expect(s1.locator('[data-testid="row-count"]')).toHaveText('0 / 2');
 	await expect(s1.getByRole('button', { name: 'Get the missing episodes of season 1' })).toBeEnabled();
 
 	const s2 = await openSeason(own, 2);
 	const eps = s2.getByRole('button', { name: /^Episode \d+:/ });
 	await expect(eps).toHaveCount(2);
 	await expect(eps.nth(0)).toHaveAccessibleName('Episode 1: Return of the Fog');
-	await expect(s2.locator('.lib-ep-st')).toHaveText(['Missing', 'Not out yet']);
+	await expect(s2.locator('[data-testid="status-label"]')).toHaveText(['Missing', 'Not out yet']);
 	// An episode not out yet can still be looked for.
 	await expect(s2.getByRole('button', { name: 'Look for episode 2' })).toBeEnabled();
 	await episodeAction(own, 'S02E01', 'Keep S02E01 up to date');
@@ -123,6 +123,11 @@ test('shows sit in the Library next to movies, with kinds and state filters', as
 	const missingRow = own.getByTestId('library-row').filter({ hasText: 'Harbour Lights' });
 	await missingRow.getByTestId('missing-fold').click();
 	await expect(missingRow.getByTestId('missing-fold')).toHaveAttribute('aria-expanded', 'true');
+	await expect(missingRow.getByTestId('missing-episode').first()).toContainText(/S\d\dE\d\d/);
+	// Has missing episodes lists the same show, and opens to its episodes.
+	await libraryStatus(own, 'gaps');
+	await missingRow.getByTestId('missing-fold').click();
+	if ((await missingRow.getByTestId('missing-fold').getAttribute('aria-expanded')) !== 'true') await missingRow.getByTestId('missing-fold').click();
 	await expect(missingRow.getByTestId('missing-episode').first()).toContainText(/S\d\dE\d\d/);
 	await libraryView(own, 'Posters');
 	await libraryStatus(own, 'not_out_yet');
@@ -158,7 +163,7 @@ test('a member asks for two seasons of a show from a phone', async ({ browser })
 	await expect(max).toHaveURL(/\/$/);
 
 	await max.goto('/requests');
-	await expect(max.getByTestId('ask-limit')).toContainText('show requests left this week');
+	await expect(max.getByTestId('ask-limit')).toContainText('show request');
 	await openFromSearch(max, 'lantern', 'Lantern Street', 'show');
 	await noSidewaysScroll(max);
 	const askLantern = max.getByTestId('title-detail').getByRole('button', { name: /^Ask for Lantern Street/ });

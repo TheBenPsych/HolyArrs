@@ -10,7 +10,7 @@ Common flags: --pluginkey BIN --key FILE --out DIR [--pass-env NAME]
 [--live-url URL] [--main-pub FILE] [--backup-pub FILE] [--wiring FILE].
 The key has no passphrase; --pass-env is only for an old sealed key.
 
---out is the site tree served at plugins.holyarrs.com (the R2 bucket
+--out is the site tree served at api.holyarrs.com/addons/plugins/ (the R2 bucket
 holyarrs-plugins). The workflow fills it with the live lists first, runs this,
 then uploads the new files to R2: blocklist.json and one signed plugin list per platform. Every version is
 built for linux/amd64, linux/arm64 and linux/arm/v7 (the app image's CPU
@@ -54,7 +54,7 @@ import urllib.error
 import urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-DEFAULT_LIVE = "https://plugins.holyarrs.com/"
+DEFAULT_LIVE = "https://api.holyarrs.com/addons/plugins/"
 # (platform name, GOOS, GOARCH, GOARM): the engine's names in platform.go.
 PLATFORMS = [
     ("linux-amd64", "linux", "amd64", ""),
@@ -78,7 +78,9 @@ def version_rel(pid, ver, plat):
 
 # Optional page fields copied from holyarrs-plugin.json into the manifest.
 DETAIL_KEYS = ("long_description", "how_it_works", "whats_new", "developers", "updated", "licence", "repo", "category",
-               "support_email", "support_url", "settings")
+               "support_email", "support_url", "settings", "download_types")
+# Download types a plugin brings (for example soulseek), checked as the app checks them (plugins/manifest.go).
+DOWNLOAD_TYPE_RE = re.compile(r"^[a-z][a-z0-9-]{1,30}$")
 
 ID_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,63}$")
 SEMVER_RE = re.compile(r"^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$")
@@ -117,6 +119,10 @@ def check_lengths(meta, ver=None):
     for i, st in enumerate(meta.get("how_it_works") or []):
         text(f"how_it_works step {i + 1}", st, LIMITS["step"])
     count("developers", meta.get("developers"), LIMITS["developers"])
+    dts = meta.get("download_types") or []
+    if not isinstance(dts, list) or len(dts) > 4 or not all(
+            isinstance(t, str) and DOWNLOAD_TYPE_RE.match(t) and t not in ("torrent", "usenet") for t in dts) or len(set(dts)) != len(dts):
+        raise Fail("download_types must be up to 4 different names like soulseek (not torrent or usenet)")
     acc = meta.get("access") or {}
     count("access.hosts", acc.get("hosts"), LIMITS["hosts"])
     count("access.folders", acc.get("folders"), LIMITS["folders"])

@@ -18,7 +18,7 @@ describe('ruleBody', () => {
 	it.each([
 		{ name: 'finished by everyone is the default', edit: {}, want: { finished_by: { people: [], days: 30 } } },
 		{ name: 'empty numbers leave conditions off', edit: { finished: false, lastWatched: null, addedUnwatched: null }, want: {} },
-		{ name: 'every condition at once', edit: { finished: false, lastWatched: 0, addedUnwatched: 90, askedBy: [4] }, want: { last_watched_days: 0, added_unwatched_days: 90, asked_by: [4] } }
+		{ name: 'every condition at once', edit: { finished: false, lastWatched: 0, addedUnwatched: 90, askedBy: [4], collection: ' Ask for deletion ' }, want: { last_watched_days: 0, added_unwatched_days: 90, asked_by: [4], in_collection: 'Ask for deletion' } }
 	])('$name', ({ edit, want }) => {
 		expect(ruleBody({ ...emptyDraft(), name: ' x ', ...edit }).conditions).toEqual(want);
 	});
@@ -26,6 +26,12 @@ describe('ruleBody', () => {
 	it('round-trips a saved rule', () => {
 		const body = ruleBody(draftOf(saved));
 		expect(body).toEqual({ name: 'Old movies', kind: 'movie', library_folder_id: 2, conditions: saved.conditions, grace_days: 7, never_add: true, plex_label: false, state: 'on' });
+	});
+
+	it('keeps an episode rule one when it is paused', () => {
+		const ep: CleanupRule = { ...saved, kind: 'show', applies_to: 'episodes', never_add: false, conditions: { keep_newest: 5 } };
+		const body = ruleBody({ ...draftOf(ep), state: 'off' });
+		expect(body).toMatchObject({ applies_to: 'episodes', conditions: { keep_newest: 5 }, state: 'off' });
 	});
 });
 

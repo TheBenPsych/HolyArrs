@@ -65,6 +65,8 @@ export interface Plugin {
 	install_step?: 'downloading' | 'checking' | 'starting';
 	/** Why the last install failed, until the next try. */
 	install_error?: string;
+	/** Theme files of the installed version that were skipped, and why (plain server words). */
+	theme_warnings?: string[];
 	/** What the installed version may reach, when a newer version is listed. */
 	installed_access?: PluginAccess;
 	/** The app version the listed version needs, when newer than this app. */
@@ -112,7 +114,7 @@ export interface PluginResources {
 }
 
 /** Why the system can't give plugins the file lock. */
-export type FileLockReason = 'old_kernel' | 'blocked' | 'turned_off';
+export type FileLockReason = 'old_kernel' | 'blocked' | 'turned_off' | 'check_failed';
 
 export interface PluginOverview {
 	key_set: boolean;
@@ -137,6 +139,10 @@ export interface PluginOverview {
 	no_net_lock_asked?: boolean;
 	/** The owner runs unsigned plugins from dev_dir. */
 	dev_mode?: boolean;
+	/** False when HOLYARRS_ADDON_UPDATES=off or offline mode stops the automatic checks. */
+	auto_updates?: boolean;
+	/** HOLYARRS_OFFLINE is on: Refresh, installs and updates are off. */
+	offline?: boolean;
 	dev_dir?: string;
 	/** The language packs' download numbers; that card is not a listed plugin. */
 	language_packs?: Plugin['stats'];
@@ -154,6 +160,12 @@ export interface TailscaleStatus {
 	last_updated?: string;
 	login_expiry?: string;
 	connection?: string;
+	/** What the plugin reports about Tailscale Funnel; missing on plugin 1.0. */
+	funnel?: 'off' | 'on' | 'not_allowed' | 'https_off' | 'failed';
+	funnel_error?: string;
+	https?: boolean;
+	/** The owner's switch. */
+	funnel_wanted?: boolean;
 }
 
 /** One declared settings field. Values travel as text: toggles are "true"/"false". */

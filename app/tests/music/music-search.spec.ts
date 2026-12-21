@@ -62,6 +62,8 @@ test('Choose a release on the album page: verdicts, a Release turned down, the F
 	await expect(ch.getByTestId('choose-warnings')).toContainText('One download fills 4 tracks of Harbour Songs.');
 	await ch.getByRole('button', { name: 'Choose', exact: true }).click();
 	await expect(page.getByRole('status')).toContainText('For 4 tracks');
+	await expect(flac.getByTestId('verdict')).toHaveText('Previously chosen');
+	await expect(flac.getByRole('button', { name: /^Choose/ })).toHaveCount(0);
 	await expect(page.getByTestId('track-state')).toHaveText(Array(4).fill(/Chosen|Downloading/), { timeout: 20_000 });
 });
 
@@ -94,12 +96,13 @@ test('Settings > Search has the music choices', async () => {
 	await openAdvanced(page.locator('#music-search'));
 	await page.getByLabel('Tracks an album Release may lack').fill('1');
 	await page.getByRole('button', { name: 'Save' }).click();
-	await expect(page.getByRole('status')).toContainText('Search settings saved');
+	await expect(page.getByRole('status').filter({ hasText: 'Search settings saved' })).toBeVisible();
 	await page.reload();
 	await expect(page.getByLabel('Tracks an album Release may lack')).toHaveValue('1');
 	await page.getByLabel('Tracks an album Release may lack').fill('0');
 	await page.getByRole('button', { name: 'Save' }).click();
-	await expect(page.getByRole('status')).toContainText('Search settings saved');
+	await expect(page.getByRole('status').filter({ hasText: 'Search settings saved' })).toBeVisible();
+	await page.evaluate(() => window.scrollTo(0, 0));
 	await axe(page, 'search settings with music');
 });
 

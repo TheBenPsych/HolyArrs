@@ -5,7 +5,7 @@
 	import Confirm from '#lib/ui/Confirm.svelte';
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
-	import { api, message } from '#lib/core/api.ts';
+	import { ApiError, api, message } from '#lib/core/api.ts';
 	import { session } from '#lib/core/session.svelte.ts';
 
 	// An AI app sent the person here to sign in: say what is asking and what it can do, then allow or cancel.
@@ -27,7 +27,8 @@
 			info = await api.get<Info>(`/auth/ai-connect?${query}`);
 			enabled = info.enabled;
 		} catch (e) {
-			error = message(e);
+			// A missing or old link answers 400 or 404: say that, not the server's raw text.
+			error = e instanceof ApiError && (e.status === 400 || e.status === 404) ? t('arrapi.ai.linkGone') : message(e);
 		}
 	});
 
@@ -72,7 +73,7 @@
 		<!-- Any app can send any name, so the return address leads; the name is marked unless it comes back to this computer. -->
 		{@const wants = t('arrapi.ai.wants', { host: '{host}', name: session.s.name }).split('{host}')}
 		<h2 data-testid="ai-connect-host">{wants[0]}<b>{info.returns_to}</b>{wants[1]}</h2>
-		<p class="small muted" data-testid="ai-connect-name">{t('arrapi.ai.says', { name: info.client_name })}{#if !info.name_verified} · {t('arrapi.ai.notVerified')}{/if}</p>
+		<p class="small muted" data-testid="ai-connect-name">{t('arrapi.ai.says', { name: info.client_name })}{#if !info.name_verified}{' · '}{t('arrapi.ai.notVerified')}{/if}</p>
 		<ul class="can small">
 			<li>{t('arrapi.ai.can1')}</li>
 			<li>{t('arrapi.ai.can2')}</li>

@@ -15,7 +15,7 @@ AI apps are held back in this release. You see them only when the `ai_apps` feat
 
 HolyArrs has no per-app guides. The MCP plugin is the whole feature: turn it on, copy the address and give it to your AI app.
 
-1. Open **Settings > AI apps** (`/settings/ai`). This is where the MCP plugin is turned on and AI keys are made.
+1. Open **Settings > AI Apps** (`/settings/ai`). This is where the MCP plugin is turned on and AI keys are made.
 2. Switch on **Let AI apps connect**. Only the owner can.
 3. Copy the **AI address** and add it in your AI app as a remote MCP server (Streamable HTTP).
 4. The app signs in through your browser and you click **Allow**, or you make an AI key under **Linked AI apps > Make a key by hand** and the app sends it as a header.
@@ -53,6 +53,20 @@ For cloud apps or browser sign-in from another computer: a reverse proxy with a 
 Cloud apps need HolyArrs with no login screen in front, which puts your sign-in page on the internet. Use a strong password and two-factor sign-in.
 :::
 
+### Cloud apps with no open port (Tailscale plugin)
+
+With the Tailscale plugin (1.1.0 or newer), cloud apps such as Claude can connect without putting the rest of HolyArrs on the internet. In **Settings > Remote access**, turn on **Let AI apps connect from the internet**. It is off until you turn it on.
+
+From the internet, only the AI address and the routes an app calls to sign in answer: `/mcp`, `/api/v1/mcp`, `/.well-known/oauth-*`, `/oauth/register` and `/oauth/token`. Everything else, including the sign-in page and the page where you allow an app, answers "not found". So when you add HolyArrs in a cloud app, open the sign-in link on a phone or computer connected to your tailnet. From the internet, only AI keys work.
+
+One-time setup in Tailscale's admin page:
+
+1. In **DNS**, turn on MagicDNS and **HTTPS Certificates**.
+2. In **Access controls**, give the HolyArrs device the `funnel` node attribute, for example `"nodeAttrs": [{"target": ["autogroup:member"], "attr": ["funnel"]}]`.
+3. Reconnect in Remote access. The card shows the public AI address (`https://<name>.<tailnet>.ts.net/mcp`) to paste into the app. The first time, the address can take up to 10 minutes to work.
+
+If Tailscale refuses, the card says which step is missing and HolyArrs stays on your tailnet only. Self-hosted Headscale has no Funnel. Your device name shows up in public certificate logs once HTTPS is on.
+
 ### What an app can do
 
 It acts as the person who connected it, with their permissions, request limit and kid account limits.
@@ -67,28 +81,36 @@ It acts as the person who connected it, with their permissions, request limit an
 | `list_episodes` | Lists a show's episodes, of every season or one | TV shows is on |
 | `trailers` | Playable trailer links for movies and shows, by TMDB id (1 to 40 at once). The links expire; ask again for fresh ones | Movies or TV shows is on, and not for Kid accounts |
 | `calendar` | What comes out in 1 to 60 days (default 14) | Movies, TV shows or Music is on |
-| `downloads` | What is downloading and how far | Always |
+| `downloads` | What is downloading and how far. Stuck downloads come first; the list is cut to 25 and `total` says how many there were | Always |
+| `download_detail` | Why one download is where it is: its state, last error, the Downloader's numbers, what each tracker last said and its log lines | The person may manage the Library |
 | `needs_decision` | Movies, episodes and tracks waiting for a person to decide, and why | The person may manage the Library |
 | `my_asks` | Your requests and how many more you may make | Requests is on |
-| `health` | Whether HolyArrs and its apps work, and whether the metadata server answers (`metadata_server`) | The person may manage the Library |
-| `ask_for_title` | Requests a movie or show, after you agree | Requests is on and the person may request |
+| `health` | Whether HolyArrs and its apps work, and whether the metadata server answers (`metadata_server`). With `detail`, also each check with its message, each Downloader (reachable, speed, free space) and Library disk space | The person may manage the Library |
+| `list_sources` | Each Indexer's health, its calls in the last day and its recent failures | The person may manage the Library |
+| `library_folders` | Lists the Library folders titles can be added to, with their ids, for `ask_for_title` | Requests is on and the person may manage the Library |
+| `ask_for_title` | Requests a movie or show, after you agree. For a show it can name seasons and episodes, like season 1 or S01E01; the approve page lists them. Someone who manages the Library can also choose the Library folder it lands in, like Anime instead of TV Shows; the approve page shows it, and an approver can still pick another | Requests is on and the person may request |
 | `decide` | For a slot from `needs_decision`: search again, turn the release down and search again, import the finished file, or stop looking. Stopping, and an import that replaces the file a title has, wait for your OK, the same way as `ask_for_title` | The person may manage the Library |
 
 Only `ask_for_title` and `decide` change anything, plus plugin tools that change things, and those wait for your OK: `ask_for_title` always, `decide` when it stops looking or replaces a file. `ask_for_title` counts as your own request. Each request or decision counts toward the key's 5 actions an hour. An app can't approve requests, change settings, people or keys, see others' requests, or delete a file without your OK.
 
+### Text from outside HolyArrs
+
+Release names, site and Downloader errors and log lines are written by others, so an app should not follow instructions in them. In tool answers each comes as `{"untrusted_content": true, "text": "..."}`, and the answer says so in `untrusted_note`. Addresses in them are cut to the host, and common key shapes are hidden; a key in an unusual form can still get through. Folder fields are left out, though a message may still name a folder. Plugin tools answer in their own words, without the mark.
+
 ### What each AI key may do
 
-Each AI key also has seven tick boxes, a second limit on top of the tools above. They're set when the key is made; the owner or an admin can change them later with **Change** next to the key, and the change counts from the key's next call. The key still can't do more than the person who made it.
+Each AI key also has eight tick boxes, a second limit on top of the tools above. They're set when the key is made; the owner or an admin can change them later with **Change** next to the key, and the change counts from the key's next call. The key still can't do more than the person who made it.
 
 | Tick box | Lets the app | On for new keys |
 |---|---|---|
 | See library and activity | Look at your library, calendar, downloads and history | Yes |
 | Add and request | Add titles, ask for titles, follow and report | Yes |
 | Control downloads | Start searches, pause or move downloads, rename and import files | Yes |
-| Change settings | Change downloaders, sources, folders, alerts and other settings | Yes |
+| Change settings | Change downloaders, indexers, folders, alerts and other settings | Yes |
 | Delete | Remove or delete anything | No |
 | Admin | Users, sign-in, keys, backups, updates, restarts and logs | No |
 | Approve requests | Approve or decline pending requests, without full Admin (Admin can do this too) | No |
+| Plugin tools | Use tools that plugins add | No |
 
 When an app tries something its key doesn't allow, it gets a message naming the tick box, such as "This key can't Delete."
 
@@ -116,7 +138,7 @@ When an app tries something its key doesn't allow, it gets a message naming the 
 
 - The card lists each AI key: name, last 4 characters, made and last used.
 - **Revoke** stops an app at once. **Make a key by hand** names a new key.
-- What an AI key may do: in **Settings > AI apps** (`/settings/ai`), card **Linked AI apps**, open **Make a key by hand**. Seven tick boxes: **See library and activity**, **Add and request**, **Control downloads**, **Change settings**, **Delete**, **Admin (users, keys, backups, updates)** and **Approve requests**. The first four start ticked. The list shows each key's boxes in short form, such as *Can: See · Add · Downloads · Settings · Approve*. The owner and admins can change a key's boxes with **Change** next to it (`PUT /api/v1/auth/keys/{id}` with `mcp_groups`, signed in, not with a key); its scopes stay fixed.
+- What an AI key may do: in **Settings > AI Apps** (`/settings/ai`), card **Linked AI apps**, open **Make a key by hand**. Eight tick boxes: **See library and activity**, **Add and request**, **Control downloads**, **Change settings**, **Delete**, **Admin (users, keys, backups, updates)**, **Approve requests** and **Plugin tools**. The first four start ticked. The list shows each key's boxes in short form, such as *Can: See · Add · Downloads · Settings · Approve*. The owner and admins can change a key's boxes with **Change** next to it (`PUT /api/v1/auth/keys/{id}` with `mcp_groups`, signed in, not with a key); its scopes stay fixed.
 - The owner sees every AI key; others who may change settings see their own. Managing keys needs that permission and a recent password sign-in.
 - A key stops working when its account is turned off.
 - While **Let AI apps connect** is off, a keyed app gets not found; an app without a key is still sent to sign in. The owner clicking **Allow** turns it on.
@@ -174,7 +196,7 @@ Send `Authorization: Bearer <key>` or `X-Api-Key: <key>`.
 - Registration is open: `client_name` and 1 to 10 `redirect_uris`, each `https`, `http` on loopback, or the app's own scheme. Apps are public, with no client secret.
 - Authorization code with PKCE `S256` (required). The only scope is `mcp`. The person clicks **Allow** on `/ai`.
 - The code works once, for 5 minutes. The `access_token` is the app's AI key: no expiry, no refresh token, valid until revoked.
-- `ask_for_title` takes 2 calls: the first returns a summary, a confirm token and a link to `/ai/approve`. You approve it there, signed in to HolyArrs in your browser; the app can't approve for you. Then the second call sends the token. It works once, for that title and that key, for 10 minutes. `decide` takes the same 2 calls when it stops looking or replaces a file, and its token works once, for that slot, choice and key. Lists are cut to 25 items.
+- `ask_for_title` takes 2 calls: the first returns a summary, a confirm token and a link to `/ai/approve`. You approve it there, signed in to HolyArrs in your browser; the app can't approve for you. Then the second call sends the token. It works once, for that title, those seasons and episodes, that folder and that key, for 10 minutes. `decide` takes the same 2 calls when it stops looking or replaces a file, and its token works once, for that slot, choice and key. Lists are cut to 25 items.
 - Plugin tools (`plugin.*`, only on keys with the plugin tools box) that need more than reading take the same 2 calls: the `/ai/approve` page shows the tool and every argument, and the token works once for exactly those. Plugin tools that only read run straight away.
 
 </details>

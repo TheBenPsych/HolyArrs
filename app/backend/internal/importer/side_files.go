@@ -108,7 +108,7 @@ type sideFile struct{ src, target string }
 // gets none. Each name is the video's new name, the language code and tags
 // read from the side file, then a copy number when two would collide.
 func sideFilesFor(video, target string, candidates []string, onlyVideo, show bool, types []string) []sideFile {
-	stem := strings.TrimSuffix(filepath.Base(video), filepath.Ext(video))
+	stem := nameStem(filepath.Base(video))
 	tstem := strings.TrimSuffix(target, filepath.Ext(target))
 	short := releaseStem(filepath.Base(video))
 	var eps string
@@ -220,7 +220,7 @@ func sideCandidates(dir string) (files []string, real, all int) {
 					walk(p, depth+1, true)
 				}
 			case e.Type().IsRegular():
-				if IsVideo(filepath.Ext(p)) {
+				if IsVideo(candidateExt(p)) {
 					all++
 					if !isSample(p, releasename.Parse(e.Name(), releasename.Hints{})) {
 						real++
@@ -238,14 +238,14 @@ func sideCandidates(dir string) (files []string, real, all int) {
 // placeSideFiles brings the side files of each placed video along, linked
 // or copied as the video was. from is what the import read: only a folder
 // download may take every side file for its single video. It never replaces
-// a file already in the Library and never fails the import.
-func (im *Importer) placeSideFiles(ctx context.Context, from string, plan []mediafiles.PlanStep, res []mediafiles.PlaceResult, show bool) {
+// a file already in the Library and never fails the import. ready, when set,
+// says which files are complete; the others are left for later, and so is
+// the single-video rule: the other videos may not be on disk yet.
+func (im *Importer) placeSideFiles(ctx context.Context, from string, plan []mediafiles.PlanStep, res []mediafiles.PlaceResult, show bool, ready func(string) bool) {
 	cfg := ReadSideFiles(ctx, im.Store.Read())
 	if !cfg.On {
 		return
 	}
-	fi, err := os.Stat(from)
-	folder := err == nil && fi.IsDir()
 	ops := im.Ops
 	if ops.Link == nil {
 		ops.Link = os.Link
@@ -258,16 +258,30 @@ func (im *Importer) placeSideFiles(ctx context.Context, from string, plan []medi
 		if i >= len(res) || res[i].Outcome != "placed" || s.TargetPath == "" {
 			continue
 		}
-		cands, real, all := sideCandidates(filepath.Dir(s.SourceFile))
-		for _, sf := range sideFilesFor(s.SourceFile, s.TargetPath, cands, folder && real == 1 && all <= 2, show, cfg.Types) {
+		for _, sf := range sidesOf(from, s, show, cfg.Types, ready) {
 			placeSideFile(sf, ops)
 		}
 	}
 }
 
+// sidesOf lists the side files that go with one planned video. ready is as
+// for placeSideFiles.
+func sidesOf(from string, s mediafiles.PlanStep, show bool, types []string, ready func(string) bool) []sideFile {
+	fi, err := os.Stat(from)
+	folder := err == nil && fi.IsDir()
+	cands, real, all := sideCandidates(filepath.Dir(s.SourceFile))
+	if ready != nil {
+		cands = slices.DeleteFunc(cands, func(p string) bool { return !ready(p) })
+	}
+	return sideFilesFor(s.SourceFile, s.TargetPath, cands, folder && ready == nil && real == 1 && all <= 2, show, types)
+}
+
 // placeSideFile places one side file, keeping any file already at its target.
 func placeSideFile(sf sideFile, ops Ops) {
 	if _, err := os.Lstat(sf.target); err == nil {
+		if sameFileSize(sf.src, sf.target) {
+			return // brought in before
+		}
 		log.Printf("importer: kept %s already in the Library; the side file %s was not brought in", sf.target, sf.src)
 		return
 	}

@@ -141,6 +141,10 @@ func UseForDefaultTransport() {
 	}
 	env := t.Proxy
 	t.Proxy = func(r *http.Request) (*url.URL, error) {
+		// An HTTP_PROXY dial sees only the proxy, so offline mode is asked here too.
+		if err := offlineRefused(urlAddr(r.URL)); err != nil {
+			return nil, err
+		}
 		if current.Load() != nil || env == nil {
 			return nil, nil
 		}
@@ -174,6 +178,9 @@ func (d *Dialer) DialContext(ctx context.Context, network, addr string) (net.Con
 }
 
 func (d *Dialer) dial(ctx context.Context, network, addr string) (net.Conn, error) {
+	if err := offlineRefused(addr); err != nil {
+		return nil, &net.OpError{Op: "dial", Net: network, Err: err}
+	}
 	p := current.Load()
 	if p == nil || (network != "tcp" && network != "tcp4" && network != "tcp6") {
 		return d.Dialer.DialContext(ctx, network, addr)
@@ -209,10 +216,15 @@ func (d *Dialer) checked(ctx context.Context, host string) (net.IP, error) {
 		}
 		ips = got
 	}
+	fake := false
 	for _, ip := range ips {
 		if ip != nil && d.allow(ip) {
 			return ip, nil
 		}
+		fake = fake || (IsFakeIP(ip) && !MetadataIP(ip))
+	}
+	if fake { // named like a direct dial's refusal, so Status shows the host
+		return nil, errFakeIPAddr
 	}
 	return nil, ErrAddressRefused
 }

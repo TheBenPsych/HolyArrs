@@ -13,9 +13,12 @@ import (
 
 	engine "github.com/HolyArrs/holyarrs/app/backend/internal/suggest"
 
+	"github.com/HolyArrs/holyarrs/app/backend/internal/accounts"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/mediafiles"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/mediaservers"
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/database"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/core/webserver"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/metadata"
 )
 
@@ -57,7 +60,7 @@ func (s ExploreSource) List(ctx context.Context, q engine.Request) ([]engine.Ite
 	if e.Paced == nil {
 		// A cold genre page asks up to 9 lists at once; a burst lets them
 		// run side by side instead of 2 s apart (about 6 s cold before).
-		e.Paced = &engine.Paced{Source: ListerSource{L: s.Lister}, Burst: exploreListBurst}
+		e.Paced = &engine.Paced{Source: ListerSource{L: s.Lister}, Burst: exploreListBurst, Who: listAsker, MaxWaiting: exploreListWaiting}
 	}
 	p := e.Paced
 	e.mu.Unlock()
@@ -74,6 +77,17 @@ func (s ExploreSource) List(ctx context.Context, q engine.Request) ([]engine.Ite
 		return got.items, nil
 	}
 	return nil, f.err
+}
+
+// exploreListWaiting is the most lists one person may have waiting: a
+// page asks at most 9 at once, so only a flood of new lists meets it.
+const exploreListWaiting = 30
+
+// listAsker is whose turn a list takes in the queue: the signed-in person,
+// or 0 for the pool builds.
+func listAsker(ctx context.Context) int64 {
+	c, _ := webserver.From(ctx)
+	return c.UserID
 }
 
 // Explore list asks wait this long for the server: longer while nothing is
@@ -109,7 +123,7 @@ func (s ExploreSource) fill(ctx context.Context, key string, q engine.Request, f
 		e.hold.note(f.err, time.Now())
 	}
 	if f.err != nil {
-		if ctx.Err() == nil && !serverDown(f.err) && !serverBusy(f.err) && !metadata.SourceOff(f.err) && s.noteListDown(key, true) && (!errors.Is(f.err, metadata.ErrNoAccess) || listLogDue(f.err, time.Now())) {
+		if ctx.Err() == nil && !errors.Is(f.err, engine.ErrQueueFull) && !serverDown(f.err) && !serverBusy(f.err) && !metadata.SourceOff(f.err) && s.noteListDown(key, true) && (!errors.Is(f.err, metadata.ErrNoAccess) || listLogDue(f.err, time.Now())) {
 			log.Printf("explore: list %s failed: %v", q.List, f.err)
 		}
 		return
@@ -149,12 +163,17 @@ func (s ExploreSource) noteListDown(key string, down bool) bool {
 	return true
 }
 
+// readyPool is the most Library titles kept for the Ready to watch row.
+const readyPool = 60
+
 // ExploreMember is what a pool build needs about the member.
 type ExploreMember struct {
 	ID               int64
 	Kid              bool
 	MaxRating        string
 	Services, Region string
+	// Personal says an admin turned the personal view on for them.
+	Personal bool
 }
 
 func (e *Explore) LoadMember(ctx context.Context, id int64) (ExploreMember, error) {
@@ -165,26 +184,48 @@ func (e *Explore) LoadMember(ctx context.Context, id int64) (ExploreMember, erro
 		return m, err
 	}
 	m.Kid = role == "member" && m.MaxRating != ""
+	m.Personal, _ = accounts.PersonalView(ctx, e.Store().Read(), id)
 	_ = e.Store().Read().QueryRowContext(ctx, "SELECT services, region FROM explore_prefs WHERE member_id = ?", id).Scan(&m.Services, &m.Region)
 	return m, nil
 }
+
+const (
+	exploreInputTitlesSQL = `SELECT id, kind, json_extract(source_ids, '$.tmdb'), name, COALESCE(year, 0), genres, people, rating, created_at
+		FROM titles WHERE kind IN ('movie', 'show') AND state != 'removed' AND json_extract(source_ids, '$.tmdb') IS NOT NULL
+		ORDER BY created_at DESC, id DESC`
+
+	// Only the up-to-readyPool Ready to watch titles need artwork and backdrop,
+	// so fetch them separately instead of scanning those columns across every title.
+	exploreReadyMediaSQL = `SELECT id, artwork, backdrop FROM titles WHERE id IN (SELECT value FROM json_each(?))`
+)
 
 // exploreInput reads the member's signals from the Library and the asks.
 func (e *Explore) Input(ctx context.Context, m ExploreMember, sw string, now time.Time) (engine.Input, error) {
 	in := engine.Input{Member: m.ID, Kid: m.Kid, Switch: sw, Now: now, Owned: map[string]bool{},
 		OwnedPeople: map[string]int{}, OwnedDecadeGenre: map[string]int{}, Services: m.Services, Region: m.Region}
 	db := e.Store().Read()
-	rows, err := db.QueryContext(ctx, `SELECT kind, json_extract(source_ids, '$.tmdb'), name, COALESCE(year, 0), genres, people, rating, created_at
-		FROM titles WHERE kind IN ('movie', 'show') AND state != 'removed' AND json_extract(source_ids, '$.tmdb') IS NOT NULL
-		ORDER BY created_at DESC, id DESC`)
+	// With the personal view on, what the member watched is a signal: a seed,
+	// a bump for what is in the Library and not watched, and the Ready to
+	// watch row. Without linked history there is nothing to read.
+	var err error
+	var watched map[int64]time.Time
+	if m.Personal {
+		if watched, in.Watching, err = mediaservers.WatchedWhen(ctx, db, m.ID); err != nil {
+			return in, err
+		}
+		in.Watched = map[string]bool{}
+	}
+	rows, err := db.QueryContext(ctx, exploreInputTitlesSQL)
 	if err != nil {
 		return in, err
 	}
 	var lib []engine.LibTitle
+	var readyIDs []int64
 	for rows.Next() {
 		var t engine.LibTitle
 		var genres, people, added string
-		if err := rows.Scan(&t.Kind, &t.TMDBID, &t.Name, &t.Year, &genres, &people, &t.Rating, &added); err != nil {
+		var id int64
+		if err := rows.Scan(&id, &t.Kind, &t.TMDBID, &t.Name, &t.Year, &genres, &people, &t.Rating, &added); err != nil {
 			rows.Close()
 			return in, err
 		}
@@ -195,6 +236,20 @@ func (e *Explore) Input(ctx context.Context, m ExploreMember, sw string, now tim
 		in.Owned[key] = true
 		if m.Kid && !metadata.RatingAllows(m.MaxRating, t.Kind, t.Rating) {
 			continue
+		}
+		if when, ok := watched[id]; ok {
+			if when.IsZero() {
+				when = now
+			}
+			t.Watched = when
+			in.Watched[key] = true
+		} else if in.Watching && len(in.Ready) < readyPool {
+			it := engine.Item{TMDBID: t.TMDBID, Kind: t.Kind, Name: t.Name, Year: t.Year, Genres: t.Genres, People: t.People, Owned: true}
+			if d, err := time.Parse("2006", strconv.Itoa(t.Year)); err == nil && t.Year > 0 {
+				it.Released = d.Format("2006-01-02")
+			}
+			in.Ready = append(in.Ready, it)
+			readyIDs = append(readyIDs, id)
 		}
 		lib = append(lib, t)
 		for _, p := range t.People[:min(4, len(t.People))] {
@@ -209,6 +264,11 @@ func (e *Explore) Input(ctx context.Context, m ExploreMember, sw string, now tim
 	rows.Close()
 	if err := rows.Err(); err != nil {
 		return in, err
+	}
+	if len(readyIDs) > 0 {
+		if err := fillExploreReadyMedia(ctx, db, in.Ready, readyIDs); err != nil {
+			return in, err
+		}
 	}
 	rows, err = db.QueryContext(ctx, `SELECT a.kind, a.tmdb_id, a.name, COALESCE(a.year, 0), a.poster, p.user_id, p.asked_at, u.role = 'member' AND u.max_rating != '',
 		a.state IN ('asked', 'approved')
@@ -274,6 +334,46 @@ func (e *Explore) Input(ctx context.Context, m ExploreMember, sw string, now tim
 	}
 	in.Seeds = engine.Seeds(m.ID, m.Kid, lib, asks, now)
 	return in, nil
+}
+
+func fillExploreReadyMedia(ctx context.Context, db *sql.DB, ready []engine.Item, ids []int64) error {
+	if len(ids) == 0 {
+		return nil
+	}
+	raw, err := json.Marshal(ids)
+	if err != nil {
+		return err
+	}
+	rows, err := db.QueryContext(ctx, exploreReadyMediaSQL, string(raw))
+	if err != nil {
+		return err
+	}
+	idxByID := make(map[int64]int, len(ids))
+	for i, id := range ids {
+		idxByID[id] = i
+	}
+	for rows.Next() {
+		var id int64
+		var artwork, backdrop string
+		if err := rows.Scan(&id, &artwork, &backdrop); err != nil {
+			_ = rows.Close()
+			return err
+		}
+		i, ok := idxByID[id]
+		if !ok || i >= len(ready) {
+			continue
+		}
+		ready[i].Backdrop = backdrop
+		var art []string
+		_ = json.Unmarshal([]byte(artwork), &art)
+		if links := ArtworkLinks(art); len(links) > 0 {
+			ready[i].Poster = links[0]
+		}
+	}
+	if err := rows.Close(); err != nil {
+		return err
+	}
+	return rows.Err()
 }
 
 // ExploreReturning are the Library shows whose next episode airs in 7 to

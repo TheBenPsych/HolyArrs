@@ -24,7 +24,7 @@ import (
 const installationGroup, installationKey = "links", "metadata_service_installation_token"
 
 // Hosted is the metadata server every install uses (ServiceURL):
-// TMDB reads go through its /v1/tmdb with this install's credential, music
+// TMDB reads go through its /metadata/v1/tmdb with this install's credential, music
 // lookups through its schema-1 API. A person's own TMDB key
 // (HOLYARRS_TMDB_KEY, or the lab's HOLYARRS_TMDB_TOKEN_FILE) sends TMDB reads
 // straight to TMDB instead. A TMDB key saved in Settings is used while the
@@ -54,6 +54,8 @@ type Hosted struct {
 	// Fallback sends TMDB reads to TMDB itself with the saved TMDB key while
 	// the server is down.
 	Fallback *Fallback
+	// allowLocal lets the server be on the local network (a lab server).
+	allowLocal bool
 	// stand is the TMDB stand-in (tests), "" for TMDB itself.
 	stand string
 }
@@ -78,7 +80,7 @@ func NewHosted(v *secrets.Vault) (*Hosted, error) {
 	// Every call has its own end, so a silent server never holds a caller
 	// that set no deadline (an import's show lookups) forever.
 	cl := &http.Client{Timeout: hostedCallTimeout, Transport: keyCheck{next: tr, refused: dropUnknownKey(v)}, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
-	h := &Hosted{HTTP: cl, Transport: tr, Gate: tr, Modes: modes, Vault: v}
+	h := &Hosted{HTTP: cl, Transport: tr, Gate: tr, Modes: modes, Vault: v, allowLocal: local}
 	access := installationAccess(v, func(ctx context.Context) (string, error) { return h.Service.Register(ctx) })
 	service, err := NewService(ServiceOptions{URL: ServiceURL(), HTTP: cl, Access: access, AllowLocal: local})
 	if err != nil {
@@ -115,6 +117,8 @@ func NewHosted(v *secrets.Vault) (*Hosted, error) {
 		log.Printf("metadata: %s is not full, own or off, so lookups are off", EnvMode)
 	case modes.Locked():
 		log.Printf("metadata: details come from %s (set by the Docker settings)", modes.Current())
+	case modes.OffByOffline():
+		log.Printf("metadata: off, because offline mode is on (%s)", outbound.EnvOffline)
 	case h.OwnKey:
 		log.Printf("metadata: TMDB directly with the key from the environment")
 	default:

@@ -8,7 +8,7 @@
 	import SaveBar from '#lib/ui/SaveBar.svelte';
 	import LoadError from '#lib/ui/LoadError.svelte';
 	import { feedMinutesOk } from '#lib/mediafiles/index.ts';
-	import type { SearchSettings } from '#lib/sources/index.ts';
+	import { FollowedGroups, type SearchSettings } from '#lib/sources/index.ts';
 	import { onMount } from 'svelte';
 	import { api } from '#lib/core/api.ts';
 	import { plainMessage as message } from '#lib/core/settings.ts';
@@ -29,6 +29,8 @@
 		refuse_early_releases: true,
 		early_release_grace_hours: 24,
 		refuse_tiny_releases: true,
+		turn_down_wrong_audio: false,
+		name_shows_audio: false,
 		import_min_video_mb: 0,
 		import_min_track_kb: 0,
 		import_size_floors: true,
@@ -99,9 +101,9 @@
 	}
 </script>
 
-<svelte:head><title>{t('settings.search.title')} · HolyArrs</title></svelte:head>
+<svelte:head><title>{t('core.settings.search.label')} · HolyArrs</title></svelte:head>
 
-<PageHeader title={t('settings.search.title')}>
+<PageHeader title={t('core.settings.search.label')}>
 	{#snippet actions()}
 		{#if loaded && !loadError}
 			<span class="now" id="search-now">
@@ -118,7 +120,7 @@
 	<LoadError hasData={false} message={loadError} onretry={load} />
 {:else}
 	<form class="sc-form" id="search-form" onsubmit={save} aria-label={t('settings.search.settings')}>
-		<SettingsCard id="nightly" title={t('settings.search.nightly')}>
+		<SettingsCard id="nightly" title={t('settings.search.nightly')} advancedName={t('settings.search.nightlyAdvanced')}>
 				<Field id="missing-count" label={t('settings.search.count')} hint={t('settings.search.countHint')}>
 					<input id="missing-count" class="input narrow" type="number" min="0" max="500" bind:value={settings.missing_search_count} />
 				</Field>
@@ -135,12 +137,12 @@
 					>
 				</label>
 			{#snippet advanced()}
-						<Field id="feed-minutes" label={t('settings.search.feedMinutes')} hint={t('settings.search.feedMinutesHint')}>
+						<Field id="feed-minutes" label={t('settings.search.feedMinutes')} hint={t('settings.search.feedMinutesHint')} unit={t('health.unit.minutes')}>
 							<input id="feed-minutes" class="input narrow" type="number" min="0" max="120" bind:value={settings.feed_check_minutes} />
 						</Field>
 			{/snippet}
 		</SettingsCard>
-		<SettingsCard id="early-fake" title={t('settings.search.early')} description={t('settings.search.earlyDesc')}>
+		<SettingsCard id="early-fake" title={t('settings.search.early')} description={t('settings.search.earlyDesc')} advancedName={t('settings.search.earlyAdvanced')}>
 				<label class="checkline">
 					<input id="refuse-early" type="checkbox" bind:checked={settings.refuse_early_releases} data-testid="refuse-early" />
 					<span
@@ -157,6 +159,22 @@
 						></span
 					>
 				</label>
+				<label class="checkline">
+					<input id="name-shows-audio" type="checkbox" bind:checked={settings.name_shows_audio} data-testid="name-shows-audio" />
+					<span
+						><b>{t('settings.search.nameShowsAudio')}</b><br /><span class="hint"
+							>{t('settings.search.nameShowsAudioHint')}</span
+						></span
+					>
+				</label>
+				<label class="checkline">
+					<input id="wrong-audio" type="checkbox" bind:checked={settings.turn_down_wrong_audio} data-testid="wrong-audio" />
+					<span
+						><b>{t('settings.search.wrongAudio')}</b><br /><span class="hint"
+							>{t('settings.search.wrongAudioHint')}</span
+						></span
+					>
+				</label>
 			{#snippet advanced()}
 						<Field id="early-grace" label={t('settings.search.grace')}>
 							<input id="early-grace" class="input narrow" type="number" min="0" max="720" bind:value={settings.early_release_grace_hours} />
@@ -170,15 +188,15 @@
 								></span
 							>
 						</label>
-						<Field id="min-video" label={t('settings.search.minVideo')}>
+						<Field id="min-video" label={t('settings.search.minVideo')} unit={t('health.unit.mb')}>
 							<input id="min-video" class="input narrow" type="number" min="0" max="10000" bind:value={settings.import_min_video_mb} />
 							<p class="hint">{t('settings.search.minVideoHint')}</p>
 						</Field>
-						<Field id="min-track" label={t('settings.search.minTrack')}>
+						<Field id="min-track" label={t('settings.search.minTrack')} unit={t('health.unit.kb')}>
 							<input id="min-track" class="input narrow" type="number" min="0" max="100000" bind:value={settings.import_min_track_kb} />
 							<p class="hint">{t('settings.search.minTrackHint')}</p>
 						</Field>
-						<Field id="episode-minutes" label={t('settings.search.episodeMinutes')}>
+						<Field id="episode-minutes" label={t('settings.search.episodeMinutes')} unit={t('health.unit.minutes')}>
 							<input id="episode-minutes" class="input narrow" type="number" min="1" max="240" bind:value={settings.episode_default_minutes} />
 							<p class="hint">{t('settings.search.episodeMinutesHint')}</p>
 						</Field>
@@ -193,7 +211,7 @@
 						<p class="hint">{t('settings.search.programNote')}</p>
 			{/snippet}
 		</SettingsCard>
-		<SettingsCard id="season-packs" title={t('settings.search.packs')}>
+		<SettingsCard id="season-packs" title={t('settings.search.packs')} advancedName={t('settings.search.packsAdvanced')}>
 				<Field id="pack-upgrade" label={t('settings.search.packUpgrade')}>
 					<select id="pack-upgrade" class="input" bind:value={settings.season_pack_upgrade}>
 						<option value="all">{t('settings.search.packAll')}</option>
@@ -217,7 +235,7 @@
 						</label>
 			{/snippet}
 		</SettingsCard>
-		<SettingsCard id="music-search" title={t('settings.search.music')}>
+		<SettingsCard id="music-search" title={t('settings.search.music')} advancedName={t('settings.search.musicAdvanced')}>
 				<label class="checkline">
 					<input id="missing-albums" type="checkbox" bind:checked={settings.missing_search_music} data-testid="missing-music" />
 					<span
@@ -241,6 +259,9 @@
 		</SettingsCard>
 		{#if error}<p class="form-error" role="alert">{error}</p>{/if}
 	</form>
+	<SettingsCard id="followed-groups" title="Followed release groups" description="Follow a release group by name. Its new releases show up in History, under From groups you follow.">
+		<FollowedGroups part="manage" />
+	</SettingsCard>
 	<SaveBar {dirty} form="search-form" saving={busy} ondiscard={() => (settings = JSON.parse(saved))} />
 
 {/if}
@@ -248,9 +269,6 @@
 <style>
 	.narrow {
 		max-width: 160px;
-	}
-	.checkline {
-		margin-top: var(--s-4);
 	}
 	.now {
 		display: inline-flex;

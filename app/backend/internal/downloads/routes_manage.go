@@ -3,6 +3,7 @@ package downloads
 import (
 	"context"
 	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"strconv"
@@ -168,7 +169,7 @@ type bulkIn struct {
 	DeleteFiles bool     `json:"delete_files"`
 }
 
-const bulkHelp = `body is {"action": "start", "pause", "recheck", "reannounce", "top", "bottom", "up", "down", "force", "unforce" or "remove", "hashes": [info hash...], "delete_files": false}`
+const bulkHelp = `body is {"action": "start", "pause", "recheck", "reannounce", "top", "bottom", "up", "down", "force", "unforce", "remove" or "hide", "hashes": [info hash...], "delete_files": false}; "hide" takes ended jobs of a read-only Downloader (any kind) off the Downloads screen and leaves them in it`
 
 // bulkItems runs one action on many torrents of one Downloader, in one call
 // to the client. Removing a torrent HolyArrs did not send needs the settings
@@ -181,6 +182,10 @@ func (a *Web) bulkItems(w http.ResponseWriter, r *http.Request) {
 	}
 	var in bulkIn
 	if !webserver.Decode(w, r, &in, bulkHelp) {
+		return
+	}
+	if in.Action == "hide" {
+		a.hideItems(w, r, id, in.Hashes)
 		return
 	}
 	if !a.bulkHashesOK(w, r, id, in.Hashes) {
@@ -197,18 +202,48 @@ func (a *Web) bulkItems(w http.ResponseWriter, r *http.Request) {
 	if in.Action == "remove" && !a.changeOutsideOK(w, r, id, in.Hashes) {
 		return
 	}
+	kept := []FilesKept{}
 	err = a.onBulk(r, id, func(t TorrentBulk) error {
 		if in.Action == "remove" {
-			err := t.RemoveMany(r.Context(), in.Hashes, in.DeleteFiles)
+			gone, keep := in.Hashes, []string{}
+			if in.DeleteFiles {
+				eng, _ := t.(Engine)
+				why := a.Manager().sharedKeepByID(r.Context(), eng, id, in.Hashes)
+				gone = nil
+				for _, h := range in.Hashes {
+					if why[h] != "" {
+						keep = append(keep, h)
+						kept = append(kept, FilesKept{ID: h, Reason: why[h]})
+					} else {
+						gone = append(gone, h)
+					}
+				}
+			}
+			var err error
+			if len(gone) > 0 {
+				err = t.RemoveMany(r.Context(), gone, in.DeleteFiles)
+			}
+			if err == nil && len(keep) > 0 {
+				err = t.RemoveMany(r.Context(), keep, false)
+			}
 			if err == nil {
 				if len(in.Hashes) == 1 {
-					a.itemRemovedEvent(r, id, in.Hashes[0], in.DeleteFiles)
+					why := ""
+					if len(kept) == 1 {
+						why = kept[0].Reason
+					}
+					a.itemRemovedEvent(r, id, in.Hashes[0], in.DeleteFiles && why == "", why)
 				} else {
 					verb := "removed"
 					if in.DeleteFiles {
 						verb = "removed (with their files)"
 					}
-					a.manyChangedEvent(r, id, in.Hashes, "remove", verb, map[string]any{"delete_files": in.DeleteFiles})
+					extra := map[string]any{"delete_files": in.DeleteFiles}
+					if len(kept) > 0 {
+						verb += fmt.Sprintf("; the files of %d were kept because other torrents still use them", len(kept))
+						extra["kept"] = kept
+					}
+					a.manyChangedEvent(r, id, in.Hashes, "remove", verb, extra)
 				}
 				a.forgetTorrents(r.Context(), id, in.Hashes)
 			}
@@ -228,7 +263,11 @@ func (a *Web) bulkItems(w http.ResponseWriter, r *http.Request) {
 		itemError(w, err)
 		return
 	}
-	webserver.WriteJSON(w, http.StatusOK, map[string]any{"ok": true, "count": len(in.Hashes)})
+	out := map[string]any{"ok": true, "count": len(in.Hashes)}
+	if in.Action == "remove" {
+		out["files_kept"] = kept
+	}
+	webserver.WriteJSON(w, http.StatusOK, out)
 }
 
 // bulkVerbs say a bulk action in History's words.

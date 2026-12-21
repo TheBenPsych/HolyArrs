@@ -24,7 +24,8 @@
 	import PageLoader from '#lib/ui/PageLoader.svelte';
 	import Icon from '#lib/ui/Icon.svelte';
 	import { artGone, lightOnDark } from './art-check.ts';
-	import { arrivedHead, attention, setupBlocker, tilesSettled, welcomeRows, downloadMoved, downloadingNow, fallbackRows, homeDownloadsURL, homeStrip, n, pictureWait, type HomeAnswer, type HomeCard, type HomeRow } from './home.ts';
+	import { arrivedHead, attention, setupBlocker, tilesSettled, welcomeRows, downloadMoved, downloadingNow, fallbackRows, homeDownloadsURL, homeStrip, n, pictureWait, upCard, type HomeAnswer, type HomeCard, type HomeRow } from './home.ts';
+	import { localDay } from './home-line.ts';
 	import { MetadataNotice, checkMetadata, detailPath, remember } from '#lib/metadata/index.ts';
 	import { headPath, newPath, ymd, type HeadAnswer, type NewAnswer } from '#lib/discover/index.ts';
 	import { cardTmdb, type ExploreCard, type ExploreRow } from '#lib/ui/title-cards.ts';
@@ -43,7 +44,7 @@
 	import { inbox } from '#lib/core/inbox.svelte.ts';
 	import type { DownloadRow } from '#lib/core/types.ts';
 	import type { Ask, LibraryFolder } from '#lib/core/types.ts';
-	import type { Counts } from '#lib/requests/index.ts';
+	import { coalesce, type Counts } from '#lib/requests/index.ts';
 
 	// Home is "my stuff": the server sends the row order per person (GET /home); every row hides when it has nothing.
 	let loaded = $state(false);
@@ -62,6 +63,23 @@
 	// Before setup: Explore's first picture rows (from the metadata server, no setup needed), read before Home shows.
 	let picks = $state<(ExploreRow & { wide: boolean; type: string })[]>([]);
 	// Art for the New & Popular and Calendar tiles, from New & Popular's first page (the same Kid-limited answer that page reads): its first new backdrop and the next releases' posters.
+	// The big tile's slider: which arrival shows, and where a swipe began.
+	let slideAt = $state(0);
+	// The slide that is leaving and the way both move: only those two are drawn, so the last one runs on into the first without rewinding.
+	let slideFrom = $state(-1);
+	let slideDir = $state(1);
+	let swipeFrom: number | null = null;
+	function show(to: number, dir: number) {
+		if (to === slideAt) return;
+		slideFrom = slideAt;
+		slideDir = dir;
+		slideAt = to;
+	}
+	const step = (by: number, of: number) => show((slideAt + by + of) % of, by);
+	function swipeEnd(e: PointerEvent, of: number) {
+		if (swipeFrom !== null && Math.abs(e.clientX - swipeFrom) > 40) step(e.clientX < swipeFrom ? 1 : -1, of);
+		swipeFrom = null;
+	}
 	// building: New & Popular's first list is still being fetched (true until the first answer says otherwise).
 	let tileArt = $state<{ pop: string[]; soon: string[]; week: { count: number; posters: string[] }; building: boolean }>({ pop: [], soon: [], week: { count: 0, posters: [] }, building: true });
 	let health = $state<Health | null>(null);
@@ -162,41 +180,68 @@
 		return { kind: type === 'home_soon' ? 'coming' : 'new_season', text: serverWords(c.line) };
 	}
 
-	async function loadHome() {
+	let readingHome: Promise<void> | undefined;
+	function loadHome() {
+		return (readingHome ??= readHome().finally(() => { readingHome = undefined; }));
+	}
+	async function readHome() {
 		try {
-			home = await api.get<HomeAnswer>('/home');
+			const answer = await api.get<HomeAnswer>('/home', visit.signal);
+			if (visit.signal.aborted) return;
+			home = answer;
 			failed = false;
 		} catch {
-			failed = true;
+			if (!visit.signal.aborted) failed = true;
 		}
 	}
 
-	async function loadAll() {
+	// Wait for every read in this pass before starting the one requested by later events.
+	// Retry awaits the pass it requested, even if another event arrives during that pass.
+	let lastRead = Promise.resolve();
+	let scheduled = false;
+	function loadAll(): Promise<void> {
+		if (!scheduled && !visit.signal.aborted) {
+			scheduled = true;
+			lastRead = lastRead.then(runScheduled, runScheduled);
+		}
+		return lastRead;
+	}
+	async function runScheduled() {
+		scheduled = false;
+		if (!visit.signal.aborted) await readAll();
+	}
+
+	async function readAll() {
+		// A live change may have arrived after a progress poll began. Read again after it settles.
+		if (readingHome) await readingHome;
+		if (visit.signal.aborted) return;
 		// The first screen (the Home answer) loads now; the bigger asks wait until the sign-in hand-off has left, so its frames stay smooth.
 		// Home shows as soon as its answer is in. Only the first visit of the session also waits for the tile pictures, for 1.5 s at most; pictures that come later fade in.
 		const homeRead = loadHome();
 		const art = (artReady ??= loadTileArt());
-		const picksRead = homeRead.then(() => (home?.rows?.includes('welcome') ? loadPicks() : undefined));
+		const picksRead = homeRead.then(() => (!visit.signal.aborted && home?.rows?.includes('welcome') ? loadPicks() : undefined));
 		const wait = pictureWait();
 		const ready = Promise.all([homeRead, checkMetadata()]).then(([, up]) => (up && wait ? Promise.all([art, picksRead]).then(decoded) : undefined));
 		const first = Promise.race([ready, new Promise<void>((r) => {
 			const w = setTimeout(r, wait);
 			endWait = () => (clearTimeout(w), r());
 		})]).then(() => homeRead).then(() => {
-			if (home) loaded = true;
+			if (!visit.signal.aborted && home) loaded = true;
 		});
 		await afterHandoff();
+		if (visit.signal.aborted) return;
 		const [, fo, dl, he, ch, as, wa] = await Promise.allSettled([
 			first,
-			manager ? api.get<{ library_folders: LibraryFolder[] }>('/library-folders') : Promise.resolve(null),
+			manager ? api.get<{ library_folders: LibraryFolder[] }>('/library-folders', visit.signal) : Promise.resolve(null),
 			// Members may only read the Library and their own asks; the rest needs manage_library.
-			manager ? api.get<{ downloads: DownloadRow[] }>(homeDownloadsURL) : Promise.resolve(null),
-			manager ? api.get<Health>('/health') : Promise.resolve(null),
+			manager ? api.get<{ downloads: DownloadRow[] }>(homeDownloadsURL, visit.signal) : Promise.resolve(null),
+			manager ? api.get<Health>('/health', visit.signal) : Promise.resolve(null),
 			// The checks need manage_library only; people without Settings get Status links instead of Fix.
-			manager ? api.get<HealthChecks>('/health/checks') : Promise.resolve(null),
-			canAsk ? api.get<{ asks: Ask[]; counts: Counts }>('/asks?mine=1') : Promise.resolve(null),
-			canAsk && approver && !session.kid ? api.get<{ asks: Ask[]; total: number }>('/asks?state=asked&limit=20') : Promise.resolve(null)
+			manager ? api.get<HealthChecks>('/health/checks', visit.signal) : Promise.resolve(null),
+			canAsk ? api.get<{ asks: Ask[]; counts: Counts }>('/asks?mine=1', visit.signal) : Promise.resolve(null),
+			canAsk && approver && !session.kid ? api.get<{ asks: Ask[]; total: number }>('/asks?state=asked&limit=20', visit.signal) : Promise.resolve(null)
 		]);
+		if (visit.signal.aborted) return;
 		if (fo.status === 'fulfilled' && fo.value) folders = fo.value.library_folders;
 		if (dl.status === 'fulfilled' && dl.value) downloads = dl.value.downloads ?? [];
 		if (he.status === 'fulfilled' && he.value) health = he.value;
@@ -217,21 +262,22 @@
 	const AGAIN_EVERY = 3000;
 	const AGAIN_FOR = 120000;
 	// Set once Home is left: the waits and the asking-again stop, so a left page is not kept alive by its timers.
-	let gone = false;
+	const visit = new AbortController();
 	let endWait = () => {};
 	const pause = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 	async function untilFull<T extends { building: boolean }>(read: () => Promise<T | null>, full: (v: T) => boolean, keep: (v: T) => void): Promise<void> {
 		const stop = Date.now() + AGAIN_FOR;
-		for (;;) {
+		while (!visit.signal.aborted) {
 			const got = await read().catch(() => null);
-			if (gone) return;
+			if (visit.signal.aborted) return;
 			if (got) keep(got);
-			if ((got && (full(got) || !got.building)) || Date.now() > stop || gone) return;
+			if ((got && (full(got) || !got.building)) || Date.now() > stop) return;
 			await pause(AGAIN_EVERY);
 		}
 	}
 	// The tiles' pictures, decoded at the size the tiles show them, so they paint with the grid.
 	function decoded(): Promise<unknown> {
+		if (visit.signal.aborted) return Promise.resolve();
 		const urls = [...tileArt.pop.map((b) => sized(b, 'backdrop')), ...tileArt.soon.slice(0, 3).map((p) => sized(p, 'poster', 400)), ...tileArt.week.posters.map((p) => sized(p, 'poster', 80)), ...(home?.soon ?? []).slice(0, 3).flatMap((c) => (c.poster ? [sized(c.poster, 'poster', 400), sized(c.poster, 'poster', 80)] : []))];
 		return Promise.all(
 			urls.map((u) => {
@@ -249,7 +295,7 @@
 		picksTried = true;
 		const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
 		await untilFull(
-			() => api.get<HeadAnswer>(headPath({ type: 'all', tz })).then((a) => ({ building: !!a.building, rows: welcomeRows(a.head ?? []) })),
+			() => api.get<HeadAnswer>(headPath({ type: 'all', tz }), visit.signal).then((a) => ({ building: !!a.building, rows: welcomeRows(a.head ?? []) })),
 			(r) => r.rows.length > 0,
 			(r) => (picks = r.rows)
 		);
@@ -259,7 +305,7 @@
 	let artReady: Promise<void> | undefined;
 	function loadTileArt(): Promise<void> {
 		return untilFull(
-			() => api.get<NewAnswer>(newPath('all', 0)).then((a) => {
+			() => api.get<NewAnswer>(newPath('all', 0), visit.signal).then((a) => {
 				const pop = (a.hero ?? []).map((h) => h.backdrop).filter((b): b is string => !!b).slice(0, 3);
 				const soon = (a.rail ?? []).flatMap((d) => d.items).filter((i) => i.upcoming && i.poster).map((i) => i.poster as string);
 				// Coming this week on an empty Library: New & Popular's releases from today to six days on (already within the Kid limit).
@@ -271,7 +317,7 @@
 			(a) => a.art.pop.length > 0 && a.art.soon.length > 0,
 			(a) => (tileArt = { ...a.art, building: a.building })
 		).finally(() => {
-			if (!gone) tileArt = tilesSettled(tileArt);
+			if (!visit.signal.aborted) tileArt = tilesSettled(tileArt);
 		});
 	}
 
@@ -331,11 +377,7 @@
 		void loadAll();
 		// The greeting's time of day and "today" move on without a fetch.
 		const clock = setInterval(() => (now = new Date()), 300000);
-		let timer: ReturnType<typeof setTimeout> | undefined;
-		const soonLoad = () => {
-			clearTimeout(timer);
-			timer = setTimeout(loadAll, 250);
-		};
+		const soonLoad = coalesce(loadAll, 250);
 		// A download's progress ticks every few seconds; Home re-reads on a new state, or at most once a minute for progress.
 		const seen = new Map<number, string>();
 		let lastTick = Date.now();
@@ -346,9 +388,9 @@
 		};
 		const offs = [live.on('title', soonLoad), live.on('import', soonLoad), live.on('resync', soonLoad), live.on('health', soonLoad), live.on('ask', soonLoad), live.on('ask_removed', soonLoad), live.on('download', onDownload)];
 		return () => {
-			gone = true;
+			visit.abort();
 			endWait();
-			clearTimeout(timer);
+			soonLoad.cancel();
 			clearInterval(clock);
 			offs.forEach((off) => off());
 		};
@@ -358,13 +400,14 @@
 	$effect(() => {
 		void homeCards().then((c) => (pluginCards = c));
 	});
+	const kindWord = (kind: HomeCard['kind']) => (kind === 'movie' ? t('accounts.account.kind.movie') : kind === 'show' ? t('accounts.account.kind.show') : t('home.music'));
 </script>
 
 <svelte:head><title>{t('home.home')} · HolyArrs</title></svelte:head>
 
 <div class="home">
 	<div class="top harbor-hide"><!-- Harbor: Today has its own greeting -->
-		<p class="greet" data-testid="home-greeting">{greeting}</p>
+		<p class="greet page-title" data-testid="home-greeting">{greeting}</p>
 		<!-- The page's own heading, for screen readers and for the small title bar phones show once the greeting has scrolled away. -->
 		<PageHeader title={t('home.home')} />
 		<div class="top-row">
@@ -372,9 +415,10 @@
 				<SegmentedControl options={[{ value: 'home', label: t('home.home'), icon: 'home' }, { value: 'system', label: t('home.system'), icon: 'gauge' }]} bind:value={overview.board} label={t('home.showOnHome')} testid="home-switch" announce={(l) => t('home.showing', { name: l })} />
 			{/if}
 			<p class="note" class:pending={!settled} class:hold={overview.showSystem && overview.showOverview}>
-				{#if failed && !home}{:else if overview.shown === 'system'}{#if disk.sysNote}<span class="dot {attentionView.worst}" aria-hidden="true"></span>{disk.sysNote}{/if}{:else}{news}{/if}
+				{#if failed && !home}{:else if overview.shown === 'system'}{#if disk.sysNote}<span class="dot {attentionView.worst}" aria-hidden="true"></span>{disk.sysNote}{/if}{/if}
 			</p>
 			<div class="acts">
+				{#if !(welcomeOn && owner)}<FinishSetupCard steps={attentionView.setupParts} />{/if}
 				<span class="wide-only"><Button variant="secondary" icon="search" href={to('/search')}>{t('home.search')}</Button><Button variant="secondary" icon="compass" href={to('/explore')}>{t('home.explore')}</Button></span>
 				<span class="phone-only"><IconButton icon="search" label={t('home.search')} variant="tinted" size="lg" href={to('/search')} tooltip={false} /><IconButton icon="compass" label={t('home.explore')} variant="tinted" size="lg" href={to('/explore')} tooltip={false} /></span>
 			</div>
@@ -382,7 +426,7 @@
 	</div>
 	<HarborHome /><!-- Harbor: the Home page (redesign 3); HolyArrs's own Home below stays hidden -->
 	<div class="harbor-hide" hidden>
-	<div class="finish-setup"><FinishSetupCard /></div>
+
 	{#if failed && !home && loaded}
 		<LoadError hasData={false} message={t('home.couldNotLoadHome')} onretry={retry} busy={retrying} />
 	{:else}
@@ -391,8 +435,8 @@
 
 		{#snippet wideRow(cards: HomeCard[], type: string, opts: { title: string; subtitle?: string; href?: string })}
 			{#if cards.length}
-				<div class="wide-row" data-testid={type}>
-					<Shelf title={opts.title} subtitle={opts.subtitle} href={opts.href} item="var(--title-item)">
+				<div class="wide-row" class:boxed={type === 'home_arrived'} style:--cols={overview.comingUp.length >= 4 ? 4 : 3} data-testid={type}>
+					<Shelf title={opts.title} subtitle={opts.subtitle} href={opts.href} item="var(--boxed-item, var(--title-item))">
 						{#each cards as c (c.key)}
 							<!-- Every card is 16:9; an artist shows its wide picture with the new album's cover inset. -->
 							<WideCard cover title={c.name} kind={c.kind} typed row={type} href={to(c.href)} image={c.backdrop} poster={c.poster} logo={c.kind === 'artist' || !(c.backdrop || c.poster) ? null : c.logo} inset={c.kind === 'artist' ? c.albums?.[0]?.cover : undefined} subtitle={serverWords(c.line)} fresh={strip(c, type)} />
@@ -403,7 +447,7 @@
 		{/snippet}
 
 		<!-- One picture tile: the big and wide ones use the wide picture (with the title logo), the tall one the poster. -->
-		{#snippet picTile(p: { c: HomeCard; label: string }, cls: string, tall: boolean)}
+		{#snippet picSlide(p: { c: HomeCard; label: string }, cls: string, tall: boolean)}
 			<a class="tile pic {cls}" href={to(p.c.href)}>
 				<!-- Through HolyArrs' own artwork cache, like every other card: the browser never calls the picture site itself. -->
 				<img src={tall ? sized(p.c.poster || p.c.backdrop, 'poster', 400) : sized(p.c.backdrop || p.c.poster, cls === 'big' ? 'large' : 'backdrop')} alt="" decoding="async" use:artGone={() => overview.badPic.add(p.c.title_id)} />
@@ -415,6 +459,25 @@
 				{/if}
 				{#if p.c.line}<span class="sm">{serverWords(p.c.line)}</span>{/if}
 			</a>
+		{/snippet}
+		<!-- The big tile slides through the newest arrivals, one after another; arrows, the bar and a swipe move it by hand. -->
+		{#snippet picTile(p: { c: HomeCard; label: string }, cls: string, tall: boolean)}
+			{#if cls !== 'big'}
+				{@render picSlide(p, cls, tall)}
+			{:else}
+				{@const cards = [p.c, ...overview.recentArrived.filter((c) => c.title_id !== p.c.title_id && (c.backdrop || c.poster) && !overview.badPic.has(c.title_id))].slice(0, 5)}
+				{@const at = slideAt % cards.length}
+				<div class="slides big" role="group" aria-roledescription="carousel" onpointerdown={(e) => (swipeFrom = e.clientX)} onpointerup={(e) => swipeEnd(e, cards.length)}>
+					<div class="track" style:--dir={slideDir}>
+						{#each cards as c, i (c.title_id)}<div class="slide" class:on={i === at} class:in={i === at && slideFrom >= 0} class:out={i === slideFrom && i !== at} inert={i !== at}>{@render picSlide({ c, label: p.label }, 'big', false)}</div>{/each}
+					</div>
+					{#if cards.length > 1}
+						<button type="button" class="ar pv" aria-label="Previous" onclick={() => step(-1, cards.length)}><Icon name="chevronLeft" size={20} /></button>
+						<button type="button" class="ar nx" aria-label="Next" onclick={() => step(1, cards.length)}><Icon name="chevronRight" size={20} /></button>
+						<div class="bars">{#each cards as c, i (c.title_id)}<button type="button" class:on={i === at} aria-label={c.name} aria-current={i === at || undefined} onclick={() => show(i, i > at ? 1 : -1)}><i onanimationend={() => step(1, cards.length)}></i></button>{/each}</div>
+					{/if}
+				</div>
+			{/if}
 		{/snippet}
 
 		{#snippet welcomeCard()}
@@ -482,26 +545,24 @@
 			{#if row === 'arrived'}
 				{@render wideRow(overview.below(home?.arrived), 'home_arrived', { ...arrivedHead(home?.arrived ?? [], now.getTime()), href: to(overview.kindHref(home?.arrived?.[0])) })}
 			{:else if row === overview.upAt && overview.comingUp.length}
-				<section class="up" aria-labelledby="h-up" data-testid="home_coming_up">
-					<header class="up-head">
-						<h2 id="h-up">{t('home.comingUp')}</h2>
-						{#if owner}<a class="up-more" href={to('/calendar')}>{t('home.calendar')}<Icon name="chevronRight" size={14} /></a>{/if}
-					</header>
-					<ul class="up-list">
+				<div class="boxed" style:--cols={overview.comingUp.length >= 4 ? 4 : 3} data-testid="home_coming_up">
+					<Shelf title={t('home.comingUp')} href={owner ? to('/calendar') : undefined} item="var(--boxed-item, var(--title-item))">
 						{#each overview.comingUp as u (u.key)}
 							{@const art = u.c.backdrop || u.c.poster}
-							<li>
-								<a class="up-line" href={to(u.c.href)}>
-									<span class="up-th" aria-hidden="true">
-										{#if art && !overview.badThumb.has(u.key)}<img src={sized(art, 'backdrop', 130)} alt="" loading="lazy" decoding="async" use:artGone={() => overview.badThumb.add(u.key)} />{:else}<Icon name={overview.kindIcon(u.c.kind)} size={16} />{/if}
-									</span>
-									<span class="up-t"><b dir="auto">{u.c.name}</b><span>{u.sub}</span></span>
-									<span class="up-when" class:now={u.now}>{u.when}</span>
-								</a>
-							</li>
+							{@const up = upCard(u.c.at, u, localDay(now))}
+							<a class="up-card" href={to(u.c.href)} title={u.c.name}>
+								<span class="up-th" aria-hidden="true">
+									{#if art && !overview.badThumb.has(u.key)}<img src={sized(art, 'backdrop', 640)} alt="" loading="lazy" decoding="async" use:artGone={() => overview.badThumb.add(u.key)} />{:else}<Icon name={overview.kindIcon(u.c.kind)} size={24} />{/if}
+								</span>
+								<span class="up-t">
+									<span class="up-in">{up.soon}</span>
+									<span class="up-name"><b dir="auto">{u.c.name}</b>{#if up.tag}<span class="up-tag">{up.tag}</span>{/if}</span>
+									<span class="up-meta"><span>{kindWord(u.c.kind)}{up.more ? ` · ${up.more}` : ''}</span><span>{up.date}</span></span>
+								</span>
+							</a>
 						{/each}
-					</ul>
-				</section>
+					</Shelf>
+				</div>
 			{/if}
 		{/each}
 		</PageLoader>
@@ -510,8 +571,6 @@
 </div>
 
 <style>
-	.finish-setup:empty { display: none; }
-	.finish-setup { margin-bottom: var(--s-4); }
 	/* The same sizes as Explore: 279px wide cards at a 1536px window, 5px gaps on wide rows, one 32px rhythm between blocks. The sheet colours live here so the tiles and the Welcome card share them. */
 	.home {
 		container: home / inline-size; --title-item: max(200px, calc((100vw - 96px) / 5.16)); --poster-item: 168px; --home-gap: 32px; display: flex; flex-direction: column; gap: var(--home-gap); padding-bottom: 48px;
@@ -537,27 +596,51 @@
 	.note .dot.ok { background: var(--ok); }
 	.note .dot.wait { background: var(--wait); }
 	.note .dot.fail { background: var(--fail); }
-	.acts { margin-inline-start: auto; display: flex; }
+	.acts { margin-inline-start: auto; display: flex; gap: 8px; }
 	.wide-only { display: flex; gap: 8px; }
 	.phone-only { display: none; gap: 8px; }
 
 	/* The tile is the flat Settings card: the panel colour and a hairline. */
 	.tile {
-		position: relative; isolation: isolate; min-width: 0; min-height: 0; display: flex; flex-direction: column; padding: 16px 18px; border: 0; border-radius: 20px; overflow: hidden;
+		position: relative; isolation: isolate; min-width: 0; min-height: 0; display: flex; flex-direction: column; padding: 16px 18px; border: 0; border-radius: calc(20px * var(--radius-scale)); overflow: hidden;
 		color: var(--text); text-align: start; font: inherit; background: linear-gradient(180deg, var(--sheet-a), var(--sheet-b)); box-shadow: var(--edge), var(--drop);
 		transition: transform var(--dur) var(--ease-out), box-shadow var(--dur) var(--ease-out), opacity var(--dur-fast) var(--ease-out);
 	}
 	a.tile { cursor: pointer; }
-	.tile.wide { grid-column: span 2; }
-	.tile.tall { grid-row: span 2; }
-	.tile.banner { grid-column: 1 / -1; }
 	.sm { margin-top: 5px; font: var(--t-footnote); color: var(--text-muted); overflow: hidden; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; }
 	.sm.two > span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	.sk { margin-top: auto; display: flex; flex-direction: column; gap: 8px; }
-	.sk i { display: block; height: 12px; border-radius: 6px; background: var(--sk-base); }
+	.sk i { display: block; height: 12px; border-radius: var(--r-sm); background: var(--sk-base); }
 	.sk i + i { width: 60%; }
 
 	/* Picture tiles: the picture fills the tile; a glass pill says what it is and the title sits on a dark fade at the foot (white in both themes). */
+	.slides { position: relative; overflow: hidden; border-radius: var(--r-xl, 18px); touch-action: pan-y; isolation: isolate; }
+	.slides .track { display: grid; height: 100%; }
+	.slides .slide { grid-area: 1 / 1; min-width: 0; min-height: 0; display: grid; visibility: hidden; }
+	.slides .slide.on, .slides .slide.out { visibility: visible; } .slides .slide.on { z-index: 1; }
+	.slides .slide.in { animation: slide-in .8s cubic-bezier(.65, 0, .35, 1) both; }
+	.slides .slide.out { animation: slide-out .8s cubic-bezier(.65, 0, .35, 1) both; }
+	@keyframes slide-in { from { transform: translateX(calc(var(--dir) * 100%)); } to { transform: translateX(0); } }
+	@keyframes slide-out { from { transform: translateX(0); } to { transform: translateX(calc(var(--dir) * -100%)); } }
+	.slides .slide > a { -webkit-user-drag: none; padding-bottom: 30px; border-radius: 0; }
+	.slides button { border: 0; padding: 0; cursor: pointer; color: #fff; background: none; }
+	.slides .ar { position: absolute; z-index: 2; top: 50%; margin-top: -18px; width: 36px; height: 36px; display: grid; place-items: center; border-radius: 50%; background: rgb(0 0 0 / 60%); transition: opacity .2s, background .2s; }
+	.slides .pv { left: 10px; }
+	.slides .nx { right: 10px; }
+	.slides .ar:hover { background: #fff; color: #000; }
+	@media (hover: hover) { .slides .ar { opacity: 0; } .slides:hover .ar, .slides:focus-within .ar { opacity: 1; } }
+	@media (hover: none) { .slides .ar { display: none; } }
+	.slides .bars { position: absolute; z-index: 2; left: 18px; right: 18px; bottom: 6px; display: flex; gap: 5px; }
+	.slides .bars button { flex: 1; height: 18px; display: flex; align-items: center; }
+	.slides .bars i { display: block; width: 100%; height: 3px; border-radius: 2px; background: rgb(255 255 255 / 30%); }
+	.slides .bars .on i { background: #fff; }
+	/* Seven seconds on each. A resting mouse does not stop it; keyboard focus does. */
+	@media (prefers-reduced-motion: no-preference) {
+		.slides .bars .on i { background: linear-gradient(90deg, #fff 50%, rgb(255 255 255 / 30%) 50%) right / 200% 100%; animation: slide-fill 7s linear forwards; }
+		.slides:has(:focus-visible) .bars .on i { animation-play-state: paused; }
+	}
+	@media (prefers-reduced-motion: reduce) { .slides .slide.in, .slides .slide.out { animation: none; } .slides .slide.out { visibility: hidden; } }
+	@keyframes slide-fill { to { background-position: left; } }
 	.pic { justify-content: flex-end; color: #fff; background: #17181d; box-shadow: var(--drop); }
 	.pic > img:first-child { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; object-position: center 28%; transition: transform var(--dur-slow) var(--ease-out); }
 	a.pic:hover > img:first-child { transform: scale(1.03); }
@@ -573,7 +656,7 @@
 	/* A dark wordmark (black letters made for light posters) is drawn white, its shape unchanged, like on the title page. */
 	.pic .logo:global(.dark) { filter: brightness(0) invert(1) drop-shadow(0 2px 10px rgb(0 0 0 / 50%)); }
 	.pic .sm { color: rgb(255 255 255 / 86%); font: 600 12px / 1.3 var(--font-ui); -webkit-line-clamp: 1; line-clamp: 1; }
-	.ask-stack img { width: 38px; height: auto; aspect-ratio: 2 / 3; object-fit: cover; border-radius: 7px; margin-inline-start: -12px; background: var(--surface-3); box-shadow: 0 0 0 2.5px var(--sheet-b), 0 6px 14px -4px rgb(0 0 0 / 35%); }
+	.ask-stack img { width: 38px; height: auto; aspect-ratio: 2 / 3; object-fit: cover; border-radius: calc(7px * var(--radius-scale, 1)); margin-inline-start: -12px; background: var(--surface-3); box-shadow: 0 0 0 2.5px var(--sheet-b), 0 6px 14px -4px color-mix(in srgb, var(--shade, #000) 35%, transparent); }
 	.ask-stack img:first-child { margin-inline-start: 0; }
 	.flow span { font: var(--t-footnote); color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 	.dl-list span { color: var(--text-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -581,15 +664,13 @@
 
 	/* Two columns (a narrow window, a tablet, a phone): the big tiles keep their two-by-two, the tall one becomes one row, an odd last tile spans the row, and everything inside a tile takes its compact size (the rows are 132px here). */
 	@container home (max-width: 900px) {
-		.tile.tall { grid-row: span 1; }
-		.tile.fill { grid-column: span 2; }
-		.tile { padding: 12px 14px; border-radius: 18px; }
+		.tile { padding: 12px 14px; border-radius: calc(18px * var(--radius-scale)); }
 		.pill { top: 10px; inset-inline-start: 10px; }
 		.pic .nm { font-size: 18px; }
 		.pic.big .nm { font-size: 26px; }
 		.pic.big .logo { max-height: 72px; }
 		.sm { line-height: 1.3; }
-		.ask-stack img { width: 32px; margin-inline-start: -10px; border-radius: 6px; }
+		.ask-stack img { width: 32px; margin-inline-start: -10px; border-radius: var(--r-sm); }
 }
 	/* Phones: the big tiles have less room, so two downloads show and the problem rows keep only their arrow. */
 	@container home (max-width: 560px) {
@@ -598,54 +679,51 @@
 	@container home (max-width: 340px) {
 		.tile { padding-inline: 12px; }
 }
+	/* The smallest phones: tighter gaps and no icons in the switch keep the three round buttons on its row. */
+	@media (max-width: 374px) {
+		.top-row { column-gap: 8px; }
+		.acts, .phone-only { gap: 4px; }
+		.top-row :global(.ui-seg button svg) { display: none; }
+	}
+	/* One row: where the labelled buttons would wrap under the switch, they become round icons and the note moves below. */
+	@container home (max-width: 760px) {
+		.wide-only { display: none; }
+		.phone-only { display: flex; }
+		.note { order: 3; flex-basis: 100%; }
+		.note:empty:not(.pending) { display: none; }
+	}
 	/* Phones: Search and Explore become two round buttons beside the switch; the note goes under them and keeps its line when there is a switch, so Home and System start at the same height. */
 	@media (max-width: 767px) {
 		.home { --home-gap: 26px; --poster-item: 54vw; --title-item: calc((100cqi - var(--shelf-gap)) / 1.6 / .78); }
 		.greet { font-size: 28px; }
-		.wide-only { display: none; }
-		.phone-only { display: flex; }
 		.top-row :global(.ui-seg) { flex: 1; }
 		.top-row :global(.ui-seg button) { min-height: 44px; }
 		.note { order: 3; flex-basis: 100%; font: var(--t-subhead); min-height: 1.35em; }
 		.note:empty:not(.pending) { display: none; }
 }
 
-	.up { display: flex; flex-direction: column; gap: 12px; }
-	.up-head { display: flex; align-items: baseline; gap: 12px; }
-	.up-head h2 { font: var(--t-title2); letter-spacing: var(--t-title2-track); }
-	.up-more { position: relative; margin-inline-start: auto; display: inline-flex; align-items: center; gap: 2px; min-height: 32px; color: var(--accent-text); font: var(--t-subhead); font-weight: 600; border-radius: 8px; }
-	.up-more::after { content: ''; position: absolute; inset: -6px 0; }
-	.up-more:hover { text-decoration: underline; text-underline-offset: 3px; }
-	.up-list { list-style: none; margin: 0; padding: 6px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 6px; border-radius: 20px; background: linear-gradient(180deg, var(--sheet-a), var(--sheet-b)); box-shadow: var(--edge), var(--drop); }
-	.up-list li { min-width: 0; }
-	.up-list li:nth-child(n + 3) { box-shadow: inset 0 1px 0 var(--line); }
-	/* An odd last line takes the whole width, so the sheet has no empty half. */
-	.up-list li:last-child:nth-child(odd) { grid-column: 1 / -1; }
-	.up-line { display: flex; align-items: center; gap: 12px; min-height: 58px; padding: 0 10px; border-radius: 14px; color: inherit; transition: background var(--dur-fast) var(--ease-out); }
-	.up-line:hover { background: var(--well); }
-	.up-line:focus-visible, .up-more:focus-visible { outline: none; box-shadow: var(--focus-ring); }
-	.up-th { flex: none; width: 68px; aspect-ratio: 16 / 9; display: grid; place-items: center; border-radius: 8px; overflow: hidden; background: var(--surface-3); color: var(--text-faint); box-shadow: 0 0 0 1px var(--line); }
+	.up-card { display: flex; flex-direction: column; gap: 10px; min-width: 0; border-radius: calc(12px * var(--radius-scale, 1)); color: inherit; }
+	.up-card:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+	.up-th { aspect-ratio: 16 / 9; display: grid; place-items: center; border-radius: calc(12px * var(--radius-scale, 1)); overflow: hidden; background: var(--surface-3); color: var(--text-faint); box-shadow: 0 0 0 1px var(--line); }
 	.up-th img { width: 100%; height: 100%; object-fit: cover; object-position: center 28%; }
-	.up-t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
-	.up-t b { font: 600 14px / 1.3 var(--font-ui); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-	.up-t span { font: var(--t-footnote); color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-	.up-when { flex: none; font: 600 12px / 1.2 var(--font-ui); color: var(--text-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
-	.up-when.now { color: var(--accent-text); }
-	@container home (max-width: 700px) {
-		.up-list { grid-template-columns: minmax(0, 1fr); border-radius: 18px; }
-		.up-list li:nth-child(n + 2) { box-shadow: inset 0 1px 0 var(--line); }
-		.up-list li:nth-child(n + 5) { display: none; }
-		.up-th { width: 60px; }
-}
+	.up-t { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+	.up-in { font: 600 12px / 1.3 var(--font-ui); color: var(--accent-text); font-variant-numeric: tabular-nums; }
+	.up-name { display: flex; align-items: center; gap: 8px; min-width: 0; }
+	.up-name b { min-width: 0; font: 600 14px / 1.35 var(--font-ui); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+	.up-tag { flex: none; padding: 0 6px; border: 1px solid var(--line-strong); border-radius: calc(6px * var(--radius-scale, 1)); font: 500 12px / 1.45 var(--font-ui); color: var(--text-muted); font-variant-numeric: tabular-nums; }
+	.up-meta { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 10px; font: var(--t-footnote); color: var(--text-muted); font-variant-numeric: tabular-nums; }
+	.boxed { display: block; --gutter: 18px; padding: 18px var(--gutter) 4px; border-radius: calc(20px * var(--radius-scale)); background: linear-gradient(180deg, var(--sheet-a), var(--sheet-b)); box-shadow: var(--edge), var(--drop); }
+	/* The same card width and gap as Coming up: the row inside the box, less its padding. */
+	@media (min-width: 768px) { .boxed { --shelf-gap: 14px; --boxed-item: calc((100cqi - 2 * var(--gutter) - (var(--cols) - 1) * 14px) / var(--cols)); } }
+	@container home (max-width: 700px) { .boxed { --gutter: 14px; padding-top: 14px; border-radius: calc(18px * var(--radius-scale)); } }
 
-	/* The Welcome card and the first-ask prompt are the same sheet as the tiles. Before setup the card is compact: a head line, the bar and the steps side by side. */
-	.setup { display: flex; flex-direction: column; gap: 12px; padding: clamp(16px, 2.4vw, 22px); border-radius: 20px; background: linear-gradient(180deg, var(--sheet-a), var(--sheet-b)); box-shadow: var(--edge), var(--drop); }
+	.setup { display: flex; flex-direction: column; gap: 12px; padding: clamp(16px, 2.4vw, 22px); border-radius: calc(20px * var(--radius-scale)); background: linear-gradient(180deg, var(--sheet-a), var(--sheet-b)); box-shadow: var(--edge), var(--drop); }
 	.setup-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 16px; }
 	.setup-title { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 	.kicker { color: var(--text-muted); font: var(--t-subhead); font-variant-numeric: tabular-nums; }
 	.setup h2 { font: var(--t-title2); letter-spacing: var(--t-title2-track); }
 	.segs { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; width: 100%; }
-	.segs i { height: 4px; border-radius: 2px; background: var(--track); }
+	.segs i { height: 4px; border-radius: calc(2px * var(--radius-scale, 1)); background: var(--track); }
 	.segs i.on { background: var(--ok); }
 	.steps { list-style: none; margin: 0 -10px -6px; padding: 0; display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 4px; }
 	.steps li { min-width: 0; }
@@ -664,7 +742,7 @@
 		.welcome-acts :global(a) { flex: 1 0 auto; white-space: nowrap; }
 	}
 
-	.prompt { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; padding: clamp(18px, 3vw, 28px); border-radius: 20px; background: linear-gradient(180deg, var(--sheet-a), var(--sheet-b)); box-shadow: var(--edge), var(--drop); }
+	.prompt { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; padding: clamp(18px, 3vw, 28px); border-radius: calc(20px * var(--radius-scale)); background: linear-gradient(180deg, var(--sheet-a), var(--sheet-b)); box-shadow: var(--edge), var(--drop); }
 	.prompt h2 { font: var(--t-title2); letter-spacing: var(--t-title2-track); }
 	.prompt p { color: var(--text-muted); max-width: 56ch; margin-top: 4px; }
 
@@ -674,7 +752,10 @@
 	/* High Contrast (forced colors) drops shadows and fills: tiles, the steps box and the ticks get a system border, focus gets a system outline, and the small coloured marks (dots, pips, the foot line, the count) keep their colours. */
 	@media (forced-colors: active) {
 		.home :global(:focus-visible) { outline: 2px solid Highlight !important; outline-offset: 2px; }
-		.tile, .setup, .prompt, .up-list { border: 1px solid CanvasText; }
+		.tile, .setup, .prompt, .boxed { border: 1px solid CanvasText; }
 		.note .dot { forced-color-adjust: none; }
 }
+	/* The next page stays out of sight until a swipe or the arrow. */
+	.boxed :global(.row) { margin-inline: 0; padding-inline: 0; scroll-padding-inline: 0; }
+	@media (max-width: 767px) { .boxed :global(.row) { grid-auto-columns: calc((100% - var(--shelf-gap)) / 2); } }
 </style>

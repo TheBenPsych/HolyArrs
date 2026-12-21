@@ -18,8 +18,9 @@ import (
 	"github.com/HolyArrs/holyarrs/app/backend/internal/sources"
 )
 
-// defaultPluginListURL serves the signed plugin list, blocklist and files.
-const defaultPluginListURL = "https://plugins.holyarrs.com/"
+// defaultPluginListURL serves the signed plugin list, blocklist, files,
+// pictures and download numbers.
+const defaultPluginListURL = "https://api.holyarrs.com/addons/plugins/"
 
 // startPlugins builds the Engine and, outside safe mode, starts the
 // enabled plugins and the blocklist check; they stop when ctx ends.
@@ -56,10 +57,41 @@ func startPlugins(ctx context.Context, c config, key []byte, appVersion string, 
 	return pe
 }
 
+// defaultLanguageListURL serves languages.json and the packs.
+const defaultLanguageListURL = "https://api.holyarrs.com/addons/languages/"
+
 // newLanguages keeps the language packs in <config>/languages, fetched from
-// the plugin list address and checked with the same pinned keys.
+// api.holyarrs.com/addons/languages/ (only when the plugin list address is
+// the default one; a set address serves them as before) and checked with the same pinned keys.
 func newLanguages(c config, pe *plugins.Engine, upgraded func() bool) *plugins.Languages {
-	return &plugins.Languages{Dir: filepath.Join(c.ConfigDir, "languages"), Engine: pe, Upgraded: upgraded}
+	l := &plugins.Languages{Dir: filepath.Join(c.ConfigDir, "languages"), Engine: pe, Upgraded: upgraded}
+	if sameListURL(c.PluginListURL, defaultPluginListURL) {
+		l.ListURL = defaultLanguageListURL
+	}
+	return l
+}
+
+// defaultThemeListURL is the folder the signed theme list is fetched from:
+// themes.json, stats.json and themes/<id>-<version>.holytheme sit under it.
+// A set address serves .theme files, as before.
+const defaultThemeListURL = "https://api.holyarrs.com/addons/themes/"
+
+// newThemePacks keeps the theme packs in <config>/themes, checked with the
+// theme list's own pinned keys (lab builds add the lab key). Nothing is
+// fetched until someone opens the theme list or installs.
+func newThemePacks(c config, pe *plugins.Engine, au *accounts.Auth) *plugins.ThemePacks {
+	keys := plugins.PinnedThemeKeys()
+	for _, k := range labPluginKeys() {
+		if b, err := base64.StdEncoding.DecodeString(k); err == nil && len(b) == ed25519.PublicKeySize {
+			keys = append(keys, ed25519.PublicKey(b))
+		}
+	}
+	packs := &plugins.ThemePacks{Dir: filepath.Join(c.ConfigDir, "themes"), ListURL: c.ThemeListURL, Keys: keys, Engine: pe}
+	if sameListURL(c.ThemeListURL, defaultThemeListURL) {
+		packs.PackExt = ".holytheme"
+	}
+	au.SetThemePacks(packs.Themes)
+	return packs
 }
 
 // languageWait is how long the first start of a new version waits for the
@@ -73,7 +105,7 @@ func keepLanguages(ctx context.Context, l *plugins.Languages, accountLangs func(
 	if l == nil {
 		return
 	}
-	if !l.NewVersion() {
+	if !l.NewVersion() || !l.Engine.AutoUpdatesOn() {
 		go l.Keep(ctx, accountLangs)
 		return
 	}
@@ -148,7 +180,7 @@ func newPluginEngine(c config) *plugins.Engine {
 	}
 	return &plugins.Engine{Dir: filepath.Join(c.ConfigDir, "plugins"), ListURL: c.PluginListURL, Keys: keys, Runner: run, NoFileLock: noLock, NoCaps: noCaps, FileLockReason: limits.FileLockReason,
 		NoNetLock: noNet, NetLockReason: limits.NetLockReason,
-		HTTP: &http.Client{Timeout: 5 * time.Minute, CheckRedirect: plugins.RedirectGuard(c.PluginListURL)}}
+		HTTP: &http.Client{Timeout: 5 * time.Minute, CheckRedirect: plugins.RedirectGuard(c.PluginListURL), Transport: labTransport()}}
 }
 
 // tellPlugins hands a Library message to the plugins that asked for its

@@ -87,7 +87,7 @@ func (h *handler) lidarrMusicRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /config/metadataprovider", h.keptConfig("metadata_provider", lidarrTagWriting))
 	mux.HandleFunc("PUT /config/metadataprovider", h.putKeptConfig("metadata_provider"))
 	mux.HandleFunc("PUT /config/metadataprovider/{id}", h.putKeptConfig("metadata_provider"))
-	mux.HandleFunc("GET /downloadclient", h.downloadClients)
+	mux.HandleFunc("GET /downloadclient", h.harborDownloadClients)
 	mux.HandleFunc("GET /tag", h.listTags)
 	mux.HandleFunc("GET /diskspace", h.diskSpace)
 }
@@ -696,7 +696,7 @@ func (h *handler) addOptionsOf(ctx context.Context, in artistIn) (library.Artist
 		o.NewAlbums = "new"
 	}
 	if in.RootFolderPath != "" {
-		id, ok := h.folderByPath(ctx, in.RootFolderPath)
+		id, ok := h.folderByPath(ctx, in.RootFolderPath, 0)
 		if !ok {
 			return o, &failure{PropertyName: "RootFolderPath", ErrorMessage: "that is not one of Harbor's music folders", AttemptedValue: in.RootFolderPath}
 		}
@@ -1420,6 +1420,7 @@ func (h *handler) artistHistory(w http.ResponseWriter, r *http.Request) {
 		return artist > 0 && x.ArtistID != artist || album > 0 && x.AlbumID != album ||
 			ev != "" && !strings.EqualFold(x.EventType, ev) && ev != historyNumber(h.side, x.EventType)
 	})
+	h.fillHistory(r.Context(), rows) // HolyArrs 1.4 fills release names after filtering
 	writeJSON(w, http.StatusOK, rows)
 }
 
@@ -1760,7 +1761,7 @@ func (h *handler) addRootFolder(w http.ResponseWriter, r *http.Request) {
 	if !decode(w, r, &in) {
 		return
 	}
-	id, ok := h.folderByPath(r.Context(), in.Path)
+	id, ok := h.folderByPath(r.Context(), in.Path, 0)
 	if !ok || id == 0 {
 		refuse(w, failure{PropertyName: "Path", ErrorMessage: "Harbor's music folders are set in Harbor's Settings › Library folders", AttemptedValue: in.Path})
 		return

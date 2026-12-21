@@ -468,7 +468,7 @@ func (s *Service) HarborChoose(ctx context.Context, fileID int64, siteName, key 
 				}
 				s.markByHand(ctx, fileID, p)
 				out := Outcome{Want: o.Want, Result: "saved", Path: p, Score: c.Score.Total, Site: c.Site}
-				s.afterTarget(ctx, fc, t, &out, set, by)
+				s.afterTarget(ctx, fc, t, &out, time.Time{}, set, by)
 				return p, nil
 			}
 		}

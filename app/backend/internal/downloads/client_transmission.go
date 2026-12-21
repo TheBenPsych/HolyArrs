@@ -16,6 +16,7 @@ import (
 	"sync"
 	"time"
 
+	domain "github.com/HolyArrs/holyarrs/app/backend/internal/core/model"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/outbound"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/releasename"
 )
@@ -28,6 +29,7 @@ var transmissionNames = map[string]string{
 	"metadataPercentComplete": "metadata_percent_complete", "rateDownload": "rate_download", "rateUpload": "rate_upload", "peersSendingToUs": "peers_sending_to_us", "peersGettingFromUs": "peers_getting_from_us", "bytesCompleted": "bytes_completed",
 	"isFinished": "is_finished", "errorString": "error_string", "recheckProgress": "recheck_progress",
 	"torrent-added": "torrent_added", "torrent-duplicate": "torrent_duplicate", "delete-local-data": "delete_local_data",
+	"seedRatioLimit": "seed_ratio_limit", "seedRatioMode": "seed_ratio_mode", "seedIdleLimit": "seed_idle_limit", "seedIdleMode": "seed_idle_mode",
 }
 
 // Transmission is a Client for the Transmission RPC API.
@@ -271,6 +273,28 @@ func (tr *Transmission) Add(ctx context.Context, r AddRequest) (string, error) {
 	return got, nil
 }
 
+// setSeedGoal sets one torrent's own ratio and idle limits in Transmission
+// (mode 1 overrides the global ones). Transmission has no seed-time limit, so
+// the seed time becomes its idle limit, as the arr apps do: it never stops
+// seeding before that many minutes have passed.
+func (tr *Transmission) setSeedGoal(ctx context.Context, id string, g domain.SeedGoal) error {
+	id = strings.ToLower(id)
+	if !releasename.ValidInfoHash(id) {
+		return errBadHash
+	}
+	args := map[string]any{"ids": []string{id}}
+	if g.Ratio != nil {
+		args["seedRatioLimit"], args["seedRatioMode"] = *g.Ratio, 1
+	}
+	if g.Minutes != nil {
+		args["seedIdleLimit"], args["seedIdleMode"] = *g.Minutes, 1
+	}
+	if len(args) == 1 {
+		return nil
+	}
+	return tr.call(ctx, "torrent-set", args, nil)
+}
+
 // Remove deletes the torrent, and its data when deleteFiles is set.
 func (tr *Transmission) Remove(ctx context.Context, id string, deleteFiles bool) error {
 	id = strings.ToLower(id)
@@ -483,6 +507,11 @@ func (t transmissionTorrent) job(category string) Job {
 	progress := max(0, min(1, t.Progress))
 	eta := max(0, t.ETA)
 	j := Job{ID: strings.ToLower(t.Hash), Name: t.Name, Category: category, SavePath: t.Dir, Size: max(0, t.Size), Progress: progress, Speed: max(0, t.Rate), UpSpeed: max(0, t.UpRate), Seeds: max(0, t.SeedsNow), Peers: max(0, t.PeersNow), ETA: eta, State: state, Detail: strconv.Itoa(t.Status)}
+	for _, l := range t.Labels {
+		if l != "" && !sameCategory(l, category) {
+			j.Tags = append(j.Tags, l)
+		}
+	}
 	if t.Error != 0 {
 		j.Detail = fmt.Sprintf("%d; error %d", t.Status, t.Error)
 		if detail := strings.Join(strings.Fields(t.ErrorString), " "); detail != "" {

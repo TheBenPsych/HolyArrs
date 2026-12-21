@@ -7,7 +7,7 @@ sidebar: { order: 4 }
 
 ## Read the log
 
-1. Open **Settings > Logs**. The owner and admins see it.
+1. Open **Status > Logs**. The owner and admins see it.
 2. Pick a **Level**: **Every line**, **Warnings and errors** or **Errors only**.
 3. Type in **Text** to keep lines with those words. Case does not matter.
 4. Set **From** and **To** to limit the days; **To** is included. Select **Apply**.
@@ -15,14 +15,16 @@ sidebar: { order: 4 }
 
 ## Share the log
 
-1. On **Settings > Logs**, select **Download**. You get the newest lines, up to 2 MB, as a text file.
+1. On **Status > Logs**, select **Download**. You get the newest lines, up to 2 MB, as a text file.
 2. Attach it where you ask for help. See [Get support](../help/get-support.md).
 
 Keys, tokens and passwords are already masked as `[hidden]`. Read the file once before posting anyway: names of titles, folders and your server address stay visible.
 
 ## Where files are kept
 
-**Settings > This app > Storage** lists each path as HolyArrs sees it, with free space on its disk. In Docker these are paths inside the container.
+The owner can open **Settings > System > Storage** to see how much disk space HolyArrs uses, set limits and clear stored files.
+
+**Settings > System > General > More options > Folder paths** lists each path as HolyArrs sees it, with free space on its disk. In Docker these are paths inside the container.
 
 | Path | Holds |
 | --- | --- |
@@ -43,7 +45,7 @@ The log file is `logs/holyarrs.log` in the config folder. At 5 MB it moves to `l
 **Fix:** ask one of them.
 
 **Symptom:** a path looks wrong.
-**Cause:** in Docker, Storage shows container paths.
+**Cause:** in Docker, **Folder paths** shows container paths.
 **Fix:** compare with your volume mappings. See [Folders](../start/folders.md).
 
 ## For experts

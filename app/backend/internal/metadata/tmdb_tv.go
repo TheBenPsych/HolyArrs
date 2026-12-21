@@ -106,7 +106,7 @@ func (m tmdbShow) show(images string) Show {
 
 // SearchShows finds shows by name on TMDB.
 func (t *TMDB) SearchShows(ctx context.Context, query string) ([]Show, error) {
-	b, err := t.get(ctx, "/search/tv", url.Values{"query": {query}, "include_adult": {"false"}})
+	b, err := t.get(ctx, "/search/tv", searchQuery(ctx, url.Values{"query": {query}, "include_adult": {"false"}}))
 	if err != nil {
 		return nil, err
 	}
@@ -232,7 +232,7 @@ func (t *TMDB) Show(ctx context.Context, id string) (Show, error) {
 				ep.Still = t.images() + "/w780" + e.Still
 			}
 			if e.AirDate != nil {
-				ep.AirDate, ep.AirDay = dayEnd(*e.AirDate)
+				ep.AirDate, ep.AirDay = dayStart(*e.AirDate)
 			}
 			out.Episodes = append(out.Episodes, ep)
 		}
@@ -249,10 +249,13 @@ func notFoundShow(err error) error {
 }
 
 // usRating is the first US content rating.
-func (m tmdbShow) usRating() string {
+func (m tmdbShow) usRating() string { return m.ratingIn("US") }
+
+// ratingIn is one country's rating of the show, "" when it has none.
+func (m tmdbShow) ratingIn(country string) string {
 	if m.ContentRatings != nil {
 		for _, c := range m.ContentRatings.Results {
-			if c.Country == "US" && c.Rating != "" {
+			if c.Country == country && c.Rating != "" {
 				return c.Rating
 			}
 		}

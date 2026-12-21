@@ -1,6 +1,6 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
-import { owner, signIn, libraryStatus, libraryView, addFromSearch, openFromSearch, openLibraryTab, ensureInLibrary } from '../helpers/helpers.ts';
+import { owner, signIn, libraryStatus, libraryView, addFromSearch, openFromSearch, openLibraryTab, ensureInLibrary, openOwnTab } from '../helpers/helpers.ts';
 
 // Add-movie screen, Library screen and Movie page against the fake TMDB in
 // fakes/. Runs after the other projects, so the owner and the Movies
@@ -40,6 +40,7 @@ test('add a movie by name with folder, Pick rules and Release gate in under a mi
 	// The movie page shows the choices and why it waits (its Library tab).
 	await expect(page.getByRole('heading', { level: 1 })).toContainText('The Lantern Keepers');
 	await openLibraryTab(page);
+	await openOwnTab(page, 'Settings');
 	await expect(page.getByTestId('gate-reason')).toContainText('closed until 2031-02-01');
 	await expect(page.getByText('Not out yet').first()).toBeVisible();
 });
@@ -96,7 +97,8 @@ test('Movie page: dates, why, file, refresh and edit', async () => {
 	await page.goto('/library');
 	await page.locator('[data-testid="library-card"], [data-testid="library-row"]', { hasText: 'Paper Harbour' }).click();
 	await expect(page.getByRole('heading', { level: 1 })).toContainText('Paper Harbour');
-	await expect(page.getByRole('heading', { name: 'About' })).toBeVisible();
+	// From the Library a title opens on its Library tab (#1737).
+	await expect(page.getByRole('tab', { name: 'Library', exact: true })).toHaveAttribute('aria-selected', 'true');
 	// The Library tab holds the file; a movie's Versions are its File cards (84547ff28).
 	const lib = await openLibraryTab(page);
 	// Out and kept up to date: HolyArrs is looking, so no gate line (it shows only while HolyArrs waits).
@@ -118,7 +120,7 @@ test('Movie page: dates, why, file, refresh and edit', async () => {
 	const put = await page.request.put(`/api/v1/titles/${id}`, { headers: { 'X-CSRF-Token': me.csrf }, data: { release_gate: 'announced' } });
 	expect(put.ok()).toBe(true);
 	await page.reload();
-	await openLibraryTab(page);
+	await openOwnTab(page, 'Settings');
 	await expect(page.getByTestId('gate-reason')).toContainText('Keep up to date is off');
 	await expect(page.getByTestId('gate-reason')).toContainText('announced');
 });
@@ -185,7 +187,11 @@ test('add a movie with a second 4K Version; the Movie page shows both and can ad
 	await page.getByTestId('ask-yes').click();
 	await expect(versions).toHaveCount(2);
 	await expect(page.getByRole('button', { name: 'Remove Main' })).toHaveCount(0);
-	await expect(page.getByRole('button', { name: /^Version actions for Main/ })).toHaveCount(0);
+	// The main copy has its download settings, never Remove.
+	await page.getByRole('button', { name: /^Version actions for Main/ }).click();
+	await expect(page.getByRole('menuitem', { name: 'Download settings' })).toBeVisible();
+	await expect(page.getByRole('menuitem', { name: /^Remove/ })).toHaveCount(0);
+	await page.keyboard.press('Escape');
 });
 
 test('Back restores the query and results after opening a movie from Search', async () => {

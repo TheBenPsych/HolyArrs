@@ -26,3 +26,5 @@ export { trailButtons } from './trail-buttons.ts';
 export { createSetupSignin, setupSaved, forgetSetup, passwordProblem, uploadAvatar, saveAccount, type SetupWay } from './setup-signin.svelte.ts';
 export { default as FolderParts } from './FolderParts.svelte';
 export { default as FinishSetupCard } from './FinishSetupCard.svelte';
+export { default as FinishSetupPill } from './FinishSetupPill.svelte';
+export { folderExample } from './folder-guess.ts';

@@ -56,12 +56,13 @@ func diskFull(err error) bool {
 
 func unpackRars(ctx context.Context, downloadID int64, root string, cands []Candidate, rules FileRules, dryRun bool) (extra []Candidate, cleanup func(), why string) {
 	noop := func() {}
-	if dryRun {
+	keep := checkPlanFrom(ctx)
+	if dryRun && !keep {
 		return nil, noop, ""
 	}
 	var firsts, others []string
 	for _, c := range cands {
-		if IsMedia(filepath.Ext(c.Path)) {
+		if IsMedia(candidateExt(c.Path)) {
 			rel, err := filepath.Rel(root, c.Path)
 			if err != nil {
 				rel = filepath.Base(c.Path)
@@ -94,7 +95,7 @@ func unpackRars(ctx context.Context, downloadID int64, root string, cands []Cand
 		if len(others) == 0 {
 			return nil, noop, ""
 		}
-		return unpackOthers(ctx, downloadID, root, others, rules)
+		return unpackOthers(ctx, downloadID, root, others, rules, dryRun)
 	}
 	sort.Strings(firsts)
 
@@ -152,7 +153,21 @@ func unpackRars(ctx context.Context, downloadID int64, root string, cands []Cand
 		}
 	}
 	tmp := filepath.Join(parent, fmt.Sprintf(".holyarrs-unpack-%d", downloadID))
+	if !dryRun {
+		unpacking.Store(downloadID, unpackWork{tmp, total})
+	}
 	cleanup = func() { _ = os.RemoveAll(tmp) }
+	if keep {
+		// A plugin is to look at the files before the import: the unpack
+		// stays for it and for the import that follows.
+		cleanup = noop
+	}
+	done := filepath.Join(tmp, unpackDone)
+	if _, err := os.Stat(done); err == nil {
+		if extra, err := scanUnpacked(tmp); err == nil && len(extra) > 0 {
+			return extra, cleanup, ""
+		}
+	}
 	fail := func(why string) ([]Candidate, func(), string) {
 		cleanup()
 		return nil, noop, why
@@ -195,11 +210,29 @@ func unpackRars(ctx context.Context, downloadID int64, root string, cands []Cand
 			return fail(whySafely)
 		}
 	}
-	extra, err := Scan(tmp)
+	extra, err := scanUnpacked(tmp)
 	if err != nil {
 		return fail(whyDamaged)
 	}
+	_ = os.WriteFile(done, nil, 0o666)
 	return extra, cleanup, ""
+}
+
+// unpackDone marks an unpack that finished, so a later import reuses it.
+const unpackDone = ".done"
+
+func scanUnpacked(tmp string) ([]Candidate, error) {
+	all, err := Scan(tmp)
+	if err != nil {
+		return nil, err
+	}
+	out := all[:0]
+	for _, c := range all {
+		if filepath.Base(c.Path) != unpackDone {
+			out = append(out, c)
+		}
+	}
+	return out, nil
 }
 
 func dirSize(dir string) int64 {
@@ -246,7 +279,7 @@ func unpackStep(root, why string) mediafiles.PlanStep {
 	return mediafiles.PlanStep{SourceFile: root, TargetSlotIDs: []int64{}, Method: "refuse", Why: []string{why}}
 }
 
-func unpackOthers(ctx context.Context, downloadID int64, root string, firsts []string, rules FileRules) ([]Candidate, func(), string) {
+func unpackOthers(ctx context.Context, downloadID int64, root string, firsts []string, rules FileRules, dryRun bool) ([]Candidate, func(), string) {
 	noop := func() {}
 	sort.Strings(firsts)
 	var total int64
@@ -272,9 +305,22 @@ func unpackOthers(ctx context.Context, downloadID int64, root string, firsts []s
 		}
 	}
 	tmp := filepath.Join(parent, fmt.Sprintf(".holyarrs-unpack-%d", downloadID))
+	if !dryRun {
+		unpacking.Store(downloadID, unpackWork{tmp, 0})
+	}
 	cleanup := func() { _ = os.RemoveAll(tmp) }
+	if checkPlanFrom(ctx) {
+		// As for RAR: the plugin looks at these files and the import reuses them.
+		cleanup = noop
+	}
+	done := filepath.Join(tmp, unpackDone)
+	if _, err := os.Stat(done); err == nil {
+		if extra, err := scanUnpacked(tmp); err == nil && len(extra) > 0 {
+			return extra, cleanup, ""
+		}
+	}
 	fail := func(why string) ([]Candidate, func(), string) {
-		cleanup()
+		_ = os.RemoveAll(tmp)
 		return nil, noop, why
 	}
 	_ = os.RemoveAll(tmp)
@@ -312,11 +358,24 @@ func unpackOthers(ctx context.Context, downloadID int64, root string, firsts []s
 			return fail(whySafely)
 		}
 	}
-	extra, err := Scan(tmp)
+	extra, err := scanUnpacked(tmp)
 	if err != nil {
 		return fail(whyDamaged)
 	}
+	_ = os.WriteFile(done, nil, 0o666)
 	return extra, cleanup, ""
 }
 
 var extractOther = archive.Extract
+
+// dropUnpack removes the unpack kept for a plugin check of a download whose
+// import does not follow (held or turned down).
+func dropUnpack(root string, downloadID int64) {
+	name := fmt.Sprintf(".holyarrs-unpack-%d", downloadID)
+	for _, pat := range []string{filepath.Join(root, name), filepath.Join(root, "*", name)} {
+		found, _ := filepath.Glob(pat)
+		for _, p := range found {
+			_ = os.RemoveAll(p)
+		}
+	}
+}
