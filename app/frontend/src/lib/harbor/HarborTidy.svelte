@@ -129,7 +129,7 @@
 	.what { margin: 0; font: 500 var(--fs-3)/1.3 var(--font-display); color: var(--text); }
 	.what strong { font-weight: 600; }
 	.why { margin: 0; font: 500 var(--fs-2)/1.4 var(--font-ui); color: var(--text-muted); }
-	.go { display: inline-flex; align-items: center; gap: 2px; height: 34px; padding: 0 14px; border-radius: var(--r-b); background: var(--accent); color: #fff; font: 600 var(--fs-2)/1 var(--font-ui); text-decoration: none; white-space: nowrap; }
+	.go { display: inline-flex; align-items: center; gap: 2px; height: 34px; padding: 0 14px; border-radius: var(--r-b); background: var(--accent); color: var(--on-signal); font: 600 var(--fs-2)/1 var(--font-ui); text-decoration: none; white-space: nowrap; }
 	.go:hover { filter: brightness(1.08); }
 	.posters { display: grid; gap: 8px; margin-top: 8px; }
 	.posters h2 { margin: 0; font: 600 var(--fs-4)/1.2 var(--font-display); color: var(--text); }

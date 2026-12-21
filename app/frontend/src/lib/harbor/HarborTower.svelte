@@ -489,7 +489,7 @@
 	.hbtn:hover:not(:disabled) { background: var(--harbor-glass-2); }
 	.hbtn:disabled { opacity: 0.6; cursor: default; }
 	.hbtn.small { min-height: 32px; padding: 0 12px; font-size: var(--fs-2); }
-	.hbtn.go-btn { margin-left: auto; border: 0; background: var(--harbor-grad); color: #fff; font-weight: 600; }
+	.hbtn.go-btn { margin-left: auto; border: 0; background: var(--harbor-grad); color: var(--on-signal); font-weight: 600; }
 	.quiet { margin: 0; padding: 24px 0; font: 500 var(--fs-3)/1.4 var(--font-ui); color: var(--text-faint); }
 	.deeper { margin: 4px 0 0; font: 500 var(--fs-2)/1.5 var(--font-ui); color: var(--text-faint); }
 	.deeper a, .none a { color: var(--accent-text); font-weight: 600; }
@@ -533,7 +533,7 @@
 	.sgroups { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
 	.sg { position: relative; display: grid; gap: 10px; align-content: start; padding: 16px; border-radius: var(--r-c); overflow: hidden; color: var(--text); text-decoration: none; font: 600 var(--fs-3)/1.25 var(--font-ui); transition: transform var(--speed-out) var(--ease-out, ease-out); }
 	.sg:hover { transform: translateY(-2px); }
-	.badge { display: grid; place-items: center; width: 40px; height: 40px; border-radius: var(--r-c); background: var(--c); color: #0b1220; box-shadow: 0 6px 18px -4px var(--c); }
+	.badge { display: grid; place-items: center; width: 40px; height: 40px; border-radius: var(--r-c); background: var(--c); color: var(--on-signal); box-shadow: 0 6px 18px -4px var(--c); }
 	.c-pink { --c: var(--harbor-pink); }
 	.c-violet { --c: var(--harbor-violet); }
 	.c-sky { --c: var(--harbor-sky); }

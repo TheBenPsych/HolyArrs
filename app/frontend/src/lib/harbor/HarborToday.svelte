@@ -315,7 +315,7 @@
 	.live { width: 9px; height: 9px; border-radius: 50%; background: var(--harbor-mint); box-shadow: 0 0 10px var(--harbor-mint); }
 	.live.paused { background: var(--harbor-amber); box-shadow: 0 0 10px var(--harbor-amber); }
 	.live.off { background: var(--text-faint); box-shadow: none; }
-	.av { display: grid; flex: none; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--harbor-grad); font: 600 var(--fs-1)/1 var(--font-ui); color: #fff; }
+	.av { display: grid; flex: none; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--harbor-grad); font: 600 var(--fs-1)/1 var(--font-ui); color: var(--on-signal); }
 
 	/* Needs your yes: big picture cards. */
 	.asks { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 360px), 1fr)); gap: 16px; }

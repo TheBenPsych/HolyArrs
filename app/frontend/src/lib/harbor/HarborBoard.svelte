@@ -212,7 +212,7 @@
 	.hbtn { display: inline-flex; flex: none; align-items: center; gap: 6px; min-height: 36px; padding: 0 16px; border: 1px solid var(--harbor-edge); border-radius: var(--r-b); background: var(--harbor-glass-2); color: var(--text); font: 600 var(--fs-2)/1 var(--font-ui); cursor: pointer; }
 	.hbtn:hover { background: color-mix(in srgb, var(--text) 14%, transparent); }
 	.hbtn.sm { min-height: 30px; padding: 0 12px; font-size: var(--fs-1); }
-	.hbtn[aria-pressed='true'] { background: var(--harbor-red); border-color: var(--harbor-red); color: #fff; }
+	.hbtn[aria-pressed='true'] { background: var(--harbor-red); border-color: var(--harbor-red); color: var(--on-signal); }
 
 	/* All done by… */
 	.done { position: relative; margin-top: 22px; padding: 18px 22px 20px; overflow: hidden; border-radius: var(--r-c); }
@@ -247,7 +247,7 @@
 	.lane-glow { position: absolute; top: 0; left: 0; right: 0; height: 4px; background: var(--c); box-shadow: 0 0 22px 4px var(--c); }
 	.lane-head { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 8px; padding: 6px 4px 2px; }
 	.lane-head h2 { margin: 0; font: 600 var(--fs-4)/1.2 var(--font-display); letter-spacing: -0.01em; color: var(--text); }
-	.count { display: grid; place-items: center; min-width: 26px; height: 26px; padding: 0 8px; border-radius: var(--r-pill); background: var(--c); color: #0b1220; font: 600 var(--fs-2)/1 var(--font-ui); box-shadow: 0 0 14px color-mix(in srgb, var(--c) 50%, transparent); }
+	.count { display: grid; place-items: center; min-width: 26px; height: 26px; padding: 0 8px; border-radius: var(--r-pill); background: var(--c); color: var(--on-signal); font: 600 var(--fs-2)/1 var(--font-ui); box-shadow: 0 0 14px color-mix(in srgb, var(--c) 50%, transparent); }
 	.hint { grid-column: 1 / -1; margin: 0; font: 500 var(--fs-1)/1.3 var(--font-ui); color: var(--text-muted); }
 	.cards { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
 
@@ -270,7 +270,7 @@
 	.name { font: 600 var(--fs-2)/1.25 var(--font-display); color: var(--text); overflow-wrap: anywhere; }
 	.sub { font: 500 var(--fs-1)/1.35 var(--font-ui); color: var(--text-muted); }
 	.tag { display: inline-flex; align-self: flex-start; align-items: center; gap: 4px; margin-top: 2px; padding: 3px 8px; border-radius: var(--r-pill); background: color-mix(in srgb, var(--harbor-sky) 18%, transparent); font: 600 var(--fs-1)/1.2 var(--font-ui); color: var(--info-text); }
-	.first-tag { background: var(--harbor-pink); color: #fff; box-shadow: 0 0 12px color-mix(in srgb, var(--harbor-pink) 55%, transparent); }
+	.first-tag { background: var(--harbor-pink); color: var(--on-signal); box-shadow: 0 0 12px color-mix(in srgb, var(--harbor-pink) 55%, transparent); }
 	.why { font: 600 var(--fs-1)/1.35 var(--font-ui); color: var(--fail-text); }
 	/* Buttons sit above the card's link. */
 	.firstup { position: relative; z-index: 1; align-self: flex-start; margin-top: 6px; }
@@ -314,7 +314,7 @@
 		.phone-lanes { display: flex; gap: 6px; overflow-x: auto; margin: 0 -16px 14px; padding: 0 16px 4px; scrollbar-width: none; }
 		.lane-tab { display: inline-flex; align-items: center; gap: 6px; flex: none; min-height: 38px; padding: 0 14px; border: 1px solid var(--harbor-edge); border-radius: var(--r-b); background: var(--harbor-glass); color: var(--text-muted); font: 600 var(--fs-2)/1 var(--font-ui); cursor: pointer; }
 		.lane-tab[aria-selected='true'] { border-color: var(--c); color: var(--text); box-shadow: 0 0 0 1px var(--c), 0 0 18px -4px var(--c); }
-		.lane-tab .n { display: grid; place-items: center; min-width: 20px; height: 20px; padding: 0 6px; border-radius: var(--r-b); background: var(--c); color: #0b1220; font: 600 var(--fs-1)/1 var(--font-ui); }
+		.lane-tab .n { display: grid; place-items: center; min-width: 20px; height: 20px; padding: 0 6px; border-radius: var(--r-b); background: var(--c); color: var(--on-signal); font: 600 var(--fs-1)/1 var(--font-ui); }
 		.lanes { display: block; overflow: visible; }
 		.lane { display: none; min-height: 0; }
 		.lane.phone-on { display: grid; }

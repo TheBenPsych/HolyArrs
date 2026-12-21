@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { CalendarEntry, Decision, DownloadRow, EventRecord, TitleView } from '#lib/core/types.ts';
-import { allDoneBy, cardStatus, clockWords, epShort, episodeWords, heldForEvent, historyLine, leftWords, problemItems, readCalView, storyOf, turnedDown, whyWords } from './activity.ts';
+import { cardStatus, clockWords, epShort, episodeWords, flowItems, heldForEvent, historyLine, leftWords, problemItems, readCalView, startedBy, storyOf, turnedDown, whyWords } from './activity.ts';
 
 const row = (over: Partial<DownloadRow>): DownloadRow =>
 	({ id: 1, state: 'downloading', label: '', text: '', progress: 0.5, speed: 1_000_000, active: true, phase: 'downloading', name: 'rel', title: 'Arcane', version: '1080p web', downloader: 'qBit', size: 2e9, updated_at: new Date().toISOString(), can_act: true, ...over }) as DownloadRow;
@@ -60,6 +60,25 @@ describe('harbor activity', () => {
 		expect(cardStatus({ ...e, state: 'in_library' }, undefined, now).when).toBe('Here');
 		expect(cardStatus({ ...e, kind: 'cinema' }, undefined, now).when).toBe('Just so you know');
 		expect(readCalView('month', true)).toBe('list');
-		expect(allDoneBy([], [], now)).toBe('nothing coming');
+	});
+});
+
+describe('downloads another app started', () => {
+	const row = (o: Partial<DownloadRow>) => ({ id: -1, name: 'x', title: 'Arcane', phase: 'downloading', state: 'downloading', progress: 0.4, size: 100, speed: 5, version: '', can_act: true, updated_at: '', ...o }) as DownloadRow;
+	it('says which app it was', () => {
+		expect(startedBy(row({}))).toBe('Harbor');
+		expect(startedBy(row({ outside: true, category: 'tv-sonarr' }))).toBe('Sonarr');
+		expect(startedBy(row({ outside: true, tags: ['radarr'] }))).toBe('Radarr');
+		expect(startedBy(row({ outside: true }))).toBe('another app');
+	});
+	it('lists them while they come in, not once they are done', () => {
+		const rows = [
+			row({ outside: true, client_item: true, downloader_id: 3, hash: 'aa', category: 'tv-sonarr' }),
+			row({ outside: true, client_item: true, downloader_id: 3, hash: 'bb', progress: 1, phase: 'downloading' }),
+			row({ id: 5 })
+		];
+		const { coming } = flowItems(rows, new Set(), new Map());
+		expect(coming.map((f) => [f.key, f.by])).toEqual([['c3-aa', 'Sonarr'], ['r5', 'Harbor']]);
+		expect(coming[0].outside).toEqual({ downloader: 3, hash: 'aa' });
 	});
 });

@@ -182,7 +182,7 @@
 	.ht-go { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; }
 	.ht-btn { display: inline-flex; align-items: center; gap: 9px; height: 44px; padding: 0 18px; border-radius: var(--r-btn, 8px); border: 1px solid var(--line-strong); background: var(--surface-2); color: var(--text); font: 600 var(--fs-2)/1 var(--font-ui); cursor: pointer; white-space: nowrap; transition: background var(--speed-out); }
 	.ht-btn:hover { background: var(--surface-3); }
-	.ht-btn.go { border: 0; padding: 0 22px; background: var(--accent); color: #06231f; }
+	.ht-btn.go { border: 0; padding: 0 22px; background: var(--accent); color: var(--on-signal); }
 	.ht-btn.go:hover { filter: brightness(1.08); }
 	.ht-btn.done { cursor: default; color: var(--harbor-mint); }
 	.ht-btn.small { height: 40px; padding: 0 16px; font-size: var(--fs-2); }

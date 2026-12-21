@@ -110,12 +110,12 @@
 	.place { min-width: 22px; font: 600 var(--fs-2)/1 var(--font-display); color: var(--text-faint); text-align: center; }
 	.words { display: grid; gap: 2px; min-width: 0; }
 	.name { font: 600 var(--fs-2)/1.3 var(--font-ui); color: var(--text); overflow-wrap: anywhere; }
-	.tag { margin-inline-start: 8px; padding: 2px 7px; border-radius: var(--r-pill); background: var(--ok); color: #fff; font: 600 var(--fs-1)/1.3 var(--font-ui); }
+	.tag { margin-inline-start: 8px; padding: 2px 7px; border-radius: var(--r-pill); background: var(--ok); color: var(--on-signal); font: 600 var(--fs-1)/1.3 var(--font-ui); }
 	.why { font: 500 var(--fs-1)/1.3 var(--font-ui); color: var(--text-muted); }
 	.acts { display: flex; align-items: center; gap: 6px; }
 	.arrow, .onoff { height: 36px; border: 1px solid var(--line); border-radius: var(--r-b); background: var(--surface-1); color: var(--text); font: 600 var(--fs-2)/1 var(--font-ui); cursor: pointer; }
 	.arrow { width: 36px; }
 	.onoff { min-width: 48px; padding: 0 10px; }
-	.onoff.on { border-color: transparent; background: var(--accent-fill); color: #fff; }
+	.onoff.on { border-color: transparent; background: var(--accent-fill); color: var(--accent-ink); }
 	.arrow:disabled, .onoff:disabled { opacity: 0.45; cursor: default; }
 </style>

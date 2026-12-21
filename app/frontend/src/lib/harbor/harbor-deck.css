@@ -1,0 +1,63 @@
+/* The tide look's shared parts (redesign 4, batch 1, Ben 2026-12-21): the
+   panel, the button, the row with a cover, the small heading and the tabs
+   every redesigned page is built from. A panel is told from the page by its
+   colour, not by an outline; one thin line only sits between two rows.
+   Loaded after harbor-frame.css; the Harbor 95 / Glass themes still win. */
+
+.hb-deck { min-width: 0; padding: 18px 20px; border-radius: var(--r-c); background: var(--surface-1); color: var(--text); }
+/* A panel that is only a list: its rows bring their own room above and below. */
+.hb-deck:has(> .hb-row:first-child, > .dl:first-child) { padding-block: 6px; }
+.hb-dh { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 40px; margin-bottom: 8px; }
+.hb-dh h2, .hb-sect { margin: 0; font: 500 var(--fs-4)/1.3 var(--font-ui); letter-spacing: 0; color: var(--text); text-transform: none; }
+.hb-sect { margin: 28px 0 12px; }
+.hb-sect small { margin-inline-start: 8px; color: var(--text-muted); font: 400 var(--fs-2)/1.3 var(--font-ui); }
+.hb-links { display: flex; align-items: center; gap: 6px; }
+
+.hb-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; padding: 0 15px; border: 0; border-radius: var(--r-b); background: var(--surface-2); color: var(--text); font: 500 var(--fs-2)/1.1 var(--font-ui); text-decoration: none; white-space: nowrap; cursor: pointer; flex: none; }
+.hb-btn:hover:not(:disabled) { background: var(--surface-3); }
+.hb-btn.y { background: var(--accent-fill); color: var(--accent-ink); }
+.hb-btn.y:hover:not(:disabled) { background: var(--accent-fill-hover); }
+.hb-btn.q { background: none; color: var(--text-muted); }
+.hb-btn.q:hover:not(:disabled) { background: var(--surface-2); color: var(--text); }
+/* A quiet button at the end of a heading lines its words up with the edge. */
+.hb-dh .hb-btn.q:last-child, .hb-row > .hb-btn.q:last-child { margin-inline-end: -15px; }
+.hb-btn:disabled { opacity: 0.55; cursor: default; }
+.hb-ib { width: 42px; height: 42px; flex: none; display: grid; place-items: center; border: 0; border-radius: var(--r-b); background: none; color: var(--text-muted); cursor: pointer; }
+.hb-ib:hover:not(:disabled) { background: var(--surface-2); color: var(--text); }
+.hb-btn:focus-visible, .hb-ib:focus-visible, .hb-row a:focus-visible, .hb-tabs a:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+
+/* A row: cover, words, buttons. */
+.hb-row { display: flex; align-items: center; gap: 15px; padding: 11px 0; }
+.hb-row + .hb-row { border-top: 1px solid var(--line); }
+.hb-row .c { width: 50px; flex: none; padding: 0; border: 0; border-radius: var(--r-cover); background: none; color: inherit; cursor: pointer; }
+.hb-row .g { flex: 1 1 170px; min-width: 0; }
+.hb-row b { font: 500 var(--fs-3)/1.3 var(--font-ui); color: var(--text); overflow-wrap: anywhere; }
+.hb-row b span { color: var(--text-muted); font-weight: 400; }
+.hb-row a.g, .hb-row .g a { color: inherit; text-decoration: none; }
+.hb-row .g a:hover b, .hb-row a.g:hover b { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.hb-row small { display: block; margin-top: 1px; color: var(--text-muted); font: 400 var(--fs-2)/1.4 var(--font-ui); }
+.hb-row small.bad { color: var(--fail-text); }
+.hb-acts { display: flex; gap: 6px; flex: none; }
+/* A square in the cover's place, for a row that is about no single title. */
+.hb-sq { width: 50px; height: 50px; flex: none; display: grid; place-items: center; border-radius: var(--r-b); background: var(--wait-soft); color: var(--wait); }
+
+.hb-empty { padding: 22px 0 16px; color: var(--text-muted); font: 400 var(--fs-2)/1.45 var(--font-ui); }
+.hb-empty b { display: block; color: var(--text); font: 500 var(--fs-3)/1.4 var(--font-ui); }
+
+/* Tabs: words with one line under the page you are on. */
+.hb-tabs { display: flex; gap: 22px; overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid var(--line); }
+.hb-tabs::-webkit-scrollbar { display: none; }
+.hb-tabs a { flex: none; padding: 8px 0 11px; margin-bottom: -1px; border-bottom: 2px solid transparent; color: var(--text-muted); font: 400 var(--fs-3)/1.2 var(--font-ui); text-decoration: none; white-space: nowrap; }
+.hb-tabs a:hover { color: var(--text); }
+.hb-tabs a[aria-current] { color: var(--text); border-bottom-color: var(--accent); font-weight: 500; }
+.hb-tabs em { margin-inline-start: 6px; font-style: normal; color: var(--wait); }
+
+@media (max-width: 767px) {
+	.hb-deck { padding: 14px 16px; }
+	.hb-btn { min-height: 44px; }
+	/* A row with a choice: the words on top, wide buttons under them. */
+	.hb-row.ask { flex-wrap: wrap; }
+	.hb-row.ask .g { flex-basis: calc(100% - 70px); }
+	.hb-row.ask .hb-acts { width: 100%; padding-inline-start: 65px; }
+	.hb-row.ask .hb-acts .hb-btn { flex: 1; }
+}

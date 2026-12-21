@@ -1,10 +1,8 @@
-// Harbor's Home (redesign 3, part 1; Ben approved batch 2 on 2026-11-30):
-// the Tower line (problems only, worst first, 3 lines then "+N more"), six
-// Tower tiles that turn amber or red by themselves, the greeting, This week,
-// and the Monday Tower report. Plain logic only, so it is testable.
-import type { CalendarEntry } from '#lib/core/types.ts';
+// Harbor's Home: the Tower lines (problems only, worst first, 3 lines then
+// "+N more"), six Tower readings that turn amber or red by themselves, and the
+// Monday Tower report. The row of covers and This week are in tonight.ts.
+// Plain logic only, so it is testable.
 import type { TowerAlert, TowerAnswer } from './tower-now.svelte.ts';
-import { sameDay } from './board.ts';
 
 // ---------- The Tower line ----------
 
@@ -75,6 +73,8 @@ export interface Tile {
 	icon: string;
 	value: string;
 	tone: 'ok' | 'amber' | 'red' | 'live';
+	/** 0 to 100 for the thin bar under it, when a full mark means something. */
+	fill?: number;
 }
 
 const dash = '–';
@@ -98,18 +98,18 @@ export function tileOf(id: TileId, f: TileFacts): Tile {
 		case 'cpu': {
 			const c = t?.cpu_temp;
 			if (c == null) return { ...base, value: t?.cpu_busy != null ? `${t.cpu_busy}% busy` : dash, tone: 'ok' };
-			return { ...base, value: `${c}°C`, tone: c >= 85 ? 'red' : c >= 80 ? 'amber' : 'ok' };
+			return { ...base, value: `${c}°C`, fill: c, tone: c >= 85 ? 'red' : c >= 80 ? 'amber' : 'ok' };
 		}
 		case 'arc': {
 			const a = t?.arc_temp;
-			const jobs = t?.arc_jobs ? ` · ${t.arc_jobs} ${t.arc_jobs === 1 ? 'job' : 'jobs'}` : '';
+			const jobs = t?.arc_jobs ? `, ${t.arc_jobs} ${t.arc_jobs === 1 ? 'job' : 'jobs'}` : '';
 			if (a == null) return { ...base, value: dash, tone: 'ok' };
-			return { ...base, value: `${a}°C${jobs}`, tone: a >= 90 ? 'red' : a >= 85 ? 'amber' : 'ok' };
+			return { ...base, value: `${a}°C${jobs}`, fill: a, tone: a >= 90 ? 'red' : a >= 85 ? 'amber' : 'ok' };
 		}
 		case 'memory': {
 			if (t?.mem_used_gb == null || !t.mem_all_gb) return { ...base, value: dash, tone: 'ok' };
 			const p = (t.mem_used_gb / t.mem_all_gb) * 100;
-			return { ...base, value: `${t.mem_used_gb} of ${t.mem_all_gb} GB`, tone: p >= 95 ? 'red' : p >= 90 ? 'amber' : 'ok' };
+			return { ...base, value: `${t.mem_used_gb} of ${t.mem_all_gb} GB`, fill: Math.round(p), tone: p >= 95 ? 'red' : p >= 90 ? 'amber' : 'ok' };
 		}
 		case 'watching':
 			return { ...base, value: f.watching == null ? dash : f.watching === 1 ? '1 person' : `${f.watching} people`, tone: 'live' };
@@ -119,7 +119,7 @@ export function tileOf(id: TileId, f: TileFacts): Tile {
 			if (!t?.power) return { ...base, value: dash, tone: 'ok' };
 			return t.power === 'mains' ? { ...base, value: 'On mains', tone: 'ok' } : { ...base, value: 'On battery', tone: 'red' };
 		case 'busy':
-			return { ...base, value: t?.cpu_busy == null ? dash : `${t.cpu_busy}%`, tone: 'ok' };
+			return { ...base, value: t?.cpu_busy == null ? dash : `${t.cpu_busy}%`, fill: t?.cpu_busy ?? undefined, tone: 'ok' };
 		case 'speed':
 			return { ...base, value: f.speedBps == null ? dash : f.speedBps ? `${spaceShort(f.speedBps)}/s` : 'Resting', tone: 'live' };
 		case 'coming':
@@ -136,54 +136,10 @@ export function readTiles(raw: unknown): TileId[] {
 	return ok.length === 6 ? ok : TILE_DEFAULT;
 }
 
-// ---------- This week ----------
-
-export interface WeekRow {
-	key: string;
-	day: string;
-	name: string;
-	what: string;
-	href: string;
-}
-
-/** weekRows is what comes out in the next 7 days, one row per title per day, soonest first. */
-export function weekRows(calendar: CalendarEntry[], now: Date, max = 4): WeekRow[] {
-	const start = new Date(now);
-	start.setHours(0, 0, 0, 0);
-	const end = start.getTime() + 7 * 86_400_000;
-	const seen = new Set<string>();
-	const rows: (WeekRow & { at: number })[] = [];
-	for (const e of [...calendar].sort((a, b) => Date.parse(a.date) - Date.parse(b.date))) {
-		const at = new Date(e.date);
-		if (Number.isNaN(at.getTime()) || at.getTime() < start.getTime() || at.getTime() >= end) continue;
-		if (e.state === 'in_library') continue;
-		const dayKey = `${e.title_id}-${at.toDateString()}`;
-		if (seen.has(dayKey)) continue;
-		seen.add(dayKey);
-		const what =
-			e.kind === 'episode' ? (e.season != null && e.episode != null ? `S${e.season} E${e.episode}` : 'New episode')
-			: e.kind === 'album' ? (e.album ?? 'New album')
-			: e.kind === 'cinema' ? 'In cinemas'
-			: 'Movie';
-		const day = sameDay(at, now) ? 'Today' : at.toLocaleDateString('en-US', { weekday: 'short' });
-		rows.push({ key: dayKey, day, name: e.name, what, href: `/library/${e.title_id}`, at: at.getTime() });
-	}
-	return rows.slice(0, max).map(({ at: _at, ...r }) => r);
-}
-
 // ---------- The Monday Tower report ----------
 
 /** weekKey names the week a Monday report belongs to ("2026-11-30"). */
 export function mondayKey(now: Date): string | null {
 	if (now.getDay() !== 1) return null;
 	return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-}
-
-/** "Done by about 6:15 PM" for the Coming in card, from the longest time left. */
-export function doneBy(secondsLeft: number[], now: Date): string {
-	const s = Math.max(0, ...secondsLeft.filter((x) => x > 0));
-	if (!s) return '';
-	const at = new Date(now.getTime() + s * 1000);
-	const time = at.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
-	return sameDay(at, now) ? `all done by about ${time}` : `all done by ${at.toLocaleDateString('en-US', { weekday: 'long' })} ${time}`;
 }

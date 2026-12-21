@@ -5,6 +5,7 @@
 // Design: harbor-5-from-scratch (screen 2) and harbor-6-board-round2 (screen 1).
 import type { Ask, DownloadRow } from '#lib/core/types.ts';
 import type { TitleLive } from '#lib/requests/index.ts';
+import { finishAt } from './finish.ts';
 
 export type Lane = 'asked' | 'looking' | 'coming' | 'inspection' | 'landed';
 
@@ -39,6 +40,16 @@ export interface BoardCard {
 	href: string;
 	poster?: string;
 	askId?: number;
+	/** The Library title behind it, when it is in the Library. */
+	titleId?: number;
+	/** Its episode, season or album ("S2 E4"), when it is not the whole title. */
+	what?: string;
+	/** Paused in its download app. */
+	paused?: boolean;
+	/** When Harbor looks again, for one it is still looking for. */
+	nextLook?: string;
+	/** Asked for and said yes to, but not out yet: nobody can look for it. */
+	notOut?: boolean;
 	/** When it was asked, or when it landed. */
 	at?: string;
 	/** The download behind a Coming in card, for "Do this first". */
@@ -153,6 +164,10 @@ export function boardCards({ asks, live, downloads, rows, now }: BoardInput): Bo
 			href: askHref(a),
 			poster: a.poster,
 			askId: a.id,
+			titleId: a.title_id || undefined,
+			what: a.season_words || a.album_words || undefined,
+			nextLook: a.step?.next_search,
+			notOut: (placed.lane === 'looking' && a.step?.kind === 'not_out') || undefined,
 			at,
 			...(row ? moving(row) : {})
 		});
@@ -194,6 +209,8 @@ export function boardCards({ asks, live, downloads, rows, now }: BoardInput): Bo
 			byItself: !d.requested_by,
 			href: '/downloads',
 			poster: d.covers || d.artwork,
+			titleId: d.title_id || undefined,
+			what: rowWhat(d) || undefined,
 			at: lane === 'landed' ? d.finished_at : d.started_at,
 			...(lane === 'coming' ? moving(d) : {})
 		});
@@ -210,9 +227,20 @@ export function boardCards({ asks, live, downloads, rows, now }: BoardInput): Bo
 	});
 }
 
+/** rowWhat is a download's episodes in a few characters: "S2 E4", "S2 E4, E5", "Season 3", or its album. */
+export function rowWhat(r: Pick<DownloadRow, 'episodes' | 'album' | 'kind'>): string {
+	const eps = (r.episodes ?? []).filter((e) => !e.track);
+	if (!eps.length) return r.kind === 'artist' ? (r.album ?? '') : '';
+	const seasons = [...new Set(eps.map((e) => e.season))];
+	if (eps.length > 3 && seasons.length === 1) return seasons[0] === 0 ? 'Specials' : `Season ${seasons[0]}`;
+	if (eps.length > 3) return `${seasons.length} seasons`;
+	return eps.map((e, i) => (i === 0 || e.season !== eps[i - 1].season ? `S${e.season} E${e.episode}` : `E${e.episode}`)).join(', ');
+}
+
 /** moving is what a Coming in card knows from its download: which one, how fast, how big, and its place in line. */
-function moving(d: DownloadRow): Pick<BoardCard, 'downloadId' | 'speed' | 'size' | 'eta' | 'first' | 'canAct'> {
+function moving(d: DownloadRow): Pick<BoardCard, 'downloadId' | 'speed' | 'size' | 'eta' | 'first' | 'canAct' | 'paused'> {
 	return {
+		paused: d.phase === 'paused' || undefined,
 		downloadId: d.id,
 		speed: d.speed > 0 ? d.speed : undefined,
 		size: d.size > 0 ? d.size : undefined,
@@ -233,27 +261,15 @@ export interface DoneBy {
 	progress: number;
 }
 
-const FIVE_MIN = 300_000;
-
-/**
- * doneBy says when everything coming in should be finished (build list part 4,
- * "All done by 9:40 PM"). Downloads share one line, so the honest time is the
- * bytes still to come over the speed of them all together; when that is not
- * known, the slowest download's own time left.
- */
+/** doneBy says when everything coming in should be finished ("All done by 9:40 PM"); the time itself comes from finish.ts, like Home's and Downloads'. */
 export function doneBy(cards: BoardCard[], now: Date): DoneBy | null {
 	const coming = cards.filter((c) => c.lane === 'coming');
 	if (!coming.length) return null;
-	const speed = coming.reduce((n, c) => n + (c.speed ?? 0), 0);
 	const sized = coming.filter((c) => c.size != null && c.progress != null);
 	const total = sized.reduce((n, c) => n + c.size!, 0);
 	const left = sized.reduce((n, c) => n + c.size! * (1 - Math.max(0, Math.min(1, c.progress!))), 0);
-	let sec = 0;
-	if (speed > 0 && sized.length === coming.length) sec = left / speed;
-	for (const c of coming) if (c.eta) sec = Math.max(sec, c.eta);
 	const progress = total > 0 ? 1 - left / total : coming.reduce((n, c) => n + (c.progress ?? 0), 0) / coming.length;
-	const at = sec > 0 ? new Date(Math.ceil((now.getTime() + sec * 1000) / FIVE_MIN) * FIVE_MIN) : null;
-	return { count: coming.length, at, speed, progress: Math.max(0, Math.min(1, progress)) };
+	return { count: coming.length, at: finishAt(coming, now), speed: coming.reduce((n, c) => n + (c.speed ?? 0), 0), progress: Math.max(0, Math.min(1, progress)) };
 }
 
 /** doneByTime says the finish time the way a person would: "9:40 PM", "tomorrow 7:15 AM", "Tuesday 3:00 PM". */

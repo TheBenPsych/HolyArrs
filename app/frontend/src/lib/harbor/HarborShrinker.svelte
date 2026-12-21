@@ -323,7 +323,7 @@
 	.hbtn:hover:not(:disabled) { background: var(--harbor-glass-2); }
 	.hbtn:disabled { opacity: 0.6; cursor: default; }
 	.hbtn.small { min-height: 32px; padding: 0 12px; font-size: var(--fs-2); }
-	.hbtn.go-btn { border: 0; background: var(--harbor-grad); color: #fff; font-weight: 600; }
+	.hbtn.go-btn { border: 0; background: var(--harbor-grad); color: var(--on-signal); font-weight: 600; }
 	.quiet { margin: 0; font: 500 var(--fs-3)/1.4 var(--font-ui); color: var(--text-faint); }
 	.link { justify-self: start; padding: 0; border: 0; background: none; color: var(--accent-text); font: 600 var(--fs-2)/1.2 var(--font-ui); cursor: pointer; }
 
