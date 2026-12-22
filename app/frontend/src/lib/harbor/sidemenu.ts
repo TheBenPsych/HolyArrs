@@ -9,7 +9,26 @@
 // kept as a small tab on the row it belongs to, so nothing is lost.
 // Pure, so it is testable without a browser.
 
-import type { HarborItem, HarborSection } from './nav.ts';
+
+/** The parts of a sidebar row Harbor reads. Matches NavItem in routes/(frame)/nav.ts. */
+export interface HarborItem {
+	href: string;
+	label: string;
+	icon: string;
+	need: string | null;
+	also?: string[];
+	badge?: number;
+	badgeLabel?: string;
+	ring?: number;
+	dot?: boolean;
+}
+
+/** The parts of a sidebar section Harbor reads. Matches NavSection in routes/(frame)/nav.ts. */
+export interface HarborSection<I extends HarborItem = HarborItem> {
+	id: string;
+	label: string | null;
+	items: I[];
+}
 
 export type RowId =
 	| 'home' | 'discover' | 'requests' | 'calendar'
@@ -57,7 +76,10 @@ const HARBOR_PAGES: { row: RowId; href: string; label: string; manager: boolean 
 	{ row: 'tower', href: '/tower?tab=jobs', label: 'Jobs', manager: true },
 	{ row: 'tower', href: '/tower?tab=shrinker', label: 'Shrinker', manager: true },
 	{ row: 'tower', href: '/tower?tab=rules', label: 'Rules', manager: true },
-	{ row: 'movies', href: '/library/tidy', label: 'Tidy', manager: true }
+	{ row: 'movies', href: '/library/tidy', label: 'Tidy', manager: true },
+	{ row: 'manga', href: '/library/manga', label: 'Sites and files', manager: true },
+	{ row: 'manga', href: '/following?show=manga', label: 'Who you follow', manager: true },
+	{ row: 'music', href: '/following', label: 'Who you follow', manager: true }
 ];
 
 /** Pages the one Discover page replaced (redesign 4, batch 2): their links lead there now, so the menu leaves them out. */
@@ -81,7 +103,8 @@ export function rowOf(path: string, search: Pick<URLSearchParams, 'get'> = new U
 		if (k === 'manga') return 'manga';
 		return 'movies';
 	}
-	if (under('/music')) return 'music';
+	if (under('/music') || /^\/library\/\d+\/albums\//.test(path)) return 'music';
+	if (under('/library/manga')) return 'manga';
 	if (under('/library') || under('/title')) return 'movies';
 	if (path === '/downloads/history') return 'history';
 	if (under('/downloads')) return 'downloads';
@@ -92,7 +115,7 @@ export function rowOf(path: string, search: Pick<URLSearchParams, 'get'> = new U
 
 /**
  * harborSideMenu builds the grouped menu from HolyArrs's sections (the
- * output of buildNav, before harborNav). manager: may manage the Library.
+ * output of buildNav). manager: may manage the Library.
  */
 export function harborSideMenu(sections: HarborSection[], opts: { manager: boolean; towerDot?: 'red' | 'amber' | 'green'; issues?: number }): SideMenu {
 	const items = sections.flatMap((s) => s.items);
@@ -151,11 +174,10 @@ export function harborSideMenu(sections: HarborSection[], opts: { manager: boole
 		if (p.manager && !opts.manager) continue;
 		const r = byId(p.row);
 		if (!r || r.tabs.some((t) => t.href === p.href)) continue;
-		// Issues and Stats sit right after Tower's own page; Issues carries how many are open.
-		if (p.row === 'tower' && /tab=(issues|stats)$/.test(p.href)) {
-			const at = r.tabs.findIndex((t) => /tab=(issues|stats)$/.test(t.href));
-			const tab = { href: p.href, label: p.label, ...(p.href.endsWith('issues') && opts.issues ? { badge: opts.issues } : {}) };
-			r.tabs.splice(at >= 0 ? at + 1 : 1, 0, tab);
+		// Harbor's own Tower pages follow Tower itself, HolyArrs's come last; Issues carries how many are open.
+		if (p.row === 'tower') {
+			const mine = r.tabs.filter((t) => t.href.startsWith('/tower')).length;
+			r.tabs.splice(mine, 0, { href: p.href, label: p.label, ...(p.href.endsWith('issues') && opts.issues ? { badge: opts.issues } : {}) });
 		} else r.tabs.push({ href: p.href, label: p.label });
 	}
 

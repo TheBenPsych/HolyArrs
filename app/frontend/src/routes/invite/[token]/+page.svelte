@@ -1,5 +1,6 @@
 <script lang="ts">
 	import BrandMark from '#lib/ui/BrandMark.svelte';
+	import '../../harbor-door.css'; // Harbor
 	import Words from '#lib/ui/Words.svelte';
 	import { t } from '#lib/core/i18n/i18n.svelte.ts';
 	import Button from '#lib/ui/Button.svelte';

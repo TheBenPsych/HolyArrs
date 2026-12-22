@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bookMatches, copyLine, gridCells, gridLine, nightDots, sizeWords, toGet, type BookCopy, type BookEntry, type MangaGrid } from './media.ts';
+import { bookMatches, copyLine, gridCells, nightDots, sizeWords, toGet, type BookCopy, type BookEntry, type MangaGrid } from './media.ts';
 
 const book = (over: Partial<BookEntry> = {}): BookEntry => ({ id: 'b1', name: 'Fourth Wing', author: 'Rebecca Yarros', series: 'The Empyrean', seriesIndex: 1, year: 2023, ol: 'OL1W', ebook: { id: 'b1', added: 1, size: 1 }, audiobook: null, added: 1, flag: '', ...over });
 
@@ -8,6 +8,8 @@ describe('books', () => {
 		expect(bookMatches(book(), 'ebooks', '')).toBe(true);
 		expect(bookMatches(book(), 'audiobooks', '')).toBe(false);
 		expect(bookMatches(book({ audiobook: { id: 'a1', added: 1, size: 1 } }), 'both', '')).toBe(true);
+		expect(bookMatches(book({ flag: 'missing' }), 'missing', '')).toBe(true);
+		expect(bookMatches(book(), 'missing', '')).toBe(false);
 		expect(bookMatches(book(), 'all', 'yarros')).toBe(true);
 		expect(bookMatches(book(), 'all', 'sanderson')).toBe(false);
 	});
@@ -55,8 +57,5 @@ describe('manga grid', () => {
 		expect(c.map((x) => x.label)).toEqual(['1', '2', '3', '4']);
 		expect(c[2].kind).toBe('missing');
 		expect(c[1].reading).toBe(true);
-	});
-	it('says how many are here and where gaps came from', () => {
-		expect(gridLine(g)).toBe('3 of 4 chapters are here. 1 chapter missing on MangaDex came from Other.');
 	});
 });

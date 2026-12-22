@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { FinishSetupCard } from '#lib/setup/index.ts';
 	import { t } from '#lib/core/i18n/i18n.svelte.ts';
-	// Harbor: the Settings home is one search box and six plain groups (lib/harbor/HarborSettings.svelte, bold redesign part 7).
+	// Harbor: the Settings home is one search box and plain groups (lib/harbor/HarborSettings.svelte, bold redesign part 7).
 	// The search is still HolyArrs's: every page and every hand-made entry, found by its words. My account is in the account menu.
 	import { HarborSettings } from '#lib/harbor/index.ts';
 	import { entryLabel, resultKey, searchSettings, settingIndex, type SettingEntry } from './(home)/settings-search.ts';
@@ -41,8 +41,7 @@
 				label: entryLabel(r),
 				where: r.anchor ? `${s?.label ?? ''}${r.advanced ? ' › ' + t('settings.home.advanced') : ''}` : 'Settings page',
 				href: link(r),
-				icon: s?.icon ?? 'tools',
-				tint: s?.tint ?? 'gray'
+				icon: s?.icon ?? 'tools'
 			};
 		})
 	);

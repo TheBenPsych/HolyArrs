@@ -1,20 +1,26 @@
-<!-- Harbor: one manga in the new look (Ben 2026-11-30). A chapter grid that
-     shows where each chapter came from, the gaps a second site filled, the
-     chapters still missing, and where Ben is reading in Glowfin. -->
+<!-- Harbor: one manga (Ben 2026-11-30; redrawn in redesign 4, batch 5). The same
+     top as every title, then its chapters as small squares: here, missing, new
+     this week, and where Ben is reading in Glowfin. A long series opens on the
+     hundred you are in. -->
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import Icon from '#lib/ui/Icon.svelte';
 	import { api, message } from '#lib/core/api.ts';
 	import { to } from '#lib/core/paths.ts';
 	import { toasts } from '#lib/core/toasts.svelte.ts';
-	import { gridCells, gridLine, type MangaGrid } from './media.ts';
+	import { gotLine, type MangaGot } from './manga.ts';
+	import { blocks, fillLine, firstBlock, mangaSay, mangaTide, nextLine } from './manga-page.ts';
+	import { gridCells, type MangaGrid } from './media.ts';
+	import HarborTop from './HarborTop.svelte';
 
 	let { title }: { title: string } = $props();
 
+	type Reading = { at: number | null; unit?: string | null; readTo?: number | null };
 	let grid = $state<MangaGrid | null>(null);
 	let failed = $state('');
-	let reading = $state<{ at: number | null; unit?: string | null; readTo?: number | null } | null>(null);
-	let checking = $state(false);
+	let reading = $state<Reading | null>(null);
+	let busy = $state('');
+	let picked = $state<number | null>(null);
 
 	async function load() {
 		failed = '';
@@ -26,83 +32,121 @@
 	}
 	onMount(() => {
 		void load();
-		void api.get<{ at: number | null; unit?: string | null; readTo?: number | null }>(`/harbor/media/reading?name=${encodeURIComponent(title)}`).then((r) => (reading = r), () => (reading = null));
+		void api.get<Reading>(`/harbor/media/reading?name=${encodeURIComponent(title)}`).then((r) => (reading = r), () => (reading = null));
 	});
 
 	const readingAt = $derived(reading?.unit === 'ch' && reading.at !== null ? reading.at : null);
 	const cells = $derived(grid ? gridCells(grid, readingAt) : []);
-	const cover = $derived(to(`/api/v1/harbor/manga/shelf-cover?series=${encodeURIComponent(title)}`));
+	const groups = $derived(blocks(cells));
+	const shown = $derived(groups.find((g) => g.id === picked) ?? groups.find((g) => g.id === firstBlock(groups)));
+	const say = $derived(grid ? mangaSay(grid) : null);
+	const fresh = $derived(cells.some((c) => c.isNew));
+	const facts = $derived(grid ? [readingAt !== null ? `You are at chapter ${readingAt}.` : reading?.at ? `You are at volume ${reading.at}.` : '', nextLine(grid)].filter(Boolean) : []);
 
 	async function check() {
-		checking = true;
+		busy = 'check';
 		try {
-			await api.post('/harbor/manga/check', { title: grid?.title ?? title });
-			toasts.push('Checked every site for new and missing chapters.', 'ok');
+			const r = await api.post<MangaGot>('/harbor/manga/check', { title: grid?.title ?? title });
+			toasts.push(gotLine(r), r.error ? 'fail' : 'ok');
 			await load();
 		} catch (e) {
 			toasts.push(message(e), 'fail');
 		} finally {
-			checking = false;
+			busy = '';
+		}
+	}
+	async function stop() {
+		busy = 'stop';
+		try {
+			await api.del(`/harbor/manga/follow?title=${encodeURIComponent(grid?.title ?? title)}`);
+			toasts.push(`Stopped following ${title}. What is here stays.`, 'ok');
+			await load();
+		} catch (e) {
+			toasts.push(message(e), 'fail');
+		} finally {
+			busy = '';
 		}
 	}
 </script>
 
-<section class="hm-page" data-testid="harbor-manga-grid" style:--hm-c="var(--sea-manga)">
-	<nav><a class="hm-link hm-small" href={to('/library?kind=manga')}><Icon name="chevronLeft" size={14} /> Manga</a></nav>
-	{#if failed}
-		<div class="hm-card"><p class="hm-empty">{failed}</p></div>
-	{:else if !grid}
-		<p class="hm-note">Reading the shelf…</p>
+{#snippet small()}{facts.join(' ')}{/snippet}
+{#snippet does()}
+	{#if grid?.following}
+		<button type="button" class="hb-btn" class:y={!!grid.missing.length} disabled={!!busy} onclick={() => void check()}><Icon name="refresh" size={17} />{busy === 'check' ? 'Asking every site…' : grid.missing.length ? 'Look for the missing ones' : 'Check for new chapters'}</button>
+		<button type="button" class="hb-btn" disabled={!!busy} onclick={() => void stop()}>Stop following</button>
 	{:else}
-		<header class="mg-top">
-			<div class="mg-cover"><img src={cover} alt="" onerror={(e) => ((e.currentTarget as HTMLImageElement).style.display = 'none')} /></div>
-			<div class="hm-grow mg-words">
-				<h1>{grid.title}</h1>
-				<p class="hm-muted">{gridLine(grid)}</p>
-				<div class="hm-tools">
-					{#if grid.following}<span class="hm-st blue"><i></i>Following{grid.sites.length ? ` on ${grid.sites.join(' and ')}` : ''}</span>{:else}<span class="hm-st grey"><i></i>Not following</span>{/if}
-					{#if grid.usual}<span class="hm-st grey"><i></i>New chapters {grid.usual}{grid.next ? `, next about ${new Date(grid.next + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}` : ''}</span>{/if}
-					{#if readingAt !== null}<span class="hm-st"><i></i>Reading chapter {readingAt} in Glowfin</span>{:else if reading?.at}<span class="hm-st"><i></i>Reading volume {reading.at} in Glowfin</span>{/if}
-				</div>
-				{#if grid.following}<div><button type="button" class="hm-btn sm" disabled={checking} onclick={() => void check()}><Icon name="refresh" size={15} />{checking ? 'Checking every site…' : 'Check now'}</button></div>{/if}
-			</div>
-		</header>
-
-		<div class="hm-box">
-			<div class="hm-legend">
-				{#each grid.sources as s (s.source)}<span><span class="mg-sw" class:gap={!s.main}></span>{s.source} · {s.chapters}</span>{/each}
-				{#if grid.missing.length}<span><span class="mg-sw missing"></span>Missing · {grid.missing.length}</span>{/if}
-				{#if readingAt !== null}<span><span class="mg-sw reading"></span>Where you are</span>{/if}
-				<span><span class="mg-sw new"></span>New this week</span>
-			</div>
-			{#if cells.length}
-				<div class="hm-chg" role="list" aria-label="Chapters">
-					{#each cells as c (c.kind + c.label)}
-						<span role="listitem" class={c.kind === 'main' ? '' : c.kind} class:reading={c.reading} class:new={c.isNew} title={c.kind === 'missing' ? `Chapter ${c.label}: not on any site yet` : `Chapter ${c.label} · from ${c.source}`}>{c.label}</span>
-					{/each}
-				</div>
-			{:else}
-				<p class="hm-note">{grid.volumes ? `${grid.volumes} ${grid.volumes === 1 ? 'volume' : 'volumes'} on the shelf, no loose chapters.` : 'No chapters on the shelf yet.'}</p>
-			{/if}
-			{#if grid.missing.length}<p class="hm-note">Missing chapters are looked for on every allowed site{grid.following ? ' each time Harbor checks' : ' once you follow this manga'}. A chapter one site doesn't have is taken from another.</p>{/if}
-		</div>
+		<a class="hb-btn y" href={to(`/discover?kind=manga&q=${encodeURIComponent(title)}`)}><Icon name="search" size={17} />Find more chapters</a>
 	{/if}
-</section>
+{/snippet}
+
+<div class="one" data-testid="harbor-manga-grid">
+	{#if failed}
+		<div class="hb-empty"><b>Harbor could not open this series</b>{failed}<p><a class="hb-btn" href={to('/library?kind=manga')}>All manga</a></p></div>
+	{:else if !grid || !say}
+		<p class="hb-empty" aria-busy="true">Reading the shelf…</p>
+	{:else}
+		<HarborTop
+			name={grid.title} row="manga" crumbs={[{ href: to('/library?kind=manga'), label: 'Manga' }]}
+			cover={to(`/api/v1/harbor/manga/shelf-cover?series=${encodeURIComponent(title)}`)} tide={mangaTide(grid)}
+			line={['manga', grid.sources.length ? `from ${grid.sources.map((s) => s.source).join(' and ')}` : ''].filter(Boolean).join(', ')} status={grid.following ? 'Following' : ''}
+			sentence={say.sentence} tone={say.tone} small={facts.length ? small : undefined} actions={does} testid="harbor-manga-top"
+		/>
+
+		{#if shown}
+			<div class="top">
+				<h2 class="hb-sect">Chapters</h2>
+				{#if groups.length > 1}
+					<div class="jump" role="group" aria-label="Which chapters">
+						{#each groups as g (g.id)}<button type="button" aria-pressed={g.id === shown.id} onclick={() => (picked = g.id)}>{g.label}{#if g.missing}<i title="{g.missing} missing"></i>{/if}</button>{/each}
+					</div>
+				{/if}
+			</div>
+			<div class="hb-deck">
+				<ul class="chs" aria-label="Chapters {shown.label}">
+					{#each shown.cells as c (c.kind + c.label)}
+						<li class:miss={c.kind === 'missing'} class:read={c.reading} class:fresh={c.isNew} title={c.kind === 'missing' ? `Chapter ${c.label} is missing: no site has it yet` : `Chapter ${c.label}, from ${c.source}${c.isNew ? ', new this week' : ''}${c.reading ? ', where you are' : ''}`}>{c.label}</li>
+					{/each}
+				</ul>
+				{#if grid.missing.length || fresh || readingAt !== null}
+					<p class="key">
+						{#if grid.missing.length}<span><i class="miss"></i>Missing</span>{/if}
+						{#if fresh}<span><i class="fresh"></i>New this week</span>{/if}
+						{#if readingAt !== null}<span><i class="read"></i>Where you are</span>{/if}
+					</p>
+				{/if}
+			</div>
+		{/if}
+		{#if grid.missing.length || fillLine(grid)}
+			<p class="hush">{fillLine(grid)}{#if grid.missing.length}{' '}{grid.following ? 'Harbor looks for the missing ones on every site, four times a day.' : 'Follow it to have Harbor look for the missing ones.'}{/if}</p>
+		{/if}
+	{/if}
+</div>
 
 <style>
-	.mg-top { display: flex; gap: 22px; align-items: flex-start; }
-	.mg-cover { width: 140px; flex: none; aspect-ratio: 2 / 3; border-radius: var(--r-b); overflow: hidden; background: var(--surface-3); }
-	.mg-cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
-	.mg-words { display: flex; flex-direction: column; gap: 10px; }
-	.mg-words h1 { margin: 0; font: 600 var(--fs-5)/1.15 var(--font-ui); }
-	.mg-words p { margin: 0; }
-	.mg-sw { width: 14px; height: 14px; border-radius: var(--r-s); background: color-mix(in srgb, var(--ok) 30%, transparent); }
-	.mg-sw.gap { background: color-mix(in srgb, var(--sea-manga) 35%, transparent); }
-	.mg-sw.missing { background: transparent; border: 1px dashed var(--wait); }
-	.mg-sw.reading { background: transparent; outline: 2px solid var(--text); outline-offset: -2px; }
-	.mg-sw.new { background: transparent; box-shadow: inset 0 -3px 0 var(--info); }
+	.one { min-width: 0; padding-bottom: 64px; font-family: var(--font-ui); color: var(--text); }
+	.top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 24px; margin: 34px 0 12px; }
+	.top .hb-sect { margin: 0; }
+	.jump { display: flex; flex-wrap: wrap; gap: 4px; }
+	.jump button { position: relative; min-height: 36px; padding: 0 11px; border: 0; border-radius: var(--r-b); background: none; color: var(--text-muted); font: 400 var(--fs-2)/1 var(--font-ui); font-variant-numeric: tabular-nums; white-space: nowrap; cursor: pointer; }
+	.jump button:hover { color: var(--text); }
+	.jump button[aria-pressed='true'] { background: var(--surface-2); color: var(--text); }
+	.jump button:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+	.jump i { position: absolute; top: 5px; right: 4px; width: 6px; height: 6px; border-radius: 50%; background: var(--wait); }
+	.chs { display: grid; grid-template-columns: repeat(auto-fill, minmax(48px, 1fr)); gap: 6px; margin: 0; padding: 0; list-style: none; }
+	.chs li { display: grid; place-items: center; height: 38px; border-radius: var(--r-s); background: var(--surface-2); color: var(--text); font: 400 var(--fs-2)/1 var(--font-ui); font-variant-numeric: tabular-nums; }
+	.chs .miss, .key .miss { background: none; box-shadow: inset 0 0 0 1px var(--wait); color: var(--wait-text); }
+	.chs .fresh, .key .fresh { background: var(--accent-soft); color: var(--accent-text); }
+	.chs .read, .key .read { background: var(--accent-fill); color: var(--accent-ink); font-weight: 500; }
+	.key { display: flex; flex-wrap: wrap; gap: 8px 20px; margin: 16px 0 0; color: var(--text-muted); font: 400 var(--fs-2)/1.2 var(--font-ui); }
+	.key span { display: inline-flex; align-items: center; gap: 8px; }
+	.key i { width: 16px; height: 16px; border-radius: var(--r-s); }
+	.hush { max-width: 72ch; margin: 12px 0 0; color: var(--text-muted); font: 400 var(--fs-2)/1.5 var(--font-ui); }
+	.hb-empty p { margin: 14px 0 0; }
 	@media (max-width: 767px) {
-		.mg-cover { width: 96px; }
-		.mg-words h1 { font-size: var(--fs-4); }
+		.top { margin-top: 24px; }
+		.jump { flex-wrap: nowrap; overflow-x: auto; margin-inline: calc(-1 * var(--gutter, 16px)); padding-inline: var(--gutter, 16px); scrollbar-width: none; max-width: 100vw; }
+		.jump::-webkit-scrollbar { display: none; }
+		.jump button { flex: none; min-height: 44px; }
+		.chs { grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); }
 	}
 </style>

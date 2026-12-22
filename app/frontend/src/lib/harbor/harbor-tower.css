@@ -1,0 +1,45 @@
+/* The Tower pages' shared parts (redesign 4, batch 6): the small dot that says
+   how something is, a thin bar, and the strip of readings. Everything else on
+   these pages is built from harbor-deck.css. */
+
+.tw { display: flex; flex-direction: column; gap: 18px; min-width: 0; padding-bottom: 64px; color: var(--text); font: 400 var(--fs-3)/1.45 var(--font-ui); }
+.tw .hb-sect { margin: 14px 0 -4px; }
+.tw .hb-dh { flex-wrap: wrap; }
+.tw .hb-dh p { margin: 0; color: var(--text-muted); font: 400 var(--fs-2)/1.4 var(--font-ui); }
+.tw .hb-dh h2 { flex: none; }
+.tw .hb-dh .sp { flex: 1; }
+.tw-two { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+.tw-col { display: grid; gap: 18px; min-width: 0; }
+
+.tw-dot { display: inline-block; flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--accent); }
+.tw-dot:is(.amber, .wait) { background: var(--wait); }
+.tw-dot:is(.red, .fail, .bad) { background: var(--fail); }
+.tw-dot:is(.grey, .idle, .none) { background: var(--line-strong); }
+
+/* A thin bar with water in it. */
+.tw-bar { display: block; height: 6px; border-radius: var(--r-s); background: var(--surface-3); overflow: hidden; }
+.tw-bar i { display: block; height: 100%; border-radius: inherit; background: var(--accent); }
+.tw-bar i:is(.warn, .wait) { background: var(--wait); }
+.tw-bar i:is(.bad, .fail) { background: var(--fail); }
+
+/* Readings side by side: a name, a value and maybe a line under it. */
+.tw-read { display: grid; grid-template-columns: repeat(var(--n, 4), minmax(0, 1fr)); padding: 0; overflow: hidden; }
+.tw-read > .r { position: relative; display: flex; flex-direction: column; align-items: stretch; gap: 3px; min-width: 0; padding: 16px 18px; border: 0; background: none; color: var(--text); font: 400 var(--fs-2)/1.4 var(--font-ui); text-align: start; }
+.tw-read > .r + .r::before { content: ''; position: absolute; inset: 16px auto 16px 0; border-inline-start: 1px solid var(--line); }
+.tw-read .r > span { color: var(--text-muted); }
+.tw-read .r > b { font: 500 var(--fs-4)/1.25 var(--font-ui); overflow-wrap: anywhere; }
+.tw-read .r > small { color: var(--text-muted); font: 400 var(--fs-2)/1.4 var(--font-ui); }
+.tw-read .r.amber > b, .tw-read .r.wait > b { color: var(--wait-text); }
+.tw-read .r.red > b, .tw-read .r.fail > b { color: var(--fail-text); }
+@media (max-width: 1100px) {
+	.tw-two { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 767px) {
+	.tw { gap: 14px; }
+	.tw .hb-dh:has(> h2 + .hb-btn.q:last-child) { flex-wrap: nowrap; }
+	.tw .hb-dh:has(> h2 + .hb-btn.q:last-child) h2 { flex: 1; min-width: 0; }
+	.tw-read { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+	.tw-read > .r { padding: 13px 16px; }
+	.tw-read > .r:nth-child(odd)::before { display: none; }
+	.tw-read > .r:nth-child(n + 3) { border-top: 1px solid var(--line); }
+}

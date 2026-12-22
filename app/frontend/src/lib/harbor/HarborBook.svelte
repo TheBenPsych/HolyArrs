@@ -1,6 +1,6 @@
-<!-- Harbor: one book, both formats (Ben 2026-11-30). The ebook and the
-     audiobook are two rows on one page, each with "Get it for me" and
-     "Choose a copy", then the rest of its run of books with the gaps shown. -->
+<!-- Harbor: one book (Ben 2026-11-30; redrawn in redesign 4, batch 5). The same
+     top as every title. Under it the ebook and the audiobook, each with "Choose
+     a copy", what the book is about, and the rest of its series with the gaps. -->
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
@@ -9,7 +9,10 @@
 	import { api, message } from '#lib/core/api.ts';
 	import { to } from '#lib/core/paths.ts';
 	import { toasts } from '#lib/core/toasts.svelte.ts';
-	import { bookCover, copyLine, type BookCopy, type BookFormat, type BookPage } from './media.ts';
+	import { bookLine, bookSay, commas, formatLine, runLine, runWords, toAsk, type Format } from './books.ts';
+	import { bookCover, copyLine, type BookCopy, type BookPage } from './media.ts';
+	import HarborTide from './HarborTide.svelte';
+	import HarborTop from './HarborTop.svelte';
 
 	let { id }: { id: string } = $props();
 
@@ -17,14 +20,17 @@
 	let failed = $state('');
 	let busy = $state('');
 	let copyOpen = $state(false);
-	let copyFmt = $state<'ebook' | 'audiobook'>('ebook');
+	let copyFmt = $state<Format>('ebook');
 	let copyList = $state<BookCopy[] | null>(null);
 	let copyFailed = $state('');
+	let all = $state(false);
 
 	const FORMATS = [
-		{ id: 'ebook' as const, name: 'Ebook', icon: 'library' as const, verb: 'Read' },
-		{ id: 'audiobook' as const, name: 'Audiobook', icon: 'sound' as const, verb: 'Listen' }
+		{ id: 'ebook' as const, name: 'Ebook', icon: 'book' as const },
+		{ id: 'audiobook' as const, name: 'Audiobook', icon: 'sound' as const }
 	];
+	const say = $derived(book ? bookSay(book) : null);
+	const ask = $derived(book ? toAsk(book) : []);
 
 	async function load() {
 		failed = '';
@@ -41,15 +47,7 @@
 		});
 	});
 
-	function formatLine(f: BookFormat | null, fmt: 'ebook' | 'audiobook'): string {
-		if (f) return f.words || 'Here';
-		const r = book?.request;
-		if (r && r.types.includes(fmt)) return r.problem || r.words || 'Asked for';
-		return 'Not here yet';
-	}
-	const askedFor = (fmt: string) => !!book?.request && book.request.types.includes(fmt) && book.request.state !== 'done';
-
-	async function getIt(fmt: 'ebook' | 'audiobook') {
+	async function getIt(fmt: Format) {
 		if (!book) return;
 		busy = fmt;
 		try {
@@ -63,7 +61,7 @@
 		}
 	}
 
-	async function openCopies(fmt: 'ebook' | 'audiobook') {
+	async function openCopies(fmt: Format) {
 		if (!book) return;
 		copyFmt = fmt;
 		copyList = null;
@@ -90,90 +88,75 @@
 	}
 </script>
 
-<section class="hm-page" data-testid="harbor-book" style:--hm-c="var(--sea-books)">
-	<nav><a class="hm-link hm-small" href={to('/books')}><Icon name="chevronLeft" size={14} /> Books</a></nav>
-	{#if failed}
-		<div class="hm-card"><p class="hm-empty">{failed}</p></div>
-	{:else if !book}
-		<p class="hm-note">Opening the book…</p>
-	{:else}
-		<div class="bk-top">
-			<div class="bk-cover"><span>{book.name}</span><img src={bookCover(book.id, 480)} alt="" onerror={(e) => ((e.currentTarget as HTMLImageElement).style.display = 'none')} /></div>
-			<div class="bk-words">
-				<h1>{book.name}</h1>
-				<p class="bk-by">{book.author}{book.year ? ` · ${book.year}` : ''}{book.series ? ` · ${book.series}${book.seriesIndex !== null ? `, book ${book.seriesIndex}` : ''}` : ''}</p>
-				{#if book.story}<p class="hm-note bk-story">{book.story}</p>{/if}
-				{#if book.desc}<p class="bk-desc">{book.desc}</p>{/if}
-			</div>
-		</div>
+{#snippet by()}<p class="by">{book?.author}</p>{/snippet}
+{#snippet does()}
+	{#each ask as f, i (f)}<button type="button" class="hb-btn" class:y={i === 0} disabled={!!busy} onclick={() => void getIt(f)}><Icon name={f === 'ebook' ? 'book' : 'sound'} size={17} />Get the {f}</button>{/each}
+	{#if book?.audiobook?.missing}<button type="button" class="hb-btn" class:y={!ask.length} onclick={() => void openCopies('audiobook')}><Icon name="search" size={17} />Find a full audiobook</button>{/if}
+{/snippet}
 
-		<div class="bk-fmts">
+<div class="one" data-testid="harbor-book">
+	{#if failed}
+		<div class="hb-empty"><b>Harbor could not open this book</b>{failed}<p><a class="hb-btn" href={to('/books')}>All books</a></p></div>
+	{:else if !book || !say}
+		<p class="hb-empty" aria-busy="true">Opening the book…</p>
+	{:else}
+		<HarborTop name={book.name} row="books" crumbs={[{ href: to('/books'), label: 'Books' }]} cover={bookCover(book.id, 480)} tide={{ p: null, dim: !book.ebook && !book.audiobook, still: true }} line={bookLine(book)} under={by} sentence={say.sentence} tone={say.tone} actions={does} testid="harbor-book-top" />
+
+		<section class="hb-deck forms" aria-label="To read and to listen to">
 			{#each FORMATS as f (f.id)}
-				{@const have = book[f.id]}
-				<div class="hm-fmt" data-testid="harbor-book-{f.id}">
-					<span class="hm-big"><Icon name={f.icon} size={20} /></span>
-					<span class="hm-t">
-						<b>{f.name}</b>
-						<span>{formatLine(have, f.id)}</span>
-						{#if f.id === 'audiobook' && have?.narrator}<span>Read by {have.narrator}</span>{/if}
-						{#if f.id === 'audiobook' && have?.missing}<span class="hm-st amber"><i></i>{have.missing} {have.missing === 1 ? 'chapter' : 'chapters'} missing</span>{/if}
-					</span>
-					<span class="hm-end">
-						{#if have}
-							<span class="hm-st"><i></i>{f.verb} it in Glowfin</span>
-						{:else}
-							<button type="button" class="hm-btn sm primary" disabled={!!busy || askedFor(f.id)} onclick={() => void getIt(f.id)}><Icon name="download" size={15} />{askedFor(f.id) ? 'Asked for' : 'Get it for me'}</button>
-						{/if}
-						<button type="button" class="hm-btn sm" onclick={() => void openCopies(f.id)}><Icon name="list" size={15} />Choose a copy</button>
-					</span>
+				{@const w = formatLine(book, f.id)}
+				<div class="hb-row" data-testid="harbor-book-{f.id}">
+					<span class="hb-sq" class:gone={!book[f.id]}><Icon name={f.icon} size={21} /></span>
+					<div class="g"><b>{f.name}</b><small class={w.tone}>{w.text}</small></div>
+					<button type="button" class="hb-btn q" onclick={() => void openCopies(f.id)}>Choose a copy</button>
 				</div>
 			{/each}
-		</div>
+		</section>
+
+		{#if book.desc}
+			<h2 class="hb-sect">What it is about</h2>
+			<p class="desc" class:all>{book.desc}</p>
+			{#if book.desc.length > 420}<button type="button" class="readmore" onclick={() => (all = !all)}>{all ? 'Show less' : 'Read more'}</button>{/if}
+		{/if}
 
 		{#if book.series_books.length > 1}
-			<div class="hm-card">
-				<div class="hm-card-h"><span class="hm-hic"><Icon name="library" size={16} /></span><h2>{book.series}</h2><span class="hm-muted hm-small" style="margin-inline-start:auto">{book.series_books.filter((s) => s.gap).length || 'No'} gaps</span></div>
-				<div class="hm-rows">
-					{#each book.series_books as s, i (i)}
-						<div class="hm-row" class:bk-here={s.id === book.id}>
-							<span class="bk-n">{s.index ?? '·'}</span>
-							<span class="hm-t">
-								{#if s.id && s.id !== book.id}<a class="hm-link" href={to(`/books/${s.id}`)}><b>{s.name}</b></a>{:else}<b>{s.name}</b>{/if}
-							</span>
-							<span class="hm-end">
-								{#if s.gap}
-									<span class="hm-st amber"><i></i>Not here</span>
-								{:else}
-									<span class="hm-fm" class:no={!s.ebook}>Read</span>
-									<span class="hm-fm" class:no={!s.audiobook}>Listen</span>
-								{/if}
-							</span>
+			<h2 class="hb-sect">{book.series}<small>{runLine(book.series_books)}</small></h2>
+			<div class="hb-deck">
+				{#each book.series_books as s, i (i)}
+					{@const w = runWords(s)}
+					{@const here = s.id === book.id}
+					<div class="hb-row">
+						<span class="c"><HarborTide src={s.id ? bookCover(s.id, 100) : undefined} name={s.name} dim={!!w.tone} width={50} /></span>
+						<div class="g">
+							{#if s.id && !here}<a href={to(`/books/${s.id}`)}><b>{s.name}</b></a>{:else}<b>{s.name}</b>{/if}
+							<small class={w.tone}>{s.index != null ? `Book ${s.index}. ` : ''}{here ? 'This book' : w.text}</small>
 						</div>
-					{/each}
-				</div>
+						{#if w.tone}<a class="hb-btn" href={to(`/discover?kind=book&q=${encodeURIComponent(`${s.name} ${book.author}`)}`)}>Find it</a>{/if}
+					</div>
+				{/each}
 			</div>
 		{/if}
 	{/if}
-</section>
+</div>
 
-<Sheet bind:open={copyOpen} title="Choose a copy" description={book ? `${book.name}, ${copyFmt === 'audiobook' ? 'audiobook' : 'ebook'}. The best copy is first.` : ''} placement="right" size="lg">
+<Sheet bind:open={copyOpen} title="Choose a copy" description={book ? `${book.name}, ${copyFmt}. The best copy is first.` : ''} placement="right" size="lg">
 	<div class="hm-drawer" data-testid="harbor-book-copies">
 		{#if copyFailed}
 			<p class="hm-bad">{copyFailed}</p>
 		{:else if !copyList}
-			<p class="hm-note">Asking every book site… this takes a few seconds.</p>
+			<p class="hm-note">Asking every book site. This takes a few seconds.</p>
 		{:else if !copyList.length}
 			<p class="hm-note">No copies found on any site right now. Harbor keeps looking.</p>
 		{:else}
 			<div class="hm-list">
-				{#each copyList as c (c.guid)}
-					<div class="hm-row">
+				{#each copyList as c, i (c.guid)}
+					<div class="hm-row copy">
 						<span class="hm-t">
-							<b title={c.name}>{c.name}</b>
-							<span>{copyLine(c)}{c.narrator ? ` · read by ${c.narrator}` : ''}</span>
-							{#if c.why.length}<span class:bk-no={!c.ok}>{c.why.join(' · ')}</span>{/if}
+							<b>{c.name}</b>
+							<span>{commas(copyLine(c))}{c.narrator ? `, read by ${c.narrator}` : ''}</span>
+							{#if c.why.length}<span class:wait={!c.ok}>{c.why.join(', ')}</span>{/if}
 						</span>
-						<span class="hm-end"><button type="button" class="hm-btn sm" class:primary={c.ok} disabled={!!busy} onclick={() => void take(c)}>Take this one</button></span>
+						<span class="hm-end"><button type="button" class="hb-btn" class:y={i === 0 && c.ok} disabled={!!busy} onclick={() => void take(c)}>Take this one</button></span>
 					</div>
 				{/each}
 			</div>
@@ -182,20 +165,19 @@
 </Sheet>
 
 <style>
-	.bk-top { display: flex; gap: 26px; align-items: flex-start; }
-	.bk-cover { position: relative; width: 200px; flex: none; aspect-ratio: 2 / 3; border-radius: var(--r-b); overflow: hidden; background: var(--surface-3); display: grid; place-items: center; text-align: center; padding: 12px; color: var(--text-muted); }
-	.bk-cover img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-	.bk-words { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
-	.bk-words h1 { margin: 0; font: 600 var(--fs-6)/1.15 var(--font-ui); }
-	.bk-by { margin: 0; color: var(--text-muted); font-size: var(--fs-3); }
-	.bk-desc { margin: 0; font-size: var(--fs-3); line-height: 1.55; max-width: 60rem; display: -webkit-box; -webkit-line-clamp: 6; line-clamp: 6; -webkit-box-orient: vertical; overflow: hidden; }
-	.bk-fmts { display: grid; gap: 12px; }
-	.bk-n { width: 28px; text-align: center; color: var(--text-muted); font-weight: 600; flex: none; }
-	.bk-here { background: color-mix(in srgb, var(--sea-books) 8%, transparent); }
-	.bk-no { color: var(--wait) !important; }
-	@media (max-width: 767px) {
-		.bk-top { flex-direction: column; align-items: center; text-align: center; }
-		.bk-cover { width: 150px; }
-		.bk-words h1 { font-size: var(--fs-5); }
-	}
+	.one { min-width: 0; padding-bottom: 64px; font-family: var(--font-ui); color: var(--text); }
+	.by { margin: 4px 0 0; color: var(--text); font: 400 var(--fs-3)/1.4 var(--font-ui); }
+	.forms { margin-top: 34px; }
+	.forms .hb-sq { background: var(--accent-soft); color: var(--accent-text); }
+	.forms .hb-sq.gone { background: var(--surface-2); color: var(--text-muted); }
+	.hb-row .c { cursor: default; }
+	small.wait, .copy .wait { color: var(--wait-text); }
+	small.here { color: var(--accent-text); }
+	.desc { max-width: 72ch; margin: 0; font: 400 var(--fs-3)/1.6 var(--font-ui); white-space: pre-line; }
+	.desc:not(.all) { display: -webkit-box; -webkit-line-clamp: 5; line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden; }
+	.readmore { min-height: 40px; padding: 0; border: 0; background: none; color: var(--accent-text); font: 500 var(--fs-2)/1.2 var(--font-ui); cursor: pointer; }
+	.readmore:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+	.copy b { white-space: normal; overflow-wrap: anywhere; }
+	.hb-empty p { margin: 14px 0 0; }
+	@media (max-width: 767px) { .forms { margin-top: 24px; } .copy { flex-wrap: wrap; } .copy .hm-end, .copy .hm-end .hb-btn { width: 100%; } }
 </style>

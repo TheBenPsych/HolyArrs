@@ -1,16 +1,17 @@
-<!-- Harbor: the switch-over check (Ben 2026-11-30). One card per kind says
-     which app does it today, and every night Harbor makes a pretend ask for
-     each kind on its own sites. An old app is turned off only after its card
-     has been green for a week. -->
+<!-- Harbor: the switch-over check (Ben 2026-11-30, redrawn in redesign 4,
+     batch 7). One row per kind says which app does it today, and every night Harbor makes a pretend ask for
+     each kind on its own sites. An old app is turned off only after its row
+     has had seven good nights. -->
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import Icon from '#lib/ui/Icon.svelte';
 	import { api, message } from '#lib/core/api.ts';
-	import { to } from '#lib/core/paths.ts';
 	import { toasts } from '#lib/core/toasts.svelte.ts';
 	import { nightDots, type SwitchView } from './media.ts';
+	import HarborTitle from './HarborTitle.svelte';
 	import HarborPractice from './HarborPractice.svelte';
 	import HarborSwitchApps from './HarborSwitchApps.svelte';
+	import './harbor-tower.css';
 
 	let view = $state<SwitchView | null>(null);
 	let failed = $state('');
@@ -38,44 +39,54 @@
 			busy = false;
 		}
 	}
-	const ready = $derived((view?.cards ?? []).filter((c) => c.ready).length);
+	const cards = $derived(view?.cards ?? []);
+	const ready = $derived(cards.filter((c) => c.ready).length);
+	const title = $derived(!view ? 'Switch-over' : ready === cards.length ? 'Harbor can take over every kind' : ready ? `Harbor can take over ${ready} of ${cards.length} kinds` : 'Harbor is still being tested');
+	const ran = $derived(view?.ran ? ` Last test ${new Date(view.ran).toLocaleString('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit' })}.` : '');
 </script>
 
-<section class="hm-page" data-testid="harbor-switchover">
-	<nav><a class="hm-link hm-small" href={to('/tower')}><Icon name="chevronLeft" size={14} /> Tower</a></nav>
-	<header class="hm-top">
-		<span class="hm-ico" aria-hidden="true"><Icon name="gauge" size={22} /></span>
-		<div class="hm-grow">
-			<h1>Switch-over check</h1>
-			<span class="hm-sub">Which app does each kind today, and whether Harbor could take it over. A pretend ask runs every night around 3:30 AM.</span>
-		</div>
-		<button type="button" class="hm-btn" disabled={busy} onclick={() => void run()}><Icon name="refresh" size={16} />Test every kind now</button>
-	</header>
+<section class="tw" data-testid="harbor-switchover">
+	<HarborTitle {title} sub={view ? `${view.note}${ran}` : 'Which app does each kind today, and whether Harbor could take it over.'}>
+		{#snippet actions()}<button type="button" class="hb-btn" disabled={busy} onclick={() => void run()}><Icon name="refresh" size={17} />Test every kind now</button>{/snippet}
+	</HarborTitle>
+	{#if view?.watch_only}<p class="hb-note"><Icon name="eye" size={18} /><span>Harbor is only watching for now, so the old apps keep doing the work. Nothing is turned off until you press Move to Harbor.</span></p>{/if}
 
-	{#if failed}
-		<div class="hm-card"><p class="hm-empty">{failed}</p></div>
-	{:else if !view}
-		<p class="hm-note">Loading…</p>
-	{:else}
-		<p class="hm-al" class:ok={ready === view.cards.length}>
-			<span class="hm-ai"><Icon name={ready === view.cards.length ? 'check' : 'alert'} size={18} /></span>
-			<span>{view.note}{view.ran ? ` Last test: ${new Date(view.ran).toLocaleString('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit' })}.` : ''}</span>
-		</p>
-		<div class="hm-kc">
-			{#each view.cards as c (c.kind)}
-				<div class="hm-k" data-testid="switch-{c.kind}">
-					<div class="hm-kh"><b>{c.name}</b><span class="hm-dot" class:amber={c.state === 'amber'} class:red={c.state === 'red'}></span></div>
-					<span class="hm-ln">Today: <b>{c.by}</b></span>
-					<span class="hm-ln">{c.line}</span>
-					{#if c.nights?.length}
-						<span class="hm-nights" title="The last nights, oldest first">{#each nightDots(c.nights) as d, i (i)}<i class:bad={d === 'bad'}></i>{/each}</span>
-					{/if}
-					<span class="hm-ln">{c.ready ? 'Ready: the old app can be turned off.' : `${Math.min(c.green, 7)} of 7 green nights`}</span>
+	<HarborSwitchApps />
+
+	<section class="hb-deck" aria-labelledby="kinds-h">
+		<div class="hb-dh"><h2 id="kinds-h">Seven good nights in a row</h2></div>
+		<p class="lead">Every night around 3:30 AM Harbor pretends to ask for one of each kind on its own sites. A kind is ready after seven good nights in a row.</p>
+		{#if failed}
+			<p class="hb-empty">{failed}</p>
+		{:else if !view}
+			<p class="hb-empty">Loading…</p>
+		{:else}
+			{#each cards as c (c.kind)}
+				<div class="hb-row kind" data-testid="switch-{c.kind}">
+					<span class="tw-dot {c.state}"></span>
+					<div class="g"><b>{c.name} <span>{c.by} today</span></b><small class:bad={c.state === 'red'}>{c.line}</small></div>
+					<div class="nights">
+						{#if c.nights?.length}<span class="dots" title="The last nights, oldest first" aria-hidden="true">{#each nightDots(c.nights) as d, i (i)}<i class:bad={d === 'bad'}></i>{/each}</span>{/if}
+						<small class:ready={c.ready}>{c.ready ? 'Ready' : `${Math.min(c.green, 7)} of 7 nights`}</small>
+					</div>
 				</div>
 			{/each}
-		</div>
-		{#if view.watch_only}<p class="hm-note">Harbor is only watching for now, so the old apps keep doing the work. Nothing is turned off until you press Move to Harbor below.</p>{/if}
-	{/if}
-	<HarborSwitchApps />
+		{/if}
+	</section>
+
 	<HarborPractice />
 </section>
+
+<style>
+	.lead { max-width: 76ch; margin: 0 0 8px; color: var(--text-muted); font: 400 var(--fs-2)/1.45 var(--font-ui); }
+	.nights { flex: none; display: flex; align-items: center; gap: 16px; }
+	.dots { display: flex; gap: 5px; }
+	.dots i { width: 9px; height: 9px; border-radius: var(--r-pill); background: var(--accent); }
+	.dots i.bad { background: var(--fail); }
+	.nights small { width: 92px; margin: 0; text-align: end; }
+	.nights .ready { color: var(--accent-text); }
+	@media (max-width: 767px) {
+		.kind { flex-wrap: wrap; }
+		.nights { width: 100%; justify-content: space-between; padding-inline-start: 24px; }
+	}
+</style>

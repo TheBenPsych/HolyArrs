@@ -30,7 +30,7 @@
 		back?: boolean;
 	} = $props();
 
-	// Harbor finish pass (H2): a page with HarborPageHead shows these links under its own name.
+	// Harbor finish pass (H2): a page with HarborTitle shows these links under its own name.
 	$effect(() => {
 		const [r, t, l] = [row, tab, link];
 		untrack(() => {
@@ -40,13 +40,13 @@
 		});
 	});
 	const tabs = $derived(row && row.tabs.length > 1 && pageHead.heads === 0 && !pageHead.own ? row.tabs : []);
-	const shown = $derived(tabs.length > 0 || keepField || (back && !pageHead.own) || !!barLead.snippet || !!barTools.snippet);
+	const shown = $derived(tabs.length > 0 || keepField || (back && !pageHead.own && !pageHead.titles) || (!pageHead.titles && (!!barLead.snippet || !!barTools.snippet)));
 </script>
 
 {#if shown}
 	<div class="harbor-pagebar" data-testid="harbor-pagebar">
-		{#if back && !pageHead.own}<button type="button" class="back" aria-label="Back" title="Back" onclick={() => window.history.back()}><Icon name="chevronLeft" size={18} /></button>{/if}
-		{#if barLead.snippet}<div class="slot">{@render barLead.snippet()}</div>{/if}
+		{#if back && !pageHead.own && !pageHead.titles}<button type="button" class="back" aria-label="Back" title="Back" onclick={() => window.history.back()}><Icon name="chevronLeft" size={18} /></button>{/if}
+		{#if barLead.snippet && !pageHead.titles}<div class="slot">{@render barLead.snippet()}</div>{/if}
 		{#if row && tabs.length}
 			<nav class="tabs" aria-label="{row.label} pages" data-testid="harbor-tabs">
 				{#each tabs as t (t.href)}
@@ -55,7 +55,7 @@
 			</nav>
 		{/if}
 		<span class="grow"></span>
-		{#if barTools.snippet}<div class="slot">{@render barTools.snippet()}</div>{/if}
+		{#if barTools.snippet && !pageHead.titles}<div class="slot">{@render barTools.snippet()}</div>{/if}
 		{#if keepField}<div class="srch"><HarborAsk><SearchField {searchKey} /></HarborAsk></div>{/if}
 	</div>
 {/if}
@@ -72,7 +72,7 @@
 	.back:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 	.tabs { display: flex; gap: 24px; overflow-x: auto; scrollbar-width: none; min-width: 0; border-bottom: 1px solid var(--line); }
 	.tabs::-webkit-scrollbar { display: none; }
-	/* Same tabs as HarborPageHead's (harbor-frame.css .hp-links). */
+	/* Same tabs as harbor-frame.css .hp-links. */
 	.tab { flex: none; display: flex; align-items: center; gap: 8px; padding: 2px 0 12px; margin-bottom: -1px; border-bottom: 2px solid transparent; color: var(--text-muted); font: 500 var(--fs-3)/1 var(--font-ui); text-decoration: none; white-space: nowrap; }
 	.tab:hover { color: var(--text); }
 	.tab.on { color: var(--text); border-bottom-color: var(--accent); }

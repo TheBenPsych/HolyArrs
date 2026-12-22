@@ -1,6 +1,6 @@
 <script module lang="ts">
-	import { reducedMotion } from '#lib/core/motion.ts';
 	import { t } from '#lib/core/i18n/i18n.svelte.ts';
+	import { HarborArtistTop, HarborTitleTabs, type TitleStory } from '#lib/harbor/index.ts'; // Harbor
 	/** The Library's own parts when this artist is in the Library (/library/{id}). */
 	export type ArtistLibrary = {
 		titleId: number;
@@ -18,6 +18,8 @@
 		onSearch?: () => void;
 		onRefresh?: () => void;
 		onAsk?: () => void;
+		/** Harbor: where they stand, in one sentence. */
+		story?: TitleStory;
 	};
 </script>
 
@@ -36,7 +38,6 @@
 	import ArtPlaceholder from '#lib/ui/ArtPlaceholder.svelte';
 	import type { MenuItem } from '#lib/ui/Menu.svelte';
 	import { SkRail, SkRowTitle, SkTrackRow } from '#lib/ui/sk/index.ts';
-	import { paintWindow, sampleCover, tintOf, unpaintWindow } from './album-tint.ts';
 	import { gapWaits, keepShown, reaskWhileIncomplete } from './reask.ts';
 	import GapNotice from './GapNotice.svelte';
 	import { albumYear } from './labels.ts';
@@ -46,23 +47,18 @@
 	import ArtistStats from './ArtistStats.svelte';
 	import ArtistTopSongs from './ArtistTopSongs.svelte';
 	import ArtistAbout from './ArtistAbout.svelte';
-	import ArtistHeroBanner from './ArtistHeroBanner.svelte';
 	import ArtistVideos from './ArtistVideos.svelte';
 	import ArtistLibraryTab from './ArtistLibrary.svelte';
-	import TitleTabs from '#lib/ui/TitleTabs.svelte';
 	import TitleInfoMenu from '#lib/ui/TitleInfoMenu.svelte';
 	import { pickTab, readTab, visibleTabs, type TitleTab, type TitleTabItem } from '#lib/ui/title-tabs.ts';
-	import { onMount, tick } from 'svelte';
-	import { beforeNavigate, goto } from '$app/navigation';
-	import { page } from '$app/state';
+	import { onMount } from 'svelte';
+	import { goto } from '$app/navigation';
 	import type { Snippet } from 'svelte';
 	import { api, message } from '#lib/core/api.ts';
 	import { session } from '#lib/core/session.svelte.ts';
-	import { pictureFor, pictureOf } from '#lib/core/pictures.ts';
 	import { refreshInbox } from '#lib/core/inbox.svelte.ts';
 	import { toasts } from '#lib/core/toasts.svelte.ts';
 	import { to } from '#lib/core/paths.ts';
-	import { minimalLook } from '#lib/core/look.svelte.ts';
 	import type { Ask, LibraryFolder, PickRulesView } from '#lib/core/types.ts';
 
 	// The one artist page: any MusicBrainz artist, in the Library or not. The Library route passes `library` (its menu, progress and ask) and `below` (albums to keep, how HolyArrs keeps it, history, requests).
@@ -101,17 +97,10 @@
 	const hero = $derived<ArtistCoreData | null>(data ?? core);
 	const titleId = $derived(lib?.titleId || hero?.title_id || lookup?.title_id || 0);
 	// The same four tabs as a movie or a show, for an artist in the Library (?tab= opens one; History and Settings are for people who manage the library).
-	let artistTab = $state<TitleTab>(typeof location !== 'undefined' ? (readTab(location.search) ?? 'overview') : 'overview');
+	let artistTab = $state<TitleTab>(typeof location !== 'undefined' ? (readTab(location.search) ?? 'library') : 'library'); // Harbor: opens on Albums
 	const allowedTabs = $derived(visibleTabs(!!titleId, manage));
-	const tabNow = $derived(pickTab(artistTab, allowedTabs, 'overview'));
+	const tabNow = $derived(pickTab(artistTab, allowedTabs, 'library'));
 	const artistTabs = $derived<TitleTabItem[]>(allowedTabs.map((v) => ({ v, label: { overview: t('music.overview'), library: t('music.library'), history: t('music.history'), settings: t('music.settings') }[v] })));
-	/** The hero's In Library button: the Library tab, scrolled to. */
-	async function toLibraryTab() {
-		artistTab = 'library';
-		await tick();
-		document.querySelector('[data-testid="artist-tabs"]')?.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'start' });
-	}
-
 	function load() {
 		const want = mbid;
 		busy = true;
@@ -188,20 +177,6 @@
 
 	// Phones get their own sizes.
 	let phone = $state(false);
-	// How far the banner has scrolled away (0 to 1), and whether the name has left the screen.
-	let gone = $state(0);
-	let slimOn = $state(false);
-	let nameEl: HTMLElement | undefined = $state();
-	function measure() {
-		const box = heroBox;
-		if (box) {
-			const r = box.getBoundingClientRect();
-			gone = Math.min(1, Math.max(0, -r.top / Math.max(1, r.height)));
-		}
-		const bar = document.querySelector('.ui-topbar');
-		const barBottom = bar && !document.documentElement.classList.contains('bar-hidden') ? Math.max(0, bar.getBoundingClientRect().bottom) : 0;
-		slimOn = !!nameEl && nameEl.getBoundingClientRect().bottom < barBottom + 4;
-	}
 	onMount(() => {
 		if (session.can('manage_library')) {
 			void api.get<{ library_folders: LibraryFolder[] }>('/library-folders').then((r) => (folders = r.library_folders)).catch(() => {});
@@ -212,30 +187,10 @@
 		const sizes = () => (phone = pq.matches);
 		sizes();
 		pq.addEventListener('change', sizes);
-		let frame = 0;
-		const onScroll = () => {
-			if (frame) return;
-			frame = requestAnimationFrame(() => {
-				frame = 0;
-				measure();
-			});
-		};
-		addEventListener('scroll', onScroll, { passive: true });
-		addEventListener('resize', onScroll, { passive: true });
 		return () => {
 			pq.removeEventListener('change', sizes);
-			removeEventListener('scroll', onScroll);
-			removeEventListener('resize', onScroll);
-			cancelAnimationFrame(frame);
 		};
 	});
-	// A new artist: measure again.
-	$effect(() => {
-		void nameEl;
-		void heroBox;
-		measure();
-	});
-
 	// The artist's photo. One the server has not stored yet is asked for again while the page is open (the server fetches it right away) and swaps in once stored, with no reload.
 	let photoTry = $state(0);
 	const PHOTO_RETRY = [20000, 70000, 150000];
@@ -243,9 +198,6 @@
 		const p = appPicture(hero?.image);
 		return p && photoTry ? `${p}${p.includes('?') ? '&' : '?'}fresh=${photoTry}` : p;
 	});
-	// The banner never stays empty: each wide photo in turn, then a soft crop of the artist's photo.
-	let heroBox: HTMLElement | undefined = $state();
-	const heroList = $derived([...(art.backgrounds ?? []), ...(picture ? [picture] : [])]);
 	// A picture that fails (none by the artist's id) shows initials, never a stranger.
 	let photoFailed = $state(false);
 	$effect(() => {
@@ -268,48 +220,6 @@
 		void wideFace;
 		wideFailed = false;
 	});
-	// The banner's main colour tints the slim bar.
-	const tint = $derived(pictureFor('wide', mbid)?.color || pictureFor('artist', mbid)?.color || pictureOf(hero?.image)?.color || '');
-	// The whole window takes the artist's colour, as an album does: the stored banner sampled once it shows (truer than the stored colour), else the stored one. The banner fades into it at the bottom.
-	let sampledTint = $state<string | null>(null);
-	// The colour worked out for an artist is kept per browser, so a return visit opens in it at once.
-	const tintKey = (id: string) => `holyarrs.artist-tint.${id}`;
-	$effect(() => {
-		const id = mbid;
-		let kept: string | null = null;
-		try { kept = localStorage.getItem(tintKey(id)); } catch {}
-		sampledTint = kept;
-	});
-	// The minimal look has no banner and no colour from the art: the page keeps the theme.
-	const minimal = $derived(minimalLook());
-	const pageTint = $derived(!minimal && (sampledTint || tint) ? tintOf(sampledTint || tint) : null);
-	$effect(() => {
-		if (pageTint) paintWindow(pageTint);
-		else if (minimal) unpaintWindow();
-	});
-	let toTinted = false;
-	beforeNavigate((nav) => (toTinted = nav.to?.route.id === page.route.id || !!nav.to?.route.id?.startsWith('/music/album')));
-	onMount(() => () => {
-		if (!toTinted) unpaintWindow();
-	});
-	// The colour is read from the artist's round photo (one picture per artist, so every visitor gets the same colour); the banner only when there is no photo.
-	$effect(() => {
-		const src = picture, id = mbid;
-		if (!src || sampledTint || minimal) return;
-		const img = new Image();
-		img.onload = () => {
-			if (id !== mbid || sampledTint) return;
-			const c = sampleCover(img);
-			if (c) { sampledTint = c; try { localStorage.setItem(tintKey(id), c); } catch {} }
-		};
-		img.src = src;
-	});
-	function heroLoaded(img: HTMLImageElement) {
-		if (sampledTint || picture) return;
-		sampledTint = sampleCover(img);
-		if (sampledTint) try { localStorage.setItem(tintKey(mbid), sampledTint); } catch {}
-	}
-
 	// The full answer's albums, else the core answer's stored list (drawn with the hero).
 	const released = $derived((data?.albums ?? core?.albums ?? []).filter((a) => !a.upcoming));
 	// The figures of the stats band, the About card and its sheet.
@@ -399,8 +309,6 @@
 		{ label: t('discover.titleOwned.allHistory'), icon: 'clock', href: to(`/downloads/history?title=${titleId}`) },
 		{ label: t('music.deleteArtist'), icon: 'trash', destructive: true, onselect: () => (deleteOpen = true) }
 	]);
-	const cta = $derived(titleId ? t('music.openInLibrary') : lookup?.ask ? t('music.asked') : manage ? t('music.addArtist') : t('music.askForDiscography'));
-
 	async function copyLink(href: string) {
 		try {
 			if (!(await copyText(new URL(href, location.href).href))) throw new Error('copy');
@@ -448,77 +356,13 @@
 		subtitle={a.artist_name || undefined} badges={a.explicit ? ['E'] : undefined} />
 {/snippet}
 
-{#snippet mainAct()}
-	<!-- The main button sits where a player puts play: In Library, Ask or Add. -->
-	{#if lib?.staff}
-		<!-- Like a movie or a show: Get missing while tracks are missing, Retry after a failed try, and a quiet In Library when there is nothing to do. -->
-		{#if (lib.missing ?? 0) > 0}
-			<ActionButton icon="search" label={lib.status} caption={t('discover.titlePage.getMissing')} primary onclick={lib.onSearch} data-testid="hero-library" />
-		{:else if (lib.failed ?? 0) > 0}
-			<ActionButton icon="refresh" label={lib.status} caption={t('discover.titlePage.retry')} primary onclick={lib.onSearch} data-testid="hero-library" />
-		{:else}
-			<ActionButton icon="check" label={t('music.inLibraryOpenThe')} caption={t('music.inLibrary2')} onclick={toLibraryTab} data-testid="hero-library" />
-		{/if}
-	{:else if lib?.onAsk}
-		<ActionButton icon="plus" label={t('music.askForAlbums')} primary onclick={lib.onAsk} data-testid="ask-albums" />
-	{:else if lib}
-		<!-- In the Library, nothing to ask: no main button. -->
-	{:else if titleId}
-		<!-- Everyone goes to the one artist page in the Library, like a title page. -->
-		<ActionButton icon="library" label={t('music.openInLibrary')} primary href={to(`/library/${titleId}`)} />
-
-	{:else if manage || mayAsk}
-		<ActionButton icon={lookup?.ask ? 'check' : 'plus'} label={cta} primary disabled={!!lookup?.ask || !lookup} onclick={() => askAlbum()} data-testid="artist-ask" />
-	{/if}
-{/snippet}
-
-{#snippet aboutAct()}
-	<ActionButton icon="info" label={hero?.name ? t('music.about2', { name: hero.name }) : t('music.aboutThisArtist')} caption={t('music.about')} aria-haspopup="dialog" onclick={() => (aboutOpen = true)} data-testid="artist-about-open" />
-{/snippet}
-
 {#snippet acts()}
-	<div class="acts">
-		{@render mainAct()}
-		<!-- The same ⋯ menu as a movie or show, in the same groups, then Follow, then the About button where a title has its trailer. -->
-		{#if titleId && manage}
-			<TitleInfoMenu titleId={titleId} askers={[]} items={artistMenu} search={(lib?.missing ?? 0) > 0} label={t('discover.titlePage.moreActions')} caption={t('discover.titlePage.more')} />
-		{/if}
-		{#if titleId}<FollowButton {titleId} kind="artist" />{/if}
-		{@render aboutAct()}
-	</div>
-{/snippet}
-
-{#snippet photo(size: number)}
-	{#if picture && !photoFailed}<img class="photo" src={picture} alt="" width={size} height={size} fetchpriority="high" onerror={() => (photoFailed = true)} />{:else if wideFace && !wideFailed}<img class="photo crop" src={wideFace} alt="" width={size} height={size} onerror={() => (wideFailed = true)} />{:else}<div class="photo none" aria-hidden="true" data-testid="artist-photo-placeholder"><ArtPlaceholder name={hero?.name ?? ''} shape="circle" /></div>{/if}
-{/snippet}
-
-{#snippet compactLine()}
-	<div class="cline">
-		<span class="c-photo">{@render photo(136)}</span>
-		<div class="c-words">
-			<h1 bind:this={nameEl}>{hero?.name}</h1>
-			{#if listenWords}<p class="c-line">{listenWords}</p>{/if}
-		</div>
-		{@render acts()}
-	</div>
-{/snippet}
-
-{#snippet slimBar()}
-	<!-- The slim bar: the main button and the name, tinted from the banner, once the name has scrolled away. -->
-	<div class="slimwrap">
-		<div class="slim" class:on={slimOn} style:--tint={(!minimal && tint) || undefined} data-testid="artist-slim-bar" aria-hidden={!slimOn} inert={!slimOn}>
-			{@render mainAct()}
-			<span class="slim-name">{hero?.name}</span>
-		</div>
-	</div>
-{/snippet}
-
-{#snippet libBits()}
-	{#if lib?.note || lib?.nextRelease}
-		<div class="libbits">
-			{#if lib?.note}<p class="quiet">{lib.note}</p>{/if}
-			{#if lib?.nextRelease}<p class="quiet" data-testid="artist-next">{t('music.nextAlbum', { date: lib.nextRelease })}</p>{/if}
-		</div>
+	<!-- Harbor: the main button is in HarborArtistTop; these follow it. -->
+	{#if lib?.onAsk && !lib.staff}<ActionButton icon="plus" label={t('music.askForAlbums')} primary onclick={lib.onAsk} data-testid="ask-albums" />{/if}
+	{#if titleId && !lib}<ActionButton icon="library" label={t('music.openInLibrary')} primary href={to(`/library/${titleId}`)} />{/if}
+	{#if titleId}<FollowButton {titleId} kind="artist" />{/if}
+	{#if titleId && manage}
+		<TitleInfoMenu titleId={titleId} askers={[]} items={artistMenu} search={(lib?.missing ?? 0) > 0} label={t('discover.titlePage.moreActions')} caption={t('discover.titlePage.more')} />
 	{/if}
 {/snippet}
 
@@ -629,12 +473,14 @@
 		{@render loading()}
 	{:else}
 		{#if data?.top.length}<ArtistTopSongs {songs} {mbid} items={songItems} year={yearOf} bind:badArt />{/if}
-		{@render essentialRow()}
-		{@render kindRows()}
-		{@render storeDisco()}
+		{#if !lib}<!-- Harbor: in the library their albums have a tab of their own. -->
+			{@render essentialRow()}
+			{@render kindRows()}
+			{@render storeDisco()}
+		{/if}
 		{@render soonRow()}
 		{@render videos()}
-		{#if data}<ArtistStats {listen} {missing} {mayAsk} {manage} {titleId} {allAsked} bind:confirmAll {askingAll} onask={askAllMissing} />{/if}
+		{#if data && !lib}<ArtistStats {listen} {missing} {mayAsk} {manage} {titleId} {allAsked} bind:confirmAll {askingAll} onask={askAllMissing} />{/if}
 		{@render appearsOn()}
 		{@render relatedRow()}
 		{#if hero}<ArtistAbout bind:open={aboutOpen} {hero} {picture} {wideFace} {wideFailed} {photoFailed} {listen} {listenWords} {catalog} {genres} />{/if}
@@ -642,16 +488,17 @@
 	{@render similarRow()}
 {/snippet}
 
-<div class="artist" class:tinted={!!pageTint} class:minimal style={pageTint ? `--ar-bg:${pageTint.bg};--ar-soft:${pageTint.soft}` : undefined}>
+<div class="artist tp harbor-artist">
 	{#if error && !hero}<LoadError hasData={false} message={error} network={errorNet} onretry={load} {busy} />{/if}
 	<PageLoader loading={!hero && !error} cached={fromCache} label={t('music.loadingThisArtist')} onretry={load}>
 		{#if hero}
-			{#if !minimal}<ArtistHeroBanner {mbid} ready={!!hero && hero.mbid === mbid} list={heroList} {picture} backgrounds={art.backgrounds ?? []} {gone} bind:box={heroBox} onimage={heroLoaded} />{/if}
-			{@render slimBar()}
-			{@render compactLine()}
-			{@render libBits()}
-
-			{#if titleId}<TitleTabs tabs={artistTabs} value={tabNow} onchange={(v) => (artistTab = v)} testid="artist-tabs" />{/if}
+			<HarborArtistTop
+				name={hero.name} photo={picture && !photoFailed ? picture : (wideFace ?? undefined)} wide={wideFace ?? ''} genres={(data?.genres ?? []).slice(0, 2).join(', ')} since={catalog?.since}
+				note={lib?.note} story={lib?.story} missing={lib?.staff ? lib.missing : 0} onget={lib?.onSearch}
+				get={!titleId && (manage || mayAsk) ? { label: manage ? 'Get their albums' : 'Ask for them', done: !!lookup?.ask, off: !lookup, press: () => askAlbum() } : null}
+				actions={acts} onbroken={() => (photoFailed = true)}
+			/>
+			{#if titleId}<HarborTitleTabs tabs={artistTabs} value={tabNow} kind="artist" fallback="library" onchange={(v) => (artistTab = v as TitleTab)} />{/if}
 			{#if titleId && tabNow !== 'overview'}
 				<ArtistLibraryTab {titleId} {manage} stamp={lib?.stamp} tab={tabNow} ondeleted={() => (lib ? void goto(to('/library?kind=artist')) : location.reload())} />
 			{:else}
@@ -673,47 +520,8 @@
 {/if}
 
 <style>
-	/* Windows opened on a tinted artist page get a solid tinted background; the page's see-through surfaces stay inside them. */
-	.artist.tinted :global(.ui-sheet) { background: radial-gradient(120% 70% at 50% 0%, color-mix(in srgb, var(--ar-bg, #2a2c33) 85%, #fff 6%), color-mix(in srgb, var(--ar-bg, #1b1c20) 55%, #050506) 70%); }
-	.artist.tinted { --ok: #30d158; --fail: #ff6961; --fail-text: #ff6961; --accent-text: #fff; --text: #fff; --bg: var(--ar-bg); --text-muted: var(--ar-soft); --surface-1: rgb(255 255 255 / 8%); --surface-2: rgb(255 255 255 / 12%); --border: rgb(255 255 255 / 14%); --line: rgb(255 255 255 / 14%); color: #fff; color-scheme: dark; }
 	.artist { --music-item: max(168px, calc((100vw - 96px) / 7.2)); --gap: 40px; display: flex; flex-direction: column; gap: var(--gap); padding-bottom: 48px; min-width: 0; }
-	h1 { margin: 0; font-family: var(--font-display); font-weight: 800; line-height: 1; letter-spacing: -.03em; text-wrap: balance; overflow-wrap: anywhere; }
 	h2 { margin: 0; font: var(--t-title2); }
-	.quiet { margin: 0; color: var(--text-muted); font: var(--t-subhead); }
-
-	.cline { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: end; gap: 20px; margin-top: calc(var(--gap) * -1 - 52px); position: relative; z-index: 1; }
-	.c-photo { --photo: 136px; display: block; }
-	.photo { width: var(--photo); height: var(--photo); border-radius: 50%; object-fit: cover; flex: none; background: #1c1d21; box-shadow: 0 12px 32px color-mix(in srgb, var(--shade, #000) 35%, transparent), 0 0 0 4px var(--bg); }
-	.photo.crop { object-position: 50% 22%; }
-	.photo.none { position: relative; overflow: hidden; }
-	.c-words { display: flex; flex-direction: column; gap: 4px; min-width: 0; padding-bottom: 8px; }
-	.c-words h1 { font-size: clamp(30px, 3vw, 40px); color: var(--text); }
-	.c-line { margin: 0; color: var(--text-muted); font: 600 15px/1.3 var(--font-ui); font-variant-numeric: tabular-nums; }
-	.cline .acts { padding-bottom: 8px; }
-
-	.acts { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-	:global(html:not([data-theme='dark'])) .cline .acts :global(.ui-act), :global(html:not([data-theme='dark'])) .cline .acts :global(.ui-pop > .trigger) { background: color-mix(in srgb, var(--text) 7%, transparent); border-color: var(--line); color: var(--text); backdrop-filter: none; -webkit-backdrop-filter: none; }
-	:global(html:not([data-theme='dark'])) .cline .acts :global(.ui-act.primary), :global(html:not([data-theme='dark'])) .cline .acts :global(.ui-act[aria-pressed='true']) { background: var(--text); border-color: var(--text); color: var(--bg); }
-	:global(html:not([data-theme='dark'])) .cline .acts :global(.ui-act:focus-visible) { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--text); }
-
-	.slimwrap { position: sticky; top: var(--topbar); z-index: 25; height: 0; margin-bottom: calc(var(--gap) * -1); transition: transform var(--bar-glide); }
-	:global(html.bar-hidden) .slimwrap { transform: translateY(calc(-1 * var(--topbar))); }
-	.slim { --tint: #3a3d44; position: absolute; top: 0; left: calc(var(--gutter) * -1); right: calc(var(--gutter) * -1); display: flex; align-items: center; gap: 14px; height: 64px; padding: 0 var(--gutter); box-sizing: border-box; background: color-mix(in srgb, var(--tint) 45%, #0b0c0f); color: #fff; box-shadow: 0 8px 24px color-mix(in srgb, var(--shade, #000) 22%, transparent); opacity: 0; translate: 0 -8px; pointer-events: none; transition: opacity var(--dur) var(--ease-out), translate var(--dur) var(--ease-out); }
-	/* Minimal: no banner, so the row is a plain header under the top bar, and the slim bar takes the theme. */
-	.artist.minimal .cline { margin-top: 0; padding-top: 8px; }
-	.artist.minimal .photo { box-shadow: 0 4px 12px color-mix(in srgb, var(--shade, #000) 18%, transparent), 0 0 0 4px var(--bg); }
-	.artist.minimal .slim { background: var(--bg); color: var(--text); border-bottom: 1px solid var(--line); box-shadow: none; }
-	:global(html:not([data-theme='dark'])) .artist.minimal .slim :global(.ui-act.primary) { background: var(--text); border-color: var(--text); color: var(--bg); box-shadow: none; }
-	.slim.on { opacity: 1; translate: 0 0; pointer-events: auto; }
-	/* Ultrawide: the top bar spans the workspace, so the slim bar paints its colour and shadow out to the same edges (paint only). */
-	@media (min-width: 2100px) {
-		.slim { border-image: linear-gradient(to top, transparent, color-mix(in srgb, var(--shade, #000) 7%, transparent) 12px, color-mix(in srgb, var(--shade, #000) 22%, transparent) 30px, color-mix(in srgb, var(--tint) 45%, #0b0c0f) 30px) fill 0 / 0 / 0 100vw 30px; box-shadow: none; }
-		.artist.minimal .slim { border-image: linear-gradient(to top, transparent 30px, var(--line) 30px 31px, var(--bg) 31px) fill 0 / 0 / 0 100vw 30px; box-shadow: none; }
-	}
-	.slim-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 700 22px/1.1 var(--font-display); letter-spacing: -.01em; }
-	@media (prefers-reduced-motion: reduce) { .slim, .slimwrap { transition: none; translate: none; } }
-
-	.libbits { display: flex; flex-direction: column; gap: 8px; margin-top: calc(var(--gap) * -1 + 16px); }
 
 	.block { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 	.cov { position: relative; display: block; flex: none; width: 48px; height: 48px; overflow: hidden; border-radius: var(--r-sm); background: var(--surface-2); }
@@ -733,16 +541,6 @@
 
 	@media (max-width: 767px) {
 		.artist { --music-item: calc((100cqi - var(--shelf-gap, 12px)) / 2.3); --gap: 32px; }
-		.cline { grid-template-columns: minmax(0, 1fr); justify-items: center; text-align: center; gap: 12px; margin-top: calc(var(--gap) * -1 - 56px); }
-		.c-photo { --photo: 112px; }
-		.c-words { align-items: center; padding: 0; }
-		.c-words h1 { font-size: clamp(28px, 8.4vw, 36px); }
-		.cline .acts { justify-content: center; padding: 0; }
-		.slimwrap { top: 0; }
-		:global(html.bar-hidden) .slimwrap { transform: none; }
-		.slim { height: 56px; gap: 12px; }
-		.slim-name { font-size: 18px; }
-		.slim :global(.ui-act.primary) { height: 38px; padding: 0 14px 0 12px; font-size: 14px; }
 		.grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 		.sk-songs { grid-template-columns: minmax(0, 1fr); }
 	}

@@ -16,17 +16,6 @@ export function alertsShown(alerts: TowerAlert[], hidden: Hidden, now: number): 
 	return alerts.filter((a) => a.level === 'red' || !(hidden[a.key] > now));
 }
 
-/** towerWords is the line next to "TOWER": all fine, 1 problem, or N things need a look. */
-export function towerWords(shown: TowerAlert[], upSince: string | null, now: Date): { tone: 'ok' | 'bad'; text: string } {
-	if (shown.length === 0) {
-		const up = Date.parse(upSince ?? '');
-		if (!up) return { tone: 'ok', text: 'All fine' };
-		const days = Math.floor((now.getTime() - up) / 86_400_000);
-		return { tone: 'ok', text: `All fine · on for ${days < 1 ? 'less than a day' : days === 1 ? '1 day' : `${days} days`}` };
-	}
-	return { tone: 'bad', text: shown.length === 1 ? '1 problem' : `${shown.length} things need a look` };
-}
-
 /** dropHidden forgets day-hides that ran out, so the store stays small. */
 export function dropHidden(hidden: Hidden, now: number): Hidden {
 	const out: Hidden = {};

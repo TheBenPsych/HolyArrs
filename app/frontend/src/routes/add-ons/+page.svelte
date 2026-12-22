@@ -476,7 +476,7 @@
 				{#if vw < 768}{@render addBtn()}{/if}
 				{#if vw < 768}{@render pageTools()}{/if}
 			</div>
-			<SegBar label={t('plugins.tabsLabel')} testid="plugins-tabs" bind:value={tab} options={[{ id: 'all', label: t('plugins.tabAll') }, ...cats.map((c) => ({ id: `cat:${c}`, label: categoryLabel(c) }))]} />
+			{#if cats.length}<!-- Harbor: nothing to choose from until there are categories --><SegBar label={t('plugins.tabsLabel')} testid="plugins-tabs" bind:value={tab} options={[{ id: 'all', label: t('plugins.tabAll') }, ...cats.map((c) => ({ id: `cat:${c}`, label: categoryLabel(c) }))]} />{/if}
 			<div class="plist" id="h-plugins" tabindex="-1" role="region" aria-label={t('plugins.listLabel')}>
 				{#if all.length === 0}
 					<EmptyState icon="grid" title={t('plugins.none')} text={t('plugins.noneText')} />

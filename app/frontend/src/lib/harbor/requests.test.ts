@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Ask } from '#lib/core/types.ts';
 import type { BoardCard } from './board.ts';
-import { parseReqTab, requestsTitle, stepLimit, track, underTitle, usedWords, weekNote, weekStart } from './requests.ts';
+import { parseReqTab, requestsTitle, stepLimit, storyOf, track, underTitle, usedWords, weekNote, weekStart } from './requests.ts';
 
 const now = new Date('2026-12-23T18:00:00'); // a Wednesday
 const ask = (o: Partial<Ask>): Ask => ({ id: 1, kind: 'movie', tmdb_id: '1', name: 'x', state: 'approved', state_label: '', asked_by: { id: 2, name: 'Sam' }, asked_at: '2026-12-22T10:00:00', people: [], auto_approved: false, mine: false, ...o }) as Ask;
@@ -46,5 +46,26 @@ describe('Requests page', () => {
 		expect(stepLimit(1, -1)).toBe(1);
 		expect(stepLimit(20, 1)).toBe(0);
 		expect(stepLimit(0, -1)).toBe(10);
+	});
+});
+
+describe('the story of one request', () => {
+	const at = new Date('2026-12-21T15:00:00');
+	const one = (o: Partial<Ask>): Ask => ({ id: 1, kind: 'movie', name: 'Heat', state: 'asked', asked_by: { id: 2, name: 'Sam' }, asked_at: '2026-12-16T10:00:00', people: [{ id: 2, name: 'Sam', asked_at: '' }, { id: 3, name: 'Mom', asked_at: '' }], auto_approved: false, mine: false, ...o }) as Ask;
+	it('starts with who asked and waits for a yes', () => {
+		expect(storyOf(one({}), undefined, at)).toEqual([
+			{ name: 'Sam asked', sub: 'December 16. Mom wants it too', at: 'done' },
+			{ name: 'Waiting for a yes', sub: '', at: 'here' }
+		]);
+	});
+	it('says yesterday instead of a date', () => {
+		expect(storyOf(one({ asked_at: '2026-12-20T22:00:00', people: [] }), undefined, at)[0].sub).toBe('Yesterday');
+	});
+	it('says who turned it down and why', () => {
+		expect(storyOf(one({ state: 'turned_down', decided_by: { id: 1, name: 'Ben' }, decided_at: '2026-12-17T10:00:00', note: 'We have it' }), undefined, at)[1]).toMatchObject({ name: 'Turned down', sub: 'Ben, December 17: We have it', at: 'bad' });
+	});
+	it('goes on with the stops after a yes', () => {
+		const s = storyOf(one({ state: 'approved', decided_by: { id: 1, name: 'Ben' }, decided_at: '2026-12-17T10:00:00' }), undefined, at);
+		expect(s.map((x) => x.name)).toEqual(['Sam asked', 'Approved', 'Looking for a copy', 'Download', 'On Glowfin']);
 	});
 });

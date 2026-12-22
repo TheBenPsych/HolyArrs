@@ -14,6 +14,7 @@
 	import { ApiError, api, message } from '#lib/core/api.ts';
 	import { session, type SignInResult } from '#lib/core/session.svelte.ts';
 	import './discreet.css';
+	import '../harbor-door.css'; // Harbor
 
 	const MIN_LENGTH = $derived(session.s.minPassword);
 	let name = $state('');

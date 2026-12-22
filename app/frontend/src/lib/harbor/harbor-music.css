@@ -1,0 +1,73 @@
+/* The artist and album pages in the tide look (redesign 4, batch 5). As with
+   harbor-title.css, HolyArrs's working parts stay; this file gives them
+   Harbor's panels, sizes and plain marks. Scoped to the two pages. */
+
+:is(div, article).harbor-artist { --gap: 24px; --music-item: 158px; }
+.harbor-artist > [data-testid='own-tabs'] { margin-top: 4px; }
+.harbor-artist .al { margin-top: 0; }
+
+/* Albums: "Albums 12" over the covers; the filters stand on the right. */
+.harbor-artist .al .sect-head { justify-content: flex-end; min-height: 0; margin: 0; }
+.harbor-artist .al .sect-head .section-head { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.harbor-artist .al .sect-head .chips { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; width: 100%; margin: 0; }
+.harbor-artist .al .sect-head .chips > :last-child { margin-inline-start: auto; }
+.harbor-artist .al .group-label { margin: 22px 0 12px; color: var(--text); font: 500 var(--fs-4)/1.3 var(--font-ui); letter-spacing: 0; text-transform: none; }
+.harbor-artist .al .sect-head + .group-label { margin-top: 14px; }
+.harbor-artist .al .group-label span { margin-inline-start: 6px; color: var(--text-muted); font: 400 var(--fs-2)/1.3 var(--font-ui); opacity: 1; }
+.harbor-artist .al .list { gap: 0; padding: 4px 0; border-radius: var(--r-c); background: var(--surface-1); overflow: hidden; }
+
+/* Songs: one panel, thin lines, no boxes. */
+.harbor-songs .tracks { padding: 6px 20px; border-radius: var(--r-c); background: var(--surface-1); }
+:is(.harbor-songs, .harbor-artist .al) .trk { min-height: 48px; border-radius: 0; font: 400 var(--fs-3)/1.3 var(--font-ui); }
+.harbor-songs .trk { padding: 0; }
+.harbor-songs .trk + .trk { border-top: 1px solid var(--line); }
+.harbor-songs .trk:hover { background: none; }
+:is(.harbor-songs, .harbor-artist .al) :is(.trk-n, .trk-len) { color: var(--text-muted); font: 400 var(--fs-2)/1.3 var(--font-ui); font-variant-numeric: tabular-nums; }
+.harbor-songs .trk-n { text-align: start; }
+:is(.harbor-songs, .harbor-artist .al) .trk [data-testid='status-label'] { height: auto; padding: 0; border: 0; background: none; box-shadow: none; font: 400 var(--fs-2)/1.2 var(--font-ui); }
+:is(.harbor-songs, .harbor-artist .al) .trk .label { color: var(--text-muted); }
+:is(.harbor-songs, .harbor-artist .al) .trk .label.missing { color: var(--wait-text); }
+:is(.harbor-songs, .harbor-artist .al) .trk .label.downloading { color: var(--accent-text); }
+:is(.harbor-songs, .harbor-artist .al) .trk .label.failed { color: var(--fail-text); }
+.harbor-songs .count { margin: 0 0 10px; color: var(--text-muted); font: 400 var(--fs-2)/1.4 var(--font-ui); }
+/* What is wrong with a song stands before its length, so the lengths line up. */
+.harbor-songs .trk .trk-st { order: 1; }
+.harbor-songs .trk .trk-len { order: 2; }
+.harbor-songs .trk > :is(.rowicon, [data-testid='delete-track'], .mark) { order: 3; }
+
+@media (hover: hover) {
+	.harbor-songs .trk .rowicon, .harbor-songs .trk [data-testid='delete-track'] { opacity: 0; }
+	.harbor-songs .trk:is(:hover, :focus-within) :is(.rowicon, [data-testid='delete-track']) { opacity: 1; }
+}
+
+/* About: who they are first, then their songs, videos and the like. */
+.harbor-artist > :is([data-testid='harbor-artist-top'], [data-testid='own-tabs']) { order: -2; }
+.harbor-artist > .about { order: -1; }
+.harbor-artist.harbor-artist :is(h2, .ui-shelf h2, .ui-shelf h3), .harbor-songs h2 { font: 500 var(--fs-4)/1.3 var(--font-ui); letter-spacing: 0; text-transform: none; }
+.harbor-artist .about h2 { display: none; }
+.harbor-artist .about .acard { display: block; height: auto; padding: 20px 22px; border-radius: var(--r-c); background: var(--surface-1); color: var(--text); box-shadow: none; translate: none; }
+.harbor-artist .about .acard::after { content: none; }
+.harbor-artist .about :is(.ab-frame, .a-none, .a-glow, .disc) { display: none; }
+.harbor-artist .about .a-foot { position: static; gap: 6px; }
+.harbor-artist .about .a-lis { order: 2; color: var(--text-muted); font: 400 var(--fs-2)/1.4 var(--font-ui); letter-spacing: 0; text-transform: none; opacity: 1; }
+.harbor-artist .about .a-bio { color: var(--text); font: 400 var(--fs-3)/1.6 var(--font-ui); text-shadow: none; -webkit-line-clamp: 4; line-clamp: 4; }
+.harbor-artist .about .a-more { order: 3; margin-top: 8px; padding: 12px 15px; border-radius: var(--r-b); background: var(--surface-2); box-shadow: none; backdrop-filter: none; font: 500 var(--fs-2)/1.1 var(--font-ui); }
+.harbor-artist .about .acard:hover .a-more { background: var(--surface-3); }
+.harbor-artist .stats { align-items: flex-start; padding: 0; border: 0; text-align: start; }
+.harbor-artist .stats .st1 { justify-content: flex-start; font: 400 var(--fs-3)/1.4 var(--font-ui); }
+.harbor-artist .song { border-radius: var(--r-b); translate: none; }
+.harbor-artist .song:is(:hover, :focus-within) { background: var(--surface-1); box-shadow: none; }
+.harbor-artist .song :is(.num, .s-album, .s-len) { font: 400 var(--fs-2)/1.3 var(--font-ui); }
+.harbor-artist .song .s-name { font: 500 var(--fs-3)/1.3 var(--font-ui); }
+.harbor-artist .soon li { padding: 12px; border-radius: var(--r-c); background: var(--surface-1); }
+.harbor-artist .soon-words .s-name { color: var(--text); font: 500 var(--fs-3)/1.3 var(--font-ui); text-decoration: none; }
+.harbor-artist .soon-words .s-album { color: var(--text-muted); font: 400 var(--fs-2)/1.3 var(--font-ui); }
+
+@media (max-width: 767px) {
+	:is(div, article).harbor-artist { --gap: 20px; --music-item: calc((100cqi - 14px) / 2.3); }
+	.harbor-songs .tracks { padding: 4px 16px; }
+	.harbor-artist .sect-head .chips { justify-content: space-between; width: 100%; margin-top: 4px; }
+	.harbor-artist .sect-head .chips .group { gap: 4px; }
+	.harbor-artist .sect-head .chips button { padding-inline: 9px; }
+	.harbor-artist .about .acard { padding: 16px; }
+}

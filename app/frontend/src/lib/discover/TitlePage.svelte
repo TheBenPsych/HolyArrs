@@ -3,7 +3,6 @@
 	import { pluginPages, titleSections, withPluginActions, type PluginCard, type PluginPageEntry } from '#lib/ui/plugin-cards.ts';
 	import { t, appLocale, lang as appLang } from '#lib/core/i18n/i18n.svelte.ts';
 	import '#lib/ui/title-page.css';
-	import '#lib/harbor/harbor-title.css'; // Harbor
 	import { serverWords } from '#lib/core/i18n/server-words.ts';
 	import { countryName, langName, statusWord } from './title-words.ts';
 	import PageLoader from '#lib/ui/PageLoader.svelte';
@@ -626,7 +625,7 @@
 			<LoadError hasData={false} message={t('discover.titlePage.couldNotLoadThis2')} onretry={() => libraryId && void own.loadOwned(libraryId)} />
 		{/if}
 		{#if owned}
-			<HarborTitleTabs tabs={ownTabs} value={harborTab} show={owned.kind === 'show'} onchange={openHarborTab} fallback={owned.kind === 'show' ? 'library' : own.defaultTab} />
+			<HarborTitleTabs tabs={ownTabs} value={harborTab} kind={owned.kind === 'show' ? 'show' : 'movie'} onchange={openHarborTab} fallback={owned.kind === 'show' ? 'library' : own.defaultTab} />
 			<NoDownloaderNote kind={owned.no_downloader} {manage} />
 			<!-- Harbor: the Subtitles tab is Harbor's own; the other tabs open HolyArrs's panes. -->
 			{#if harborTab === 'subtitles'}<HarborSubsTab titleId={owned.id} name={owned.name} movie={owned.kind !== 'show'} />{/if}

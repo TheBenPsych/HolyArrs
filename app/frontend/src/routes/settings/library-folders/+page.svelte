@@ -518,6 +518,8 @@
 				<IconButton icon="folderMove" label={t('settings.libraryFolders.changePathOf', { path: f.path })} type="button" tooltip={false} disabled={busyId === f.id} aria-expanded={moving === f.id} onclick={() => openMove(f)} />
 				<IconButton icon="trash" label={t('settings.libraryFolders.removePath', { path: f.path })} type="button" tooltip={false} disabled={busyId === f.id} onclick={() => remove(f)} />
 			</div>
+			<!-- Harbor: these four lines per folder open on a press, so the list itself stays short. -->
+			<details class="more"><summary>More for this folder</summary>
 			{#if canEdit || f.new_title_tags?.length}
 				<div class="nt" data-testid="folder-tags">
 					<label class="ql" for="nt-{f.id}">{t('settings.libraryFolders.newTags')}</label>
@@ -566,6 +568,7 @@
 					</div>
 				</div>
 			{/if}
+			</details>
 			{#if moving === f.id}
 				<form class="mv" onsubmit={(e) => (e.preventDefault(), changePath(f))} aria-label={t('settings.libraryFolders.changePath')}>
 					<label for="mv-{f.id}">{t('settings.libraryFolders.newPath')}</label>

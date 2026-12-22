@@ -1,11 +1,13 @@
-<!-- Harbor: Drop folders (Ben 2026-11-30). One for every kind: Music, Books,
-     Manga and Movies and shows. Put files in and Harbor names and files them;
-     anything it can't work out waits here with a question. -->
+<!-- Harbor: Drop folders (Ben 2026-11-30; redrawn in redesign 4, batch 6).
+     One for every kind: Music, Books, Manga and Movies and shows. Put files in
+     and Harbor names and files them; anything it can't work out waits here
+     with a question. -->
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import './harbor-tower.css';
+	import HarborTitle from './HarborTitle.svelte';
 	import Icon from '#lib/ui/Icon.svelte';
 	import { api, message } from '#lib/core/api.ts';
-	import { to } from '#lib/core/paths.ts';
 	import { toasts } from '#lib/core/toasts.svelte.ts';
 	import type { DropCard } from './media.ts';
 
@@ -15,8 +17,10 @@
 	let busy = $state('');
 
 	const ICON = { music: 'music', books: 'library', manga: 'image', video: 'film' } as const;
-	const COLOR = { music: 'var(--sea-music)', books: 'var(--sea-books)', manga: 'var(--sea-manga)', video: 'var(--accent)' } as const;
 	const ASK = { music: 'Artist - Song', books: 'Author - Book name', manga: 'Manga title', video: '' } as const;
+
+	const asking = $derived((drops ?? []).reduce((n, d) => n + d.needs.length, 0));
+	const title = $derived(!asking ? 'Drop folders' : asking === 1 ? 'One file needs a name from you' : `${asking} files need a name from you`);
 
 	async function load() {
 		failed = '';
@@ -45,63 +49,59 @@
 	}
 </script>
 
-<section class="hm-page" data-testid="harbor-drops">
-	<nav><a class="hm-link hm-small" href={to('/tower')}><Icon name="chevronLeft" size={14} /> Tower</a></nav>
-	<header class="hm-top">
-		<span class="hm-ico" aria-hidden="true"><Icon name="inbox" size={22} /></span>
-		<div class="hm-grow">
-			<h1>Drop folders</h1>
-			<span class="hm-sub">Put files in a Drop folder on Tower and Harbor names and files them. Anything it can't work out waits here.</span>
-		</div>
-		<button type="button" class="hm-btn" onclick={() => void load()}><Icon name="refresh" size={16} />Look again</button>
-	</header>
+<section class="tw" aria-label="Drop folders" data-testid="harbor-drops">
+	<HarborTitle {title} sub="Put files in a Drop folder on Tower and Harbor names them and puts them where they belong.">
+		{#snippet actions()}<button type="button" class="hb-btn" onclick={() => void load()}><Icon name="refresh" size={17} />Look again</button>{/snippet}
+	</HarborTitle>
 
 	{#if failed}
-		<div class="hm-card"><p class="hm-empty">{failed}</p></div>
+		<div class="hb-empty"><b>Harbor could not look in the Drop folders</b>{failed}</div>
 	{:else if !drops}
-		<p class="hm-note">Loading…</p>
+		<p class="hb-empty" aria-busy="true">Looking in the Drop folders…</p>
 	{:else}
-		<div class="hm-two dr-grid">
+		<div class="hb-deck">
 			{#each drops as d (d.kind)}
-				<div class="hm-card" data-testid="drop-{d.kind}">
-					<div class="hm-card-h">
-						<span class="hm-hic" style:--hm-c={COLOR[d.kind]}><Icon name={ICON[d.kind]} size={16} /></span>
+				<article data-testid="drop-{d.kind}">
+					<span class="hb-sq" class:calm={!d.needs.length}><Icon name={ICON[d.kind]} size={20} /></span>
+					<div class="g">
 						<h2>{d.name}</h2>
-						<span class="hm-muted hm-small" style="margin-inline-start:auto">{d.folder ? `Media/${d.folder}` : ''}</span>
-					</div>
-					<div class="hm-rows">
-						{#if d.error}<p class="hm-empty">{d.error}</p>{/if}
-						{#if d.waiting}<div class="hm-row"><span class="hm-st amber"><i></i>{d.waiting} {d.waiting === 1 ? 'file' : 'files'} waiting to be sorted</span></div>{/if}
+						<p>{d.folder ? `Folder Media/${d.folder}. ` : ''}{d.note ?? ''}</p>
+						{#if d.error}<p class="bad">{d.error}</p>
+						{:else if d.waiting}<p class="here">{d.waiting} {d.waiting === 1 ? 'file is' : 'files are'} being sorted now.</p>
+						{:else if !d.needs.length && !d.sorted.length}<p>Empty right now.</p>{/if}
 						{#each d.needs as f (f)}
-							<div class="hm-row dr-ask">
-								<span class="hm-t"><b title={f}>{f}</b><span>Harbor couldn't work this one out. What is it?</span></span>
+							<form onsubmit={(e) => (e.preventDefault(), void tell(d.kind, f))}>
+								<p><b>{f}</b>Harbor could not work this one out. What is it?</p>
 								{#if ASK[d.kind]}
-									<form class="hm-tools" onsubmit={(e) => (e.preventDefault(), void tell(d.kind, f))}>
-										<input class="hm-input" placeholder={ASK[d.kind]} aria-label="What is {f}?" bind:value={answers[d.kind + f]} />
-										<button type="submit" class="hm-btn sm primary" disabled={busy === d.kind + f || !(answers[d.kind + f] ?? '').trim()}>File it</button>
-									</form>
+									<input placeholder={ASK[d.kind]} aria-label="What is {f}?" bind:value={answers[d.kind + f]} />
+									<button type="submit" class="hb-btn y" disabled={busy === d.kind + f || !(answers[d.kind + f] ?? '').trim()}>File it</button>
 								{/if}
-							</div>
+							</form>
 						{/each}
-						{#each d.sorted.slice(0, 6) as s, i (i)}
-							<div class="hm-row"><span class="hm-st"><i></i></span><span class="hm-t"><span>{s.text}</span></span></div>
-						{/each}
-						{#if !d.error && !d.waiting && !d.needs.length && !d.sorted.length}<p class="hm-empty">Empty. Nothing waiting.</p>{/if}
+						{#if d.sorted.length}<ul>{#each d.sorted.slice(0, 6) as s, i (i)}<li>{s.text}</li>{/each}</ul>{/if}
 					</div>
-					{#if d.note}<p class="hm-note dr-note">{d.note}</p>{/if}
-				</div>
+				</article>
 			{/each}
 		</div>
 	{/if}
 </section>
 
 <style>
-	.dr-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-	.dr-ask { flex-wrap: wrap; }
-	.dr-ask form { flex: 1 1 260px; }
-	.dr-ask .hm-input { flex: 1; min-width: 0; height: 34px; }
-	.dr-note { padding: 10px 18px 14px; border-top: 1px solid var(--line); }
-	@media (max-width: 1100px) {
-		.dr-grid { grid-template-columns: minmax(0, 1fr); }
-	}
+	article { display: flex; align-items: flex-start; gap: 16px; padding: 20px 0; }
+	article:first-child { padding-top: 4px; }
+	article:last-child { padding-bottom: 4px; }
+	article + article { border-top: 1px solid var(--line); }
+	.hb-sq.calm { background: var(--accent-soft); color: var(--accent-text); }
+	.g { flex: 1; min-width: 0; }
+	h2 { margin: 0; font: 500 var(--fs-4)/1.3 var(--font-ui); }
+	.g p { margin: 3px 0 0; max-width: 76ch; color: var(--text-muted); font: 400 var(--fs-2)/1.5 var(--font-ui); overflow-wrap: anywhere; }
+	.g .bad { color: var(--fail-text); }
+	.g .here { color: var(--accent-text); }
+	form { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 12px; padding: 14px 16px; border-radius: var(--r-b); background: var(--wait-soft); }
+	form p { flex: 1 1 100%; max-width: none; margin: 0; color: var(--text); }
+	form b { display: block; font: 500 var(--fs-3)/1.4 var(--font-ui); }
+	form input { flex: 1 1 220px; min-width: 0; height: 42px; padding: 0 14px; border: 0; border-radius: var(--r-b); background: var(--surface-1); color: var(--text); font: 400 var(--fs-3)/1.2 var(--font-ui); }
+	form input:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+	ul { display: grid; gap: 5px; margin: 10px 0 0; padding: 0; list-style: none; color: var(--text-muted); font: 400 var(--fs-2)/1.45 var(--font-ui); }
+	@media (max-width: 767px) { form .hb-btn { flex: 1 1 100%; } }
 </style>

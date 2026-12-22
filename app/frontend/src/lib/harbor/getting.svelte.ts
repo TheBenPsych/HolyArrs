@@ -2,8 +2,8 @@
 // title with the usual choices; an open title lets you change them first. The
 // cover changes at once and six seconds of Undo run before anything is sent
 // (say.svelte.ts), so an Undo costs nothing. People who look after the Library
-// add straight away; everyone else asks. Movies, shows, anime, music and manga
-// all go through here.
+// add straight away; everyone else asks. Movies, shows, anime, music, books
+// and manga all go through here.
 import { SvelteMap } from 'svelte/reactivity';
 import { api, message, ApiError } from '#lib/core/api.ts';
 import { session } from '#lib/core/session.svelte.ts';
@@ -23,7 +23,12 @@ export interface Choice {
 	picked: number[];
 	/** Other movies of the same series to get too (TMDB ids). */
 	also: string[];
+	/** Books: to read, to listen to, or both. */
+	format: 'both' | 'ebook' | 'audiobook';
 }
+
+/** Books and manga have no folder or quality rule to choose. */
+const plain = (c: Pick<Cover, 'kind'>) => c.kind === 'manga' || c.kind === 'book';
 
 const folderKind = (c: Pick<Cover, 'kind'>) => (c.kind === 'artist' ? 'artist' : c.kind === 'show' ? 'show' : 'movie');
 
@@ -67,8 +72,8 @@ export function createGetting(onsent: () => void) {
 
 	/** The usual folder and quality rule for a title. */
 	function usualOf(c: Pick<Cover, 'kind'>): { folderId: number; rulesId: number } {
-		if (c.kind === 'manga') return { folderId: 0, rulesId: 0 };
-		if (c.kind !== 'artist') return startChoices(usual, folders, rules, c.kind);
+		if (plain(c)) return { folderId: 0, rulesId: 0 };
+		if (c.kind !== 'artist') return startChoices(usual, folders, rules, c.kind as 'movie' | 'show');
 		const fs = foldersOf(c);
 		const f = fs.find((x) => x.health === 'ok') ?? fs[0];
 		const rs = rulesOf(c);
@@ -82,6 +87,10 @@ export function createGetting(onsent: () => void) {
 	async function send(c: Cover, o: Choice): Promise<'got' | 'asked'> {
 		if (c.kind === 'manga') {
 			await post('/harbor/manga/get', { title: c.name, on: c.on ?? [] });
+			return 'got';
+		}
+		if (c.kind === 'book') {
+			await post('/harbor/media/book/get', { key: c.bookKey, name: c.name, author: c.author, year: c.year, cover: c.art, format: o.format });
 			return 'got';
 		}
 		if (!manager) {
@@ -111,17 +120,17 @@ export function createGetting(onsent: () => void) {
 	/** Shows it as on its way (or asked for) at once, and sends it when the Undo runs out. */
 	async function get(c: Cover, choice?: Partial<Choice>) {
 		if (mine.has(c.key)) return;
-		mine.set(c.key, manager || c.kind === 'manga' ? 'got' : 'asked');
+		mine.set(c.key, manager || plain(c) ? 'got' : 'asked');
 		await ready();
-		if (manager && c.kind !== 'manga' && trouble) {
+		if (manager && !plain(c) && trouble) {
 			mine.delete(c.key);
 			toasts.push(`Could not get ${c.name}`, 'fail', { body: trouble });
 			return;
 		}
-		const o: Choice = { ...usualOf(c), what: 'all', picked: [], also: [], ...choice };
+		const o: Choice = { ...usualOf(c), what: 'all', picked: [], also: [], format: 'both', ...choice };
 		const n = o.also.length;
 		say({
-			text: `${manager || c.kind === 'manga' ? 'Getting' : 'Asking for'} ${c.name}${n ? ` and ${n} more` : ''}`,
+			text: `${manager || plain(c) ? 'Getting' : 'Asking for'} ${c.name}${n ? ` and ${n} more` : ''}`,
 			undo: () => void mine.delete(c.key),
 			commit: async () => {
 				try {

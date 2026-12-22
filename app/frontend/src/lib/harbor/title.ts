@@ -13,39 +13,6 @@ export type RingTone = 'mint' | 'sky' | 'pink' | 'amber' | 'faint';
 
 const RING_TONE: Record<BlockState, RingTone> = { complete: 'mint', coming: 'sky', gaps: 'pink', unaired: 'faint', skipped: 'faint' };
 
-export interface SeasonRing {
-	number: number;
-	name: string;
-	/** "28 of 28", "6 of 10 · 1 coming in", "Not out yet" */
-	words: string;
-	percent: number;
-	tone: RingTone;
-}
-
-/** seasonRing is one season as a ring that fills as its episodes arrive. */
-export function seasonRing(se: SeasonSummary): SeasonRing {
-	const name = se.number === 0 ? 'Specials' : `Season ${se.number}`;
-	const block = seasonBlock(se);
-	const total = se.aired > 0 ? se.aired : se.episodes;
-	const here = Math.min(se.in_library, Math.max(total, se.in_library));
-	const percent = total > 0 ? Math.round((here / total) * 100) : 0;
-	let words = total > 0 ? `${here} of ${total}` : 'Not out yet';
-	if ((se.downloading ?? 0) > 0) words += ` · ${se.downloading} coming in`;
-	else if (se.aired === 0 && se.episodes > 0) words = `${plural(se.episodes, 'episode')}, not out yet`;
-	else if (block.state === 'skipped') words += ' · not asked for';
-	// Specials are optional: a missing special is amber, not a gap.
-	const tone = se.number === 0 && block.state === 'gaps' ? 'amber' : RING_TONE[block.state];
-	return { number: se.number, name, words, percent, tone };
-}
-
-/** seasonRings lists the rings for a show: the seasons in order, then Specials when any are kept. */
-export function seasonRings(show?: ShowInfo | null): SeasonRing[] {
-	const seasons = show?.seasons ?? [];
-	const regular = seasons.filter((s) => s.number > 0).map(seasonRing);
-	const specials = seasons.find((s) => s.number === 0 && s.in_library > 0);
-	return specials ? [...regular, seasonRing(specials)] : regular;
-}
-
 /**
  * focusSeason picks the season the episode strip shows: one with episodes
  * coming in, else the newest followed season with gaps, else the newest
@@ -84,73 +51,7 @@ export function pipRuns(se: SeasonSummary): PipRun[] {
 	return runs.filter((r) => r.n > 0);
 }
 
-export type EpisodeState = 'here' | 'coming' | 'later' | 'missing' | 'bad' | 'skipped';
-
-export interface EpisodeCard {
-	id: number;
-	number: number;
-	name: string;
-	state: EpisodeState;
-	/** "Here", "Coming in", "Out Saturday", "Missing" */
-	words: string;
-	still?: string;
-}
-
 const DAY = 86_400_000;
-
-/** outWords says when an episode airs: "Out today", "Out Saturday" (this week) or "Out Nov 6". */
-export function outWords(airDate: string | undefined, now = new Date()): string {
-	if (!airDate) return 'Not out yet';
-	const day = new Date(`${airDate.slice(0, 10)}T12:00:00`);
-	const today = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 12);
-	const days = Math.round((day.getTime() - today.getTime()) / DAY);
-	if (days <= 0) return 'Out today';
-	if (days === 1) return 'Out tomorrow';
-	if (days < 7) return `Out ${day.toLocaleDateString('en-US', { weekday: 'long' })}`;
-	return `Out ${day.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`;
-}
-
-export function episodeCard(ep: EpisodeView, now = new Date()): EpisodeCard {
-	const states = ep.slots.map((s) => s.state);
-	const has = (...xs: string[]) => states.some((s) => xs.includes(s));
-	const base = { id: ep.id, number: ep.episode, name: ep.name ? `E${ep.episode} ${ep.name}` : `E${ep.episode}`, still: ep.still };
-	const future = !!ep.air_date && new Date(`${ep.air_date.slice(0, 10)}T23:59:59`) > now;
-	if (has('in_library', 'better_wanted')) return { ...base, state: 'here', words: 'Here' };
-	if (has('downloading', 'importing', 'chosen', 'stalled')) return { ...base, state: 'coming', words: has('importing') ? 'Being filed' : 'Coming in' };
-	if (has('not_out_yet') || future) return { ...base, state: 'later', words: outWords(ep.air_date, now) };
-	if (!ep.keep_up_to_date || ep.dropped) return { ...base, state: 'skipped', words: 'Not asked for' };
-	if (has('failed', 'rejected', 'needs_a_decision')) return { ...base, state: 'bad', words: 'Needs a look' };
-	return { ...base, state: 'missing', words: 'Missing, Harbor is looking' };
-}
-
-export interface EpisodeStrip {
-	cards: EpisodeCard[];
-	/** "6 here · 1 coming in · 3 not out yet" */
-	summary: string;
-}
-
-/**
- * episodeStrip lays out a season as cards. With more than `max` episodes
- * it starts a couple before the first one that is not here, so what is
- * coming next is always in view.
- */
-export function episodeStrip(eps: EpisodeView[], now = new Date(), max = 8): EpisodeStrip {
-	const all = [...eps].sort((a, b) => a.episode - b.episode).map((e) => episodeCard(e, now));
-	const count = (s: EpisodeState) => all.filter((c) => c.state === s).length;
-	const parts = [
-		count('here') ? `${count('here')} here` : '',
-		count('coming') ? `${count('coming')} coming in` : '',
-		count('missing') + count('bad') ? `${count('missing') + count('bad')} missing` : '',
-		count('later') ? `${count('later')} not out yet` : '',
-		count('skipped') ? `${count('skipped')} not asked for` : ''
-	].filter(Boolean);
-	let start = 0;
-	if (all.length > max) {
-		const first = all.findIndex((c) => c.state !== 'here');
-		start = first < 0 ? all.length - max : Math.max(0, Math.min(first - 2, all.length - max));
-	}
-	return { cards: all.slice(start, start + max), summary: parts.join(' · ') };
-}
 
 /** "2024, movie, 2 hr 46 min, drama and adventure, PG-13": the one line of facts under a title's name. */
 export function factWords(xs: string[]): string {

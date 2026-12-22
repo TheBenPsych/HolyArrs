@@ -451,6 +451,12 @@
 	.lin { display: inline-flex; align-items: center; gap: 8px; color: var(--text-muted); }
 	.lact { display: flex; justify-content: flex-end; gap: 10px; }
 
+	/* A tablet, one card a line: the buttons sit beside the words. */
+	@media (min-width: 768px) and (max-width: 940px) {
+		.stuck { grid-template-columns: 60px minmax(0, 1fr) auto; align-items: center; }
+		.stuck .cover { width: 60px; }
+		.stuck .hb-acts { grid-column: 3; }
+	}
 	@media (max-width: 767px) {
 		header .hb-links { width: 100%; }
 		header .hb-btn { flex: 1; }

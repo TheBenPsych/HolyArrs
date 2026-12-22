@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { coverOf, factLine, freeOf, lengthWords, moodOn, notOutLine, rowEnd, seasonsLine, sizeLine, sizeOf, soonWords, standing, tabOfCover, toggleMood, whatOf, type Cover } from './finding.ts';
+import { coverOf, coverOfBook, factLine, freeOf, lengthWords, moodOn, notOutLine, rowEnd, seasonsLine, sizeLine, sizeOf, soonWords, standing, tabOfCover, toggleMood, whatOf, type Cover } from './finding.ts';
 import type { BoardCard } from './board.ts';
 
 const now = new Date('2026-12-21T18:00:00');
@@ -20,6 +20,13 @@ describe('what a cover says', () => {
 		expect(standing({ ...movie, was: 'here' }, { approver: true, whole: false }).words).toBe('Looking for a copy');
 		expect(standing({ ...movie, was: 'here' }, { approver: true, whole: true }).words).toBe('On Glowfin');
 		expect(standing(movie, { approver: true }).words).toBe('');
+	});
+	it('a book says who wrote it, and is known by its own key', () => {
+		const found = { key: 'ol:OL1W', name: 'Dune', author: 'Frank Herbert', year: 1965 };
+		expect(coverOfBook(found)).toMatchObject({ key: 'book:ol:OL1W', kind: 'book', was: 'new', bookKey: 'ol:OL1W' });
+		expect(coverOfBook({ ...found, have: 'b7' })).toMatchObject({ was: 'here', bookId: 'b7' });
+		expect(coverOfBook({ ...found, asked: 'Looking for a copy' }).was).toBe('approved');
+		expect(factLine(coverOfBook(found), null)).toMatch(/^Frank Herbert/);
 	});
 	it('reads a row item', () => {
 		const c = coverOf({ tmdb_id: '9', kind: 'show', name: 'Frieren', genres: ['Animation'], lang: 'ja', in_library: false, ask: { state: 'approved' } });

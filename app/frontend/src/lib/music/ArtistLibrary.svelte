@@ -31,6 +31,7 @@
 	import { ago, bytes } from '#lib/core/format.ts';
 	import type { AlbumSummary, DownloadRow, EventRecord, LibraryFolder, PickRulesView, TitleView } from '#lib/core/types.ts';
 	import { to } from '#lib/core/paths.ts';
+	import { HarborAlbumWall } from '#lib/harbor/index.ts'; // Harbor
 	import ArtistUnmatched from './ArtistUnmatched.svelte';
 	import AlbumFolderLink from './AlbumFolderLink.svelte';
 	import { refreshArtist } from './refresh.ts';
@@ -243,8 +244,6 @@
 			// Private windows: this visit only.
 		}
 	}
-	const coverFlag = (a: AlbumSummary): { text: string; tone: string } | null =>
-		!a.included ? null : a.in_library === 0 && a.missing > 0 ? { text: a.not_out_yet ? 'Not out yet' : 'Missing', tone: a.not_out_yet ? 'soon' : 'miss' } : a.missing > 0 && a.in_library > 0 ? { text: `${a.missing} songs missing`, tone: 'part' } : null;
 
 	// Album kinds: what counts for this artist, and what happens to albums MusicBrainz lists later. Saving brings the newly included albums in.
 	let kindsOpen = $state(false);
@@ -360,7 +359,7 @@
 
 {#if title}
 	{@const ti = title}
-	<div class="al" data-testid="artist-library">
+	<div class="al harbor-lib" data-testid="artist-library">
 		<div class="pane" data-testid="lib-pane" hidden={tab !== 'library'}>
 			<StatusCard kind={libKind} title={t('music.ofTracks', { have, total })} sub={libSub} facts={facts}>
 				<NoDownloaderNote kind={ti.no_downloader} {manage} />
@@ -390,23 +389,14 @@
 			<div class="sect-head">
 				<h3 class="section-head">{t('music.releases')}</h3>
 				<FilterChips options={leftOut ? [{ value: 'included', label: t('music.included') }, { value: 'left_out', label: t('music.notIncluded2', { n: leftOut }) }, { value: 'all', label: t('music.all', { n: albums.length }) }] : []} value={show} label={t('music.releasesShown')} onchange={(v) => (show = v)}>
-					{#snippet end()}<span class="al-view" role="group" aria-label="Show albums as"><button type="button" class:on={view === 'covers'} aria-pressed={view === 'covers'} onclick={() => setView('covers')}>Covers</button><button type="button" class:on={view === 'list'} aria-pressed={view === 'list'} onclick={() => setView('list')}>List</button></span><!-- Harbor: covers or list -->{#if view === 'list'}<PillButton small onclick={() => (open.size ? open.clear() : shown.forEach((a) => !open.has(a.id) && toggle(a.id)))}>{open.size ? t('music.collapseAll') : t('music.expandAll')}</PillButton>{/if}{/snippet}
+					{#snippet end()}<span class="hb-seg" role="group" aria-label="Show albums as"><button type="button" aria-pressed={view === 'covers'} onclick={() => setView('covers')}>Covers</button><button type="button" aria-pressed={view === 'list'} onclick={() => setView('list')}>List</button></span><!-- Harbor: covers or list -->{#if view === 'list'}<PillButton small onclick={() => (open.size ? open.clear() : shown.forEach((a) => !open.has(a.id) && toggle(a.id)))}>{open.size ? t('music.collapseAll') : t('music.expandAll')}</PillButton>{/if}{/snippet}
 				</FilterChips>
 			</div>
 
 			{#each groups as g (g.k)}
 				<p class="group-label">{g.label} <span>{g.list.length}</span></p>
 				{#if view === 'covers'}
-					<div class="al-covers" data-testid="album-covers">
-						{#each g.list as a (a.id)}
-							{@const flag = coverFlag(a)}
-							<a class="al-sq" class:off={!a.included} href={albumPage(a)} data-testid="album-cover">
-								<span class="al-sq-art"><img src={albumCover(a.id)} alt="" loading="lazy" decoding="async" onerror={(e) => ((e.currentTarget as HTMLImageElement).style.visibility = 'hidden')} />{#if flag}<span class="al-flag {flag.tone}"><i></i>{flag.text}</span>{/if}</span>
-								<b>{a.name}</b>
-								<small>{[year(a.release_date), a.in_library === 0 && a.missing > 0 ? 'Not here' : a.tracks ? `${a.in_library} of ${a.tracks} songs` : ''].filter(Boolean).join(' · ')}</small>
-							</a>
-						{/each}
-					</div>
+					<HarborAlbumWall albums={g.list} href={albumPage} cover={albumCover} /><!-- Harbor -->
 				{:else}
 				<div class="list">
 					{#each g.list as a (a.id)}
@@ -570,23 +560,4 @@
 	.move-path { margin: 0 0 16px; color: var(--text-muted); font: 500 13px/1.4 var(--font-mono, ui-monospace, monospace); overflow-wrap: anywhere; }
 	.move-actions { display: flex; justify-content: flex-end; gap: 8px; }
 	@media (max-width: 600px) { .trk { grid-template-columns: 26px minmax(0, 1fr) auto 32px; } .trk-len { display: none; } }
-	.al-covers { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 20px 16px; margin: 6px 0 18px; }
-	.al-sq { display: grid; gap: 4px; min-width: 0; color: inherit; text-decoration: none; }
-	.al-sq.off { opacity: 0.55; }
-	.al-sq-art { position: relative; display: block; aspect-ratio: 1; border-radius: 8px; overflow: hidden; background: color-mix(in srgb, var(--text) 8%, transparent); }
-	.al-sq-art img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 160ms ease; }
-	.al-sq:hover img { transform: scale(1.03); }
-	.al-sq:focus-visible { outline: none; }
-	.al-sq:focus-visible .al-sq-art { box-shadow: var(--focus-ring); }
-	.al-sq b { font: 600 14px/1.3 var(--font-ui); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-	.al-sq small { font: 500 12.5px/1.3 var(--font-ui); color: var(--text-muted); }
-	.al-flag { position: absolute; top: 8px; left: 8px; display: inline-flex; align-items: center; gap: 6px; padding: 4px 8px; border-radius: 99px; background: rgb(8 12 20 / 82%); color: #fff; font: 700 11.5px/1 var(--font-ui); }
-	.al-flag i { width: 7px; height: 7px; border-radius: 50%; background: var(--wait); }
-	.al-flag.soon i { background: var(--info); }
-	.al-flag.part i { background: var(--wait); opacity: 0.7; }
-	@media (max-width: 600px) { .al-covers { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px 10px; } }
-	.al-view { display: inline-flex; gap: 2px; padding: 3px; border-radius: var(--r-btn); background: color-mix(in srgb, var(--text) 7%, transparent); }
-	.al-view button { height: 28px; padding: 0 12px; border: 0; border-radius: var(--r-btn); background: none; color: var(--text-muted); font: 600 13px/1 var(--font-ui); cursor: pointer; }
-	.al-view button.on { background: var(--text); color: var(--bg); }
-	.al-view button:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 </style>

@@ -11,7 +11,7 @@
 	import { replaceState } from '$app/navigation';
 	import Icon from '#lib/ui/Icon.svelte';
 	import HarborCovers from './HarborCovers.svelte';
-	import { api } from '#lib/core/api.ts';
+	import { api, message } from '#lib/core/api.ts';
 	import { to } from '#lib/core/paths.ts';
 	import type { TitleView } from '#lib/core/types.ts';
 	import { libraryBrief } from '#lib/mediafiles/index.ts';
@@ -20,7 +20,7 @@
 	import type { BoardCard } from './board.ts';
 	import { becauseSeeds, DKINDS, kindLook, NEW_ON, parseDKind, type DItem, type DKind } from './discover.ts';
 	import { didYouMean } from './explore.ts';
-	import { coverKey, coverOf, isAnime, moodOn, MOODS, soonWords, standing, tabOfCover, toggleMood, type Cover } from './finding.ts';
+	import { coverKey, coverOf, coverOfBook, isAnime, moodOn, MOODS, soonWords, standing, tabOfCover, toggleMood, type Cover, type FoundBook } from './finding.ts';
 	import { createGetting } from './getting.svelte.ts';
 	import type { MangaSearch, MangaView } from './manga.ts';
 
@@ -125,7 +125,7 @@
 	// ---------- Rows ----------
 	interface Row { id: string; title: string; path: string; dated?: boolean; services?: boolean; quiet?: boolean }
 	const plan = $derived.by<Row[]>(() => {
-		if (kind === 'manga') return [];
+		if (kind === 'manga' || kind === 'book') return [];
 		if (kind === 'music') return [{ id: 'music', title: 'Most played this week', path: '/music-trending?kind=artist&region=global' }];
 		const anime: Row = { id: 'anime', title: 'Anime this season', path: '/discover?row=harbor_anime_season&kind=show' };
 		if (kind === 'anime') return [anime];
@@ -172,6 +172,9 @@
 	let fixed = $state('');
 	let note = $state('');
 	let mangaFound = $state.raw<Cover[]>([]);
+	let booksFound = $state.raw<Cover[]>([]);
+	/** The searches that ask outside sites and answer later than the rest. */
+	let asking = $state(0);
 	let looking = $state(false);
 	let names: string[] | null = null;
 
@@ -256,28 +259,52 @@
 			ctl.abort();
 		};
 	});
+	function askLater(ms: number, run: () => Promise<unknown>) {
+		untrack(() => (asking += 1));
+		let done = false;
+		const end = () => {
+			if (!done) asking -= 1;
+			done = true;
+		};
+		const wait = setTimeout(() => void run().finally(end), ms);
+		return () => {
+			clearTimeout(wait);
+			untrack(end);
+		};
+	}
 	// Manga asks every manga site, so it waits a little longer.
 	$effect(() => {
 		const q = words;
 		mangaFound = [];
 		if (!mangaOn || q.length < 3 || (kind !== 'all' && kind !== 'manga')) return;
-		const wait = setTimeout(() => {
+		return askLater(1000, () =>
 			api.get<MangaSearch>(`/harbor/manga/search?q=${encodeURIComponent(q)}`).then(
 				(r) => {
 					if (words !== q) return;
 					mangaFound = r.hits.slice(0, 12).map((h) => ({ key: coverKey('manga', h.key), kind: 'manga' as const, name: h.title, art: h.cover ? to(h.cover) : undefined, was: 'new' as const, on: h.on, story: `On ${h.on.length} ${h.on.length === 1 ? 'site' : 'sites'}${h.official ? ', the official one among them' : ''}.` }));
 				},
 				() => {}
-			);
-		}, 1000);
-		return () => clearTimeout(wait);
+			)
+		);
+	});
+	// Books come from Glowfin's helper on Tower: the ones on the shelf say so.
+	$effect(() => {
+		const q = words;
+		booksFound = [];
+		if (!getting.manager || q.length < 3 || (kind !== 'all' && kind !== 'book')) return;
+		return askLater(500, () =>
+			api.get<{ books: FoundBook[] }>(`/harbor/media/books/search?q=${encodeURIComponent(q)}`).then(
+				(r) => void (words === q && (booksFound = (r.books ?? []).slice(0, kind === 'book' ? 20 : 6).map(coverOfBook))),
+				(e) => void (words === q && kind === 'book' && (note = message(e)))
+			)
+		);
 	});
 
-	const results = $derived(found ? shown(chips.length ? found : [...found, ...mangaFound]) : null);
-	const others = $derived(chips.length ? shown([...named, ...mangaFound]) : []);
+	const results = $derived(found ? shown(chips.length ? found : [...found, ...booksFound, ...mangaFound]) : null);
+	const others = $derived(chips.length ? shown([...named, ...booksFound, ...mangaFound]) : []);
 	// The only match opens itself, when there is room beside the box.
 	$effect(() => {
-		if (phone || looking || chips.length || results?.length !== 1) return;
+		if (phone || looking || asking || chips.length || results?.length !== 1) return;
 		const only = results[0].key;
 		untrack(() => (open = `found ${only}`));
 	});
@@ -338,7 +365,7 @@
 		{#if term}<button type="button" class="hb-ib" onclick={clear} aria-label="Clear"><Icon name="x" size={18} /></button>{/if}
 	</label>
 
-	{#if kind !== 'music' && kind !== 'manga'}
+	{#if kind !== 'music' && kind !== 'manga' && kind !== 'book'}
 		<div class="moods" role="group" aria-label="In the mood for">
 			{#each moods as m (m.words)}<button type="button" aria-pressed={moodOn(term, m.words)} onclick={() => mood(m.words)}>{m.name}</button>{/each}
 		</div>
@@ -346,7 +373,7 @@
 
 	<div class="kinds">
 		<nav class="hb-tabs" aria-label="Kinds">
-			{#each DKINDS.filter((k) => k.id !== 'manga' || mangaOn) as k (k.id)}
+			{#each DKINDS.filter((k) => (k.id !== 'manga' || mangaOn) && (k.id !== 'book' || getting.manager)) as k (k.id)}
 				<a href={tabHref(k.id)} aria-current={kind === k.id ? 'page' : undefined} onclick={(e) => { if (e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); setKind(k.id); }}>{k.label}</a>
 			{/each}
 		</nav>
@@ -360,11 +387,11 @@
 			{:else if fixed}
 				<p class="read">Showing <b>{fixed}</b>. Nothing is called “{words}”.</p>
 			{/if}
-			<h2 class="hb-sect">{results == null || (looking && !results.length) ? 'Looking…' : results.length ? `${results.length} found` : 'Nothing found'}</h2>
+			<h2 class="hb-sect">{results == null || ((looking || asking) && !results.length) ? 'Looking…' : results.length ? `${results.length} found` : 'Nothing found'}</h2>
 		</div>
 		{#if results?.length}
 			<HarborCovers id="found" wrap kinds={kind === 'all'} covers={results} bind:open label="What Harbor found" {...shared} />
-		{:else if results && !looking}
+		{:else if results && !looking && !asking}
 			<p class="none">{note || (hide ? 'You may have it already: turn off “Hide what I have” to see it.' : chips.length ? 'Take off one of the words above.' : 'Try fewer letters, or say what you are in the mood for, like “funny movies from the 90s”.')}</p>
 		{/if}
 		{#if others.length}
@@ -397,6 +424,7 @@
 			{/if}
 		{/each}
 		{#if kind === 'manga'}<p class="none">Type the name of a series above. Harbor asks every manga site at once, then gets every chapter it can find.</p>{/if}
+		{#if kind === 'book'}<p class="none">Type a book or an author above. Harbor gets the ebook, the audiobook, or both.</p>{/if}
 		{#if kind === 'music'}<p class="none">Looking for something else? Type an artist above.</p>{/if}
 	{/if}
 </section>

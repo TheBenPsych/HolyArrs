@@ -80,6 +80,17 @@ export function stoppedWord(i: Issue): string {
 	return i.state === 'fixed' ? 'Fixed in an update' : i.state === 'stopped' ? 'Stopped by itself' : '';
 }
 
+/** The page's name: how many things keep going wrong. */
+export function issuesTitle(a: Pick<IssuesAnswer, 'issues'>): string {
+	const n = issuesFor(a.issues, 'open').length;
+	return !n ? 'Nothing keeps going wrong' : n === 1 ? 'One thing keeps going wrong' : `${n} things keep going wrong`;
+}
+
+/** "Harbor itself, log, warning, new today": where it was seen, in one line. */
+export function tagLine(tags: string[]): string {
+	return tags.map((t, i) => (i && !/^(Chrome|Firefox|Safari|Edge)/.test(t) ? t[0].toLowerCase() + t.slice(1) : t)).join(', ');
+}
+
 export function commas(n: number): string {
 	return Math.round(n).toLocaleString('en-US');
 }
@@ -138,4 +149,13 @@ export function secs(s: number): string {
 	if (s < 10) return `${s.toFixed(1)} s`;
 	if (s < 120) return `${Math.round(s)} s`;
 	return `${Math.round(s / 60)} min`;
+}
+
+/** The Stats page's name: the first thing worth knowing. */
+export function statsTitle(s: Pick<StatsAnswer, 'sites_ok' | 'sites_all' | 'freezes' | 'pages'>): string {
+	const down = s.sites_all - s.sites_ok;
+	if (down > 0) return down === 1 ? 'One outside site is not answering' : `${down} outside sites are not answering`;
+	if (s.freezes) return s.freezes === 1 ? 'A page froze once' : `Pages froze ${commas(s.freezes)} times`;
+	if (s.pages.some((p) => p.loops)) return 'A page keeps asking in a loop';
+	return 'Everything runs on time';
 }

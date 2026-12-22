@@ -298,7 +298,7 @@
 {:else}
 <PageLoader loading={!title} label={tr('library.title.loading')} onretry={() => load()}>
 {#if title}
-{#if !shared(title)}<HarborTitleStrip {title} />{/if}<!-- Harbor: movies and shows get the bold top (HarborTitleTop) inside TitlePage; the strip stays for the rest -->
+{#if !shared(title) && title.kind !== 'artist'}<HarborTitleStrip {title} />{/if}<!-- Harbor: movies, shows and artists have their own top (HarborTitleTop, HarborArtistTop); the strip stays for titles without a TMDB number -->
 {#if shared(title)}
 	{#key title.id}<TitlePage kind={title.kind} tmdb={extrasIdOf(title)} libraryId={title.id} backHref={page.url.searchParams.has('returnTo') ? libraryBack : undefined} />{/key}
 {:else if title.kind === 'show'}

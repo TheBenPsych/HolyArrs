@@ -208,19 +208,19 @@ export function driveSize(bytes: number): string {
 	return `${Math.round(bytes / 1e9)} GB`;
 }
 
-/** The drives card's header: "96 TB, 8.2 TB free" (data drives only). */
+/** The drives card's header: "8.2 TB free of 96 TB" (data drives only). */
 export function drivesLine(ds: DriveView[]): string {
 	const data = ds.filter((d) => d.kind === 'data');
 	if (!data.length) return '';
 	const size = data.reduce((s, d) => s + d.size, 0);
 	const free = data.reduce((s, d) => s + d.free, 0);
-	return `${driveSize(size)}, ${driveSize(free)} free`;
+	return `${driveSize(free)} free of ${driveSize(size)}`;
 }
 
 /** One app's line, with what Tower is about to do to it. */
 export function appLine(a: AppView, watching: number | null): string {
 	if (a.asked) return { restart: 'Restarting within a minute', start: 'Starting within a minute', stop: 'Stopping within a minute' }[a.asked] ?? a.words;
-	if (a.running && a.name.toLowerCase() === 'jellyfin' && watching) return `${a.words} · ${watching} watching`;
+	if (a.running && a.name.toLowerCase() === 'jellyfin' && watching) return `${a.words}, ${watching} watching`;
 	return a.words;
 }
 
@@ -229,7 +229,7 @@ export function appButton(a: AppView): 'restart' | 'start' {
 	return a.running ? 'restart' : 'start';
 }
 
-/** "Unraid 7.1 · on for 6 days · 192.168.1.105" */
+/** "Unraid 7.1, on for 6 days, 192.168.1.105" */
 export function towerSubtitle(unraid: string, upSince: string | null, host: string, now: number): string {
 	const parts: string[] = [];
 	if (unraid) parts.push(`Unraid ${unraid}`);
@@ -239,12 +239,34 @@ export function towerSubtitle(unraid: string, upSince: string | null, host: stri
 		parts.push(days < 1 ? 'on for less than a day' : `on for ${days} ${days === 1 ? 'day' : 'days'}`);
 	}
 	if (host && /^\d+\.\d+\.\d+\.\d+$/.test(host)) parts.push(host);
-	return parts.join(' · ');
+	return parts.join(', ');
 }
 
 /** The players line of a game server: "2 playing", "2 of 20 playing". */
 export function playersLine(g: GameView): string {
 	if (!g.running || g.players == null) return g.words;
 	const n = g.max ? `${g.players} of ${g.max}` : String(g.players);
-	return `${g.words} · ${n} playing`;
+	return `${g.words}, ${n} playing`;
+}
+
+/** The Tower page's name: how Tower is, in one sentence. */
+export function towerSay(alerts: { level: 'red' | 'amber' }[], linked: boolean): string {
+	const red = alerts.filter((a) => a.level === 'red').length;
+	if (red) return red === 1 ? 'Something on Tower is wrong' : `${red} things on Tower are wrong`;
+	if (alerts.length) return alerts.length === 1 ? 'One thing on Tower needs you' : `${alerts.length} things on Tower need you`;
+	return linked ? 'Tower is fine' : 'Tower';
+}
+
+/** What needs saying under a drive's tank; "" when its water level says it all. */
+export function tankNote(d: DriveView): string {
+	if (d.tone === 'red') return d.words;
+	if (d.kind === 'parity') return 'Guards the others';
+	if (d.tone === 'amber' || d.used_pct >= 90) return /% full$/.test(d.words) ? 'Almost full' : d.words;
+	return '';
+}
+
+/** Apps in trouble first, then the ones that run, then the ones that are off. */
+export function appsInOrder(apps: AppView[]): AppView[] {
+	const rank = (a: AppView) => (a.tone === 'red' ? 0 : a.tone === 'amber' ? 1 : a.running ? 2 : 3);
+	return [...apps].sort((a, b) => rank(a) - rank(b));
 }

@@ -1,14 +1,17 @@
 <!-- Shared page frame for library tool pages: title bar, count and styled slots. -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import { hosted } from '#lib/ui/head-host.svelte.ts'; // Harbor
+	import './harbor-tools.css'; // Harbor
 	let { title, count = '', bar, children }: { title: string; count?: string; bar?: Snippet; children: Snippet } = $props();
+	const above = hosted(() => ({ title, sub: count, actions: bar })); // Harbor: routes/library/+layout.svelte draws the page's name
 </script>
 
-<div class="tp">
-	<div class="tp-bar" role="toolbar" aria-label={title}>
+<div class="tp" data-tool>
+	{#if !above}<div class="tp-bar" role="toolbar" aria-label={title}>
 		<h1 class="tp-name">{title}{#if count}<span class="tp-count">{count}</span>{/if}</h1>
 		{@render bar?.()}
-	</div>
+	</div>{/if}
 	{@render children()}
 </div>
 

@@ -135,24 +135,19 @@
 <svelte:head><title>What changed · HolyArrs</title></svelte:head>
 
 <div class="chg" data-testid="settings-changes-page">
-	<header class="ph">
-		<h1>What changed</h1>
-		<p class="muted">Every settings change: who, when, and the old and new values. Undo puts a page back the way it was.</p>
-	</header>
-
-	<section class="card" aria-label="Settings changes">
+	<section class="hb-deck" aria-label="Settings changes">
 		{#if events == null}
-			<p class="empty muted">Reading the changes…</p>
+			<p class="hb-empty">Reading the changes…</p>
 		{:else if failed && !rows.length}
-			<p class="empty muted">Could not read the changes: {failed}</p>
+			<p class="hb-empty">Could not read the changes: {failed}</p>
 		{:else if !rows.length}
-			<p class="empty muted">No settings have changed yet.</p>
+			<p class="hb-empty">No settings have changed yet.</p>
 		{:else}
 			{#each rows as c (c.id)}
 				{@const e = byId.get(c.id)}
-				<div class="row" data-testid="change-row">
-					<div class="grow">
-						<div class="what"><b>{e ? changeLine(e) : ''}</b><time class="muted" datetime={c.at}>{whenWords(c.at, now)}</time></div>
+				<div class="hb-row" data-testid="change-row">
+					<div class="g">
+						<b>{e ? changeLine(e) : ''}</b><small><time datetime={c.at}>{whenWords(c.at, now)}</time></small>
 						{#if c.changes.length}
 							<ul class="vals">
 								{#each c.changes as v (v.key)}<li><span class="k">{keyWords(v.key)}</span> <span class="old">{v.old}</span> <Icon name="arrow" size={12} /> <span class="new">{v.new}</span></li>{/each}
@@ -160,9 +155,9 @@
 						{/if}
 					</div>
 					{#if canEdit && c.undo && c.before}
-						<button type="button" class="btn sm" disabled={busy === c.id} onclick={() => c.before && undo(c.id, c.path, c.before)}>{busy === c.id ? 'Undoing…' : 'Undo'}</button>
+						<button type="button" class="hb-btn" disabled={busy === c.id} onclick={() => c.before && undo(c.id, c.path, c.before)}>{busy === c.id ? 'Undoing…' : 'Undo'}</button>
 					{:else if c.path && !c.before && c.changes.length}
-						<a class="btn sm ghost" href={to(c.path.startsWith('/pick-rules/') ? '/settings' + c.path : c.path)} title="This page holds a key or password, so it is changed back on its own page">Open</a>
+						<a class="hb-btn q" href={to(c.path.startsWith('/pick-rules/') ? '/settings' + c.path : c.path)} title="This page holds a key or password, so it is changed back on its own page">Open</a>
 					{/if}
 				</div>
 			{/each}
@@ -170,23 +165,20 @@
 	</section>
 
 	{#if canEdit}
-		<section class="card file" aria-labelledby="file-h" data-testid="settings-file">
-			<div class="ch">
-				<span class="hic"><Icon name="archive" size={15} /></span>
-				<h2 id="file-h">All settings as one file</h2>
-			</div>
-			<p class="muted">One file with every Harbor setting and quality rule, to put back after a reinstall. Keys and passwords are not in it; you type those again. For everything (titles, history, users too) use <a href={to('/settings/backups')}>Backups</a>.</p>
-			<div class="btns">
-				<button type="button" class="btn primary" disabled={saving} onclick={saveFile}><Icon name="download" size={15} />{saving ? 'Saving…' : 'Save settings file'}</button>
-				<button type="button" class="btn" onclick={() => fileInput?.click()}><Icon name="upload" size={15} />Put back from a file</button>
+		<section class="hb-deck file" aria-labelledby="file-h" data-testid="settings-file">
+			<div class="hb-dh"><h2 id="file-h">All settings as one file</h2></div>
+			<p>One file with every Harbor setting and quality rule, to put back after a reinstall. Keys and passwords are not in it; you type those again. For everything (titles, history, users too) use <a href={to('/settings/backups')}>Backups</a>.</p>
+			<div class="hb-acts">
+				<button type="button" class="hb-btn y" disabled={saving} onclick={saveFile}><Icon name="download" size={17} />{saving ? 'Saving…' : 'Save settings file'}</button>
+				<button type="button" class="hb-btn" onclick={() => fileInput?.click()}><Icon name="upload" size={17} />Put back from a file</button>
 				<input class="sr-only" type="file" accept="application/json,.json" bind:this={fileInput} onchange={pickFile} />
 			</div>
 			{#if loaded}
 				<div class="confirm">
 					<p><b>{loadedName}</b> was saved {loaded.saved_at ? whenWords(loaded.saved_at, now) : 'some time ago'}. It holds {Object.keys(loaded.pages).length} settings pages and {loaded.quality_rules.length} quality rules. Putting it back changes those settings now (each change shows up above, with Undo).</p>
-					<div class="btns">
-						<button type="button" class="btn primary" disabled={putting} onclick={putBack}>{putting ? 'Putting back…' : 'Put these settings back'}</button>
-						<button type="button" class="btn" disabled={putting} onclick={() => (loaded = null)}>Cancel</button>
+					<div class="hb-acts">
+						<button type="button" class="hb-btn y" disabled={putting} onclick={putBack}>{putting ? 'Putting back…' : 'Put these settings back'}</button>
+						<button type="button" class="hb-btn" disabled={putting} onclick={() => (loaded = null)}>Cancel</button>
 					</div>
 				</div>
 			{/if}
@@ -195,38 +187,15 @@
 </div>
 
 <style>
-	.chg { display: grid; gap: 18px; }
-	.muted { color: var(--text-muted); }
-	.ph h1 { margin: 0; font: 600 24px/1.2 var(--font-ui); }
-	.ph p { margin: 4px 0 0; font-size: 14px; }
-	.card { background: var(--surface-1); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
-	.empty { margin: 0; padding: 22px 18px; font-size: 14px; }
-	.row { display: flex; align-items: flex-start; gap: 14px; padding: 13px 18px; border-top: 1px solid var(--line); }
-	.row:first-child { border-top: 0; }
-	.grow { flex: 1; min-width: 0; display: grid; gap: 6px; }
-	.what { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 14px; font-size: 15px; }
-	.what b { font-weight: 500; }
-	.what time { font-size: 13px; white-space: nowrap; }
-	.vals { margin: 0; padding: 0; list-style: none; display: grid; gap: 3px; font-size: 13.5px; }
-	.vals li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; color: var(--text-muted); }
-	.vals .k { color: var(--text); }
-	.vals .old { text-decoration: line-through; color: var(--text-faint); }
-	.vals .new { color: var(--text); }
-	.btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; height: 38px; padding: 0 14px; border-radius: 9px; border: 1px solid var(--line-strong); background: var(--surface-1); color: var(--text); font: 500 14px/1 var(--font-ui); text-decoration: none; cursor: pointer; white-space: nowrap; flex: none; }
-	.btn:hover:not(:disabled) { background: var(--surface-2); }
-	.btn:disabled { opacity: 0.55; }
-	.btn.sm { height: 32px; padding: 0 13px; font-size: 13.5px; }
-	.btn.ghost { border-color: transparent; color: var(--accent-text); }
-	.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-contrast, #fff); }
-	.file { display: grid; gap: 10px; padding: 14px 18px; }
-	.file p { margin: 0; font-size: 14px; line-height: 1.45; }
-	.file a { color: var(--accent-text); }
-	.ch { display: flex; align-items: center; gap: 10px; }
-	.ch h2 { margin: 0; font: 600 16px/1.2 var(--font-ui); }
-	.hic { width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; flex: none; background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent-text); }
-	.btns { display: flex; flex-wrap: wrap; gap: 10px; }
-	.confirm { display: grid; gap: 10px; padding: 12px 14px; border-radius: 10px; background: var(--surface-2); }
-	@media (max-width: 599px) {
-		.row { flex-wrap: wrap; padding: 12px 14px; }
-	}
+	.chg { display: grid; gap: 16px; }
+	.vals { display: grid; gap: 3px; margin: 6px 0 0; padding: 0; list-style: none; font: 400 var(--fs-2)/1.4 var(--font-ui); }
+	.vals li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; color: var(--text-muted); }
+	.vals .old { text-decoration: line-through; }
+	.vals .new { color: var(--accent-text); }
+	p { max-width: 76ch; margin: 0; color: var(--text-muted); font: 400 var(--fs-2)/1.5 var(--font-ui); }
+	p b { color: var(--text); font-weight: 500; }
+	p a { color: var(--accent-text); }
+	.file .hb-acts { flex-wrap: wrap; margin-top: 14px; }
+	.confirm { margin-top: 14px; padding: 14px 16px; border-radius: var(--r-b); background: var(--wait-soft); }
+	.confirm p { color: var(--text); }
 </style>

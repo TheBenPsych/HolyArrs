@@ -69,7 +69,7 @@
 						</div>
 					{/each}
 				{/if}
-				<div class="sx-row">
+				<div class="sx-row pick">
 					<label class="sx-tx" for="ip-setting"><b>{t('health.ip.setting')}</b></label>
 					<span class="sx-ac"><select id="ip-setting" class="sel" value={view.setting} disabled={busy} onchange={(e) => save(e.currentTarget.value)}>
 						<option value="show">{t('health.ip.show')}</option>
@@ -88,4 +88,6 @@
 	.sel:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 	@media (pointer: coarse) { .sel { height: 40px; } }
 	.err { margin: 0; font-size: 13px; color: var(--wait-text); }
+	/* Harbor: the choice goes under its name on a phone. */
+	@media (max-width: 767px) { .pick { flex-wrap: wrap; } .pick .sx-tx, .pick .sx-ac { flex: 1 1 100%; } .pick .sel { width: 100%; } }
 </style>

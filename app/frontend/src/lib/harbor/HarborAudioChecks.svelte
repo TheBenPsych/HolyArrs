@@ -53,13 +53,13 @@
 	<div class="hm-drawer" data-testid="harbor-audio-checks">
 		{#if failed}
 			<p class="hm-bad">{failed}</p>
-			<div><button type="button" class="hm-btn sm" onclick={() => void load()}>Try again</button></div>
+			<div><button type="button" class="hb-btn" onclick={() => void load()}>Try again</button></div>
 		{:else if !checks}
 			<p class="hm-note">Looking through the audiobooks…</p>
 		{:else}
 			<div class="hm-tools">
 				<span class="hm-grow hm-note">Harbor checks every night and fixes what it safely can. Anything it isn't sure about waits here.</span>
-				<button type="button" class="hm-btn sm" disabled={!!busy} onclick={() => void post('/harbor/media/audio-checks/run', {}, 'Checked every audiobook.')}><Icon name="refresh" size={15} />Check now</button>
+				<button type="button" class="hb-btn" disabled={!!busy} onclick={() => void post('/harbor/media/audio-checks/run', {}, 'Checked every audiobook.')}><Icon name="refresh" size={15} />Check now</button>
 			</div>
 
 			<h3>Needs a look</h3>
@@ -67,12 +67,12 @@
 				{#if !checks.needs.length}<p class="hm-empty">Every audiobook looks right.</p>{/if}
 				{#each checks.needs as c (c.id + c.what)}
 					<div class="hm-row">
-						<span class="hm-t"><b>{c.name}</b><span>{WHAT[c.what] ?? c.what} · {c.words}</span></span>
+						<span class="hm-t"><b>{c.name}</b><span>{WHAT[c.what] ?? c.what}: {c.words}</span></span>
 						<span class="hm-end">
 							{#if c.fix === 'copy'}
-								<a class="hm-btn sm" href={to(`/books/${c.id}?copy=audiobook`)}>{FIX.copy}</a>
+								<a class="hb-btn" href={to(`/books/${c.id}?copy=audiobook`)}>{FIX.copy}</a>
 							{:else}
-								<button type="button" class="hm-btn sm primary" disabled={!!busy} onclick={() => void post('/harbor/media/audio-checks/fix', { id: c.id }, 'Fixed.')}>{FIX[c.fix]}</button>
+								<button type="button" class="hb-btn y" disabled={!!busy} onclick={() => void post('/harbor/media/audio-checks/fix', { id: c.id }, 'Fixed.')}>{FIX[c.fix]}</button>
 							{/if}
 						</span>
 					</div>
@@ -84,8 +84,8 @@
 				<div class="hm-list">
 					{#each checks.fixed.slice(0, 20) as f (f.at)}
 						<div class="hm-row">
-							<span class="hm-t"><b>{f.name}</b><span>{f.done} · {f.words}</span></span>
-							<span class="hm-end">{#if f.undo}<button type="button" class="hm-btn sm ghost" disabled={!!busy} onclick={() => void post('/harbor/media/audio-checks/undo', { at: f.at }, 'Put back.')}>Put it back</button>{/if}</span>
+							<span class="hm-t"><b>{f.name}</b><span>{f.done}: {f.words}</span></span>
+							<span class="hm-end">{#if f.undo}<button type="button" class="hb-btn q" disabled={!!busy} onclick={() => void post('/harbor/media/audio-checks/undo', { at: f.at }, 'Put back.')}>Put it back</button>{/if}</span>
 						</div>
 					{/each}
 				</div>
@@ -95,7 +95,7 @@
 			<p class="hm-note">Optional. When there's a choice of audiobook copies, Harbor picks one read by these first.</p>
 			<div class="hm-tools">
 				<input class="hm-input hm-grow" bind:value={narrators} placeholder="For example: Ray Porter, Kate Reading" aria-label="Favourite narrators" />
-				<button type="button" class="hm-btn sm" disabled={!!busy} onclick={() => void post('/harbor/media/narrators', { narrators: narrators.split(',').map((n) => n.trim()).filter(Boolean) }, 'Saved.')}>Save</button>
+				<button type="button" class="hb-btn" disabled={!!busy} onclick={() => void post('/harbor/media/narrators', { narrators: narrators.split(',').map((n) => n.trim()).filter(Boolean) }, 'Saved.')}>Save</button>
 			</div>
 		{/if}
 	</div>

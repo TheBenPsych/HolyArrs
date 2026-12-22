@@ -4,6 +4,7 @@
 	import '#lib/ui/sections.css';
 	import Skeleton from '#lib/ui/Skeleton.svelte';
 	import Icon from '#lib/ui/Icon.svelte';
+	import { copyText } from '#lib/ui/clipboard.ts'; // Harbor: also works on Tower's plain http address
 	import { t } from '#lib/core/i18n/i18n.svelte.ts';
 	import PartsRail from './PartsRail.svelte';
 	import IpCard from './IpCard.svelte';
@@ -33,7 +34,6 @@
 	const kindWord = (k: string): string => (k === 'movie' ? t('health.sections.movies') : k === 'show' ? t('health.sections.shows') : k === 'music' ? t('health.sections.music') : '');
 	const tabs = $derived([
 		{ id: 'parts', label: t('health.sections.tabStatus') },
-		{ id: 'jobs', label: t('health.sections.tabJobs') },
 		...(session.can('users') ? [{ id: 'logs', label: t('health.sections.tabLogs') }] : []),
 		{ id: 'updates', label: t('health.sections.tabUpdates') },
 		{ id: 'support', label: t('health.sections.tabSupport') },
@@ -54,8 +54,8 @@
 		failed = [],
 		hidden = [],
 		checkRuns = 0,
-		oncheckall,
-		updates
+		updates,
+		said = $bindable()
 	}: {
 		groups: StatusGroup[];
 		tab: string;
@@ -70,8 +70,8 @@
 		hidden?: string[];
 		// Goes up after every check, so Storage reloads its disks.
 		checkRuns?: number;
-		// The summary card's Check again; busy('all') says it is running.
-		oncheckall: () => void;
+		/** Harbor: how things are, in one sentence, for the page's name. */
+		said?: { title: string; sub: string };
 		// The page draws the Updates tab, so health does not depend on updates.
 		updates: Snippet<[{ upd: Update | null; docker: boolean | null; reader: HealthCheck | undefined; checksKnown: boolean; canAct: boolean; onupd: (u: Update) => void }]>;
 	} = $props();
@@ -124,7 +124,6 @@
 		return out;
 	});
 	const needCount = $derived(needItems.length + (newer ? 1 : 0));
-	const firstFix = $derived(needItems.map((i) => i.row.fix).find(Boolean));
 	// The newest time any check ran, said once per section.
 	const checkedAt = $derived(allRows.map((r) => r.at).filter((x): x is string => !!x).sort().at(-1));
 	const checkedWord = $derived(checkedAt ? t('health.sx.checked', { when: ago(checkedAt, now) }) : '');
@@ -132,6 +131,7 @@
 	const empty = $derived(!failed.includes('parts') && nothingLinked(allRows));
 	const sumTitle = $derived(needCount ? t(needCount === 1 ? 'health.sx.needOne' : 'health.sx.needMany', { count: needCount }) : failed.includes('parts') ? t('health.headline.none') : empty ? t('health.sections.nothingToCheck') : t('health.headline.fine'));
 	const sumSub = $derived([retryRows.length ? t(retryRows.length === 1 ? 'health.sx.retryOne' : 'health.sx.retryMany', { count: retryRows.length }) : '', checkedWord].filter(Boolean).join(' \u00b7 '));
+	$effect(() => { said = { title: sumTitle, sub: sumSub.replaceAll(dot, '. ') }; }); // Harbor
 	const upcoming = $derived(jobs.filter((j) => j.nextRun && !stopped(j)).sort((a, b) => Date.parse(a.nextRun!) - Date.parse(b.nextRun!)));
 	const recent = $derived(jobs.filter((j) => j.lastRun).sort((a, b) => Date.parse(b.lastRun!) - Date.parse(a.lastRun!)));
 
@@ -219,19 +219,6 @@
 
 	<div class="panel sx" role="tabpanel" id="st-panel-{tab}" aria-labelledby="st-tab-{tab}">
 	{#if tab === 'parts'}
-		<section class="sx-sec" aria-label={t('health.sections.tabStatus')}>
-			<div class="sx-card sx-sum" data-testid="status-summary">
-				<i class="sx-wi big" class:ok={!needCount} aria-hidden="true">{needCount ? '!' : '✓'}</i>
-				<div class="sx-tx"><b>{sumTitle}</b>{#if sumSub}<small>{sumSub}</small>{/if}</div>
-				{#if canAct}
-					<div class="sx-ac">
-						<button type="button" class="sx-b" disabled={busy('all')} aria-busy={busy('all')} onclick={oncheckall} data-testid="status-check-all">{t('health.page.checkAgain')}</button>
-						{#if needCount > 1 && firstFix}<a class="sx-b p" href={to(firstFix)}>{t('health.sx.fixAll')}</a>{/if}
-					</div>
-				{/if}
-			</div>
-		</section>
-
 		{#if needItems.length || newer}
 			{#snippet act(x: StatusRow, merged: StatusRow[] | undefined)}
 				{#if canAct}
@@ -425,8 +412,8 @@
 					<details class="sx-acc">
 						<summary class="sx-row"><div class="sx-tx"><b>{t('health.sx.folders')}</b><small>{t('health.sx.foldersSub')}</small></div><span class="sx-cv" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" /></svg></span></summary>
 						<div class="sx-accb">
-							<div class="sx-row sx-kv"><div class="sx-tx"><b>{t('health.sections.configFolder')}</b></div><div class="sx-ac"><span class="sx-kvv"><code>{about.config_dir}</code></span><button type="button" class="sx-b q" onclick={() => navigator.clipboard?.writeText(about?.config_dir ?? '')}>{t('health.sx.copy')}</button></div></div>
-							<div class="sx-row sx-kv"><div class="sx-tx"><b>{t('health.sections.startFolder')}</b></div><div class="sx-ac"><span class="sx-kvv"><code>{about.start_dir}</code></span><button type="button" class="sx-b q" onclick={() => navigator.clipboard?.writeText(about?.start_dir ?? '')}>{t('health.sx.copy')}</button></div></div>
+							<div class="sx-row sx-kv"><div class="sx-tx"><b>{t('health.sections.configFolder')}</b></div><div class="sx-ac"><span class="sx-kvv"><code>{about.config_dir}</code></span><button type="button" class="sx-b q" onclick={() => copyText(about?.config_dir ?? '')}>{t('health.sx.copy')}</button></div></div>
+							<div class="sx-row sx-kv"><div class="sx-tx"><b>{t('health.sections.startFolder')}</b></div><div class="sx-ac"><span class="sx-kvv"><code>{about.start_dir}</code></span><button type="button" class="sx-b q" onclick={() => copyText(about?.start_dir ?? '')}>{t('health.sx.copy')}</button></div></div>
 						</div>
 					</details>
 					{#if srv}
@@ -455,7 +442,7 @@
 					{#if about}
 						<div class="sx-row">
 							<div class="sx-tx"><b>{t('health.sx.copyAll')}</b><small>{t('health.sx.copyAllSub')}</small></div>
-							<span class="sx-ac"><button type="button" class="sx-b q" onclick={() => navigator.clipboard?.writeText([`Version: ${about?.version ?? ''}`, `Go: ${about?.go.replace(/^go/, '')}`, `System: ${about?.os}`, `Container: ${about?.docker ? 'yes' : 'no'}`, `Database: SQLite ${about?.sqlite}`, `Database migration: ${about?.migration}`, `Config folder: ${about?.config_dir}`, `Start folder: ${about?.start_dir}`, srv ? `URL base: ${srv.url_base || 'none'}` : '', srv ? `Live update tabs: ${srv.live_clients}` : ''].filter(Boolean).join('\n'))}>{t('health.sx.copy')}</button></span>
+							<span class="sx-ac"><button type="button" class="sx-b q" onclick={() => copyText([`Version: ${about?.version ?? ''}`, `Go: ${about?.go.replace(/^go/, '')}`, `System: ${about?.os}`, `Container: ${about?.docker ? 'yes' : 'no'}`, `Database: SQLite ${about?.sqlite}`, `Database migration: ${about?.migration}`, `Config folder: ${about?.config_dir}`, `Start folder: ${about?.start_dir}`, srv ? `URL base: ${srv.url_base || 'none'}` : '', srv ? `Live update tabs: ${srv.live_clients}` : ''].filter(Boolean).join('\n'))}>{t('health.sx.copy')}</button></span>
 						</div>
 					{/if}
 				</div>

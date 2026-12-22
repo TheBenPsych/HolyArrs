@@ -51,104 +51,107 @@
 		}
 	}
 
-	const names: Record<string, string> = { movies: 'Movies (Radarr)', shows: 'Shows (Sonarr)', anime: 'Anime (Sonarr)' };
+	const names: Record<string, string> = { movies: 'Movies', shows: 'Shows', anime: 'Anime' };
 	const appNames: Record<string, string> = { radarr: 'Radarr', sonarr: 'Sonarr', lidarr: 'Lidarr' };
 	const rows = $derived((view?.rows ?? []).slice(0, all ? 150 : 12));
 	const when = (s: string) => new Date(s).toLocaleString('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit' });
 </script>
 
-<section class="hm-card hp" data-testid="harbor-practice">
-	<div class="hm-card-h">
-		<h2>Practice score</h2>
-		<button type="button" class="hm-btn hm-small" disabled={busy} onclick={() => void run()}><Icon name="refresh" size={14} />Check now</button>
+<section class="hb-deck" data-testid="harbor-practice" aria-labelledby="prac-h">
+	<div class="hb-dh">
+		<h2 id="prac-h">Would Harbor have picked as well?</h2>
+		<button type="button" class="hb-btn q" disabled={busy} onclick={() => void run()}><Icon name="refresh" size={17} />Check now</button>
 	</div>
-	<div class="hp-in">
-		<p class="hm-note">Every 2 hours Harbor looks at what Radarr and Sonarr downloaded and works out what it would have picked for the same thing. Nothing is downloaded. Last 7 days:</p>
-		{#if failed}
-			<p class="hm-empty">{failed}</p>
-		{:else if !view}
-			<p class="hm-note">Loading…</p>
+	<p class="lead">Every 2 hours Harbor looks at what Radarr and Sonarr downloaded and works out what it would have picked for the same thing. Nothing is downloaded. These are the last 7 days.{view?.note ? ` ${view.note}.` : ''}</p>
+	{#if failed}
+		<p class="hb-empty">{failed}</p>
+	{:else if !view}
+		<p class="hb-empty">Loading…</p>
+	{:else}
+		<div class="three">
+			{#each ['movies', 'shows', 'anime'] as k (k)}
+				{@const p = view.scores[k]}
+				{#if p}
+					<div data-testid="practice-{k}">
+						<h3><span class="tw-dot {p.state}"></span>{names[k]}</h3>
+						<span class="split" aria-hidden="true"><i class="same" style:flex-grow={p.same}></i><i class="better" style:flex-grow={p.better}></i><i class="worse" style:flex-grow={p.worse + p.nothing}></i></span>
+						<span class="nums"><span><b>{p.same}</b> same</span><span><b>{p.better}</b> better</span><span class:worse={p.worse + p.nothing > 0}><b>{p.worse + p.nothing}</b> worse</span></span>
+						<small>{p.line}</small>
+					</div>
+				{/if}
+			{/each}
+		</div>
+		{#if rows.length}
+			{#each rows as r (r.key)}
+				<div class="hb-row pick">
+					<div class="g">
+						<b>{r.title} {#if r.episode}<span>{r.episode}</span>{/if}</b>
+						<small>{appNames[r.app] ?? r.app}: {r.old_name}</small>
+						{#if r.harbor && r.result !== 'same'}<small>Harbor: {r.harbor}</small>{/if}
+						{#if r.why}<small>{r.why}</small>{/if}
+					</div>
+					<div class="how {r.result}"><b>{practiceWords[r.result] ?? r.result}</b><small>{when(r.at)}</small></div>
+				</div>
+			{/each}
+			{#if (view.rows?.length ?? 0) > 12}<button type="button" class="hb-btn more" onclick={() => (all = !all)}>{all ? 'Show fewer' : `Show all ${view.rows.length}`}</button>{/if}
 		{:else}
-			<div class="hm-kc hp-kc">
-				{#each ['movies', 'shows', 'anime'] as k (k)}
-					{@const p = view.scores[k]}
-					{#if p}
-						<div class="hm-k" data-testid="practice-{k}">
-							<div class="hm-kh"><b>{names[k]}</b><span class="hm-dot" class:amber={p.state === 'amber'} class:red={p.state === 'red'} class:grey={p.state === 'grey'}></span></div>
-							<span class="hp-nums"><span><b>{p.same}</b> same</span><span class="ok"><b>{p.better}</b> better</span><span class="bad"><b>{p.worse + p.nothing}</b> worse</span></span>
-							<span class="hm-ln">{p.line}</span>
-						</div>
-					{/if}
-				{/each}
-			</div>
-			{#if view.note}<p class="hm-note">{view.note}.</p>{/if}
-			{#if rows.length}
-				<ul class="hp-rows">
-					{#each rows as r (r.key)}
-						<li class="hp-r {r.result}">
-							<span class="hp-tag">{practiceWords[r.result] ?? r.result}</span>
-							<span class="hp-t"><b>{r.title}</b>{r.episode ? ` · ${r.episode}` : ''} <span class="hp-when">{when(r.at)}</span></span>
-							<span class="hp-l">{appNames[r.app] ?? r.app}: {r.old_name}</span>
-							{#if r.harbor && r.result !== 'same'}<span class="hp-l">Harbor: {r.harbor}</span>{/if}
-							{#if r.why}<span class="hp-l hp-why">{r.why}</span>{/if}
-						</li>
-					{/each}
-				</ul>
-				{#if (view.rows?.length ?? 0) > 12}<button type="button" class="hm-link hm-small" onclick={() => (all = !all)}>{all ? 'Show fewer' : `Show all ${view.rows.length}`}</button>{/if}
-			{:else}
-				<p class="hm-note">No downloads to compare yet{view.ran ? ` (last look ${when(view.ran)})` : ''}.</p>
-			{/if}
+			<p class="hb-empty">No downloads to compare yet{view.ran ? ` (last look ${when(view.ran)})` : ''}.</p>
 		{/if}
-	</div>
+	{/if}
 </section>
 
-<section class="hm-card hp" data-testid="harbor-glowfin-link">
-	<div class="hm-card-h">
-		<h2>Glowfin's connection</h2>
-		<button type="button" class="hm-btn hm-small" onclick={() => void loadLink()}><Icon name="refresh" size={14} />Test again</button>
+<section class="hb-deck" data-testid="harbor-glowfin-link" aria-labelledby="gl-h">
+	<div class="hb-dh">
+		<h2 id="gl-h">Can Glowfin talk to Harbor?</h2>
+		<button type="button" class="hb-btn q" onclick={() => void loadLink()}><Icon name="refresh" size={17} />Test again</button>
 	</div>
-	<div class="hp-in">
-		<p class="hm-note">Glowfin's helper tries every call its fixers make (Can't find, missing episodes, arrivals, specials) on Harbor's Radarr, Sonarr and Lidarr addresses. When an app is switched over, the helper follows by itself.</p>
-		{#if linkFailed}
-			<p class="hm-empty">{linkFailed}</p>
-		{:else if !link}
-			<p class="hm-note">Testing…</p>
-		{:else}
-			<div class="hm-kc hp-kc">
-				{#each Object.entries(link.apps) as [app, a] (app)}
-					<div class="hm-k" data-testid="link-{app}">
-						<div class="hm-kh"><b>{appNames[app] ?? app}</b><span class="hm-dot" class:red={!a.ok}></span></div>
-						<span class="hm-ln">Glowfin uses: <b>{a.by === 'harbor' ? 'Harbor' : `${appNames[app] ?? app} (old)`}</b></span>
-						{#if a.note}<span class="hm-ln">{a.note}</span>{/if}
-						{#each a.checks as c (c.name)}
-							<span class="hm-ln hp-c" class:bad={!c.ok}><Icon name={c.ok ? 'check' : 'x'} size={13} />{c.name}{c.note ? `: ${c.note}` : ''}</span>
-						{/each}
-					</div>
-				{/each}
-			</div>
-		{/if}
-	</div>
+	<p class="lead">Glowfin's helper tries every call its fixers make (Can't find, missing episodes, arrivals, specials) on Harbor. When an app moves over, the helper follows by itself.</p>
+	{#if linkFailed}
+		<p class="hb-empty">{linkFailed}</p>
+	{:else if !link}
+		<p class="hb-empty">Testing…</p>
+	{:else}
+		<div class="three">
+			{#each Object.entries(link.apps) as [app, a] (app)}
+				<div data-testid="link-{app}">
+					<h3><span class="tw-dot" class:red={!a.ok}></span>{appNames[app] ?? app}</h3>
+					<small>Glowfin uses {a.by === 'harbor' ? 'Harbor' : `the old ${appNames[app] ?? app}`}{a.note ? `. ${a.note}` : ''}</small>
+					<ul>{#each a.checks as c (c.name)}<li class:bad={!c.ok}><Icon name={c.ok ? 'check' : 'x'} size={16} />{c.name}{c.note ? `: ${c.note}` : ''}</li>{/each}</ul>
+				</div>
+			{/each}
+		</div>
+	{/if}
 </section>
 
 <style>
-	.hp-in { padding: 14px 18px; display: flex; flex-direction: column; gap: 12px; }
-	.hp-kc { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-	.hp-nums { display: flex; gap: 12px; font-size: var(--fs-2); color: var(--text-muted); }
-	.hp-nums b { color: var(--text); font-weight: 600; font-size: var(--fs-3); }
-	.hp-nums .ok b { color: var(--ok); }
-	.hp-nums .bad b { color: var(--fail); }
-	.hp-rows { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
-	.hp-r { display: flex; flex-direction: column; gap: 2px; padding: 9px 0; border-top: 1px solid var(--line); min-width: 0; }
-	.hp-r:first-child { border-top: 0; }
-	.hp-tag { align-self: flex-start; font-size: var(--fs-1); font-weight: 600; padding: 1px 8px; border-radius: var(--r-pill); background: var(--surface-2, var(--surface-1)); border: 1px solid var(--line); }
-	.hp-r.better .hp-tag, .hp-r.same .hp-tag { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 40%, transparent); }
-	.hp-r.worse .hp-tag, .hp-r.nothing .hp-tag { color: var(--fail); border-color: color-mix(in srgb, var(--fail) 40%, transparent); }
-	.hp-t { font-size: var(--fs-2); }
-	.hp-when { color: var(--text-muted); font-size: var(--fs-1); }
-	.hp-l { font-size: var(--fs-1); color: var(--text-muted); overflow-wrap: anywhere; }
-	.hp-why { font-style: italic; }
-	.hp-c { display: flex; gap: 5px; align-items: center; color: var(--ok); }
-	.hp-c.bad { color: var(--fail); }
-	:global(.hm-dot.grey) { background: var(--text-muted); }
-	@media (max-width: 760px) { .hp-kc { grid-template-columns: minmax(0, 1fr); } }
+	.lead { max-width: 76ch; margin: 0 0 16px; color: var(--text-muted); font: 400 var(--fs-2)/1.45 var(--font-ui); }
+	.three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px 32px; padding-bottom: 14px; }
+	.three > div { min-width: 0; }
+	h3 { display: flex; align-items: center; gap: 9px; margin: 0; color: var(--text); font: 500 var(--fs-3)/1.35 var(--font-ui); }
+	small { display: block; color: var(--text-muted); font: 400 var(--fs-2)/1.4 var(--font-ui); overflow-wrap: anywhere; }
+	/* Same, better and worse as parts of one line of water. */
+	.split { display: flex; gap: 2px; height: 6px; margin: 12px 0 8px; border-radius: var(--r-s); background: var(--surface-3); overflow: hidden; }
+	.split i { flex: 0 1 0; background: var(--line-strong); }
+	.split .better { background: var(--accent); }
+	.split .worse { background: var(--fail); }
+	.nums { display: flex; flex-wrap: wrap; gap: 2px 14px; margin-bottom: 4px; color: var(--text-muted); font: 400 var(--fs-2)/1.4 var(--font-ui); }
+	.nums b { color: var(--text); font-weight: 500; }
+	.nums .worse b { color: var(--fail-text); }
+	.three + .hb-row { border-top: 1px solid var(--line); }
+	.pick { align-items: flex-start; }
+	.how { flex: none; width: 150px; text-align: end; }
+	.how b { color: var(--text-muted); }
+	.how:is(.better) b { color: var(--accent-text); }
+	.how:is(.worse, .nothing) b { color: var(--fail-text); }
+	.more { margin: 8px 0 6px; }
+	ul { display: grid; gap: 5px; margin: 10px 0 0; padding: 0; list-style: none; color: var(--text-muted); font: 400 var(--fs-2)/1.4 var(--font-ui); }
+	li { display: flex; align-items: flex-start; gap: 8px; }
+	li :global(svg) { flex: none; margin-top: 2px; color: var(--accent-text); }
+	li.bad :global(svg), li.bad { color: var(--fail-text); }
+	@media (max-width: 767px) {
+		.three { grid-template-columns: minmax(0, 1fr); }
+		.pick { flex-wrap: wrap; gap: 4px; }
+		.pick .g { flex-basis: 100%; }
+		.how { display: flex; align-items: baseline; gap: 10px; width: auto; text-align: start; }
+	}
 </style>

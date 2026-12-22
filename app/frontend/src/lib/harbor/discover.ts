@@ -5,7 +5,7 @@
 
 // ---------- Discover ----------
 
-export type DKind = 'all' | 'movie' | 'show' | 'anime' | 'music' | 'manga';
+export type DKind = 'all' | 'movie' | 'show' | 'anime' | 'music' | 'book' | 'manga';
 
 export const DKINDS: { id: DKind; label: string; one: string }[] = [
 	{ id: 'all', label: 'Everything', one: '' },
@@ -13,6 +13,7 @@ export const DKINDS: { id: DKind; label: string; one: string }[] = [
 	{ id: 'show', label: 'Shows', one: 'Show' },
 	{ id: 'anime', label: 'Anime', one: 'Anime' },
 	{ id: 'music', label: 'Music', one: 'Music' },
+	{ id: 'book', label: 'Books', one: 'Book' },
 	{ id: 'manga', label: 'Manga', one: 'Manga' }
 ];
 export const kindLook = (k: DKind) => DKINDS.find((x) => x.id === k) ?? DKINDS[0];

@@ -1,0 +1,35 @@
+/* Harbor (redesign 4, batch 8): Tower's Status page in the same panels, rows
+   and buttons as Tower's other tabs. Only the look; lib/ui/sections.css keeps
+   the layout. */
+.status.status.status { max-width: none; margin: 0; padding: 0 0 48px; gap: 0; }
+.status > .ht { margin-bottom: 16px; }
+.status .secs { gap: 20px; }
+.status .sx { gap: 0; }
+.status :is(.sx, .logs-view) > .sx-sec + .sx-sec { margin-top: 28px; }
+.status .logs-view { gap: 0; }
+.status .sx-h h2 { font: 500 var(--fs-4)/1.3 var(--font-ui); letter-spacing: 0; }
+.status .sx-nt { font: 400 var(--fs-2)/1.3 var(--font-ui); }
+.status :is(.sx-card, .why-row) { border: 0; border-radius: var(--r-c); background: var(--surface-1); box-shadow: none; }
+.status .sx-row { min-height: 62px; }
+.status .sx-tx b { font: 500 var(--fs-3)/1.3 var(--font-ui); }
+.status .sx-tx small { font: 400 var(--fs-2)/1.4 var(--font-ui); }
+.status .sx-tx small.am { color: var(--text-muted); }
+.status :is(.sx-para, .sx-note) { font: 400 var(--fs-3)/1.55 var(--font-ui); }
+.status .sx-b { height: 40px; padding: 0 15px; border-radius: var(--r-b); background: var(--surface-2); font: 500 var(--fs-2)/1 var(--font-ui); box-shadow: none; }
+.status .sx-b:hover:not(:disabled) { background: var(--surface-3); }
+.status .sx-b.p { background: var(--accent-fill); color: var(--accent-ink); }
+.status .sx-b.p:hover:not(:disabled) { background: var(--accent-fill-hover); }
+.status .sx-b.q { background: none; color: var(--text-muted); }
+.status .sx-b.q:hover:not(:disabled) { background: var(--surface-2); color: var(--text); }
+.status .sx-ri { border-radius: var(--r-b); }
+.status .sx-bar i { background: var(--accent); }
+.status .sx-bar.warn i { background: var(--wait); }
+.status .sx-kv .sx-kvv { font: 400 var(--fs-3)/1.3 var(--font-ui); }
+/* The six small pages, as the same choice Add-ons has. */
+.status .secs > .seg { gap: 0; padding: 3px; border-radius: var(--r-b); background: var(--surface-2); box-shadow: none; }
+.status .secs > .seg button { height: 36px; padding: 0 13px; border-radius: var(--r-s); font: 400 var(--fs-2)/1.1 var(--font-ui); }
+.status .secs > .seg button[aria-selected='true'] { background: var(--accent-fill); color: var(--accent-ink); font-weight: 500; }
+.status .why-row { margin-top: 28px; }
+.status .why-row h2 { font: 500 var(--fs-3)/1.3 var(--font-ui); }
+@media (min-width: 1100px) { .status .sx-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 767px) { .status .secs > .seg button { height: 42px; padding: 0 9px; } }

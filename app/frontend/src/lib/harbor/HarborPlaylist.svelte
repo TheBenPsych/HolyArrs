@@ -87,35 +87,35 @@
 <Sheet bind:open title="Get a playlist" description="Load it first, untick what you don't want, then get the rest." placement="right" size="lg">
 	<div class="hm-drawer" data-testid="harbor-playlist">
 		{#if !draft}
-			<h3>Step 1 · Load the list</h3>
+			<h3>Load the list</h3>
 			<textarea class="hm-input" bind:value={link} placeholder={'Paste a Spotify, YouTube, Deezer or Apple Music playlist link.\nOr paste songs, one per line: Artist - Song'} aria-label="Playlist link or list of songs"></textarea>
 			{#if failed}<p class="hm-bad">{failed}</p>{/if}
-			<div class="hm-foot"><button type="button" class="hm-btn primary" disabled={busy || !link.trim()} onclick={() => void load()}>{busy ? 'Loading…' : 'Load the list'}</button></div>
+			<div class="hm-foot"><button type="button" class="hb-btn y" disabled={busy || !link.trim()} onclick={() => void load()}>{busy ? 'Loading…' : 'Load the list'}</button></div>
 		{:else}
-			<h3>Step 2 · Untick what you don't want</h3>
+			<h3>Untick what you don't want</h3>
 			<input class="hm-input" bind:value={name} aria-label="Playlist name" />
 			<p class="hm-note">{draft.songs.length} songs found{draft.here ? `, ${draft.here} already here` : ''}{draft.lost.length ? `, ${draft.lost.length} couldn't be matched` : ''}.
-				<button type="button" class="hm-link" onclick={() => all(true)}>Tick all</button> · <button type="button" class="hm-link" onclick={() => all(false)}>Untick all</button></p>
+				<button type="button" class="hm-link" onclick={() => all(true)}>Tick all</button>{' '}<button type="button" class="hm-link" onclick={() => all(false)}>Untick all</button></p>
 			<div class="hm-list pl-list">
 				{#each draft.songs as s (s.id)}
 					<label class="hm-tick">
 						<input type="checkbox" checked={s.here || ticked.has(s.id)} disabled={s.here} onchange={() => flip(s.id)} />
 						{#if s.cover}<img class="pl-cov" src={s.cover} alt="" loading="lazy" />{/if}
-						<span class="hm-t pl-t"><b>{s.title}</b><span>{s.artist} · {clock(s.seconds)}</span></span>
+						<span class="hm-t pl-t"><b>{s.title}</b><span>{s.artist}, {clock(s.seconds)}</span></span>
 						{#if s.here}<span class="hm-st"><i></i>Here</span>{/if}
 					</label>
 				{/each}
 			</div>
 			{#if draft.lost.length}
-				<details class="hm-note"><summary>{draft.lost.length} couldn't be matched</summary>{draft.lost.map((l) => `${l.artist} - ${l.title}`).join(' · ')}</details>
+				<details class="hm-note"><summary>{draft.lost.length} couldn't be matched</summary>{draft.lost.map((l) => `${l.artist} - ${l.title}`).join(', ')}</details>
 			{/if}
 			<label class="hm-sw" class:pl-off={!canKeep}>
 				<input type="checkbox" bind:checked={keep} disabled={!canKeep} />
 				<span class="hm-t"><b>Keep it in step</b><span class="hm-note">{canKeep ? 'Checks the playlist every day and gets songs added to it later. Songs you unticked stay skipped.' : 'Only for playlist links, not pasted lists.'}</span></span>
 			</label>
 			<div class="hm-foot">
-				<button type="button" class="hm-btn ghost" onclick={() => (draft = null)}>Back</button>
-				<button type="button" class="hm-btn primary" disabled={busy || (!getting && !draft.here)} onclick={() => void getThem()}>Get {getting} {getting === 1 ? 'song' : 'songs'}</button>
+				<button type="button" class="hb-btn q" onclick={() => (draft = null)}>Back</button>
+				<button type="button" class="hb-btn y" disabled={busy || (!getting && !draft.here)} onclick={() => void getThem()}>Get {getting} {getting === 1 ? 'song' : 'songs'}</button>
 			</div>
 		{/if}
 
@@ -125,7 +125,7 @@
 				{#each mine.slice(0, 12) as p (p.id)}
 					<div class="hm-row">
 						<span class="hm-t"><b>{p.name}</b><span>{p.words}</span><span class="hm-pbar"><i style:width="{Math.round(p.bar * 100)}%"></i></span></span>
-						<span class="hm-end">{#if p.keep}<button type="button" class="hm-btn sm ghost" onclick={() => void keepOff(p)} title="Stop keeping it in step"><Icon name="refresh" size={14} />In step</button>{/if}</span>
+						<span class="hm-end">{#if p.keep}<button type="button" class="hb-btn q" onclick={() => void keepOff(p)} title="Stop keeping it in step"><Icon name="refresh" size={14} />In step</button>{/if}</span>
 					</div>
 				{/each}
 			</div>

@@ -107,51 +107,40 @@
 <svelte:head><title>Connections · HolyArrs</title></svelte:head>
 
 <div class="conn" data-testid="settings-connections">
-	<header class="ph">
-		<div>
-			<h1>Connections</h1>
-			<p class="muted">The other apps Harbor talks to. Replaces the Download clients, Media server and Connect pages.</p>
-		</div>
-	</header>
-
-	{#if loading}
-		<p class="muted">Asking each app…</p>
-	{:else}
-		<div class="cards">
+	<div class="hb-deck">
+		{#if loading}
+			<p class="hb-empty">Asking each app…</p>
+		{:else}
 			{#each cards as c (c.key)}
-				<div class="cc">
-					<div class="ch">
-						<span class="hic {c.tone}"><Icon name={c.icon} size={15} /></span>
-						<b>{c.name}</b>
-						<a class="btn sm" href={to(c.href)}>{c.href === '/tower' ? 'Open' : 'Edit'}</a>
-					</div>
-					<span class="muted sub">{c.sub}</span>
-					<span class="st {c.tone}"><i class="dot"></i>{c.state}</span>
+				<div class="hb-row">
+					<span class="hb-sq {c.tone}"><Icon name={c.icon} size={20} /></span>
+					<div class="g"><b>{c.name}</b><small>{c.sub}</small></div>
+					<span class="how-it-is {c.tone}">{c.state}</span>
+					<a class="hb-btn" href={to(c.href)}>{c.href === '/tower' ? 'Open' : 'Change'}</a>
 				</div>
 			{/each}
-		</div>
-		<p class="muted add">To connect another app, open its page: <a href={to('/settings/media-servers')}>Jellyfin</a>, <a href={to('/settings/downloaders')}>download apps</a> or <a href={to('/settings/alerts')}>alerts</a>.</p>
-	{/if}
+		{/if}
+		<p class="add">To link another app, open its page: <a href={to('/settings/media-servers')}>Jellyfin</a>, <a href={to('/settings/downloaders')}>download apps</a> or <a href={to('/settings/alerts')}>alerts</a>.</p>
+	</div>
 
-	<section class="card" id="amp" aria-labelledby="amp-h" data-testid="settings-amp">
-		<div class="ch">
-			<span class="hic {games?.set_up ? (games.problem ? 'amber' : 'ok') : 'grey'}"><Icon name="sparkle" size={15} /></span>
+	<section class="hb-deck" id="amp" aria-labelledby="amp-h" data-testid="settings-amp">
+		<div class="hb-dh">
 			<h2 id="amp-h">Game servers (AMP)</h2>
-			{#if games?.set_up}<span class="st {games.problem ? 'amber' : 'ok'}"><i class="dot"></i>{games.problem ? 'Not signing in' : `${games.games.length} ${games.games.length === 1 ? 'server' : 'servers'}`}</span>{/if}
+			{#if games?.set_up}<span class="how-it-is {games.problem ? 'amber' : 'ok'}">{games.problem ? 'Not signing in' : `${games.games.length} ${games.games.length === 1 ? 'server' : 'servers'}`}</span>{/if}
 		</div>
-		<p class="muted lede">Harbor signs in to AMP with its own account, then shows Minecraft, Palworld, Valheim and the rest on the Tower page with who is playing and a Start or Stop button. It never changes anything else in AMP.</p>
+		<p>Harbor signs in to AMP with its own account. Then Minecraft, Palworld, Valheim and the rest show on the Tower page with who is playing and a Start or Stop button. It never changes anything else in AMP.</p>
 		{#if canEdit}
-			<form class="ampf" onsubmit={(e) => { e.preventDefault(); void saveAMP(); }}>
+			<form onsubmit={(e) => { e.preventDefault(); void saveAMP(); }}>
 				<label>AMP address<input type="url" placeholder="http://192.168.1.105:8080" bind:value={amp.url} autocomplete="off" required /></label>
 				<label>Harbor's AMP user name<input placeholder="harbor" bind:value={amp.username} autocomplete="off" required /></label>
 				<label>Password<input type="password" bind:value={amp.password} autocomplete="new-password" placeholder={amp.set_up ? 'Saved' : ''} /></label>
-				<div class="row">
-					<button type="submit" class="btn primary" disabled={ampBusy}>{ampBusy ? 'Checking…' : 'Save and check'}</button>
-					{#if amp.set_up}<button type="button" class="btn" disabled={ampBusy} onclick={() => saveAMP(true)}>Forget AMP</button>{/if}
+				<div class="hb-acts">
+					<button type="submit" class="hb-btn y" disabled={ampBusy}>{ampBusy ? 'Checking…' : 'Save and check'}</button>
+					{#if amp.set_up}<button type="button" class="hb-btn" disabled={ampBusy} onclick={() => saveAMP(true)}>Forget AMP</button>{/if}
 				</div>
 			</form>
 			{#if games?.problem}<p class="warn">{games.problem}</p>{/if}
-			<details class="how">
+			<details>
 				<summary>How to make Harbor's AMP account</summary>
 				<ol>
 					<li>Open AMP in your browser (usually <b>http://192.168.1.105:8080</b>, the page with your game servers).</li>
@@ -165,40 +154,29 @@
 </div>
 
 <style>
-	.conn { display: grid; gap: 18px; }
-	.muted { color: var(--text-muted); }
-	.ph h1 { margin: 0; font: 600 24px/1.2 var(--font-ui); }
-	.ph p { margin: 4px 0 0; font-size: 14px; }
-	.cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
-	.cc, .card { display: grid; gap: 8px; padding: 14px 16px; background: var(--surface-1); border: 1px solid var(--line); border-radius: 12px; min-width: 0; }
-	.ch { display: flex; align-items: center; gap: 10px; min-width: 0; }
-	.ch b, .ch h2 { flex: 1; min-width: 0; margin: 0; font: 600 15.5px/1.25 var(--font-ui); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-	.sub { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-	.hic { width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; flex: none; background: color-mix(in srgb, var(--ok) 16%, transparent); color: var(--ok); }
-	.hic.amber { background: color-mix(in srgb, var(--wait) 18%, transparent); color: var(--wait); }
-	.hic.red { background: color-mix(in srgb, var(--fail) 18%, transparent); color: var(--fail); }
-	.hic.grey { background: var(--surface-3); color: var(--text-muted); }
-	.st { display: inline-flex; align-items: center; gap: 7px; font-size: 13.5px; color: var(--ok); white-space: nowrap; }
-	.st.amber { color: var(--wait); }
-	.st.red { color: var(--fail); }
-	.st.grey { color: var(--text-muted); }
-	.dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; flex: none; }
-	.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 38px; padding: 0 14px; border-radius: 9px; border: 1px solid var(--line-strong); background: var(--surface-1); color: var(--text); font: 500 14px/1 var(--font-ui); text-decoration: none; cursor: pointer; white-space: nowrap; flex: none; }
-	.btn:hover:not(:disabled) { background: var(--surface-2); }
-	.btn:disabled { opacity: 0.55; }
-	.btn.sm { height: 30px; padding: 0 12px; font-size: 13px; }
-	.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-contrast, #fff); }
-	.add { margin: 0; font-size: 13.5px; }
-	.add a { color: var(--accent-text); }
-	.lede { margin: 0; font-size: 14px; line-height: 1.45; }
-	.ampf { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; align-items: end; }
-	.ampf label { display: grid; gap: 6px; font-size: 13.5px; color: var(--text-muted); }
-	.ampf input { height: 40px; padding: 0 12px; border-radius: 9px; border: 1px solid var(--line-strong); background: var(--surface-2); color: var(--text); font: 400 15px/1 var(--font-ui); min-width: 0; }
-	.ampf .row { grid-column: 1 / -1; display: flex; gap: 10px; }
-	.warn { margin: 0; color: var(--wait-text, var(--wait)); font-size: 14px; }
-	.how summary { cursor: pointer; color: var(--accent-text); font-size: 14px; }
-	.how ol { margin: 10px 0 0; padding-left: 20px; display: grid; gap: 6px; font-size: 14px; line-height: 1.45; }
-	@media (max-width: 760px) {
-		.cards, .ampf { grid-template-columns: 1fr; }
+	.conn { display: grid; gap: 16px; }
+	p { max-width: 76ch; margin: 0; color: var(--text-muted); font: 400 var(--fs-2)/1.5 var(--font-ui); }
+	.add { padding: 12px 0 14px; border-top: 1px solid var(--line); }
+	a:not(.hb-btn) { color: var(--accent-text); }
+	.hb-sq.ok { background: var(--accent-soft); color: var(--accent-text); }
+	.hb-sq.red { background: var(--fail-soft); color: var(--fail-text); }
+	.hb-sq.grey { background: var(--surface-2); color: var(--text-muted); }
+	.how-it-is { flex: none; color: var(--accent-text); font: 400 var(--fs-2)/1.3 var(--font-ui); }
+	.how-it-is.amber, .warn { color: var(--wait-text); }
+	.how-it-is.red { color: var(--fail-text); }
+	.how-it-is.grey { color: var(--text-muted); }
+	form { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: 16px; }
+	label { display: grid; gap: 6px; font: 500 var(--fs-2)/1.3 var(--font-ui); }
+	input { min-width: 0; height: 42px; padding: 0 14px; border: 0; border-radius: var(--r-b); background: var(--surface-2); color: var(--text); font: 400 var(--fs-3)/1 var(--font-ui); }
+	input:focus-visible, summary:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+	form .hb-acts { grid-column: 1 / -1; }
+	details { margin-top: 14px; }
+	summary { width: fit-content; color: var(--text-muted); font: 400 var(--fs-2)/1.4 var(--font-ui); cursor: pointer; }
+	summary:hover { color: var(--text); }
+	ol { display: grid; gap: 6px; margin: 10px 0 0; padding-inline-start: 20px; font: 400 var(--fs-2)/1.5 var(--font-ui); }
+	@media (max-width: 767px) {
+		form { grid-template-columns: minmax(0, 1fr); }
+		.hb-row { flex-wrap: wrap; }
+		.how-it-is { margin-inline-start: 65px; flex: 1; }
 	}
 </style>
