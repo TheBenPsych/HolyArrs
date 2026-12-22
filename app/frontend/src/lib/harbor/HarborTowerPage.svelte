@@ -1,12 +1,14 @@
-<!-- Harbor's Tower page (redesign 3, part 5; Ben approved the picture on 30
-     Nov 2026): problems first, then six tiles with their last day as a
-     little line (tap one for the full day, week or month), the drives, the
-     apps with a Restart button, Tower's jobs (app updates only when Ben
-     presses Update in Unraid), the black box, game servers from AMP and the
-     nightly internet check. The older tabs (Jobs, Downloads, Rules,
-     Shrinker) are one tap away under "More". -->
+<!-- Harbor's Tower page (redesign 3, part 5; redrawn in redesign 4, batch 6):
+     how Tower is in one sentence, what needs you, six readings (press one and
+     its day opens in place), the drives as tanks, the apps with a Restart
+     button, Tower's jobs (app updates only when Ben presses Update in
+     Unraid), the black box, game servers from AMP and the nightly internet
+     check. -->
 <script lang="ts">
-	import HarborPageHead from './HarborPageHead.svelte';
+	import './harbor-tower.css';
+	import HarborTitle from './HarborTitle.svelte';
+	import HarborTanks from './HarborTanks.svelte';
+	import Menu, { type MenuItem } from '#lib/ui/Menu.svelte';
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
 	import Icon, { type IconName } from '#lib/ui/Icon.svelte';
@@ -21,7 +23,7 @@
 	import { jobLines } from './tower.ts';
 	import HarborTowerChart from './HarborTowerChart.svelte';
 	import HarborFailingDrive from './HarborFailingDrive.svelte';
-	import { appButton, appLine, dayTile, driveSize, drivesLine, playersLine, sparkPath, tileScale, towerSubtitle, type DayTile, type GamesAnswer, type SpeedView, type TowerPage } from './tower-page.ts';
+	import { appButton, appLine, appsInOrder, dayTile, drivesLine, playersLine, sparkPath, tileScale, towerSay, towerSubtitle, type DayTile, type GamesAnswer, type SpeedView, type TowerPage } from './tower-page.ts';
 
 	const canAct = $derived(session.can('settings') && !session.kid);
 
@@ -35,9 +37,6 @@
 
 	// Home's tiles link to /tower?tile=cpu and so on: that tile opens first.
 	let open = $state<DayTile | null>(dayTile(page.url.searchParams.get('tile')));
-	function openTile(k: DayTile | null) {
-		open = k;
-	}
 
 	async function load() {
 		const [p, w, f, s] = await Promise.allSettled([
@@ -79,7 +78,7 @@
 	const tiles = $derived(TILE_DEFAULT.map((id) => tileOf(id, { tower: towerNow.answer, watching, freeBytes, speedBps: null, coming: null, waiting: null })));
 	const sub = $derived(towerSubtitle(data?.unraid ?? '', data?.up_since ?? towerNow.answer?.up_since ?? null, page.url.hostname, now));
 	let showAllApps = $state(false);
-	const apps = $derived(data?.apps ?? []);
+	const apps = $derived(appsInOrder(data?.apps ?? []));
 	const shownApps = $derived(showAllApps ? apps : apps.filter((a) => !a.game || !games?.set_up).slice(0, 6));
 	const running = $derived(apps.filter((a) => a.running).length);
 	const backup = $derived(jobLines(schedules, now).find((j) => j.kind.includes('backup')));
@@ -146,287 +145,181 @@
 	}
 
 	const ALERT_ICON: Record<string, IconName> = { power: 'plug', vpn: 'shield', heat: 'alert', memory: 'grid', drive: 'archive', crash: 'refresh', space: 'folder', app: 'tools', backup: 'archive', update: 'download', link: 'globe', outside: 'globe' };
-	const TONE_DOT: Record<string, string> = { ok: 'ok', grey: 'grey', red: 'red', amber: 'amber' };
-	const JOB_ICON: Record<string, IconName> = { parity: 'check', mover: 'refresh', updates: 'download', backup: 'archive', speed: 'gauge' };
 	const unraid = $derived(`http://${page.url.hostname}:8080/Main`);
+
+	const menu = $derived<MenuItem[]>([
+		{ label: 'Drop folders', icon: 'inbox', href: to('/tower?tab=drops') },
+		{ label: 'Copies turned down', icon: 'shield', href: to('/library/turned-down') },
+		{ label: 'Switch-over check', icon: 'refresh', href: to('/tower?tab=switchover') },
+		{ label: 'Health checks', icon: 'gauge', href: to('/settings/health') }
+	]);
+	/** The chart opens right under the row of readings its reading is in: six, three or two to a row. */
+	const at = $derived(tiles.findIndex((t) => t.id === open));
+	const under = (cols: number) => (Math.floor(at / cols) + 1) * cols * 2 - 1;
 </script>
 
-<section class="tower" aria-label="Tower" data-testid="harbor-tower-page">
-	<HarborPageHead icon="tools" title="Tower" sub={sub ?? ''}>
+<section class="tw" aria-label="Tower" data-testid="harbor-tower-page">
+	<HarborTitle title={towerNow.answer || data ? towerSay(alerts, !!(towerNow.answer?.linked ?? data?.linked)) : 'Tower'} {sub}>
 		{#snippet actions()}
-			<a class="btn tower-alerts" href={to('/settings/alerts')}><Icon name="bell" size={16} />Alerts</a>
-			<details class="more-menu">
-				<summary class="btn icon" aria-label="More Tower pages"><Icon name="more" size={18} /></summary>
-				<div class="menu" role="menu">
-					<a role="menuitem" href={to('/tower?tab=jobs')}>Harbor's own jobs</a>
-					<a role="menuitem" href={to('/tower?tab=downloads')}>Downloads and safety checks</a>
-					<a role="menuitem" href={to('/tower?tab=rules')}>Everyday rules</a>
-					<a role="menuitem" href={to('/tower?tab=shrinker')}>Shrinker</a>
-					<a role="menuitem" href={to('/tower?tab=switchover')}>Switch-over check</a>
-					<a role="menuitem" href={to('/tower?tab=drops')}>Drop folders</a>
-					<a role="menuitem" href={to('/settings/health')}>Health checks</a>
-				</div>
-			</details>
+			<a class="hb-btn" href={to('/settings/alerts')}><Icon name="bell" size={17} />Alerts</a>
+			<div class="hb-menu dots"><Menu label="More about Tower" items={menu} width={240} /></div>
 		{/snippet}
-	</HarborPageHead>
+	</HarborTitle>
 
 	{#each alerts as a (a.key)}
-		<div class="al {a.level === 'red' ? 'r' : 'a'}" data-testid="tower-alert">
-			<span class="ai"><Icon name={ALERT_ICON[a.kind] ?? 'alert'} size={17} /></span>
-			<p><b>{a.title}</b> <span class="muted">{a.text}</span></p>
-			{#if a.kind === 'drive' && a.key.startsWith('drive:failing:')}<a class="btn sm" href="#failing">See what's on it</a>{:else if a.kind === 'drive'}<a class="btn sm" href="#drives">See drives</a>{:else if a.do}<a class="btn sm" href="#apps">See apps</a>{:else if a.button && a.href && a.href !== '/tower'}<a class="btn sm" href={to(a.href)}>{a.button}</a>{/if}
+		<div class="hb-note {a.level === 'red' ? 'bad' : 'wait'}" data-testid="tower-alert">
+			<Icon name={ALERT_ICON[a.kind] ?? 'alert'} size={18} />
+			<span><b>{a.title}</b> {a.text}</span>
+			{#if a.kind === 'drive' && a.key.startsWith('drive:failing:')}<a class="hb-btn" href="#failing">See what's on it</a>{:else if a.kind === 'drive'}<a class="hb-btn" href="#drives">See drives</a>{:else if a.do}<a class="hb-btn" href="#apps">See apps</a>{:else if a.button && a.href && a.href !== '/tower'}<a class="hb-btn" href={to(a.href)}>{a.button}</a>{/if}
 		</div>
 	{/each}
 
-	{#if failed}<p class="al a"><span class="muted">Harbor could not read the Tower page: {failed}</span></p>{/if}
+	{#if failed}<p class="hb-note wait"><Icon name="alert" size={18} /><span>Harbor could not read the Tower page: {failed}</span></p>{/if}
 	{#if data && !data.linked}
-		<div class="al a"><span class="ai"><Icon name="info" size={17} /></span><p><b>Tower's health readings are not shared with Harbor yet.</b> <span class="muted">Run Glowfin's setup command on Tower once, then run Harbor's install command again. The tiles fill in after that.</span></p></div>
+		<p class="hb-note"><Icon name="info" size={18} /><span><b>Tower's readings are not shared with Harbor yet.</b> Run Glowfin's setup command on Tower once, then run Harbor's install command again. The page fills in after that.</span></p>
 	{:else if data && !data.tower_file}
-		<div class="al a"><span class="ai"><Icon name="info" size={17} /></span><p><b>Drives and apps show up within the hour.</b> <span class="muted">Tower picks up the newest Glowfin helper by itself each hour, and then hands Harbor its drives, apps and jobs.</span></p></div>
+		<p class="hb-note"><Icon name="info" size={18} /><span><b>Drives and apps show up within the hour.</b> Tower picks up the newest Glowfin helper by itself, and then hands Harbor its drives, apps and jobs.</span></p>
 	{/if}
 
-	<div class="tiles" data-testid="tower-tiles">
-		{#each tiles as tl (tl.id)}
+	<div class="hb-deck tw-read reads" style:--n="6" style:--o6={under(6)} style:--o3={under(3)} style:--o2={under(2)} data-testid="tower-tiles">
+		{#each tiles as tl, i (tl.id)}
 			{@const sp = spark(tl.id)}
-			<button type="button" class="tile {tl.tone}" onclick={() => openTile(tl.id as DayTile)} aria-label="{tl.label}: {tl.value}. Show the last 24 hours">
-				<span class="th"><Icon name={tl.icon as IconName} size={16} /><span><small>{tl.label}</small><b>{tl.value}</b></span></span>
+			<button type="button" class="r {tl.tone}" class:on={open === tl.id} style:order={i * 2} aria-expanded={open === tl.id} onclick={() => (open = open === tl.id ? null : (tl.id as DayTile))}>
+				<span>{tl.label}</span>
+				<b>{tl.value}</b>
 				<svg viewBox="0 0 200 36" preserveAspectRatio="none" aria-hidden="true">
 					{#if sp.line}<path d={sp.area} class="ar" /><path d={sp.line} class="ln" vector-effect="non-scaling-stroke" />{/if}
 				</svg>
 			</button>
 		{/each}
+		{#if open}<div class="chart">{#key open}<HarborTowerChart tile={open} name={tiles[at]?.label ?? ''} onclose={() => (open = null)} />{/key}</div>{/if}
 	</div>
 
-	<div class="grid">
-		<HarborFailingDrive />
-		<div class="card" id="drives" data-testid="tower-drives">
-			<div class="card-h">
-				<span class="hic"><Icon name="archive" size={15} /></span>
-				<h2>Drives</h2>
-				{#if data}<span class="muted sub">{drivesLine(data.drives)}</span>{/if}
-				<a class="more" href={unraid} target="_blank" rel="noopener">Open Unraid</a>
-			</div>
-			{#each data?.drives ?? [] as d (d.name)}
-				<div class="drow">
-					<span class="dn"><b>{d.label}</b> <span class="muted">{driveSize(d.size)}</span></span>
-					{#if d.used_pct >= 0}
-						<span class="bar"><i class:warm={d.used_pct >= 90 || d.tone === 'red'} style:width="{d.used_pct}%"></i></span>
-						<span class="pct">{d.used_pct}%</span>
-					{:else}
-						<span class="note muted">{d.note ?? ''}</span>
-					{/if}
-					<span class="tmp muted">{d.temp != null ? `${d.temp}°C` : d.asleep ? 'Asleep' : '–'}</span>
-					<span class="state {d.tone}" title={d.tone === 'red' && d.note ? d.note : undefined}><i class="dot"></i>{d.words}</span>
-				</div>
-			{:else}
-				<p class="empty">{data ? 'Tower has not shared its drives yet.' : 'Reading the drives…'}</p>
-			{/each}
-		</div>
+	<HarborFailingDrive />
 
-		<div class="card" id="apps" data-testid="tower-apps">
-			<div class="card-h">
-				<span class="hic"><Icon name="play" size={15} /></span>
+	<section class="hb-deck" id="drives" data-testid="tower-drives">
+		<div class="hb-dh">
+			<h2>Drives</h2>
+			{#if data?.drives.length}<p>{drivesLine(data.drives)}</p>{/if}
+			<span class="sp"></span>
+			<a class="hb-btn q" href={unraid} target="_blank" rel="noopener">Open Unraid</a>
+		</div>
+		{#if data?.drives.length}<HarborTanks drives={data.drives} />{:else}<p class="hb-empty">{data ? 'Tower has not shared its drives yet.' : 'Reading the drives…'}</p>{/if}
+	</section>
+
+	<div class="tw-two">
+		<section class="hb-deck" id="apps" data-testid="tower-apps">
+			<div class="hb-dh">
 				<h2>Apps</h2>
-				{#if apps.length}<span class="muted sub">{running} running</span>{/if}
-				{#if apps.length > 6}<button type="button" class="more" onclick={() => (showAllApps = !showAllApps)}>{showAllApps ? 'Fewer' : `All ${apps.length}`}</button>{/if}
+				{#if apps.length}<p>{running} of {apps.length} running</p>{/if}
+				<span class="sp"></span>
+				{#if apps.length > 6}<button type="button" class="hb-btn q" onclick={() => (showAllApps = !showAllApps)}>{showAllApps ? 'Show fewer' : `Show all ${apps.length}`}</button>{/if}
 			</div>
 			{#each shownApps as a (a.name)}
 				{@const act = appButton(a)}
 				{@const careful = act === 'restart' && a.name.toLowerCase() === 'jellyfin' && !!watching}
-				<div class="arow">
-					<i class="dot {TONE_DOT[a.tone]}"></i>
-					<b class="an">{a.nice}</b>
-					<span class="muted al2">{appLine(a, watching)}</span>
+				<div class="hb-row">
+					<i class="tw-dot {a.tone}"></i>
+					<div class="g"><b>{a.nice}</b><small class:bad={a.tone === 'red'}>{appLine(a, watching)}</small></div>
 					{#if canAct && !a.asked}
-						<button type="button" class="btn sm" disabled={busy === a.name} onclick={() => appAction(a.name, act, careful)} data-testid="app-{act}">
-							{sure === a.name + act ? `Sure? ${watching} watching` : act === 'restart' ? 'Restart' : 'Start'}
+						<button type="button" class="hb-btn q" class:sure={sure === a.name + act} disabled={busy === a.name} aria-label="{act === 'restart' ? 'Restart' : 'Start'} {a.nice}" onclick={() => appAction(a.name, act, careful)} data-testid="app-{act}">
+							{sure === a.name + act ? `${watching} watching. Restart?` : act === 'restart' ? 'Restart' : 'Start'}
 						</button>
 					{/if}
 				</div>
 			{:else}
-				<p class="empty">{data ? 'Tower has not shared its apps yet.' : 'Reading the apps…'}</p>
+				<p class="hb-empty">{data ? 'Tower has not shared its apps yet.' : 'Reading the apps…'}</p>
 			{/each}
-		</div>
+		</section>
 
-		<div class="card" data-testid="tower-jobs">
-			<div class="card-h">
-				<span class="hic amber"><Icon name="clock" size={15} /></span>
-				<h2>Jobs</h2>
-			</div>
-			{#if backup}
-				<div class="jrow">
-					<span class="ji {backup.tone === 'fail' ? 'amber' : ''}"><Icon name={backup.tone === 'fail' ? 'alert' : 'check'} size={15} /></span>
-					<div class="grow"><b>Harbor's backup</b><span class="muted">{backup.note || (backup.last ? `${backup.last} · finished` : 'Not run yet')}</span></div>
-					<span class="nx">{backup.next}</span>
-				</div>
-			{/if}
-			{#each data?.jobs ?? [] as j (j.key)}
-				<div class="jrow">
-					<span class="ji {j.tone}"><Icon name={JOB_ICON[j.key] ?? 'clock'} size={15} /></span>
-					<div class="grow"><b>{j.name}</b><span class="muted">{j.line}</span></div>
-					<span class="nx">{j.next}</span>
-				</div>
-			{/each}
-			<div class="jrow" data-testid="tower-speed">
-				<span class="ji {data?.speed?.slow ? 'amber' : ''}"><Icon name="gauge" size={15} /></span>
-				<div class="grow"><b>Internet speed check</b><span class="muted">{data?.speed?.words ?? 'Every night at 4:30 AM. The first one runs tonight.'}</span></div>
-				{#if canAct}<button type="button" class="btn sm" disabled={speedBusy} onclick={checkSpeed}>{speedBusy ? 'Checking…' : 'Check now'}</button>{:else}<span class="nx">{data?.speed?.next ?? 'Tonight 4:30 AM'}</span>{/if}
-			</div>
-		</div>
-
-		<div class="card" data-testid="tower-box">
-			<div class="card-h">
-				<span class="hic"><Icon name="shield" size={15} /></span>
-				<h2>Black box</h2>
-				<a class="more" href={to('/settings/health')}>All records</a>
-			</div>
-			{#each data?.box ?? [] as b, i (i)}
-				<div class="brow"><i class="dot {b.tone}"></i><div class="grow"><b>{b.title}</b><span class="muted">{b.text}</span></div></div>
-			{:else}
-				<p class="empty">{data ? 'Nothing written down yet.' : 'Reading the black box…'}</p>
-			{/each}
-		</div>
-
-		<div class="card wide" data-testid="tower-games">
-			<div class="card-h">
-				<span class="hic violet"><Icon name="sparkle" size={15} /></span>
-				<h2>Game servers</h2>
-				{#if games?.set_up && games.games.length}<span class="muted sub">{games.games.filter((g) => g.running).length} running</span>{/if}
-				{#if games?.link}<a class="more" href={games.link} target="_blank" rel="noopener">Open AMP</a>{:else}<a class="more" href={to('/settings/connections#amp')}>Set up AMP</a>{/if}
-			</div>
-			{#if !games}
-				<p class="empty">Asking AMP…</p>
-			{:else if !games.set_up}
-				<p class="empty">Game servers run in AMP. Give Harbor its own AMP account in <a href={to('/settings/connections#amp')}>Settings › Connections</a> and they show up here with their players and a Start or Stop button.</p>
-			{:else if games.problem}
-				<p class="empty">Harbor could not read AMP: {games.problem}. <a href={to('/settings/connections#amp')}>Check Harbor's AMP sign-in</a>.</p>
-			{:else}
-				{#each games.games as g (g.id)}
-					<div class="arow">
-						<i class="dot {TONE_DOT[g.tone]}"></i>
-						<b class="an">{g.name}</b>
-						<span class="muted al2">{playersLine(g)}{g.game ? ` · ${g.game}` : ''}</span>
-						{#if canAct}
-							{#if g.running}
-								<button type="button" class="btn sm" disabled={busy === g.id} onclick={() => gameAction(g.id, g.name, 'stop')}>{sure === g.id + 'stop' ? (g.players ? `Sure? ${g.players} playing` : 'Sure?') : 'Stop'}</button>
-							{:else}
-								<button type="button" class="btn sm" disabled={busy === g.id} onclick={() => gameAction(g.id, g.name, 'start')}>Start</button>
-							{/if}
-						{/if}
+		<div class="tw-col">
+			<section class="hb-deck" data-testid="tower-jobs">
+				<div class="hb-dh"><h2>What Tower does by itself</h2></div>
+				{#if backup}
+					<div class="hb-row">
+						<i class="tw-dot {backup.tone}"></i>
+						<div class="g"><b>Harbor's backup</b><small class:bad={backup.tone === 'fail'}>{backup.note || (backup.last ? `Went fine, ${backup.last.toLowerCase()}` : 'Not run yet')}</small></div>
+						<span class="nx">{backup.next}</span>
 					</div>
-				{:else}
-					<p class="empty">AMP has no game servers yet.</p>
+				{/if}
+				{#each data?.jobs ?? [] as j (j.key)}
+					<div class="hb-row">
+						<i class="tw-dot {j.tone}"></i>
+						<div class="g"><b>{j.name}</b><small>{j.line}</small></div>
+						<span class="nx">{j.next}</span>
+					</div>
 				{/each}
-			{/if}
+				<div class="hb-row" data-testid="tower-speed">
+					<i class="tw-dot {data?.speed?.slow ? 'amber' : ''}"></i>
+					<div class="g"><b>Internet speed check</b><small>{data?.speed?.words ?? 'Every night at 4:30 AM. The first one runs tonight.'}</small></div>
+					{#if canAct}<button type="button" class="hb-btn q" disabled={speedBusy} onclick={checkSpeed}>{speedBusy ? 'Checking…' : 'Check now'}</button>{:else}<span class="nx">{data?.speed?.next ?? 'Tonight 4:30 AM'}</span>{/if}
+				</div>
+			</section>
+
+			<section class="hb-deck" data-testid="tower-box">
+				<div class="hb-dh"><h2>Black box</h2><span class="sp"></span><a class="hb-btn q" href={to('/settings/health')}>All records</a></div>
+				{#each data?.box ?? [] as b, i (i)}
+					<div class="hb-row"><i class="tw-dot {b.tone}"></i><div class="g"><b>{b.title}</b><small>{b.text}</small></div></div>
+				{:else}
+					<p class="hb-empty">{data ? 'Nothing written down yet.' : 'Reading the black box…'}</p>
+				{/each}
+			</section>
+
+			<section class="hb-deck" data-testid="tower-games">
+				<div class="hb-dh">
+					<h2>Game servers</h2>
+					{#if games?.set_up && games.games.length}<p>{games.games.filter((g) => g.running).length} running</p>{/if}
+					<span class="sp"></span>
+					{#if games?.link}<a class="hb-btn q" href={games.link} target="_blank" rel="noopener">Open AMP</a>{:else}<a class="hb-btn q" href={to('/settings/connections#amp')}>Set up AMP</a>{/if}
+				</div>
+				{#if !games}
+					<p class="hb-empty">Asking AMP…</p>
+				{:else if !games.set_up}
+					<p class="hb-empty">Game servers run in AMP. Give Harbor its own AMP account and they show up here with their players and a Start or Stop button.</p>
+				{:else if games.problem}
+					<p class="hb-empty">Harbor could not read AMP: {games.problem}. <a href={to('/settings/connections#amp')}>Check Harbor's AMP sign-in</a>.</p>
+				{:else}
+					{#each games.games as g (g.id)}
+						{@const act = g.running ? 'stop' : 'start'}
+						<div class="hb-row">
+							<i class="tw-dot {g.tone}"></i>
+							<div class="g"><b>{g.name}</b><small>{[playersLine(g), g.game].filter(Boolean).join(', ')}</small></div>
+							{#if canAct}<button type="button" class="hb-btn q" class:sure={sure === g.id + act} disabled={busy === g.id} aria-label="{g.running ? 'Stop' : 'Start'} {g.name}" onclick={() => gameAction(g.id, g.name, act)}>{sure === g.id + act ? (g.players ? `${g.players} playing. Stop?` : 'Stop it?') : g.running ? 'Stop' : 'Start'}</button>{/if}
+						</div>
+					{:else}
+						<p class="hb-empty">AMP has no game servers yet.</p>
+					{/each}
+				{/if}
+			</section>
 		</div>
 	</div>
 </section>
 
-{#if open}<HarborTowerChart tile={open} onclose={() => openTile(null)} />{/if}
-
 <style>
-	.tower { display: flex; flex-direction: column; gap: 16px; }
-	.muted { color: var(--text-muted); }
-	.grow { flex: 1; min-width: 0; }
-	.btn { display: inline-flex; align-items: center; gap: 7px; height: 38px; padding: 0 14px; border-radius: var(--r-b); border: 1px solid var(--line-strong); background: var(--surface-1); color: var(--text); font: 500 var(--fs-2)/1 var(--font-ui); text-decoration: none; white-space: nowrap; cursor: pointer; flex: none; }
-	.btn:hover:not(:disabled) { background: var(--surface-2); }
-	.btn:disabled { opacity: 0.55; cursor: default; }
-	.btn.sm { height: 32px; padding: 0 13px; font-size: var(--fs-2); }
-	.btn.icon { width: 38px; padding: 0; justify-content: center; list-style: none; }
-	.btn.icon::-webkit-details-marker { display: none; }
-	.btn:focus-visible, .more:focus-visible, .tile:focus-visible { outline: none; box-shadow: var(--focus-ring); }
-	.more-menu { position: relative; }
-	.menu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 20; min-width: 240px; padding: 6px; border-radius: var(--r-b); border: 1px solid var(--line-strong); background: var(--surface-1); box-shadow: var(--shadow-lift); display: flex; flex-direction: column; }
-	.menu a { padding: 10px 12px; border-radius: var(--r-s); color: var(--text); text-decoration: none; font-size: var(--fs-2); }
-	.menu a:hover, .menu a:focus-visible { background: var(--surface-2); outline: none; }
-	.al { display: flex; align-items: center; gap: 12px; margin: 0; padding: 10px 12px 10px 14px; border-radius: var(--r-c); border: 1px solid; font-size: var(--fs-3); }
-	.al p { flex: 1; min-width: 0; margin: 0; }
-	.al b { font-weight: 600; }
-	.ai { width: 32px; height: 32px; border-radius: var(--r-b); display: grid; place-items: center; flex: none; }
-	.al.r { background: color-mix(in srgb, var(--fail) 12%, var(--surface-1)); border-color: color-mix(in srgb, var(--fail) 42%, transparent); }
-	.al.r .ai { background: color-mix(in srgb, var(--fail) 22%, transparent); color: var(--fail); }
-	.al.a { background: color-mix(in srgb, var(--wait) 9%, var(--surface-1)); border-color: color-mix(in srgb, var(--wait) 36%, transparent); }
-	.al.a .ai { background: color-mix(in srgb, var(--wait) 20%, transparent); color: var(--wait); }
-	.tiles { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; }
-	.tile { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border-radius: var(--r-b); background: var(--surface-1); border: 1px solid var(--line); color: var(--text); text-align: start; cursor: pointer; min-width: 0; font: inherit; }
-	.tile:hover { background: var(--surface-2); }
-	/* Same tile as Home (Harbor finish H8), with the last day drawn under it. */
-	.th { display: flex; align-items: center; gap: 10px; min-width: 0; }
-	.th > span { min-width: 0; }
-	.th small { display: block; font-size: var(--fs-1); color: var(--text-muted); }
-	.th :global(.icon) { color: var(--ok); flex: none; }
-	.tile b { display: block; font: 600 var(--fs-3)/1.3 var(--font-ui); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-	.tile svg { width: 100%; height: 28px; display: block; }
-	.tile .ln { fill: none; stroke: var(--ok); stroke-width: 2; stroke-linejoin: round; }
-	.tile .ar { fill: color-mix(in srgb, var(--ok) 16%, transparent); }
-	.tile.live .th :global(.icon), .tile.live .ln { color: var(--sea-home); stroke: var(--sea-home); }
-	.tile.amber { border-color: color-mix(in srgb, var(--wait) 45%, transparent); background: color-mix(in srgb, var(--wait) 8%, var(--surface-1)); }
-	.tile.amber b, .tile.amber .th :global(.icon) { color: var(--wait); }
-	.tile.amber .ln { stroke: var(--wait); }
-	.tile.amber .ar { fill: color-mix(in srgb, var(--wait) 16%, transparent); }
-	.tile.red { border-color: color-mix(in srgb, var(--fail) 50%, transparent); background: color-mix(in srgb, var(--fail) 10%, var(--surface-1)); }
-	.tile.red b, .tile.red .th :global(.icon) { color: var(--fail); }
-	.tile.red .ln { stroke: var(--fail); }
-	.tile.red .ar { fill: color-mix(in srgb, var(--fail) 16%, transparent); }
-	.grid { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 18px; align-items: start; }
-	.card { background: var(--surface-1); border: 1px solid var(--line); border-radius: var(--r-c); overflow: hidden; }
-	.card.wide { grid-column: 1 / -1; }
-	.card-h { display: flex; align-items: center; gap: 10px; padding: 14px 18px; border-bottom: 1px solid var(--line); }
-	.card-h h2 { margin: 0; font: 600 var(--fs-3)/1.2 var(--font-ui); }
-	.card-h .sub { font-size: var(--fs-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-	.hic { width: 30px; height: 30px; border-radius: var(--r-b); display: grid; place-items: center; flex: none; background: var(--surface-3); color: var(--text-muted); }
-	.hic.amber { background: color-mix(in srgb, var(--wait) 18%, transparent); color: var(--wait); }
-	.hic.violet { background: color-mix(in srgb, var(--sea-discover) 18%, transparent); color: var(--sea-discover); }
-	.more { margin-inline-start: auto; color: var(--accent-text); font: 500 var(--fs-2)/1 var(--font-ui); text-decoration: none; background: none; border: 0; cursor: pointer; padding: 4px 0; white-space: nowrap; }
-	.more:hover { text-decoration: underline; }
-	.empty { margin: 0; padding: 22px 18px; color: var(--text-muted); font-size: var(--fs-2); }
-	.empty a { color: var(--accent-text); }
-	.dot { display: inline-block; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--ok); }
-	.dot.amber { background: var(--wait); }
-	.dot.red { background: var(--fail); }
-	.dot.grey { background: var(--text-faint); }
-	.drow { display: grid; grid-template-columns: minmax(120px, 170px) minmax(0, 1fr) 44px 56px minmax(96px, auto); align-items: center; gap: 14px; padding: 13px 18px; border-top: 1px solid var(--line); font-size: var(--fs-3); }
-	.card-h + .drow { border-top: 0; }
-	.dn { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-	.dn b { font-weight: 500; }
-	.dn .muted { font-size: var(--fs-2); }
-	.bar { display: block; height: 5px; border-radius: var(--r-s); background: var(--line-strong); overflow: hidden; }
-	.bar i { display: block; height: 100%; background: var(--accent); border-radius: var(--r-s); }
-	.bar i.warm { background: var(--wait); }
-	.note { grid-column: span 2; font-size: var(--fs-2); }
-	.pct, .tmp { font-size: var(--fs-2); font-variant-numeric: tabular-nums; }
-	.state { display: inline-flex; align-items: center; gap: 7px; color: var(--ok); font-size: var(--fs-2); white-space: nowrap; }
-	.state.amber { color: var(--wait); }
-	.state.amber .dot { background: var(--wait); }
-	.state.red { color: var(--fail); }
-	.state.red .dot { background: var(--fail); }
-	.arow, .jrow, .brow { display: flex; align-items: center; gap: 14px; padding: 12px 18px; border-top: 1px solid var(--line); font-size: var(--fs-3); }
-	.card-h + .arow, .card-h + .jrow, .card-h + .brow { border-top: 0; }
-	.an { flex: 0 0 180px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-	.al2 { flex: 1; min-width: 0; font-size: var(--fs-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-	.jrow .grow, .brow .grow { display: flex; flex-direction: column; gap: 4px; }
-	.jrow b, .brow b { font-weight: 500; }
-	.jrow .muted, .brow .muted { font-size: var(--fs-2); }
-	.ji { width: 36px; height: 36px; border-radius: var(--r-b); display: grid; place-items: center; flex: none; background: color-mix(in srgb, var(--ok) 14%, transparent); color: var(--ok); }
-	.ji.amber { background: color-mix(in srgb, var(--wait) 16%, transparent); color: var(--wait); }
-	.nx { flex: none; color: var(--text-muted); font-size: var(--fs-2); white-space: nowrap; }
-	.brow { align-items: flex-start; }
-	.brow .dot { margin-top: 7px; }
-	@media (max-width: 1279px) { .tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-	@media (max-width: 1023px) { .grid { grid-template-columns: minmax(0, 1fr); } }
-	@media (max-width: 599px) {
-		.tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-	.tile b { display: block; font: 600 var(--fs-3)/1.3 var(--font-ui); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-		.al { flex-wrap: wrap; font-size: var(--fs-2); }
-		.drow { grid-template-columns: minmax(0, 1fr) auto; row-gap: 6px; padding: 12px 14px; }
-		.drow .bar, .drow .note { grid-column: 1 / -1; order: 3; }
-		.drow .pct, .drow .tmp { display: none; }
-		.arow { flex-wrap: wrap; padding: 12px 14px; row-gap: 4px; }
-		.an { flex: 1 1 auto; }
-		.al2 { order: 3; flex: 1 1 100%; padding-inline-start: 22px; white-space: normal; }
-		.jrow, .brow { padding: 12px 14px; }
-		.jrow { flex-wrap: wrap; }
-		.nx { padding-inline-start: 50px; }
-		.card-h { padding: 12px 14px; }
+	.reads .r { cursor: pointer; }
+	.reads .r:hover, .reads .r.on { background: var(--surface-2); }
+	.reads .r:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+	.reads svg { display: block; width: 100%; height: 30px; margin-top: 8px; }
+	.ln { fill: none; stroke: var(--accent); stroke-width: 1.75; stroke-linejoin: round; }
+	.ar { fill: var(--accent-soft); }
+	.amber .ln { stroke: var(--wait); }
+	.amber .ar { fill: var(--wait-soft); }
+	.red .ln { stroke: var(--fail); }
+	.red .ar { fill: var(--fail-soft); }
+	.chart { grid-column: 1 / -1; order: var(--o6); min-width: 0; border-top: 1px solid var(--line); }
+	.nx { flex: none; color: var(--text-muted); font: 400 var(--fs-2)/1.4 var(--font-ui); }
+	.sure { color: var(--fail-text) !important; }
+	.hb-empty a { color: var(--accent-text); }
+	@media (max-width: 1279px) and (min-width: 768px) {
+		.reads { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+		.reads .r:nth-child(n + 4) { border-top: 1px solid var(--line); }
+		.reads .r:nth-child(4)::before { display: none; }
+		.chart { order: var(--o3); }
+	}
+	@media (max-width: 767px) {
+		.chart { order: var(--o2); }
+		.hb-note { flex-wrap: wrap; }
+		.hb-note > span { flex-basis: calc(100% - 40px); }
+		.hb-note .hb-btn { flex: 1 1 100%; }
 	}
 </style>

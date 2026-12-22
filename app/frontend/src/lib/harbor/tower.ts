@@ -1,128 +1,12 @@
 // Tower: the words and shapes behind Harbor's fifth place. Everything here is
-// plain logic over what HolyArrs already reports (status rows, jobs, downloads
-// and settings), so it can be tested without a page.
+// plain logic over what HolyArrs already reports (jobs and settings), so it can be tested without a page.
 // Design: harbor-5-from-scratch screens 6 and 7, harbor-6-board-round2 screen 6.
-import type { DownloadRow, PickRulesView } from '#lib/core/types.ts';
+import type { PickRulesView } from '#lib/core/types.ts';
 import type { DownloaderSettings } from '#lib/downloads/index.ts';
-import type { ScheduleRow, StatusRow } from '#lib/health/index.ts';
+import type { ScheduleRow } from '#lib/health/index.ts';
 import type { GateDefaults, TitleDefaults } from '#lib/mediafiles/index.ts';
 
 export type Tone = 'ok' | 'wait' | 'fail' | 'idle';
-
-export const TOWER_TABS = [
-	{ id: 'health', label: 'Health' },
-	{ id: 'jobs', label: 'Jobs' },
-	{ id: 'downloads', label: 'Downloads' },
-	{ id: 'rules', label: 'Rules' },
-	{ id: 'shrinker', label: 'Shrinker' }
-] as const;
-export type TowerTab = (typeof TOWER_TABS)[number]['id'];
-
-export function towerTab(v: string | null | undefined): TowerTab {
-	return TOWER_TABS.find((t) => t.id === v)?.id ?? 'health';
-}
-
-// ---------- Health: the wiring map ----------
-
-/** One box on the map, joined to Harbor by a line. */
-export interface MapNode {
-	id: string;
-	name: string;
-	/** What it is doing, in a few words. */
-	line: string;
-	tone: Tone;
-	/** The page that fixes or adds it. */
-	href: string;
-	side: 'left' | 'right';
-	/** The status rows behind this box, for its week of dots. */
-	keys: string[];
-}
-
-const worst = (rows: Pick<StatusRow, 'tone'>[]): Tone =>
-	rows.some((r) => r.tone === 'fail') ? 'fail' : rows.some((r) => r.tone === 'wait') ? 'wait' : rows.some((r) => r.tone === 'ok') ? 'ok' : 'idle';
-
-const lower = (s: string) => (s ? s[0].toLowerCase() + s.slice(1) : s);
-
-/** Several parts of one kind as a single box: "17 of 18 working · 1337x is broken". */
-function together(rows: StatusRow[], none: string): { line: string; tone: Tone } {
-	if (!rows.length) return { line: none, tone: 'idle' };
-	const on = rows.filter((r) => r.tone !== 'idle');
-	if (!on.length) return { line: rows.length === 1 ? 'Switched off' : `All ${rows.length} switched off`, tone: 'idle' };
-	const ok = on.filter((r) => r.tone === 'ok').length;
-	const bad = on.find((r) => r.tone === 'fail') ?? on.find((r) => r.tone === 'wait');
-	if (!bad) return { line: on.length === 1 ? 'Working' : `All ${on.length} working`, tone: 'ok' };
-	return { line: `${ok} of ${on.length} working · ${bad.name} is ${lower(bad.word)}`, tone: worst(on) };
-}
-
-/** A part shown by its own name: "qBittorrent · Working". */
-const single = (r: StatusRow, side: MapNode['side']): MapNode => ({
-	id: r.key,
-	name: r.name,
-	line: r.tone === 'ok' || !r.reason ? r.word : `${r.word} · ${r.reason}`,
-	tone: r.tone,
-	href: r.fix ?? '/health',
-	side,
-	keys: [r.key]
-});
-
-/**
- * towerMap turns the Status rows into the boxes around Harbor. Downloaders and
- * media servers get a box each (there are only ever a few); search sites,
- * subtitle sites, lists and alerts are counted together.
- */
-export function towerMap(rows: StatusRow[]): MapNode[] {
-	const of = (g: StatusRow['group']) => rows.filter((r) => r.group === g);
-	const nodes: MapNode[] = [];
-	const group = (id: string, name: string, g: StatusRow['group'], href: string, none: string, side: MapNode['side'], always = true) => {
-		const list = of(g);
-		if (!list.length && !always) return;
-		nodes.push({ id, name, ...together(list, none), href, side, keys: list.map((r) => r.key) });
-	};
-
-	const media = of('media');
-	if (media.length && media.length <= 3) for (const r of media) nodes.push(single(r, 'left'));
-	else group('media', 'Media servers', 'media', '/settings/media-servers', 'None linked yet', 'left');
-	group('subtitles', 'Subtitle sites', 'subtitles', '/settings/subtitles', 'None added yet', 'left', false);
-	group('lists', 'Outside lists', 'lists', '/settings/outside-lists', 'None added yet', 'left', false);
-	group('alerts', 'Alerts', 'alerts', '/settings/alerts', 'None added yet', 'left', false);
-	const meta = of('metadata')[0];
-	if (meta) nodes.push({ ...single(meta, 'left'), name: 'Posters and details', href: '/settings/this-app' });
-
-	// A downloader's own row first; folder checks about downloaders ride along in the count.
-	const dls = of('downloaders');
-	const links = dls.filter((r) => r.key.startsWith('link:') || r.check?.kind === 'downloader');
-	if (links.length && links.length <= 3 && links.length === dls.length) for (const r of links) nodes.push(single(r, 'right'));
-	else group('downloaders', 'Downloaders', 'downloaders', '/settings/downloaders', 'None linked yet', 'right');
-	group('sources', 'Search sites', 'sources', '/settings/sources', 'None added yet', 'right');
-	const space = of('library');
-	if (space.length) {
-		const bad = space.find((r) => r.tone === 'fail') ?? space.find((r) => r.tone === 'wait');
-		const free = space.find((r) => r.key.startsWith('disk_space') && r.reason);
-		nodes.push({ id: 'space', name: 'Media space', line: bad ? `${bad.name} · ${bad.reason || bad.word}` : free?.reason || 'Folders and backups are fine', tone: worst(space), href: (bad ?? space[0]).fix ?? '/settings/library-folders', side: 'right', keys: space.map((r) => r.key) });
-	}
-	return nodes;
-}
-
-/** The line under HARBOR in the middle of the map. */
-export function hubLine(rows: StatusRow[]): string {
-	const app = rows.filter((r) => r.group === 'app');
-	const bad = app.find((r) => r.tone === 'fail' || r.tone === 'wait');
-	if (bad) return bad.reason || `${bad.name}: ${lower(bad.word)}`;
-	return app.length ? 'Up to date' : 'Running';
-}
-
-/** Broken first, then warnings. Jobs have their own tab but a failed one still counts. */
-export function lookAt(rows: StatusRow[]): StatusRow[] {
-	return rows.filter((r) => r.tone === 'fail').concat(rows.filter((r) => r.tone === 'wait'));
-}
-
-/** The sentence at the top of Health. */
-export function healthSentence(rows: StatusRow[]): string {
-	const n = lookAt(rows).length;
-	if (!rows.length) return 'Harbor has nothing linked yet.';
-	if (!n) return 'Every line is working.';
-	return n === 1 ? 'One thing to look at.' : `${n} things to look at.`;
-}
 
 // ---------- Jobs ----------
 
@@ -187,50 +71,10 @@ export function jobLines(schedules: ScheduleRow[], now: number): JobLine[] {
 	return lines.sort((a, b) => a.at - b.at || a.name.localeCompare(b.name)).map(({ at: _at, ...l }) => l);
 }
 
-// ---------- Downloads ----------
-
-const COMING = new Set(['waiting', 'downloading', 'stalled', 'paused']);
-const CHECKING = new Set(['importing', 'waiting_to_import']);
-const NEEDS_YOU = new Set(['needs_a_decision', 'import_refused']);
-const FAILED = new Set(['failed', 'vanished']);
-
-export interface DownloadSummary {
-	coming: number;
-	checking: number;
-	needsYou: number;
-	failed: number;
-	paused: number;
-	/** The few furthest along, for the short list. */
-	top: { id: number; name: string; progress: number; line: string }[];
-	sentence: string;
-}
-
-type Dl = Pick<DownloadRow, 'id' | 'phase' | 'title' | 'name' | 'progress'>;
-
-export function downloadSummary(downloads: Dl[]): DownloadSummary {
-	const n = (set: Set<string>) => downloads.filter((d) => set.has(d.phase)).length;
-	const coming = n(COMING);
-	const checking = n(CHECKING);
-	const needsYou = n(NEEDS_YOU);
-	const failed = n(FAILED);
-	const paused = downloads.filter((d) => d.phase === 'paused').length;
-	const top = downloads
-		.filter((d) => COMING.has(d.phase))
-		.sort((a, b) => b.progress - a.progress)
-		.slice(0, 5)
-		.map((d) => {
-			const pct = `${Math.round(d.progress * 100)}%`;
-			return { id: d.id, name: d.title || d.name, progress: d.progress, line: d.phase === 'stalled' ? `Stuck at ${pct}` : d.phase === 'paused' ? `Paused at ${pct}` : d.phase === 'waiting' ? 'Waiting its turn' : pct };
-		});
-	const bits: string[] = [];
-	if (coming) bits.push(`${coming} coming in`);
-	if (checking) bits.push(`${checking} being checked`);
-	let sentence = bits.length ? bits.join(' and ') + '.' : 'Nothing is downloading right now.';
-	sentence = sentence[0].toUpperCase() + sentence.slice(1);
-	if (needsYou) sentence += ` ${needsYou} ${needsYou === 1 ? 'needs' : 'need'} your choice.`;
-	if (failed) sentence += ` ${failed} failed and ${failed === 1 ? 'is' : 'are'} being replaced.`;
-	if (coming && paused === coming) sentence += ' Everything is paused.';
-	return { coming, checking, needsYou, failed, paused, top, sentence };
+/** The Jobs page's name: how the jobs went. */
+export function jobsTitle(jobs: JobLine[]): string {
+	const bad = jobs.filter((j) => j.tone === 'fail').length;
+	return !jobs.length ? 'Jobs' : !bad ? 'Every job ran fine' : bad === 1 ? 'One job failed last time' : `${bad} jobs failed last time`;
 }
 
 // ---------- Rules: settings written as sentences ----------
@@ -397,7 +241,7 @@ export const OLD_NAMES: OldName[] = [
 	{ old: 'Sonarr › Settings › Import Lists', now: 'Every setting › Outside lists', href: '/settings/outside-lists' },
 	{ old: 'Radarr › Settings › Lists', now: 'Every setting › Outside lists', href: '/settings/outside-lists' },
 	{ old: 'Sonarr › Settings › Connect', now: 'Every setting › Alerts and Media servers', href: '/settings/alerts' },
-	{ old: 'Sonarr › Activity › Queue', now: 'Tower › Downloads', href: '/tower?tab=downloads' },
+	{ old: 'Sonarr › Activity › Queue', now: 'Downloads', href: '/downloads' },
 	{ old: 'Sonarr › Activity › History', now: 'Tower › Downloads › History', href: '/downloads/history' },
 	{ old: 'Sonarr › Activity › Blocklist', now: 'Tower › Downloads › Safety checks', href: '/library/turned-down' },
 	{ old: 'Sonarr › System › Status', now: 'Tower › Health', href: '/tower' },

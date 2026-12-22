@@ -59,7 +59,7 @@ func TestHarborTowerStaleReadings(t *testing.T) {
 }
 
 func TestPhoneDueQuietHours(t *testing.T) {
-	told := map[string]time.Time{}
+	told := map[string]phoneNote{}
 	night := time.Date(2026, 11, 30, 23, 0, 0, 0, time.UTC)
 	as := []HarborAlert{{Key: "power", Level: "red"}, {Key: "heat:cpu:amber", Level: "amber"}}
 	due := phoneDue(as, night, told)
@@ -74,9 +74,35 @@ func TestPhoneDueQuietHours(t *testing.T) {
 		t.Fatalf("amber waits until 9 AM, got %+v", due)
 	}
 	// Fixed: forgotten, so it is told again if it comes back.
-	phoneDue(nil, morning, told)
+	phoneDue(nil, morning.Add(phoneCalm), told)
 	if len(told) != 0 {
 		t.Fatalf("fixed alerts should be forgotten: %v", told)
+	}
+}
+
+// One message per problem: no repeat every 12 hours, none for a drive that
+// hovers around its limit, and none because Harbor restarted for an update.
+func TestPhoneDueDoesNotNag(t *testing.T) {
+	dir := t.TempDir()
+	told := readPhoneTold(dir)
+	noon := time.Date(2026, 12, 21, 12, 0, 0, 0, time.UTC)
+	red := []HarborAlert{{Key: "drive:3", Level: "red"}}
+	amber := []HarborAlert{{Key: "heat:disk2", Level: "amber"}}
+	both := append(append([]HarborAlert{}, red...), amber...)
+	if due := phoneDue(both, noon, told); len(due) != 2 {
+		t.Fatalf("both are new, got %+v", due)
+	}
+	savePhoneTold(dir, told)
+	told = readPhoneTold(dir)
+	phoneDue(red, noon.Add(time.Hour), told)
+	if due := phoneDue(both, noon.Add(2*time.Hour), told); len(due) != 0 {
+		t.Fatalf("back after an hour and a restart is not new, got %+v", due)
+	}
+	for h := 3; h < 48; h++ {
+		due := phoneDue(both, noon.Add(time.Duration(h)*time.Hour), told)
+		if want := h == 24; (len(due) == 1) != want || len(due) > 1 {
+			t.Fatalf("hour %d: red once a day and amber not again, got %+v", h, due)
+		}
 	}
 }
 

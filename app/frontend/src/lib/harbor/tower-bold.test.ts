@@ -1,30 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import type { ScheduleRow, StatusRow } from '#lib/health/index.ts';
-import { changeLine, clock, labelRows, cpuWords, dayLine, diskUse, everyWords, graphArea, graphPath, keep, nextUp, orbOf, settingsGroups, sizeWords, wasName, weekDots, weekWords, whenWords } from './tower-bold.ts';
+import type { ScheduleRow } from '#lib/health/index.ts';
+import { changeLine, clock, labelRows, dayLine, everyWords, nextUp, settingsGroups, wasName, weekDots, weekWords, whenWords } from './tower-bold.ts';
 
-const row = (p: Partial<StatusRow>): StatusRow => ({ group: 'sources', key: 'k', name: 'Part', tone: 'ok', word: 'Working', reason: '', ...p });
-
-describe('orbOf', () => {
-	it('glows mint when all is well', () => {
-		const o = orbOf([row({})]);
-		expect(o).toMatchObject({ tone: 'ok', count: 0, headline: 'Tower is all good' });
-	});
-	it('glows amber and names the slow one', () => {
-		const o = orbOf([row({}), row({ key: 'x', name: '1337x', tone: 'wait', word: 'Retrying', reason: 'Takes over 20 seconds to answer.' })]);
-		expect(o.tone).toBe('wait');
-		expect(o.headline).toBe('Tower is nearly perfect');
-		expect(o.line).toBe('1337x is retrying: takes over 20 seconds to answer. Everything else is working.');
-		expect(o.label).toBe('thing to look at');
-	});
-	it('glows red when something is broken', () => {
-		const o = orbOf([row({ tone: 'fail', word: 'Broken', name: 'qBittorrent' }), row({ key: 'y', tone: 'wait', word: 'Slow' })]);
-		expect(o).toMatchObject({ tone: 'fail', count: 2, headline: 'Something is broken' });
-		expect(o.line).toContain('And 1 more thing to look at.');
-	});
-	it('waits when nothing is linked', () => {
-		expect(orbOf([]).tone).toBe('idle');
-	});
-});
 
 describe('weekDots', () => {
 	const week = { days: ['1', '2', '3', '4', '5', '6', '7'], keys: { a: ['', '', 'ok', 'ok', 'fail', 'ok', 'ok'], b: ['', '', 'ok', 'wait', 'ok', 'ok', 'ok'] } };
@@ -39,31 +16,6 @@ describe('weekDots', () => {
 		expect(weekWords(['ok', 'ok', 'ok', 'ok', 'ok', 'ok', 'ok'])).toBe('Fine all week');
 		expect(weekWords(['none', 'none', 'ok', 'ok', 'ok', 'ok', 'ok'])).toBe('Fine for 5 days');
 		expect(weekWords(['ok', 'fail', 'ok', 'wait', 'ok', 'ok', 'ok'])).toBe('Trouble on 2 days');
-	});
-});
-
-describe('graphs', () => {
-	it('keeps the last readings only', () => {
-		expect(keep([1, 2, 3], 4, 3)).toEqual([2, 3, 4]);
-	});
-	it('draws a line ending at the right edge', () => {
-		const d = graphPath([0, 50, 100], 200, 70, 100, 3);
-		expect(d.startsWith('M0.0 68.0')).toBe(true);
-		expect(d.endsWith('200.0 4.0')).toBe(true);
-		expect(graphArea(d, 200, 70).endsWith('L200 70 L0.0 70 Z')).toBe(true);
-		expect(graphPath([], 200, 70, 100)).toBe('');
-	});
-	it('says how busy the processor is', () => {
-		expect(cpuWords(-1)).toBe('Cannot read it here');
-		expect(cpuWords(5)).toBe('Resting');
-		expect(cpuWords(90)).toBe('Flat out');
-	});
-	it('counts each disk once', () => {
-		const u = diskUse([{ free_bytes: 8e12, total_bytes: 32e12 }, { free_bytes: 8e12, total_bytes: 32e12 }, { free_bytes: -1, total_bytes: -1 }])!;
-		expect(u).toMatchObject({ total: 32e12, free: 8e12, percent: 75 });
-		expect(sizeWords(8.2e12)).toBe('8.2 TB');
-		expect(sizeWords(640e9)).toBe('640 GB');
-		expect(diskUse([])).toBeNull();
 	});
 });
 

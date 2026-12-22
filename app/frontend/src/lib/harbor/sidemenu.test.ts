@@ -58,6 +58,9 @@ describe('harborSideMenu', () => {
 		expect(tabs('requests')).toEqual(['/requests']);
 		expect(tabs('movies')).toEqual(expect.arrayContaining(['/library/stats', '/library/tidy']));
 		expect(tabs('tower')).toEqual(expect.arrayContaining(['/tower', '/health', '/plugins', '/tower?tab=jobs']));
+		// Harbor's own Tower pages come first, the detail pages last.
+		const own = tabs('tower').map((h) => h.startsWith('/tower'));
+		expect(own.indexOf(false)).toBe(own.lastIndexOf(true) + 1);
 		const gone = new Set(['/explore', '/popular']);
 		for (const s of owner) for (const i of s.items) if (!gone.has(i.href)) expect(rows.some((r) => r.tabs.some((t) => t.href === i.href))).toBe(true);
 	});

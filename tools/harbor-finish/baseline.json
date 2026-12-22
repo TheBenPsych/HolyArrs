@@ -11,12 +11,6 @@
   "sizes": 1,
   "speeds": 2
  },
- "HarborFailingDrive.svelte": {
-  "colours": 5,
-  "corners": 0,
-  "sizes": 0,
-  "speeds": 0
- },
  "HarborPosterRow.svelte": {
   "colours": 10,
   "corners": 0,
@@ -28,12 +22,6 @@
   "corners": 0,
   "sizes": 0,
   "speeds": 0
- },
- "HarborShrinker.svelte": {
-  "colours": 22,
-  "corners": 0,
-  "sizes": 4,
-  "speeds": 1
  },
  "HarborTimingFix.svelte": {
   "colours": 5,
@@ -57,24 +45,6 @@
   "colours": 5,
   "corners": 0,
   "sizes": 1,
-  "speeds": 1
- },
- "HarborTower.svelte": {
-  "colours": 21,
-  "corners": 0,
-  "sizes": 4,
-  "speeds": 1
- },
- "HarborTowerDay.svelte": {
-  "colours": 1,
-  "corners": 0,
-  "sizes": 0,
-  "speeds": 1
- },
- "HarborTowerPulse.svelte": {
-  "colours": 0,
-  "corners": 0,
-  "sizes": 0,
   "speeds": 1
  },
  "harbor-look.css": {

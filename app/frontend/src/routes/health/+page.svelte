@@ -1,7 +1,7 @@
 <script lang="ts">
 	import '../(frame)/settings-content.css';
 	// Status: is every linked part working, and did every background job run? Reads only the existing health, schedules, lists, alerts and metadata routes.
-	import PageHeader from '#lib/ui/PageHeader.svelte';
+	import { HarborTitle } from '#lib/harbor/index.ts'; // Harbor: the page's name sits above Tower's tabs, like every other page
 	import LoadError from '#lib/ui/LoadError.svelte';
 	import PageLoader from '#lib/ui/PageLoader.svelte';
 	import { checkMetadata, metadataHealth } from '#lib/metadata/index.ts';
@@ -210,7 +210,7 @@
 <svelte:head><title>{t('health.page.title')}</title></svelte:head>
 
 <div class="status" class:jobs={tab === 'jobs'} data-testid="status-page">
-	<PageHeader title={t('health.page.header')} subtitle={undefined} />
+	<HarborTitle title={t('health.page.header')} sub="Every app and site Harbor is linked to, and its own checks." />
 
 	{#if !input && error}
 		<LoadError hasData={false} message={error} onretry={retry} />
@@ -238,6 +238,5 @@
 		max-width: 1600px; margin: 0 auto; padding: 0 var(--gutter) 0; box-sizing: border-box;
 		display: flex; flex-direction: column; gap: 16px;
 	}
-	.status :global(.ui-head) { margin-bottom: 0; }
 	.body { display: flex; flex-direction: column; gap: 22px; }
 </style>

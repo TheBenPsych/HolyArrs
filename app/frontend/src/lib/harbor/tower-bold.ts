@@ -1,45 +1,11 @@
-// Tower in the bold look (redesign part 7): the glowing orb, the week of
-// health dots, the live graphs, today's jobs as a timeline, the six plain
-// Settings groups and "What changed lately". Plain logic only, so it is
+// More of Tower's words (redesign part 7): the week of health dots, today's
+// jobs as a timeline, the plain Settings groups and "What changed lately". Plain logic only, so it is
 // testable without a page. Design: harbor-10 screen 7 and harbor-11 ideas
 // speedgraph, jobline, uptime and changes.
 import type { EventRecord } from '#lib/core/types.ts';
 import type { IconName } from '#lib/ui/Icon.svelte';
-import type { ScheduleRow, StatusRow } from '#lib/health/index.ts';
-import { lookAt, type Tone } from './tower.ts';
-
-// ---------- The orb ----------
-
-export interface Orb {
-	tone: Tone;
-	/** The big number inside: things to look at (0 shows a tick). */
-	count: number;
-	/** The words under the number. */
-	label: string;
-	headline: string;
-	line: string;
-}
-
-const lower = (s: string) => (s ? s[0].toLowerCase() + s.slice(1) : s);
-
-/** orbOf sums up Tower in one glowing ball: mint all good, amber look at something, red broken. */
-export function orbOf(rows: StatusRow[]): Orb {
-	const trouble = lookAt(rows);
-	const broken = trouble.filter((r) => r.tone === 'fail').length;
-	const n = trouble.length;
-	if (!rows.length) return { tone: 'idle', count: 0, label: 'nothing linked', headline: 'Tower is waiting', line: 'Nothing is linked to Harbor yet. Add your first connection in Settings.' };
-	if (!n) return { tone: 'ok', count: 0, label: 'all good', headline: 'Tower is all good', line: 'Every connection is working.' };
-	const first = trouble[0];
-	const what = `${first.name} is ${lower(first.word)}${first.reason ? `: ${lower(first.reason).replace(/\.$/, '')}` : ''}.`;
-	const rest = n === 1 ? ' Everything else is working.' : ` And ${n - 1} more ${n - 1 === 1 ? 'thing' : 'things'} to look at.`;
-	return {
-		tone: broken ? 'fail' : 'wait',
-		count: n,
-		label: n === 1 ? 'thing to look at' : 'things to look at',
-		headline: broken ? (broken === 1 ? 'Something is broken' : `${broken} things are broken`) : 'Tower is nearly perfect',
-		line: what + rest
-	};
-}
+import type { ScheduleRow } from '#lib/health/index.ts';
+import type { Tone } from './tower.ts';
 
 // ---------- A week of health dots ----------
 
@@ -83,89 +49,6 @@ export function weekWords(dots: Dot[]): string {
 	const bad = dots.filter((d) => d === 'fail' || d === 'wait').length;
 	if (!bad) return seen.length === dots.length ? 'Fine all week' : `Fine for ${seen.length} days`;
 	return bad === 1 ? 'Trouble on 1 day' : `Trouble on ${bad} days`;
-}
-
-// ---------- The live graphs ----------
-
-export interface Pulse {
-	cpu: number;
-	down_bps: number;
-	up_bps: number;
-	downloading: number;
-}
-
-/** How many readings a graph keeps (one every 5 seconds: the last 5 minutes). */
-export const GRAPH_POINTS = 60;
-
-/** keep adds a reading and drops the oldest past the graph's width. */
-export function keep(list: number[], v: number, max = GRAPH_POINTS): number[] {
-	const next = [...list, v];
-	return next.length > max ? next.slice(next.length - max) : next;
-}
-
-/** graphPath draws the readings as a smooth line across w by h; top is the reading at the very top. */
-export function graphPath(values: number[], w: number, h: number, top: number, slots = GRAPH_POINTS): string {
-	if (!values.length) return '';
-	const peak = Math.max(top, ...values, 1);
-	const step = w / Math.max(1, slots - 1);
-	const start = w - step * (values.length - 1);
-	const pts = values.map((v, i) => [start + i * step, h - 2 - (Math.max(0, v) / peak) * (h - 6)] as const);
-	if (pts.length === 1) return `M${(w - 1).toFixed(1)} ${pts[0][1].toFixed(1)} L${w} ${pts[0][1].toFixed(1)}`;
-	let d = `M${pts[0][0].toFixed(1)} ${pts[0][1].toFixed(1)}`;
-	for (let i = 1; i < pts.length; i++) {
-		const [x0, y0] = pts[i - 1];
-		const [x1, y1] = pts[i];
-		const mx = ((x0 + x1) / 2).toFixed(1);
-		d += ` C${mx} ${y0.toFixed(1)} ${mx} ${y1.toFixed(1)} ${x1.toFixed(1)} ${y1.toFixed(1)}`;
-	}
-	return d;
-}
-
-/** The same line closed along the bottom, for the soft glow under it. */
-export function graphArea(line: string, w: number, h: number): string {
-	if (!line) return '';
-	const x0 = line.slice(1).split(' ')[0];
-	return `${line} L${w} ${h} L${x0} ${h} Z`;
-}
-
-/** "How busy" words for the processor. */
-export function cpuWords(pct: number): string {
-	if (pct < 0) return 'Cannot read it here';
-	if (pct < 15) return 'Resting';
-	if (pct < 45) return 'Ticking along';
-	if (pct < 80) return 'Working hard';
-	return 'Flat out';
-}
-
-export interface DiskUse {
-	used: number;
-	total: number;
-	free: number;
-	percent: number;
-}
-
-/** diskUse adds up the disks the Library folders sit on, each disk counted once (same size, same free space). */
-export function diskUse(disks: { free_bytes: number; total_bytes: number }[]): DiskUse | null {
-	const seen = new Set<string>();
-	let total = 0;
-	let free = 0;
-	for (const d of disks) {
-		if (d.total_bytes <= 0 || d.free_bytes < 0) continue;
-		const k = `${d.total_bytes}:${d.free_bytes}`;
-		if (seen.has(k)) continue;
-		seen.add(k);
-		total += d.total_bytes;
-		free += d.free_bytes;
-	}
-	if (!total) return null;
-	return { used: total - free, total, free, percent: Math.round(((total - free) / total) * 100) };
-}
-
-/** "8.2 TB", "640 GB". */
-export function sizeWords(bytes: number): string {
-	const tb = bytes / 1e12;
-	if (tb >= 1) return `${tb >= 10 ? Math.round(tb) : tb.toFixed(1)} TB`;
-	return `${Math.max(0, Math.round(bytes / 1e9))} GB`;
 }
 
 // ---------- Today's jobs as a timeline ----------

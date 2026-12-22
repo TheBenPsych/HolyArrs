@@ -31,7 +31,6 @@ import (
 	"sort"
 	"strconv"
 	"strings"
-	"sync"
 	"time"
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/webserver"
@@ -449,37 +448,77 @@ const quietFrom, quietTo = 22, 9
 
 func quietHour(t time.Time) bool { h := t.Hour(); return h >= quietFrom || h < quietTo }
 
-// phoneRepeat is how long one alert stays told before it is told again while
-// it is still there.
-const phoneRepeat = 12 * time.Hour
-
-var (
-	phoneMu   sync.Mutex
-	phoneTold = map[string]time.Time{}
+// An alert that is still there is told again after a day (red) or a week
+// (amber); Home shows it all that time anyway. One that goes away has to stay
+// away for phoneCalm before its return counts as new, so a drive hovering
+// around its limit is told once.
+const (
+	phoneRedAgain   = 24 * time.Hour
+	phoneAmberAgain = 7 * 24 * time.Hour
+	phoneCalm       = 6 * time.Hour
+	phoneToldFile   = "harbor-phone-told.json"
 )
 
-// phoneDue picks the alerts to send now and remembers them. Fixed alerts are
-// forgotten, so they are told again if they come back.
-func phoneDue(as []HarborAlert, now time.Time, told map[string]time.Time) []HarborAlert {
-	live := map[string]bool{}
+// phoneNote is one alert the phone was told about, and when it was last
+// there.
+type phoneNote struct {
+	At   time.Time `json:"at"`
+	Seen time.Time `json:"seen"`
+}
+
+// phoneDue picks the alerts to send now and remembers them in told.
+func phoneDue(as []HarborAlert, now time.Time, told map[string]phoneNote) []HarborAlert {
 	var due []HarborAlert
 	for _, a := range as {
-		live[a.Key] = true
-		if a.Level != "red" && quietHour(now) {
+		n, ok := told[a.Key]
+		if ok {
+			n.Seen = now
+			told[a.Key] = n
+		}
+		again := phoneRedAgain
+		if a.Level != "red" {
+			if quietHour(now) {
+				continue
+			}
+			again = phoneAmberAgain
+		}
+		if ok && now.Sub(n.At) < again {
 			continue
 		}
-		if at, ok := told[a.Key]; ok && now.Sub(at) < phoneRepeat {
-			continue
-		}
-		told[a.Key] = now
+		told[a.Key] = phoneNote{At: now, Seen: now}
 		due = append(due, a)
 	}
-	for k := range told {
-		if !live[k] {
+	for k, n := range told {
+		if now.Sub(n.Seen) >= phoneCalm {
 			delete(told, k)
 		}
 	}
 	return due
+}
+
+// readPhoneTold reads what the phone was told before the last restart, so an
+// update does not send everything again.
+func readPhoneTold(dir string) map[string]phoneNote {
+	told := map[string]phoneNote{}
+	if dir == "" {
+		return told
+	}
+	if b, err := os.ReadFile(filepath.Join(dir, phoneToldFile)); err == nil {
+		if json.Unmarshal(b, &told) != nil || told == nil {
+			return map[string]phoneNote{}
+		}
+	}
+	return told
+}
+
+func savePhoneTold(dir string, told map[string]phoneNote) {
+	if dir == "" {
+		return
+	}
+	path := filepath.Join(dir, phoneToldFile)
+	if b, err := json.Marshal(told); err == nil && os.WriteFile(path+".tmp", b, 0o600) == nil {
+		_ = os.Rename(path+".tmp", path)
+	}
 }
 
 // HarborPhone checks Tower every minute and sends new problems through
@@ -493,6 +532,8 @@ func (e *Engine) HarborPhone(ctx context.Context, send func(ctx context.Context,
 	// Give the first health checks a moment after a start.
 	first := time.NewTimer(2 * time.Minute)
 	defer first.Stop()
+	told := readPhoneTold(e.ConfigDir)
+	var saved time.Time
 	for {
 		select {
 		case <-ctx.Done():
@@ -501,9 +542,14 @@ func (e *Engine) HarborPhone(ctx context.Context, send func(ctx context.Context,
 		case <-t.C:
 		}
 		as := phoneKinds(harborAlertsNow(e.harborTowerInput(ctx)))
-		phoneMu.Lock()
-		due := phoneDue(as, e.now(), phoneTold)
-		phoneMu.Unlock()
+		now := e.now()
+		had := len(told)
+		due := phoneDue(as, now, told)
+		// Once an hour is enough to keep the "last there" times fresh.
+		if len(due) > 0 || len(told) != had || (had > 0 && now.Sub(saved) >= time.Hour) {
+			savePhoneTold(e.ConfigDir, told)
+			saved = now
+		}
 		for _, a := range due {
 			word := "Tower needs you"
 			if a.Level != "red" {

@@ -3,7 +3,6 @@
 	import { pluginPages, titleSections, withPluginActions, type PluginCard, type PluginPageEntry } from '#lib/ui/plugin-cards.ts';
 	import { t, appLocale, lang as appLang } from '#lib/core/i18n/i18n.svelte.ts';
 	import '#lib/ui/title-page.css';
-	import '#lib/harbor/harbor-title.css'; // Harbor
 	import { serverWords } from '#lib/core/i18n/server-words.ts';
 	import { countryName, langName, statusWord } from './title-words.ts';
 	import PageLoader from '#lib/ui/PageLoader.svelte';

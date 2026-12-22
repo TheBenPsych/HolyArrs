@@ -155,11 +155,10 @@ export function harborSideMenu(sections: HarborSection[], opts: { manager: boole
 		if (p.manager && !opts.manager) continue;
 		const r = byId(p.row);
 		if (!r || r.tabs.some((t) => t.href === p.href)) continue;
-		// Issues and Stats sit right after Tower's own page; Issues carries how many are open.
-		if (p.row === 'tower' && /tab=(issues|stats)$/.test(p.href)) {
-			const at = r.tabs.findIndex((t) => /tab=(issues|stats)$/.test(t.href));
-			const tab = { href: p.href, label: p.label, ...(p.href.endsWith('issues') && opts.issues ? { badge: opts.issues } : {}) };
-			r.tabs.splice(at >= 0 ? at + 1 : 1, 0, tab);
+		// Harbor's own Tower pages follow Tower itself, HolyArrs's come last; Issues carries how many are open.
+		if (p.row === 'tower') {
+			const mine = r.tabs.filter((t) => t.href.startsWith('/tower')).length;
+			r.tabs.splice(mine, 0, { href: p.href, label: p.label, ...(p.href.endsWith('issues') && opts.issues ? { badge: opts.issues } : {}) });
 		} else r.tabs.push({ href: p.href, label: p.label });
 	}
 

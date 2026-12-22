@@ -10,6 +10,8 @@ export const pageHead = $state({
 	link: ((href: string) => href) as (href: string) => string,
 	/** How many HarborPageHead are on the page now. */
 	heads: 0,
+	/** How many of them are a HarborTitle, which also draws the page's own top-bar buttons. */
+	titles: 0,
 	/** A title's own page (HarborTitleTop) draws its own way back, and says which side-menu row it belongs to. */
 	own: null as RowId | null
 });

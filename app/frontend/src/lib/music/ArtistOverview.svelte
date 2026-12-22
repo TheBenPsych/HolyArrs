@@ -1,7 +1,5 @@
 <script module lang="ts">
 	import { t } from '#lib/core/i18n/i18n.svelte.ts';
-	import '#lib/harbor/harbor-title.css'; // Harbor
-	import '#lib/harbor/harbor-music.css'; // Harbor
 	import { HarborArtistTop, HarborTitleTabs, type TitleStory } from '#lib/harbor/index.ts'; // Harbor
 	/** The Library's own parts when this artist is in the Library (/library/{id}). */
 	export type ArtistLibrary = {

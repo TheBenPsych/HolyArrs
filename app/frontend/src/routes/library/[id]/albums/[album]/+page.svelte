@@ -1,8 +1,6 @@
 <script lang="ts">
 	import { serverWords } from '#lib/core/i18n/server-words.ts';
 	import '#lib/ui/title-page.css';
-	import '#lib/harbor/harbor-title.css'; // Harbor
-	import '#lib/harbor/harbor-music.css'; // Harbor
 	import { albumSay, albumTide, HarborAlbumWall, HarborTitleTabs, HarborTop } from '#lib/harbor/index.ts'; // Harbor
 	import PageLoader from '#lib/ui/PageLoader.svelte';
 	import Button from '#lib/ui/Button.svelte';

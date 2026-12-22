@@ -4,6 +4,9 @@
      line of facts, one sentence on where it stands, and one row of buttons
      with the thing to do next first. The page's tabs follow right under it. -->
 <script lang="ts">
+	// The rest of these pages' look; a page outside lib/harbor may only import index.ts, so it comes along with the top.
+	import './harbor-title.css';
+	import './harbor-music.css';
 	import { untrack, type Snippet } from 'svelte';
 	import Icon from '#lib/ui/Icon.svelte';
 	import HarborTide from './HarborTide.svelte';

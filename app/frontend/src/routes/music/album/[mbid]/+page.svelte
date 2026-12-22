@@ -2,8 +2,6 @@
 	import { t, appLocale } from '#lib/core/i18n/i18n.svelte.ts';
 	import { dragScroll } from '#lib/ui/drag-scroll.ts';
 	import { copyText } from '#lib/ui/clipboard.ts';
-	import '#lib/harbor/harbor-title.css'; // Harbor
-	import '#lib/harbor/harbor-music.css'; // Harbor
 	import { HarborTop } from '#lib/harbor/index.ts'; // Harbor
 	import PageLoader from '#lib/ui/PageLoader.svelte';
 	import LoadError from '#lib/ui/LoadError.svelte';
