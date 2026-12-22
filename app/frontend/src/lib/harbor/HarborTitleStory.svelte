@@ -1,17 +1,14 @@
-<!-- Two cards under a title page's top (build list part 6):
-     "How it got here", the story of the title as a picture timeline
-     (asked, approved, found, downloaded, on Glowfin), and "What you have",
-     the files in plain words (picture, size, sound, subtitles) instead of
-     codes like "x265 DDP5.1". Ideas-2 "story" and "plainfile". -->
+<!-- On a title's About tab: "How it got here", the same line of stops a
+     request travels, and "What you have", the files in plain words (picture,
+     size, sound, subtitles) instead of codes like "x265 DDP5.1". -->
 <script lang="ts">
-	import Icon from '#lib/ui/Icon.svelte';
 	import { api } from '#lib/core/api.ts';
 	import { session } from '#lib/core/session.svelte.ts';
 	import type { EventPage, EventRecord, TitleView } from '#lib/core/types.ts';
 	import { sizeShort } from './activity.ts';
 	import { STORY_KINDS, fileHeadline, fileLines, lookingLine, storySteps, type FileFacts, type MovieMore } from './title.ts';
 
-	let { title, name }: { title: TitleView; name: string } = $props();
+	let { title }: { title: TitleView } = $props();
 
 	const manage = $derived(session.can('manage_library') && !session.kid);
 	let events = $state<EventRecord[]>([]);
@@ -55,110 +52,67 @@
 			me: session.s.name
 		})
 	);
-	const reached = $derived(steps.filter((s) => s.done).length);
 	const lines = $derived(fileLines(files, title.kind));
 	const head = $derived(fileHeadline(files, title.kind));
-	const ICON = { picture: 'film', size: 'archive', sound: 'sound', subtitles: 'subtitle' } as const;
 	const look = $derived(more ? lookingLine(more.looking) : null);
-	const from = $derived(more ? [more.group, more.origin === 'adopted' ? 'was already in the folder' : more.origin === 'imported' ? 'got by Harbor' : ''].filter(Boolean).join(' · ') : '');
+	const from = $derived(more ? [more.group, more.origin === 'adopted' ? 'was already in the folder' : more.origin === 'imported' ? 'got by Harbor' : ''].filter(Boolean).join(', ') : '');
 </script>
 
-<section class="hst" aria-label="How it got here and what you have">
-	<div class="hst-card story" data-testid="harbor-title-story">
-		<h2>How {name} got here</h2>
-		<ol class="line" style="--n: {steps.length}; --reached: {Math.max(0, reached - 1)}">
-			{#each steps as s (s.key)}
-				<li class="step tone-{s.tone}" class:done={s.done}>
-					<span class="pip" aria-hidden="true">{#if s.done}<Icon name="check" size={18} />{/if}</span>
-					<strong>{s.name}</strong>
-					<small>{s.sub}</small>
-				</li>
+<section class="hst" class:one={!lines.length}>
+	<div class="hb-deck" data-testid="harbor-title-story">
+		<div class="hb-dh"><h2>How it got here</h2></div>
+		<ol style:--n={steps.length}>
+			{#each steps as s, i (s.key)}
+				<li class:done={s.done} class:here={!s.done && (i === 0 || steps[i - 1].done)} style:--p={dl && s.key === 'downloaded' ? `${Math.round(dl.progress * 100)}%` : undefined}><b>{s.name}</b><small>{s.sub}</small></li>
 			{/each}
 		</ol>
+		{#if look}<p class="look">{look.text}</p>{/if}
 	</div>
 
 	{#if lines.length}
-		<div class="hst-card files" data-testid="harbor-title-files">
-			<h2>What you have {#if head}<span>{head}</span>{/if}</h2>
-			<ul>
-				{#each lines as l (l.key)}
-					<li class="tone-{l.tone}">
-						<span class="ic" aria-hidden="true"><Icon name={ICON[l.key]} size={18} /></span>
-						<span class="fw"><small>{l.label}</small><strong>{l.value}</strong></span>
-					</li>
-				{/each}
-			</ul>
-			{#if more && (from || more.path)}
-				<dl class="kv" data-testid="harbor-title-file-story">
-					{#if from}<dt>From</dt><dd title={more.release}>{from}</dd>{/if}
-					{#if more.path}<dt>File</dt><dd class="path">{more.path}</dd>{/if}
-				</dl>
-			{/if}
-			{#if look}<p class="look tone-{look.tone}"><span class="dot" aria-hidden="true"></span>{look.text}</p>{/if}
-		</div>
-	{/if}
-
-	{#if more && more.extras.length}
-		<div class="hst-card extras" data-testid="harbor-title-extras">
-			<h2>Extras <span>{more.extras.length} in the movie's folder</span></h2>
-			<ul>
-				{#each more.extras as x, i (i)}
-					<li><span class="ic" aria-hidden="true"><Icon name={x.kind === 'trailer' ? 'play' : 'film'} size={16} /></span><span class="fw"><strong>{x.name}</strong><small>{[sizeShort(x.size), x.from].join(' · ')}</small></span></li>
-				{/each}
-			</ul>
+		<div class="hb-deck" data-testid="harbor-title-files">
+			<div class="hb-dh"><h2>What you have</h2>{#if head}<span>{head}</span>{/if}</div>
+			<dl>
+				{#each lines as l (l.key)}<div><dt>{l.label}</dt><dd>{l.value}</dd></div>{/each}
+				{#if from}<div><dt>From</dt><dd title={more?.release}>{from}</dd></div>{/if}
+				{#if more?.extras.length}<div data-testid="harbor-title-extras"><dt>Extras</dt><dd>{#each more.extras as x, i (i)}<span>{x.name} <small>{[sizeShort(x.size), x.from].filter(Boolean).join(', ')}</small></span>{/each}</dd></div>{/if}
+				{#if more?.path}<div><dt>File</dt><dd class="path">{more.path}</dd></div>{/if}
+			</dl>
 		</div>
 	{/if}
 </section>
 
 <style>
-	.hst { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 18px; margin: 4px 0 26px; }
-	.hst:not(:has(.files)) { grid-template-columns: minmax(0, 1fr); }
-	.hst-card { min-width: 0; padding: 20px 24px 22px; border-radius: var(--r-panel, 14px); background: var(--surface-1); border: 1px solid var(--line); }
-	h2 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin: 0 0 18px; font: 600 var(--fs-4)/1.25 var(--font-display); }
-	h2 span { font: 500 var(--fs-2)/1.2 var(--font-ui); color: var(--text-muted); }
-
-	.line { position: relative; display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
-	/* The line behind the dots: faint all the way, solid up to the last step reached. */
-	.line::before, .line::after { content: ''; position: absolute; top: 19px; left: calc(100% / var(--n) / 2); height: 3px; border-radius: var(--r-s); }
-	.line::before { right: calc(100% / var(--n) / 2); background: color-mix(in srgb, var(--text) 14%, transparent); }
-	.line::after { width: calc((100% - 100% / var(--n)) * var(--reached) / max(1, var(--n) - 1)); background: var(--accent); }
-	.step { position: relative; z-index: 1; display: grid; justify-items: center; gap: 4px; text-align: center; min-width: 0; }
-	.pip { display: grid; place-items: center; width: 40px; height: 40px; margin-bottom: 6px; border-radius: 50%; background: color-mix(in srgb, var(--bg) 80%, var(--text) 8%); border: 2px dashed color-mix(in srgb, var(--text) 28%, transparent); color: #0b1220; }
-	.step.done .pip { background: var(--c); border: 0; }
-	.step strong { font: 600 var(--fs-3)/1.2 var(--font-display); }
-	.step small { font: 500 var(--fs-1)/1.3 var(--font-ui); color: var(--text-muted); overflow-wrap: anywhere; }
-	.step:not(.done) strong { color: var(--text-muted); }
-	.tone-pink { --c: var(--harbor-pink); }
-	.tone-violet { --c: var(--harbor-violet); }
-	.tone-amber { --c: var(--harbor-amber); }
-	.tone-sky { --c: var(--harbor-sky); }
-	.tone-mint { --c: var(--harbor-mint); }
-
-	.files ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 14px; margin: 0; padding: 0; list-style: none; }
-	.files li { display: flex; align-items: center; gap: 12px; min-width: 0; }
-	.ic { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: var(--r-c); background: var(--c); color: var(--on-signal); }
-	.fw { display: grid; gap: 2px; min-width: 0; }
-	.fw small { font: 600 var(--fs-1)/1.2 var(--font-ui); color: var(--text-muted); }
-	.fw strong { font: 650 var(--fs-3)/1.3 var(--font-ui); overflow-wrap: anywhere; }
-
-	.kv { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px 16px; margin: 18px 0 0; padding-top: 14px; border-top: 1px solid var(--line); font: 500 var(--fs-2)/1.4 var(--font-ui); }
-	.kv dt { color: var(--text-muted); }
-	.kv dd { margin: 0; overflow-wrap: anywhere; }
-	.kv .path { font-size: var(--fs-1); color: var(--text-muted); }
-	.look { display: flex; align-items: center; gap: 10px; margin: 14px 0 0; font: 500 var(--fs-2)/1.4 var(--font-ui); }
-	.look .dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--c); }
-	.extras { grid-column: 1 / -1; }
-	.extras ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px 16px; margin: 0; padding: 0; list-style: none; }
-	.extras li { display: flex; align-items: center; gap: 12px; min-width: 0; }
-	.extras .ic { width: 34px; height: 34px; border-radius: var(--r-b); background: var(--harbor-sky); }
+	.hst { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 16px; align-items: start; font-family: var(--font-ui); }
+	.hst.one { grid-template-columns: minmax(0, 1fr); }
+	.hb-dh span { color: var(--text-muted); font: 400 var(--fs-2)/1.3 var(--font-ui); }
+	/* The same line of stops a request travels on Requests. */
+	ol { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); margin: 6px 0 4px; padding: 0; list-style: none; }
+	li { position: relative; padding: 24px 12px 0 0; color: var(--text-muted); overflow-wrap: anywhere; }
+	li::before { content: ''; position: absolute; top: 3px; left: 0; z-index: 1; width: 12px; height: 12px; border-radius: 50%; background: var(--surface-3); }
+	li::after { content: ''; position: absolute; top: 8px; left: 12px; right: 0; height: 2px; background: var(--line); }
+	li:last-child::after { display: none; }
+	li.done::before { background: var(--accent); }
+	li.done:has(+ .done)::after { background: var(--accent); }
+	li.done:has(+ .here)::after { background: linear-gradient(to right, var(--accent) 50%, var(--line) 0); }
+	li.here::before { background: var(--accent); box-shadow: 0 0 0 4px var(--accent-soft); }
+	li b { display: block; color: var(--text); font: 500 var(--fs-2)/1.35 var(--font-ui); }
+	li:not(.done, .here) b { color: var(--text-muted); font-weight: 400; }
+	li small { display: block; margin-top: 2px; font: 400 var(--fs-2)/1.35 var(--font-ui); }
+	.look { margin: 16px 0 2px; color: var(--text-muted); font: 400 var(--fs-2)/1.45 var(--font-ui); }
+	dl { display: grid; margin: 0; }
+	dl div { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 12px; padding: 7px 0; }
+	dt { color: var(--text-muted); font: 400 var(--fs-2)/1.45 var(--font-ui); }
+	dd { margin: 0; color: var(--text); font: 400 var(--fs-2)/1.45 var(--font-ui); overflow-wrap: anywhere; }
+	dd span { display: block; }
+	dd small, .path { color: var(--text-muted); font: inherit; }
 	@media (max-width: 1100px) { .hst { grid-template-columns: minmax(0, 1fr); } }
 	@media (max-width: 600px) {
-		.hst-card { padding: 16px 16px 18px; }
-		/* On a phone the timeline runs down the screen. */
-		.line { grid-template-columns: minmax(0, 1fr); gap: 14px; }
-		.line::before, .line::after { display: none; }
-		.step { grid-template-columns: 40px minmax(0, 1fr); justify-items: start; align-items: center; column-gap: 12px; text-align: left; }
-		.pip { grid-row: span 2; margin: 0; }
-		.files ul { grid-template-columns: minmax(0, 1fr); }
+		/* On a phone the line runs down the screen. */
+		ol { grid-template-columns: minmax(0, 1fr); }
+		li { padding: 0 0 16px 28px; }
+		li:last-child { padding-bottom: 0; }
+		li::after { top: 15px; bottom: -3px; left: 5px; right: auto; width: 2px; height: auto; }
+		li.done:has(+ .here)::after { background: var(--line); }
 	}
 </style>

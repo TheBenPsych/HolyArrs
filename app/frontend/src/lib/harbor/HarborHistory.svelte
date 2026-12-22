@@ -83,7 +83,7 @@
 <section class="hh" data-testid="harbor-history">
 	<header class="hb-head">
 		<div><h1>{counts ? pastTitle(counts.today, counts.yesterday) : 'History'}</h1><p>What Harbor did, newest first</p></div>
-		<label class="find"><Icon name="search" size={17} /><input type="search" placeholder={tab === 'bin' ? 'Find in the bin' : 'Find in all of History'} bind:value={find} aria-label="Find in History" /></label>
+		<label class="hb-find"><Icon name="search" size={17} /><input type="search" placeholder={tab === 'bin' ? 'Find in the bin' : 'Find in all of History'} bind:value={find} aria-label="Find in History" /></label>
 	</header>
 
 	<nav class="hb-tabs" aria-label="Show">
@@ -98,12 +98,9 @@
 
 <style>
 	.hh { min-width: 0; padding-bottom: 64px; font-family: var(--font-ui); }
-	.find { display: flex; align-items: center; gap: 10px; width: min(320px, 100%); height: 42px; padding: 0 14px; border-radius: var(--r-b); background: var(--surface-1); color: var(--text-muted); cursor: text; }
-	.find:focus-within { box-shadow: var(--focus-ring); }
-	.find input { flex: 1; min-width: 0; height: 100%; border: 0; background: none; color: var(--text); font: 400 var(--fs-3)/1.2 var(--font-ui); outline: none; }
-	.find input::placeholder { color: var(--text-muted); opacity: 1; }
+	.hb-find { width: min(320px, 100%); }
 	.body { margin-top: 22px; }
 	.old { margin: 26px 0 0; color: var(--text-muted); font: 400 var(--fs-2)/1.4 var(--font-ui); }
 	.old a { color: var(--accent-text); }
-	@media (max-width: 767px) { .find { width: 100%; height: 46px; } }
+	@media (max-width: 767px) { .hb-find { width: 100%; } }
 </style>

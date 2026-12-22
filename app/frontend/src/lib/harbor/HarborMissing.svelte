@@ -1,29 +1,27 @@
-<!-- Harbor's Missing page (redesign 3, part 2; Ben approved batch 3 on
-     2026-11-30). Everything not here yet, from every kind, in one list.
-     Tabs: Missing, Could be better (here, but below the quality rule) and
-     Waiting to come out. Each row says when it came out, when Harbor last
-     looked and why that found nothing, with a Look now button. It replaces
-     the missing-episode pages of the old apps. -->
+<!-- Harbor's Missing page (redesign 3, part 2; redrawn in redesign 4, batch 4).
+     Everything not here yet, from every kind, in one list, and a name that
+     says how much that is. Tabs: Missing, Specials, Could be better (here, but
+     below the quality rule) and Waiting to come out. Covers are grey because
+     nothing of it is here. Each row says when it came out, when Harbor last
+     looked and why that found nothing, with a Look now button. It replaces the
+     missing-episode pages of the old apps. -->
 <script lang="ts">
-	import HarborEmpty from './HarborEmpty.svelte';
-	import { onMount } from 'svelte';
+	import HarborTide from './HarborTide.svelte';
+	import { onMount, untrack } from 'svelte';
 	import { page } from '$app/state';
 	import Icon from '#lib/ui/Icon.svelte';
-	import HarborPageHead from './HarborPageHead.svelte';
+	import { pageHead } from './page-head.svelte.ts';
 	import Menu, { type MenuItem } from '#lib/ui/Menu.svelte';
 	import { api, message } from '#lib/core/api.ts';
 	import { to } from '#lib/core/paths.ts';
 	import { toasts } from '#lib/core/toasts.svelte.ts';
 	import { live } from '#lib/core/live.svelte.ts';
-	import { sized } from '#lib/core/tmdb-image.ts';
 	import type { TitleView } from '#lib/core/types.ts';
 	import { libraryGrid } from '#lib/mediafiles/index.ts';
 	import type { MangaView } from './manga.ts';
-	import HarborGlyph from './HarborGlyph.svelte';
 	import { shelfOf, type ShelfId } from './shelves.ts';
-	import { KIND_LOOK, KIND_NAME, MISSING_TAB_NAME, lastLookWords, readMissingTab, whenWords, type MissingRow, type MissingTab } from './library.ts';
+	import { KIND_NAME, MISSING_TAB_NAME, lastLookWords, missingTitle, readMissingTab, whenWords, type MissingRow, type MissingTab } from './library.ts';
 
-	const KIND_ONE: Record<ShelfId, string> = { movie: 'Movie', show: 'Show', anime: 'Anime', artist: 'Music', manga: 'Manga' };
 	const PAGE = 100;
 
 	let rows = $state<MissingRow[]>([]);
@@ -50,7 +48,6 @@
 		what: string;
 		when: string;
 		look: string;
-		failed: boolean;
 		href: string;
 		manga?: boolean;
 	}
@@ -72,14 +69,13 @@
 				what: r.what || (t.kind === 'movie' && t.year ? String(t.year) : ''),
 				when: whenWords(t.kind, r.aired_at),
 				look: lastLookWords(r),
-				failed: !!r.failed,
 				href: to(`/library/${t.id}`)
 			});
 		}
 		// Manga volumes or chapters with gaps count as missing too.
 		for (const s of manga?.series ?? []) {
 			if (!s.gaps?.length) continue;
-			out.push({ key: `manga-${s.series}`, tab: 'missing', id: 0, kind: 'manga', name: s.series, what: `${s.gaps.length} ${s.gaps.length === 1 ? 'gap' : 'gaps'}`, when: '', look: 'Harbor fills gaps from a second site', failed: false, href: to(`/library/manga?q=${encodeURIComponent(s.series)}`), manga: true });
+			out.push({ key: `manga-${s.series}`, tab: 'missing', id: 0, kind: 'manga', name: s.series, what: `${s.gaps.length} ${s.gaps.length === 1 ? 'gap' : 'gaps'}`, when: '', look: 'Harbor fills gaps from a second site', href: to(`/library/manga?q=${encodeURIComponent(s.series)}`), manga: true });
 		}
 		return out;
 	});
@@ -89,6 +85,20 @@
 	);
 	const inTab = $derived(lines.filter((l) => tabOf(l) === tab));
 	const kindsHere = $derived((['movie', 'show', 'anime', 'artist', 'manga'] as ShelfId[]).filter((k) => inTab.some((l) => l.kind === k)));
+	const TABS: MissingTab[] = ['missing', 'specials', 'better', 'waiting'];
+	const UNDER: Record<MissingTab, string> = {
+		missing: 'Harbor keeps looking by itself, every few hours',
+		specials: 'Harbor hunts story specials by itself, there is nothing you need to do',
+		better: 'These are here, but below what their quality rule asks for',
+		waiting: 'Each one comes in by itself once it is out'
+	};
+	const lower = (x: string) => x.charAt(0).toLowerCase() + x.slice(1);
+	const facts = (l: Line) => (l.what ? [l.what, lower(l.when)].filter(Boolean).join(', ') : l.when);
+	// This page draws its own tabs.
+	$effect(() => {
+		untrack(() => (pageHead.heads += 1));
+		return () => untrack(() => (pageHead.heads -= 1));
+	});
 	const shown = $derived(inTab.filter((l) => kind === 'all' || l.kind === kind));
 
 	async function load() {
@@ -175,86 +185,69 @@
 </script>
 
 <section class="hm" data-testid="harbor-missing">
-	<HarborPageHead icon="partOwned" title="Missing">
-		{#snippet actions()}
-			{#if tab !== 'waiting' && inTab.length}
-				<button type="button" class="btn primary" disabled={lookingAll} onclick={() => void lookAll()} data-testid="harbor-look-all"><HarborGlyph name="wand" size={16} />{lookingAll ? 'Starting…' : 'Look for all now'}</button>
-			{/if}
-		{/snippet}
-	</HarborPageHead>
+	<header class="hb-head">
+		<div><h1>{loaded && !failed ? missingTitle(tab, inTab.length) : 'Missing'}</h1><p>{UNDER[tab]}</p></div>
+		{#if tab !== 'waiting' && inTab.length}
+			<button type="button" class="hb-btn y" disabled={lookingAll} onclick={() => void lookAll()} data-testid="harbor-look-all"><Icon name="search" size={17} />{lookingAll ? 'Starting…' : 'Look for all now'}</button>
+		{/if}
+	</header>
 
-	<nav class="hp-chips" aria-label="Missing lists">
-		{#each ['missing', 'specials', 'better', 'waiting'] as MissingTab[] as x (x)}
-			<a class="hp-chip" href={href({ tab: x === 'missing' ? null : x, only: null, kind: null })} class:on={tab === x} aria-current={tab === x ? 'page' : undefined} data-testid="harbor-missing-tab-{x}">{MISSING_TAB_NAME[x]}{#if loaded}<b>{tabCounts[x] ?? 0}</b>{/if}</a>
+	<nav class="hb-tabs" aria-label="Missing lists">
+		{#each TABS as x (x)}
+			<a href={href({ tab: x === 'missing' ? null : x, only: null, kind: null })} aria-current={tab === x ? 'page' : undefined} data-testid="harbor-missing-tab-{x}">{MISSING_TAB_NAME[x]}{#if loaded && tabCounts[x]}<span class="n">{tabCounts[x].toLocaleString('en-US')}</span>{/if}</a>
 		{/each}
 	</nav>
 
-	<div class="mi-bar">
-		<div class="hp-chips" role="group" aria-label="Kind">
-			<a class="hp-chip" class:on={kind === 'all'} href={href({ only: null })}>Everything</a>
-			{#each kindsHere as k (k)}<a class="hp-chip" class:on={kind === k} href={href({ only: k })}>{KIND_NAME[k]}</a>{/each}
-		</div>
-		<span class="mi-grow"></span>
-		<span class="mi-note">{tab === 'waiting' ? 'Harbor grabs each one by itself once it comes out' : tab === 'specials' ? 'Story specials Harbor hunts by itself. Nothing to do; they fill in on their own' : 'Harbor keeps looking by itself, every few hours'}</span>
-	</div>
+	{#if kindsHere.length > 1}
+		<nav class="hb-seg kinds" aria-label="Kind">
+			<a aria-current={kind === 'all' ? 'page' : undefined} href={href({ only: null })} data-sveltekit-noscroll>Everything</a>
+			{#each kindsHere as k (k)}<a aria-current={kind === k ? 'page' : undefined} href={href({ only: k })} data-sveltekit-noscroll>{KIND_NAME[k]}</a>{/each}
+		</nav>
+	{/if}
 
 	{#if failed && !rows.length}
-		<HarborEmpty icon="alert">Harbor could not load this list: {failed}{#snippet action()}<button type="button" class="btn" onclick={() => ((loaded = false), void load())}>Try again</button>{/snippet}</HarborEmpty>
+		<div class="hb-empty"><b>Harbor could not load this list</b>{failed} <button type="button" class="hb-btn" onclick={() => ((loaded = false), void load())}>Try again</button></div>
 	{:else if loaded && !shown.length}
-		<HarborEmpty icon="partOwned">{tab === 'missing' ? 'Nothing is missing. Everything Harbor follows is here.' : tab === 'specials' ? 'No specials are missing.' : tab === 'better' ? 'Every copy already meets its quality rule.' : 'Nothing Harbor follows is waiting to come out.'}</HarborEmpty>
+		<div class="hb-empty"><b>{tab === 'missing' ? 'Everything Harbor follows is here' : tab === 'specials' ? 'Every special Harbor follows is here' : tab === 'better' ? 'Every copy meets its quality rule' : 'Nothing to wait for'}</b>{tab === 'waiting' ? 'Follow a show or ask for a movie that is not out yet, and it shows up here.' : ''}</div>
 	{:else if shown.length}
-		<div class="mi-table" role="table" aria-label={MISSING_TAB_NAME[tab]}>
-			<div class="tr th" role="row"><span role="columnheader"></span><span role="columnheader">What</span><span role="columnheader" class="c-when">When</span><span role="columnheader" class="c-look">{tab === 'waiting' ? '' : 'Last look'}</span><span role="columnheader"></span></div>
+		<div class="hb-deck" role="list" aria-label={MISSING_TAB_NAME[tab]}>
 			{#each shown.slice(0, limit) as l (l.key)}
-				<div class="tr" role="row" data-testid="harbor-missing-row">
-					<span class="c-art" role="cell">{#if l.art}<img src={sized(l.art, 'poster', 92)} alt="" loading="lazy" decoding="async" />{:else}<span class="mi-blank"></span>{/if}</span>
-					<span class="c-what" role="cell"><a href={l.href}>{l.name}</a><small><i style:--c={KIND_LOOK[l.kind].color}></i><em style:color={KIND_LOOK[l.kind].color}>{KIND_ONE[l.kind]}</em>{l.what}</small></span>
-					<span class="c-when" role="cell">{l.when}</span>
-					<span class="c-look" role="cell" class:mi-bad={l.failed}>{tab === 'waiting' ? '' : l.look}</span>
-					<span class="c-acts" role="cell">
-						{#if tab !== 'waiting' && !l.manga}<button type="button" class="btn sm" disabled={looking.has(l.id)} onclick={() => void lookNow(l)}><HarborGlyph name="wand" size={15} />{looking.has(l.id) ? 'Looking…' : 'Look now'}</button>{/if}
-						<Menu label="More for {l.name}" items={moreItems(l)} width={200} />
-					</span>
+				<div class="hb-row" role="listitem" data-testid="harbor-missing-row">
+					<a class="c" href={l.href} tabindex="-1" aria-hidden="true"><HarborTide src={l.art} name={l.name} width={44} dim={l.tab !== 'better' && !l.manga} square={l.kind === 'artist'} /></a>
+					<div class="g">
+						<a href={l.href}><b>{l.name}</b></a>
+						{#if facts(l)}<small>{facts(l)}</small>{/if}
+						{#if tab !== 'waiting' && l.look}<small class="look">{l.look}</small>{/if}
+					</div>
+					<div class="hb-acts">
+						{#if tab !== 'waiting' && !l.manga}<button type="button" class="hb-btn" disabled={looking.has(l.id)} onclick={() => void lookNow(l)}>{looking.has(l.id) ? 'Looking…' : 'Look now'}</button>{/if}
+						<span class="hb-menu dots"><Menu label="More for {l.name}" items={moreItems(l)} width={200} /></span>
+					</div>
 				</div>
 			{/each}
 		</div>
-		{#if shown.length > limit}<div class="mi-more"><button type="button" class="btn" onclick={() => (limit += PAGE)}>Show more ({(shown.length - limit).toLocaleString('en-US')} left)</button></div>{/if}
+		{#if shown.length > limit}<div class="more"><button type="button" class="hb-btn" onclick={() => (limit += PAGE)}>Show more ({(shown.length - limit).toLocaleString('en-US')} left)</button></div>{/if}
 	{/if}
 </section>
 
 <style>
-	.hm { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; min-width: 0; padding: 0 0 64px; }
-	.mi-grow { flex: 1; }
-	.btn { display: inline-flex; align-items: center; gap: 7px; height: 40px; padding: 0 16px; border-radius: var(--r-b); border: 1px solid var(--line-strong); background: var(--surface-2); color: var(--text); font: 500 var(--fs-2)/1 var(--font-ui); text-decoration: none; white-space: nowrap; cursor: pointer; }
-	.btn:hover:not(:disabled) { background: var(--surface-3); }
-	.btn:disabled { opacity: 0.55; cursor: default; }
-	.btn.sm { height: 36px; padding: 0 14px; background: transparent; }
-	.btn.primary { background: var(--accent-fill); border-color: transparent; color: var(--accent-ink); font-weight: 600; }
-	.btn.primary:hover:not(:disabled) { background: var(--accent-fill-hover); }
-	.btn:focus-visible { outline: none; box-shadow: var(--focus-ring); }
-	.mi-bar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-	.mi-note { color: var(--text-muted); font: 400 var(--fs-2)/1.3 var(--font-ui); }
-	.mi-table { border: 1px solid var(--line); border-radius: var(--r-c); overflow: hidden; background: var(--surface-1); }
-	.tr { display: grid; grid-template-columns: 52px minmax(180px, 1.5fr) minmax(110px, 0.7fr) minmax(180px, 1.6fr) auto; gap: 16px; align-items: center; min-height: 72px; padding: 0 18px; border-top: 1px solid var(--line); font: 400 var(--fs-2)/1.35 var(--font-ui); color: var(--text); }
-	.tr.th { min-height: 44px; border-top: 0; color: var(--text-faint); font-size: var(--fs-2); }
-	.tr:not(.th):hover { background: var(--surface-2); }
-	.c-art img, .c-art .mi-blank { width: 38px; height: 56px; object-fit: cover; border-radius: var(--r-s); display: block; background: var(--surface-3); }
-	.c-what { display: grid; gap: 3px; min-width: 0; }
-	.c-what a { color: var(--text); font-weight: 500; text-decoration: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-	.c-what a:hover { text-decoration: underline; }
-	.c-what small { display: flex; align-items: center; gap: 7px; color: var(--text-muted); font-size: var(--fs-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-	.c-what small i { width: 7px; height: 7px; border-radius: 50%; background: var(--c); flex: none; }
-	.c-what small em { font-style: normal; }
-	.c-look.mi-bad { color: var(--fail-text); }
-	.c-acts { display: flex; align-items: center; gap: 6px; justify-content: flex-end; }
-	.mi-more { display: grid; place-items: center; }
-	@media (max-width: 767px) {
-		:global(.hp-head) .btn.primary { height: 38px; padding: 0 12px; }
-		.c-acts .btn.sm { width: 38px; padding: 0; justify-content: center; font-size: 0; gap: 0; }
+	.hm { min-width: 0; padding-bottom: 64px; font-family: var(--font-ui); }
+	.hb-tabs { margin-bottom: 20px; }
+	.hb-tabs .n { margin-inline-start: 7px; color: var(--text-muted); font-size: var(--fs-2); font-weight: 400; }
+	.kinds { width: fit-content; max-width: 100%; margin-bottom: 16px; overflow-x: auto; scrollbar-width: none; }
+	.hb-row .c { width: 44px; }
+	/* On a wide screen the last look stands in its own column, so the eye can run down it. */
+	@media (min-width: 1100px) {
+		.g { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 28px; align-items: center; }
+		.g > :is(a, small:not(.look)) { grid-column: 1; }
+		.g .look { grid-column: 2; grid-row: 1 / span 2; margin: 0; }
 	}
-	@media (max-width: 900px) {
-		.tr { grid-template-columns: 44px minmax(0, 1fr) auto; }
-		.c-when, .c-look { display: none; }
-		.mi-note { display: none; }
+	.more { display: grid; place-items: center; padding-top: 24px; }
+	@media (max-width: 767px) {
+		.hb-head .hb-btn { width: 100%; }
+		.hb-row { flex-wrap: wrap; align-items: flex-start; }
+		.g { flex-basis: calc(100% - 64px); }
+		.hb-acts { width: 100%; padding-inline-start: 59px; }
+		.hb-acts .hb-btn { flex: 1; }
 	}
 </style>

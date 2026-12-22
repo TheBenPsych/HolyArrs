@@ -1,0 +1,116 @@
+/* A title's own page in the tide look (redesign 4, batch 4). The page keeps
+   HolyArrs's working parts (episodes, files, settings); this file only gives
+   them Harbor's panels, sizes and plain marks. Scoped to .tp, the page. */
+
+:is(div, article).tp { --tp-gap: 24px; }
+.tp > [data-testid='own-tabs'] { margin-top: 4px; }
+.tp > :is(.tp .harbor-lib, .side) { margin-top: 0; }
+
+/* The top already says where the title stands; the old card only stays when something is wrong. */
+.tp .harbor-lib .status-head, .tp .harbor-lib [data-testid='status-card']:not(.failed, :has(.warn)) { display: none; }
+.tp .harbor-lib [data-testid='status-card'] { border-radius: var(--r-c); box-shadow: none; }
+
+/* Section names. */
+.tp.tp .section-head, .tp.tp .tools .tp-h2, .tp.tp .tp-h2, .tp.tp .ui-shelf :is(h2, h3) { font: 500 var(--fs-4)/1.3 var(--font-ui); letter-spacing: 0; }
+.tp .harbor-lib .sect-head { min-height: 44px; margin-bottom: 8px; }
+.tp .harbor-lib .sect-head .section-head { margin: 0; }
+.tp .harbor-lib .sect-head .chips { margin-top: 0; }
+
+/* Buttons take Harbor's shape and quiet colour. */
+.tp .harbor-lib .pill { border-radius: var(--r-b); background: var(--surface-2); font-weight: 500; }
+.tp .harbor-lib .pill.primary { background: var(--accent-fill); color: var(--accent-ink); }
+
+/* Seasons: one panel, thin lines between them, no outlines. */
+.tp .harbor-lib .season-rows { gap: 0; padding: 4px 0; border-radius: var(--r-c); background: var(--surface-1); overflow: hidden; }
+.tp .harbor-lib .lrow { border-radius: 0; background: none; box-shadow: none; }
+.tp .harbor-lib .lrow + .lrow { border-top: 1px solid var(--line); }
+.tp .harbor-lib .lrow .head { min-height: 58px; }
+.tp .harbor-lib .lrow .main { min-height: 58px; gap: 16px; }
+.tp .harbor-lib .lrow .name b { font: 500 var(--fs-3)/1.3 var(--font-ui); }
+.tp .harbor-lib .lrow .count { height: auto; padding: 0; background: none; color: var(--text-muted); font: 400 var(--fs-2)/1.2 var(--font-ui); }
+.tp .harbor-lib .lrow .count.none { color: var(--wait-text); }
+.tp .harbor-lib .lrow .note { font: 400 var(--fs-2)/1.2 var(--font-ui); }
+.tp .harbor-lib .lrow .note.dl { color: var(--accent-text); }
+.tp .harbor-lib .lrow .body { border-top: 0; }
+
+/* Episodes. */
+.tp .harbor-lib .epr { border-radius: var(--r-b); }
+.tp .harbor-lib .epr-text b { font: 500 var(--fs-3)/1.3 var(--font-ui); }
+.tp .harbor-lib .epr-text small { font: 400 var(--fs-2)/1.35 var(--font-ui); }
+.tp .harbor-lib .epr-still { border-radius: var(--r-cover); }
+.tp .harbor-lib .epr-n { font: 500 var(--fs-1)/1 var(--font-ui); backdrop-filter: none; }
+.tp .harbor-lib .epr-tag { height: auto; padding: 0; background: none; color: var(--text-muted); font: 400 var(--fs-2)/1.2 var(--font-ui); letter-spacing: 0; text-transform: none; }
+.tp .harbor-lib .epr [data-testid='status-label'] { height: auto; padding: 0; border: 0; background: none; box-shadow: none; font: 400 var(--fs-2)/1.2 var(--font-ui); }
+
+/* A tick is a small mark, not a block of colour on every line. */
+.tp .harbor-lib .keep.on { border-color: var(--line-strong); background: none; color: var(--accent-text); }
+.tp .harbor-lib .epr .label { color: var(--text-muted); }
+.tp .harbor-lib .epr .label:is(.downloading, .failed) { color: var(--accent-text); }
+.tp .harbor-lib .epr .label.failed { color: var(--fail-text); }
+
+/* Settings of this title. */
+.tp .harbor-lib .group-title { font: 500 var(--fs-4)/1.3 var(--font-ui); letter-spacing: 0; }
+.tp .harbor-lib .group .card { border-radius: var(--r-c); box-shadow: none; }
+.tp .harbor-lib .setting-row b { font: 500 var(--fs-3)/1.3 var(--font-ui); }
+.tp .harbor-lib .setting-row small { font: 400 var(--fs-2)/1.4 var(--font-ui); }
+
+/* Earlier copies in the recycle bin, and other versions of the title. */
+.tp .harbor-lib .held { border: 0; border-radius: var(--r-b); background: var(--surface-1); box-shadow: none; font: 400 var(--fs-2)/1.4 var(--font-ui); }
+.tp .harbor-lib .held .go { font-weight: 500; }
+
+/* A movie's files. */
+.tp .harbor-lib .vfile { padding: 18px 20px; border-radius: var(--r-c); box-shadow: none; }
+.tp .harbor-lib .vfile-top { font: 500 var(--fs-3)/1.3 var(--font-ui); }
+.tp .harbor-lib .vfile-top b { font-weight: 500; }
+.tp .harbor-lib :is(.vbadge, .vlang) { height: auto; padding: 0; border: 0; color: var(--text-muted); font: 400 var(--fs-2)/1.3 var(--font-ui); letter-spacing: 0; }
+.tp .harbor-lib .vlangs { gap: 4px 8px; font: 400 var(--fs-2)/1.3 var(--font-ui); }
+.tp .harbor-lib .vtiles > div { padding: 0; background: none; }
+.tp .harbor-lib .vtiles span { font: 400 var(--fs-2)/1.3 var(--font-ui); }
+.tp .harbor-lib .vtiles b { font: 500 var(--fs-3)/1.3 var(--font-ui); }
+.tp .harbor-lib :is(.vfile-meta, .vfile-name) { font: 400 var(--fs-2)/1.45 var(--font-ui); }
+.tp .harbor-lib .tools .tp-vrow > li { border-radius: var(--r-c); background: var(--surface-1); }
+.tp .harbor-lib .tools .tp-vrow .tp-row-main b { font: 500 var(--fs-3)/1.3 var(--font-ui); }
+
+/* About: the story on the left, who made it on the right. */
+.tp.tp .side { gap: 20px 56px; }
+.tp.tp .side .calm-meta { display: none; }
+.tp.tp .side .lead { font: 400 var(--fs-3)/1.6 var(--font-ui); }
+.tp.tp .side-credits { font: 400 var(--fs-2)/1.45 var(--font-ui); gap: 8px; }
+.tp.tp .side-credits dt { min-width: 92px; font-weight: 400; }
+.tp.tp .tagchips li, .tp.tp .tagchips.out-links li { min-height: 32px; padding: 0 12px; border: 0; border-radius: var(--r-b); background: var(--surface-1); color: var(--text-muted); font: 400 var(--fs-2)/1.1 var(--font-ui); }
+.tp.tp .tagchips.out-links li { padding: 0; }
+.tp.tp .d-left .out-links { margin-top: 0; order: 2; }
+.tp.tp .d-left .tagchips.quiet { order: 1; }
+
+/* The last block: one panel instead of a grey band to the page's edges. */
+.tp.tp .atv { margin-top: 4px; padding: 18px 20px 22px; border-radius: var(--r-c); background: var(--surface-1); box-shadow: none; clip-path: none; }
+.tp.tp :is(.atv-h, .atv-h3, .atv-card h3) { margin: 0 0 10px; padding: 0; font: 500 var(--fs-4)/1.3 var(--font-ui); }
+.tp.tp .atv-h { display: none; }
+/* "What you have" above says this already, in words. */
+.tp.tp .atv-card.own { display: none; }
+.tp.tp .atv-cards:not(:has(> :not(.own))) { display: none; }
+.tp.tp .atv-cards:not(:has(> :not(.own))) + .atv-h3 { margin-top: 0; }
+.tp.tp .ui-shelf .ui-person { align-self: start; }
+.tp.tp .atv-h3 { margin-top: 24px; }
+.tp.tp .atv-card { padding: 0; border-radius: 0; background: none; }
+.tp.tp .atv-card h3 { font-size: var(--fs-3); }
+.tp.tp .atv-cards { gap: 24px 48px; }
+.tp.tp .atv-cap { font: 400 var(--fs-2)/1.4 var(--font-ui); text-transform: none; }
+.tp.tp :is(.atv-text, .atv-rows div, .atv-grid dt, .atv-grid dd) { font: 400 var(--fs-2)/1.5 var(--font-ui); }
+.tp.tp .atv-scores :is(.list li, .list .n, .list .v) { font: 400 var(--fs-2)/1.7 var(--font-ui); }
+.tp.tp :is(.atv-rows dd, .atv-grid dd, .atv-scores .list .v) { color: var(--text); }
+.tp.tp .atv-grid dt { color: var(--text-muted); }
+
+@media (max-width: 767px) {
+	:is(div, article).tp { --tp-gap: 20px; }
+	.tp .harbor-lib .lrow .head { padding-inline-start: 12px; }
+	.tp .harbor-lib .lrow .main { gap: 10px; }
+	.tp .harbor-lib .lrow .count { margin-inline-start: auto; }
+	.tp.tp .atv { padding: 16px; }
+	/* An episode's words get the whole width; its buttons stand under them.
+	   An episode that is here keeps one small button at the end of its line. */
+	.tp .harbor-lib .epr { grid-template-columns: 24px 84px minmax(0, 1fr) auto; gap: 8px 10px; padding-block: 8px; }
+	.tp .harbor-lib .epr .epr-acts { grid-column: 3 / -1; grid-row: 3; flex-direction: row; flex-wrap: wrap; }
+	.tp .harbor-lib .epr .epr-acts.harbor-hover { grid-column: 4; grid-row: 1 / span 2; margin-inline: -8px -6px; }
+	.tp .harbor-lib .epr .epr-acts.harbor-hover .pill { width: 44px; min-width: 0; height: 44px; padding: 0; gap: 0; justify-content: center; background: none; color: var(--text-muted); font-size: 0; }
+}

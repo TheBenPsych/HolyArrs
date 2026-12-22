@@ -3,11 +3,12 @@
 	import { pluginPages, titleSections, withPluginActions, type PluginCard, type PluginPageEntry } from '#lib/ui/plugin-cards.ts';
 	import { t, appLocale, lang as appLang } from '#lib/core/i18n/i18n.svelte.ts';
 	import '#lib/ui/title-page.css';
+	import '#lib/harbor/harbor-title.css'; // Harbor
 	import { serverWords } from '#lib/core/i18n/server-words.ts';
 	import { countryName, langName, statusWord } from './title-words.ts';
 	import PageLoader from '#lib/ui/PageLoader.svelte';
 	import { richMetadata, runtimeWords, type RichMeta } from '#lib/ui/TitleHero.svelte';
-	import { HarborTitleTop, HarborTitleStory, HarborAskedByLine as AskedByLine, isAnimeTitle } from '#lib/harbor/index.ts'; // Harbor
+	import { HarborTitleTop, HarborTitleTabs, HarborTitleStory, type OwnTab, HarborAskedByLine as AskedByLine, isAnimeTitle } from '#lib/harbor/index.ts'; // Harbor
 	import ActionButton from '#lib/ui/ActionButton.svelte';
 	import Shelf from '#lib/ui/Shelf.svelte';
 	import TitleRows from '#lib/ui/TitleRows.svelte';
@@ -30,7 +31,6 @@
 	import { NoDownloaderNote } from '#lib/downloads/index.ts';
 	import { WatchLinks } from '#lib/mediaservers/index.ts';
 	import TitleLibrary from './TitleLibrary.svelte';
-	import TitleTabs from '#lib/ui/TitleTabs.svelte';
 	import TitleOwnedSheets from './TitleOwnedSheets.svelte';
 	import { type NeverAddEntry, SearchOutcomeLine, keptSeasons, completeSeasons, seasonsToAsk, QuickAsk, AddMovieDialog, AddShowDialog, AskShowDialog, AskMovieDialog, fourKReady, askQualities, copyMissing } from '#lib/requests/index.ts';
 	import { seasonWords, SeasonFolds } from '#lib/shows/index.ts';
@@ -40,7 +40,7 @@
 	import { savedDefaults } from '#lib/mediafiles/index.ts';
 	import { goto, replaceState, snapshot } from '$app/navigation';
 	import { page } from '$app/state';
-	import { tick, untrack } from 'svelte';
+	import { untrack } from 'svelte';
 	import { theme as look, usePoster } from '#lib/accounts/index.ts';
 	import { sized } from '#lib/core/tmdb-image.ts';
 	import { to } from '#lib/core/paths.ts';
@@ -63,8 +63,6 @@
 	import type { Choice, ReleaseView } from '#lib/core/types.ts';
 	import { hiddenPill, type Hide } from './hidden.ts';
 	import { neverAddEntries } from './never-add.ts';
-	import { createLibraryLanding } from '#lib/ui/library-landing.ts';
-	const land = createLibraryLanding(() => own.landOnOpen);
 
 
 	// The one title page for a movie or show, wherever it is opened from (/title/<kind>/<tmdb> and /library/<id> both render it). Not in the Library: Add (people who manage it) or Ask (members). In the Library: the same page with its Library tab.
@@ -108,39 +106,17 @@
 		};
 	});
 	const ownState = $derived(own.ownState);
-	// A show with episodes still missing leads with the action, not its count.
-	const getMissing = $derived(manage && ownState.kind === 'have' && !!own.owned?.show && own.owned.show.in_library < own.owned.show.episodes - (own.owned.show.not_out_yet ?? 0));
 	const ownBadges = $derived(own.ownBadges);
 	const ownTab = $derived(own.ownTab);
 	const ownTabs = $derived(own.ownTabs);
-	// Harbor tabs (redesign 3 part 2). Each one opens the Overview or the Library pane and scrolls to its part.
-	type HarborTab = { id: string; label: string; v: 'overview' | 'library' | 'history' | 'settings'; find?: string; alert?: boolean };
-	const harborTabs = $derived.by((): HarborTab[] => {
-		if (!owned) return [];
-		const alert = ownTabs.some((x) => x.alert);
-		const tail: HarborTab[] = [
-			// HolyArrs 1.4 gives History and Settings panes of their own.
-			{ id: 'history', label: 'History', v: 'history' },
-			{ id: 'subtitles', label: 'Subtitles', v: 'library' }, // Harbor's own Subtitles tab (HarborSubsTab)
-			{ id: 'settings', label: 'Settings', v: 'settings' }
-		];
-		return owned.kind === 'show'
-			? [{ id: 'episodes', label: 'Episodes', v: 'library', alert }, { id: 'about', label: 'About', v: 'overview' }, ...tail]
-			: [{ id: 'overview', label: 'Overview', v: 'overview' }, { id: 'files', label: 'Files', v: 'library', find: '[data-testid="version-card"]', alert }, ...tail];
-	});
-	// ?htab=subtitles (from the Subtitles page) opens that tab.
-	let harborPicked = $state(page.url.searchParams.get('htab') ?? '');
-	const harborTabOn = $derived(harborTabs.find((x) => x.id === harborPicked && x.v === ownTab)?.id ?? harborTabs.find((x) => x.v === ownTab)?.id ?? '');
-	async function openHarborTab(tab: HarborTab) {
-		harborPicked = tab.id;
-		if (ownTab !== tab.v) own.setTab(tab.v);
-		if (!tab.find) return;
-		await tick();
-		for (let i = 0; i < 20; i++) {
-			const el = document.querySelector<HTMLElement>(tab.find);
-			if (el) return el.scrollIntoView({ block: 'start', behavior: 'smooth' });
-			await new Promise((r) => setTimeout(r, 100));
-		}
+	// Harbor: Subtitles is a tab of its own (HarborSubsTab), next to HolyArrs's four panes. ?htab=subtitles opens it.
+	let harborSubs = $state(page.url.searchParams.get('htab') === 'subtitles');
+	const harborTab = $derived<OwnTab>(harborSubs && manage ? 'subtitles' : ownTab);
+	function openHarborTab(v: OwnTab) {
+		harborSubs = v === 'subtitles';
+		if (v === 'subtitles') {
+			if (ownTab === 'overview') own.setTab('library');
+		} else own.setTab(v);
 	}
 	// Owned shows open on Episodes unless the address names a tab.
 	let harborDefaulted = 0;
@@ -148,8 +124,7 @@
 		const o = owned;
 		if (!o || harborDefaulted === o.id) return;
 		harborDefaulted = o.id;
-		if (o.kind === 'show' && !page.url.searchParams.has('tab') && untrack(() => ownTab) === 'overview') own.setTab('library');
-		if (page.url.searchParams.get('htab') && untrack(() => ownTab) !== 'library') own.setTab('library'); // Harbor
+		if ((o.kind === 'show' || untrack(() => harborSubs)) && !page.url.searchParams.has('tab') && untrack(() => ownTab) === 'overview') own.setTab('library');
 	});
 	const ownedFailed = $derived(own.ownedFailed);
 	const moreMenu = $derived(own.moreMenu);
@@ -581,7 +556,6 @@
 		{#snippet heroByline()}{#if owned}<AskedByLine {askers} /><LeavingBadge titleId={owned.id} />{#if ownState.kind !== 'have' && ownState.kind !== 'downloading'}<SearchOutcomeLine titleId={owned.id} />{/if}{/if}{/snippet}
 			{#snippet heroActions()}
 				{#if owned}
-					<ActionButton icon={getMissing ? 'search' : ownState.kind === 'have' ? 'check' : ownState.kind === 'failed' ? 'refresh' : ownState.kind === 'downloading' ? 'download' : 'search'} label={ownState.label} caption={getMissing ? t('discover.titlePage.getMissing') : ownState.kind === 'failed' && manage ? t('discover.titlePage.retry') : ownState.kind === 'missing' && manage ? t('discover.titlePage.searchNow') : ownState.label} primary={ownState.kind !== 'have' || getMissing} onclick={() => (manage && (getMissing || ownState.kind === 'failed' || ownState.kind === 'missing') ? own.ownRun('search') : own.setTab('library'))} data-testid="hero-library" />
 					{#if manage && ownState.kind !== 'missing'}<WatchLinks titleId={owned.id} />{/if}
 					{#if own.held.length}<ActionButton icon="star" pill label={t('mediafiles.heldBetter.title')} caption={t('mediafiles.filter.better')} onclick={() => (own.heldOpen = true)} data-testid="hero-better-copy" />{/if}
 					<TitleInfoMenu titleId={owned.id} {askers} items={titleMenu} search={ownState.kind !== 'have' && ownState.kind !== 'downloading'} label={t('discover.titlePage.moreActions')} caption={t('discover.titlePage.more')} />
@@ -600,8 +574,8 @@
 				{#if d.kind === 'show' || d.kind === 'movie'}<FollowButton titleId={owned?.id} tmdb={d.tmdb} kind={d.kind} />{/if}
 				{#if !owned && notOwnedMenu.length}<ActionMenu label={t('discover.titlePage.moreActions')} caption={t('discover.titlePage.more')} icon="more" items={notOwnedMenu} />{/if}
 			{/snippet}
-		<HarborTitleTop details={d} {owned} facts={heroFacts(d)} cert={rich?.certification ?? certOf(d.rating)} tagline={info?.tagline} status={hiddenShown(d) ? hiddenPill(d.hides ?? [], people) : ownedOn ? ownedOnWords(ownedOn) : d.neverAdd || d.ask ? heroPill(d).label : ''} crumbs={harborCrumbs} actions={heroActions} byline={heroByline} scores={topScores.length ? heroScores : undefined} />
-		{#if owned && ownTab === 'overview'}<HarborTitleStory title={owned} name={d.name} />{/if}<!-- Harbor: the story sits on About / Overview -->
+		<HarborTitleTop details={d} {owned} facts={heroFacts(d)} cert={rich?.certification ?? certOf(d.rating)} tagline={info?.tagline} status={hiddenShown(d) ? hiddenPill(d.hides ?? [], people) : ownedOn ? ownedOnWords(ownedOn) : d.neverAdd || d.ask ? heroPill(d).label : ''} crumbs={harborCrumbs} actions={heroActions} byline={heroByline} scores={topScores.length ? heroScores : undefined}
+			stuck={ownState.kind === 'failed'} busy={own.busyAction === 'search'} onlook={() => void own.ownRun('search')} onpick={() => own.openPick(null)} onrule={manage ? () => openHarborTab('settings') : undefined} />
 
 		{#snippet askCopyButton(td: TitleDetails)}
 			{#if td.kind === 'movie' && !td.neverAdd && (td.titleId ?? owned?.id) && td.copies && copyMissing(movieLines, td.copies)}
@@ -647,27 +621,16 @@
 		{#snippet tagLine()}
 			{#if tags.length}<ul class="tagchips quiet" data-testid="title-tags">{#each tags.slice(0, 5) as t (t)}<li>{t}</li>{/each}</ul>{/if}
 		{/snippet}
-		{#snippet ownTabBar()}
-			<!-- Harbor: one row of tabs. Shows: Episodes, About, History, Subtitles, Settings.
-			     Movies: Overview, Files, History, Subtitles, Settings. Each opens the right part. -->
-			<div class="own-tabs" role="tablist" data-testid="own-tabs">
-				{#each harborTabs as tab (tab.id)}
-					<button type="button" role="tab" aria-selected={harborTabOn === tab.id} tabindex={harborTabOn === tab.id ? 0 : -1} class:on={harborTabOn === tab.id} data-v={tab.v} onclick={() => void openHarborTab(tab)}>
-						{tab.label}{#if tab.alert}<span class="own-badge" aria-hidden="true">!</span><span class="sr-only">{t('discover.titlePage.needsAttention')}</span>{/if}
-					</button>
-				{/each}
-			</div>
-		{/snippet}
 		{#if d.partial}<p class="details-offline" data-testid="details-offline" role="status"><strong>{metadataDownTitle()}</strong> {metadataDownText()}</p>{/if}
 		{#if !owned && ownedFailed && libraryId}
 			<LoadError hasData={false} message={t('discover.titlePage.couldNotLoadThis2')} onretry={() => libraryId && void own.loadOwned(libraryId)} />
 		{/if}
 		{#if owned}
-			<TitleTabs tabs={ownTabs} value={ownTab} onchange={(v) => own.setTab(v)} fallback={own.defaultTab} landing={land} />
+			<HarborTitleTabs tabs={ownTabs} value={harborTab} show={owned.kind === 'show'} onchange={openHarborTab} fallback={owned.kind === 'show' ? 'library' : own.defaultTab} />
 			<NoDownloaderNote kind={owned.no_downloader} {manage} />
 			<!-- Harbor: the Subtitles tab is Harbor's own; the other tabs open HolyArrs's panes. -->
-			{#if harborTabOn === 'subtitles'}<HarborSubsTab titleId={owned.id} name={owned.name} movie={owned.kind !== 'show'} />{/if}
-			<div class="harbor-lib" hidden={harborTabOn === 'subtitles'} data-harbor-tab={owned.kind === 'show' ? harborTabOn : ''}><TitleLibrary {own} {folders} {rules} /></div>
+			{#if harborTab === 'subtitles'}<HarborSubsTab titleId={owned.id} name={owned.name} movie={owned.kind !== 'show'} />{/if}
+			<div class="harbor-lib" hidden={harborTab === 'subtitles' || harborTab === 'overview'}><TitleLibrary {own} {folders} {rules} /></div>
 			<TitleOwnedSheets {own} />
 		{/if}
 		{#if !(owned && ownTab !== 'overview')}
@@ -682,8 +645,9 @@
 				{:else if info?.studios.length}<div><dt>{t('discover.titlePage.studio')}</dt><dd>{info.studios[0]}</dd></div>{/if}
 			</dl>
 		</div>
+		{#if owned}<HarborTitleStory title={owned} />{/if}<!-- Harbor -->
 		{@render trailers()}
-		{#if d.kind === 'show'}<SeasonFolds tmdb={d.tmdb} {seasons} fallback={d.backdrop} />{/if}
+		{#if d.kind === 'show' && !owned}<SeasonFolds tmdb={d.tmdb} {seasons} fallback={d.backdrop} />{/if}
 		{@render castRow()}
 		<PluginCards cards={pluginSections} testid="title-plugin-sections" />
 		<TitleRows kind={d.kind} tmdb={d.tmdb} bind:info band={false} quickAsk={QuickAsk} ownAsk={d.kind === 'movie' && d.ask?.mine ? d.ask.state : undefined} onasked={(a) => { if (details && !a.four_k) details = { ...details, ask: { id: a.id, state: a.state, state_label: a.state_label, mine: true, people: a.people.length } }; }} onadded={ownAdded} />
@@ -692,7 +656,7 @@
 				<h2 class="atv-h">{t('discover.titlePage.about')}</h2>
 				<div class="atv-cards">
 					{#if owned}
-						<article class="atv-card" data-testid="own-file-card">
+						<article class="atv-card own" data-testid="own-file-card">
 							<h3>{ownState.label}</h3>
 							<dl class="atv-rows">
 								{#if ownBadges.length}<div><dt>{t('discover.titlePage.quality')}</dt><dd>{ownBadges.join(' · ')}</dd></div>{/if}
@@ -760,14 +724,6 @@
 	.d-left { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
 	.top-scores { display: contents; color: inherit; text-decoration: none; }
 	#ratings { scroll-margin-top: 90px; }
-	.own-tabs { display: flex; gap: 6px; }
-	.own-tabs button { position: relative; display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 14px; border: 0; background: none; color: var(--text-muted); font: 600 14px/1 var(--font-ui); cursor: pointer; }
-	.own-tabs button.on { color: var(--text); }
-	.own-tabs { border-bottom: 1px solid var(--line); }
-	.own-tabs button { border-bottom: 2px solid transparent; transition: color var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out); }
-	.own-tabs button:hover { color: var(--text); }
-	.own-tabs button.on { border-bottom-color: var(--text); }
-	@keyframes own-pulse { 50% { opacity: .35; } }
 	
 	/* Every separator is one fixed 21px lead before its item, and the row is pulled 21px left and clipped there, so a line that wraps never starts with a lone dot. */
 	.details-offline { max-width: 72ch; margin: 0 0 12px; font: 400 14px/1.45 var(--font-ui); color: var(--text-muted); }

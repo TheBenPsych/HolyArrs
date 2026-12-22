@@ -1,10 +1,8 @@
-// Harbor's Library pages (redesign 3, part 2; Ben approved batch 3 on
-// 2026-11-30). Movies, Shows, Anime, Music and Manga all work the same way:
-// pictures or a list, quick filter chips, a coloured line under each cover
-// (green all here, blue coming in, amber some missing) and a small label only
-// when something is going on. Extras Ben said yes to: an A to Z jump bar,
-// space by kind at the top, and each page remembers pictures or list.
-// Plain logic only, so it is testable.
+// Harbor's Library pages (redesign 3, part 2; redrawn in redesign 4, batch 4).
+// Movies, Shows, Anime, Music and Manga all work the same way: pictures or a
+// list, filters as tabs, and covers that are only in full colour as far as the
+// title is here. Extras Ben said yes to: an A to Z jump bar, space by kind,
+// and each page remembers pictures or list. Plain logic only, so it is testable.
 import type { TitleView } from '#lib/core/types.ts';
 import { gb, isNewThisWeek, shelfOf, stillAiring, type ShelfId } from './shelves.ts';
 
@@ -75,20 +73,20 @@ export function isEnded(t: TitleView): boolean {
 	return t.kind === 'show' && /end|cancel/i.test(t.show?.status ?? '') && !stillAiring(t);
 }
 
-export type LineTone = 'green' | 'blue' | 'amber' | 'grey';
-
-/** The line under a cover: how much is here, coloured by what is going on. */
-export function coverLine(t: TitleView): { tone: LineTone; pct: number } {
-	const aired = airedOf(t);
+/**
+ * How far a cover is filled with colour. A download fills it with a moving
+ * waterline; a show shows how much of what has come out is here, without the
+ * line; a movie that is not here is grey. p is null for full colour.
+ */
+export function tideOf(t: TitleView): { p: number | null; dim: boolean; still: boolean } {
 	const here = hereOf(t);
-	const pct = aired > 0 ? Math.min(100, Math.round((here / aired) * 100)) : here ? 100 : 0;
-	if (comingOf(t) > 0) {
-		const dl = t.kind === 'movie' ? t.slots.find((s) => s.download?.active)?.download?.progress : undefined;
-		return { tone: 'blue', pct: dl != null ? Math.max(4, Math.round(Math.min(1, dl) * 100)) : Math.max(pct, 8) };
+	if (t.kind === 'movie') {
+		if (comingOf(t) > 0 && !here) return { p: Math.min(1, Math.max(0, t.slots.find((s) => s.download?.active)?.download?.progress ?? 0)), dim: true, still: false };
+		return { p: null, dim: !here, still: true };
 	}
-	if (missingOf(t) > 0) return { tone: 'amber', pct };
-	if (aired > 0 && here < aired) return { tone: 'grey', pct };
-	return { tone: 'green', pct: 100 };
+	const aired = airedOf(t);
+	if (!here) return { p: null, dim: true, still: true };
+	return here < aired ? { p: here / aired, dim: true, still: true } : { p: null, dim: false, still: true };
 }
 
 const DAY = 86_400_000;
@@ -114,19 +112,7 @@ function arrivedToday(t: TitleView, now: number): boolean {
 	return Number.isFinite(at) && dayStart(at) === dayStart(now) && hereOf(t) > 0;
 }
 
-export type TagTone = 'green' | 'blue' | 'amber';
-
-/** The small label on a cover, only when something is going on. */
-export function coverTag(t: TitleView, now = Date.now()): { text: string; tone: TagTone } | null {
-	const coming = comingOf(t);
-	if (coming > 0) return { text: t.kind === 'movie' ? 'Downloading' : `${coming} coming`, tone: 'blue' };
-	const missing = missingOf(t);
-	if (missing > 0) return { text: t.kind === 'movie' ? 'Missing' : `${missing} missing`, tone: 'amber' };
-	if (arrivedToday(t, now)) return { text: 'New today', tone: 'green' };
-	const next = nextDay(t, now);
-	if (next) return { text: next === 'today' ? 'New today' : `New ${next === 'tomorrow' ? weekday(now + DAY) : next}`, tone: next === 'today' ? 'green' : 'amber' };
-	return null;
-}
+export type TagTone = 'here' | 'coming' | 'wait' | '';
 
 /** The second line under a cover: "4 seasons", "2025", "5 albums". */
 export function underLine(t: TitleView): string {
@@ -138,6 +124,22 @@ export function underLine(t: TitleView): string {
 	return t.year ? String(t.year) : '';
 }
 
+/** The one line under a cover's name: what is going on with it, else its seasons or year. */
+export function coverWords(t: TitleView, now = Date.now()): { text: string; tone: TagTone } {
+	const coming = comingOf(t);
+	if (coming > 0) {
+		if (t.kind !== 'movie') return { text: `${coming.toLocaleString('en-US')} coming in`, tone: 'coming' };
+		const p = t.slots.find((s) => s.download?.active)?.download?.progress;
+		return { text: p ? `${Math.floor(Math.min(1, p) * 100)}% here` : 'Coming in', tone: 'coming' };
+	}
+	const missing = missingOf(t);
+	if (missing > 0) return { text: t.kind === 'movie' ? 'Missing' : `${missing.toLocaleString('en-US')} missing`, tone: 'wait' };
+	if (arrivedToday(t, now)) return { text: 'New today', tone: 'here' };
+	const next = nextDay(t, now);
+	if (next) return { text: `New episode ${next}`, tone: '' };
+	return { text: underLine(t), tone: '' };
+}
+
 /** The list's "here" column: "38 of 38", "16 of 20 songs", "Here". */
 export function hereWords(t: TitleView): string {
 	if (t.kind === 'show') return `${hereOf(t)} of ${airedOf(t)}`;
@@ -145,26 +147,15 @@ export function hereWords(t: TitleView): string {
 	return hereOf(t) ? 'Here' : 'Not here';
 }
 
-/** The list's "Next" column: one plain line and its colour. */
-export function nextWords(t: TitleView, now = Date.now()): { text: string; tone: TagTone | 'grey' } {
-	const coming = comingOf(t);
-	if (coming > 0) {
-		if (t.kind === 'movie') {
-			const p = t.slots.find((s) => s.download?.active)?.download?.progress;
-			return { text: p != null ? `Downloading ${Math.floor(Math.min(1, p) * 100)}%` : 'Downloading', tone: 'blue' };
-		}
-		return { text: `${coming.toLocaleString('en-US')} downloading`, tone: 'blue' };
-	}
-	const missing = missingOf(t);
-	if (missing > 0) return { text: t.kind === 'movie' ? 'Missing' : `${missing} missing`, tone: 'amber' };
-	if (arrivedToday(t, now)) return { text: 'New today', tone: 'green' };
-	const next = nextDay(t, now);
-	if (next) return { text: `Next episode ${next}`, tone: 'amber' };
-	if (t.kind === 'movie' && t.slots.some((s) => s.state === 'not_out_yet')) return { text: 'Not out yet', tone: 'grey' };
-	if (isEnded(t) && hereOf(t) >= airedOf(t)) return { text: 'Ended', tone: 'grey' };
-	if (!t.keep_up_to_date) return { text: 'Not followed', tone: 'grey' };
-	if (hereOf(t) >= airedOf(t)) return { text: 'All here', tone: 'green' };
-	return { text: hereWords(t), tone: 'grey' };
+/** The list's last column: one plain line and its colour. */
+export function nextWords(t: TitleView, now = Date.now()): { text: string; tone: TagTone } {
+	const w = coverWords(t, now);
+	if (w.text !== underLine(t)) return w;
+	if (t.kind === 'movie' && t.slots.some((s) => s.state === 'not_out_yet')) return { text: 'Not out yet', tone: '' };
+	if (isEnded(t) && hereOf(t) >= airedOf(t)) return { text: 'All here, ended', tone: '' };
+	if (!t.keep_up_to_date) return { text: 'Not followed', tone: '' };
+	if (hereOf(t) >= airedOf(t)) return { text: 'All here', tone: '' };
+	return { text: hereWords(t), tone: '' };
 }
 
 // ---------- Quick filter chips ----------
@@ -177,12 +168,12 @@ export function chipsFor(k: ShelfId): LibChip[] {
 	return ['all', 'missing', 'downloading', 'new', 'unfollowed'];
 }
 
-export function chipName(k: ShelfId, c: LibChip): string {
+export function chipName(c: LibChip): string {
 	switch (c) {
 		case 'missing':
-			return k === 'movie' ? 'Missing' : k === 'artist' ? 'Missing albums' : 'Missing episodes';
+			return 'Missing';
 		case 'downloading':
-			return 'Downloading';
+			return 'Coming in';
 		case 'new':
 			return 'New this week';
 		case 'ended':
@@ -289,28 +280,28 @@ export function spaceByKind(ts: TitleView[]): KindSpace[] {
 	return [...by.entries()].filter(([, b]) => b > 0).map(([id, bytes]) => ({ id, bytes })).sort((a, b) => b.bytes - a.bytes);
 }
 
-/** "412 shows · 18.4 TB" */
-export function countLine(k: ShelfId, n: number, bytes: number): string {
-	const word = k === 'movie' ? 'movie' : k === 'artist' ? 'artist' : k === 'manga' ? 'series' : 'show';
-	const many = k === 'manga' ? 'series' : `${word}s`;
-	const size = gb(bytes);
-	return `${plural(n, word, many)}${size ? ` · ${size}` : ''}`;
+const COUNTED: Record<ShelfId, [string, string]> = { movie: ['movie', 'movies'], show: ['show', 'shows'], anime: ['anime', 'anime'], artist: ['artist', 'artists'], manga: ['series', 'series'] };
+
+/** The page's name says how things are: "24 movies, 1 missing", "38 shows, 5 episodes missing", "12 artists, nothing missing". */
+export function libTitle(k: ShelfId, ts: TitleView[]): string {
+	if (!ts.length) return `No ${COUNTED[k][1]} yet`;
+	const head = plural(ts.length, ...COUNTED[k]);
+	const missing = ts.reduce((n, t) => n + missingOf(t), 0);
+	const coming = ts.reduce((n, t) => n + comingOf(t), 0);
+	const part = k === 'movie' ? '' : k === 'artist' ? ' song' : ' episode';
+	const some = (n: number, word: string) => `${n.toLocaleString('en-US')}${part}${part && n !== 1 ? 's' : ''} ${word}`;
+	if (missing) return `${head}, ${some(missing, 'missing')}`;
+	if (coming) return `${head}, ${some(coming, 'coming in')}`;
+	return `${head}, nothing missing`;
 }
 
 /** The Add button's words for each page. */
 export const ADD_WORD: Record<ShelfId, string> = { movie: 'Add movie', show: 'Add show', anime: 'Add anime', artist: 'Add artist', manga: 'Add manga' };
+/** What the find box says before you type; short, because it shares a line with the page's name. */
+export const FIND_WORD: Record<ShelfId, string> = { movie: 'Find a movie', show: 'Find a show', anime: 'Find an anime', artist: 'Find an artist', manga: 'Find a manga' };
 
 /** The Find field's words: "Find in Shows". */
 export const KIND_NAME: Record<ShelfId, string> = { movie: 'Movies', show: 'Shows', anime: 'Anime', artist: 'Music', manga: 'Manga' };
-
-/** Each Library page's side-menu colour and icon. */
-export const KIND_LOOK: Record<ShelfId, { color: string; icon: 'film' | 'tv' | 'sparkle' | 'music' | 'image' }> = {
-	movie: { color: 'var(--sea-movies)', icon: 'film' },
-	show: { color: 'var(--sea-shows)', icon: 'tv' },
-	anime: { color: 'var(--sea-anime)', icon: 'sparkle' },
-	artist: { color: 'var(--sea-music)', icon: 'music' },
-	manga: { color: 'var(--sea-manga)', icon: 'image' }
-};
 
 // ---------- The Missing page ----------
 
@@ -330,6 +321,20 @@ export interface MissingRow {
 export type MissingTab = 'missing' | 'specials' | 'better' | 'waiting';
 
 export const MISSING_TAB_NAME: Record<MissingTab, string> = { missing: 'Missing', specials: 'Specials', better: 'Could be better', waiting: 'Waiting to come out' };
+
+/** The Missing page's name says what the open tab holds. */
+export function missingTitle(tab: MissingTab, n: number): string {
+	switch (tab) {
+		case 'specials':
+			return n ? `${plural(n, 'title')} ${n === 1 ? 'has' : 'have'} missing specials` : 'No specials are missing';
+		case 'better':
+			return n ? `${plural(n, 'title')} could be better` : 'Every copy is good enough';
+		case 'waiting':
+			return n ? `${plural(n, 'title')} still to come out` : 'Nothing is waiting to come out';
+		default:
+			return n ? `${plural(n, 'title')} ${n === 1 ? 'has' : 'have'} something missing` : 'Nothing is missing';
+	}
+}
 
 export function readMissingTab(v: string | null): MissingTab {
 	return v === 'specials' || v === 'better' || v === 'waiting' ? v : 'missing';
@@ -366,7 +371,7 @@ function agoWords(at: number, now: number): string {
 
 /** The "Last look" column: when Harbor last looked and why that found nothing. */
 export function lastLookWords(r: Pick<MissingRow, 'last_look' | 'next_look' | 'reason' | 'failed' | 'tab'>, now = Date.now()): string {
-	if (r.tab === 'waiting') return 'Harbor grabs it once it is out';
+	if (r.tab === 'waiting') return 'Comes in by itself once it is out';
 	const at = r.last_look ? Date.parse(r.last_look) : NaN;
 	const next = r.next_look ? Date.parse(r.next_look) : NaN;
 	const why = (r.reason ?? '').trim().replace(/\.$/, '');

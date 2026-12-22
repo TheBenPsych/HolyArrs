@@ -2,12 +2,14 @@
 // HarborPageBar (drawn by the layout on every page) shares the side-menu row's
 // page links here; a page that draws HarborPageHead shows them as one row of
 // tabs under its name, and the bar above stops drawing them.
-import type { SideRow } from './sidemenu.ts';
+import type { RowId, SideRow } from './sidemenu.ts';
 
 export const pageHead = $state({
 	row: null as SideRow | null,
 	tab: null as string | null,
 	link: ((href: string) => href) as (href: string) => string,
 	/** How many HarborPageHead are on the page now. */
-	heads: 0
+	heads: 0,
+	/** A title's own page (HarborTitleTop) draws its own way back, and says which side-menu row it belongs to. */
+	own: null as RowId | null
 });

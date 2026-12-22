@@ -176,8 +176,11 @@ function matches(href: string, path: string, search: Pick<URLSearchParams, 'get'
 }
 
 /** The row and tab for this page: an exact tab match first, else the row the page belongs to. */
-export function sideHere(menu: SideMenu, path: string, search: Pick<URLSearchParams, 'get'>): { row: SideRow | null; tab: string | null } {
+export function sideHere(menu: SideMenu, path: string, search: Pick<URLSearchParams, 'get'>, own: RowId | null = null): { row: SideRow | null; tab: string | null } {
 	const rows = [...menu.groups.flatMap((g) => g.rows), ...menu.bottom];
+	// A title's own page knows its kind; its address does not.
+	const mine = own && rows.find((r) => r.id === own);
+	if (mine) return { row: mine, tab: null };
 	let best: { row: SideRow; href: string } | null = null;
 	for (const r of rows)
 		for (const t of r.tabs) {
