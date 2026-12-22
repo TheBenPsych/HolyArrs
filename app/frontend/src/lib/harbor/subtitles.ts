@@ -184,16 +184,33 @@ export function sourceWords(f: TabFile, now = Date.now()): string {
 	if (mine.length) {
 		const s = mine[0];
 		const sync = syncWords(s.sync);
-		parts.push([s.site || 'Harbor', sync].filter(Boolean).join(' · '));
+		parts.push([s.site ? `From ${s.site}` : 'Added by Harbor', sync].filter(Boolean).join(', '));
 	} else if (f.subtitles.some((s) => s.place === 'built_in')) parts.push('Inside the video');
 	else if (f.subtitles.length) parts.push('Next to the video');
 	if (f.missing.length) {
 		const m = f.missing[0];
 		const looked = m.tries ? agoWords((m as SubtitleRow & { last_tried_at?: string }).last_tried_at, now) : '';
-		if (!f.subtitles.length) parts.push(m.tries ? `None found yet${looked ? ` · looked ${looked}` : ''}` : 'Not looked for yet');
+		if (!f.subtitles.length) parts.push(m.tries ? `None found yet${looked ? `, looked ${looked}` : ''}` : 'Not looked for yet');
 		else parts.push(`${m.forced ? 'forced one' : langWord(m.language)} not found yet`);
 	}
-	return parts.join(' · ') || 'No subtitles wanted';
+	return parts.join(', ') || 'No subtitles wanted';
+}
+
+/** One episode's subtitles in words: "English and Spanish", "English (signs and songs)". */
+export function hasWords(f: Pick<TabFile, 'subtitles'>): string {
+	const xs = [...new Set(f.subtitles.map((s) => langWord(s.language) + (s.forced ? ' (signs and songs)' : s.hearing_impaired ? ' (hard of hearing)' : '')))];
+	return xs.length > 1 ? `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}` : (xs[0] ?? '');
+}
+/** What it still lacks: "No English yet", "No English signs and songs yet". */
+export function lacksWords(f: Pick<TabFile, 'missing'>): string {
+	const xs = [...new Set(f.missing.map((m) => langWord(m.language) + (m.forced ? ' signs and songs' : '')))];
+	return xs.length ? `No ${xs.join(' or ')} yet` : '';
+}
+
+/** The Subtitles page's name says how things are: "120 videos need subtitles". */
+export function subsTitle(s: Pick<Stats, 'missing' | 'reported'>): string {
+	const n = s.missing + s.reported;
+	return n ? `${n.toLocaleString('en-US')} ${n === 1 ? 'video needs' : 'videos need'} subtitles` : 'Everything has its subtitles';
 }
 
 /** How many have the first wanted language, for "33 of 35 with English". */
@@ -213,7 +230,7 @@ export function tabSentence(files: TabFile[], movie: boolean): string {
 		if (!f.missing.length) return `The movie has every subtitle it wants.`;
 		return `The movie is missing ${f.missing.map((m) => (m.forced ? `${langWord(m.language)} forced (signs and songs)` : langWord(m.language))).join(' and ')} subtitles.`;
 	}
-	const head = have === of ? `All ${of} episodes have ${word} subtitles.` : `${have} of ${of} episodes have ${word} subtitles.`;
+	const head = have === of ? (of === 1 ? `The one episode here has ${word} subtitles.` : `All ${of} episodes have ${word} subtitles.`) : `${have} of ${of} episodes have ${word} subtitles.`;
 	const none = files.filter((f) => f.missing.some((m) => !m.forced) && !f.subtitles.some((s) => !s.forced)).map((f) => f.episode ?? 0);
 	const forced = files.filter((f) => f.missing.some((m) => m.forced)).map((f) => f.episode ?? 0);
 	const bits: string[] = [];

@@ -1,17 +1,17 @@
-<!-- Harbor's Library pages (redesign 3, part 2; Ben approved batch 3 on
-     2026-11-30). Movies, Shows, Anime, Music and Manga all work the same way:
-     a plain header (find, sort, pictures or list, Add), quick filter chips,
-     then pictures with a coloured line under each cover (green all here, blue
-     coming in, amber some missing) or a list where several can be ticked for
-     one bulk bar (quality rule, follow, look for missing, move, remove), which
-     replaces Sonarr's and Radarr's Mass editor. Names stay under covers here.
-     Extras Ben said yes to: the A to Z jump bar, space by kind, and each page
-     remembering pictures or list. HolyArrs's own list (saved filters and the
-     rest) stays one click away under "More filters". -->
+<!-- Harbor's Library pages (redesign 3, part 2; redrawn in redesign 4, batch 4,
+     Ben 2026-12-21). Movies, Shows, Anime, Music and Manga all work the same
+     way. The page's name says how things are, the filters are tabs under it,
+     and every cover is in colour only as far as it is here, so what is missing
+     or on its way shows by itself; one line under the name says what is going
+     on. The list is for changing several at once (quality rule, follow, look
+     for missing, move, remove), which replaces Sonarr's and Radarr's Mass
+     editor. Extras Ben said yes to: the A to Z jump bar, space by kind, and
+     each page remembering pictures or list. HolyArrs's own list (saved filters
+     and the rest) stays one click away under "More filters". -->
 <script lang="ts">
 	import HarborEmpty from './HarborEmpty.svelte';
-	import HarborPageHead from './HarborPageHead.svelte';
-	import { onMount, tick } from 'svelte';
+	import HarborTide from './HarborTide.svelte';
+	import { onMount, tick, untrack } from 'svelte';
 	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
 	import Icon from '#lib/ui/Icon.svelte';
@@ -21,16 +21,16 @@
 	import { session } from '#lib/core/session.svelte.ts';
 	import { toasts } from '#lib/core/toasts.svelte.ts';
 	import { live } from '#lib/core/live.svelte.ts';
-	import { sized } from '#lib/core/tmdb-image.ts';
 	import type { TitleView } from '#lib/core/types.ts';
 	import { deleteBody, libraryGrid, partsNow } from '#lib/mediafiles/index.ts';
 	import type { MangaView } from './manga.ts';
 	import HarborSongs from './HarborSongs.svelte';
 	import HarborPlaylist from './HarborPlaylist.svelte';
+	import { pageHead } from './page-head.svelte.ts';
 	import { gb, matchesWords, onShelfOf, readShelf, shelvesFor, type ShelfId } from './shelves.ts';
 	import {
-		ADD_WORD, KIND_LOOK, KIND_NAME, LETTERS, LIB_SORT_NAME, chipCounts, chipName, chipsFor, countLine, coverLine, coverTag, hereOf, airedOf, hereWords,
-		letterStarts, loadView, nextWords, passesChip, readChip, readLibSort, saveView, sortLibrary, spaceByKind, underLine, type LibSort, type LibView
+		ADD_WORD, FIND_WORD, KIND_NAME, LETTERS, LIB_SORT_NAME, chipCounts, chipName, chipsFor, coverWords, hereWords, letterStarts, libTitle, loadView, nextWords,
+		passesChip, readChip, readLibSort, saveView, sortLibrary, spaceByKind, tideOf, underLine, type LibSort, type LibView
 	} from './library.ts';
 
 	const PAGE = 120;
@@ -57,7 +57,6 @@
 	const kind = $derived<ShelfId>(readShelf(params.get('kind'), kinds));
 	const chip = $derived(readChip(params.get('only'), kind));
 	const sort = $derived<LibSort>(readLibSort(params.get('order')));
-	const look = $derived(KIND_LOOK[kind]);
 
 	// Pictures or list, remembered per page (Ben 2026-11-30).
 	let view = $state<LibView>('pictures');
@@ -85,10 +84,23 @@
 	const shown = $derived(sortLibrary(onKind.filter((t) => passesChip(t, chip) && (!q.trim() || matchesWords(t.name, q))), sort));
 	const kindBytes = $derived(onKind.reduce((n, t) => n + (t.size_bytes ?? 0), 0));
 	const space = $derived(manage ? spaceByKind(titles) : []);
+	const allBytes = $derived(space.reduce((n, s) => n + s.bytes, 0));
+	let spaceOpen = $state(false);
+	const chips = $derived(chipsFor(kind).filter((c) => c === 'all' || counts[c] > 0 || chip === c));
+
+	// This page draws its own tabs, so the thin bar on top does not repeat them; the row's other pages (Stats, Tidy) stand at their end.
+	$effect(() => {
+		untrack(() => (pageHead.heads += 1));
+		return () => untrack(() => (pageHead.heads -= 1));
+	});
+	const others = $derived((pageHead.row?.tabs ?? []).filter((x) => !x.href.startsWith('/library?')).map((x) => ({ label: x.label, href: pageHead.link(x.href) })));
 	const starts = $derived(sort === 'name' ? letterStarts(shown) : new Map<string, number>());
 
 	const mangaShelf = $derived((manga?.series ?? []).filter((s) => s.chapters > 0 || (s.volumes ?? 0) > 0));
 	const mangaShown = $derived(mangaShelf.filter((s) => !q.trim() || matchesWords(s.series, q)).sort((a, b) => (sort === 'name' ? 0 : (b.new ?? 0) - (a.new ?? 0)) || a.series.localeCompare(b.series)));
+	const mangaWords = (s: MangaView['series'][number]) => ((s.new ?? 0) > 0 ? { text: `${s.new} new`, tone: 'here' } : s.gaps?.length ? { text: `${s.gaps.length} missing`, tone: 'wait' } : { text: mangaLine(s.chapters, s.volumes), tone: '' });
+	const mangaMissing = $derived(mangaShelf.filter((s) => s.gaps?.length).length);
+	const title = $derived(!loaded || (kind === 'manga' && !manga) ? KIND_NAME[kind] : kind === 'manga' ? (mangaShelf.length ? `${mangaShelf.length.toLocaleString('en-US')} manga series${mangaMissing ? `, ${mangaMissing} with gaps` : ''}` : 'No manga yet') : libTitle(kind, onKind));
 	const mangaCover = (series: string) => to(`/api/v1/harbor/manga/shelf-cover?series=${encodeURIComponent(series)}`);
 	const mangaLine = (n: number, v?: number) => (n ? `${n.toLocaleString('en-US')} ${n === 1 ? 'chapter' : 'chapters'}` : `${(v ?? 0).toLocaleString('en-US')} ${v === 1 ? 'volume' : 'volumes'}`);
 
@@ -163,6 +175,19 @@
 		return u.pathname + u.search;
 	}
 	const sortItems = $derived<MenuItem[]>((Object.keys(LIB_SORT_NAME) as LibSort[]).map((s) => ({ label: LIB_SORT_NAME[s], checked: s === sort, onselect: () => goto(href({ order: s === 'added' ? null : s }), { reset: false }) })));
+	const moreItems = $derived<MenuItem[]>([
+		...others.map((o) => ({ label: o.label, href: o.href })),
+		...(kind === 'manga' ? [] : [{ label: 'More filters', sub: 'Saved filters, kept, asked by, collections', href: href({ list: '1', only: null, order: null }) }])
+	]);
+	// A phone has room for one button: which ones to show, their order, then the other pages.
+	const phoneItems = $derived<MenuItem[]>([
+		{ kind: 'heading', label: 'Show' },
+		...chips.map((c) => ({ label: chipName(c), hint: counts[c].toLocaleString('en-US'), checked: chip === c, onselect: () => void goto(href({ only: c === 'all' ? null : c }), { reset: false }) })),
+		{ kind: 'heading', label: 'Order' },
+		...sortItems,
+		{ kind: 'separator' },
+		...moreItems
+	]);
 	const addHref = $derived(kind === 'manga' ? to('/library/manga') : kind === 'artist' ? to('/discover?kind=music') : to(kind === 'movie' || kind === 'show' || kind === 'anime' ? `/discover?kind=${kind}` : '/discover'));
 
 	// The A to Z jump bar: sorts A to Z if needed, then goes to the first title of that letter.
@@ -235,144 +260,136 @@
 	}
 </script>
 
-<section class="hl" data-testid="harbor-library" style:--kc={look.color}>
-	<HarborPageHead icon={look.icon} title={KIND_NAME[kind]}>
-		{#snippet actions()}
-			<label class="hl-find">
+{#snippet cover(name: string, link: string, src: string | undefined, tide: { p: number | null; dim: boolean; still: boolean }, words: { text: string; tone: string }, square = false)}
+	<a class="cov" href={link}>
+		<HarborTide {src} {name} progress={tide.p} dim={tide.dim} still={tide.still} {square} width={190} />
+		<b>{name}</b>
+		{#if words.text}<small class={words.tone}>{words.text}</small>{/if}
+	</a>
+{/snippet}
+
+{#snippet head(label: string, by: LibSort)}
+	<span role="columnheader" aria-sort={sort === by ? (by === 'name' ? 'ascending' : 'descending') : undefined}><a href={href({ order: by === 'added' || sort === by ? null : by })} data-sveltekit-noscroll>{label}{#if sort === by}<Icon name={by === 'name' ? 'chevronUp' : 'chevronDown'} size={14} />{/if}</a></span>
+{/snippet}
+
+<section class="hl" data-testid="harbor-library">
+	<header class="hb-head">
+		<div>
+			<h1>{title}</h1>
+			{#if kind !== 'manga' && loaded && kindBytes}
+				<p class="sizes"><span>{gb(kindBytes)}{#if space.length > 1}{' '}of the {gb(allBytes)} in Harbor{/if}</span>{#if space.length > 1}<button type="button" class="ask" aria-expanded={spaceOpen} onclick={() => (spaceOpen = !spaceOpen)} data-testid="harbor-space-open">{spaceOpen ? 'Hide' : 'Space by kind'}</button>{/if}</p>
+			{:else if kind === 'manga'}<p>Every chapter and volume on Tower</p>{/if}
+		</div>
+		<div class="tools">
+			<label class="hb-find">
 				<Icon name="search" size={17} />
-				<input type="search" bind:value={q} placeholder="Find in {KIND_NAME[kind]}" aria-label="Find in {KIND_NAME[kind]}" data-testid="harbor-lib-find" />
+				<input type="search" bind:value={q} placeholder={FIND_WORD[kind]} aria-label="Find in {KIND_NAME[kind]}" data-testid="harbor-lib-find" />
 			</label>
 			{#if kind !== 'manga'}
-				<div class="hl-menu">
-					<Menu label="Sort" variant="button" items={sortItems} width={200}>
-						{#snippet trigger()}<span>{LIB_SORT_NAME[sort]}</span><Icon name="chevronDown" size={15} />{/snippet}
-					</Menu>
-				</div>
-				<div class="hl-seg" role="group" aria-label="Pictures or list">
-					<button type="button" class:on={view === 'pictures'} aria-pressed={view === 'pictures'} title="Pictures" aria-label="Pictures" onclick={() => setView('pictures')} data-testid="harbor-lib-pictures"><Icon name="grid" size={17} /></button>
-					<button type="button" class:on={view === 'list'} aria-pressed={view === 'list'} title="List" aria-label="List" onclick={() => setView('list')} data-testid="harbor-lib-list"><Icon name="list" size={17} /></button>
+				<div class="hb-menu only-phone"><Menu label="Filter and order" variant="button" items={phoneItems} width={260}>{#snippet trigger()}<Icon name="sliders" size={18} />{/snippet}</Menu></div>
+				<div class="hb-menu only-pc"><Menu label="Order" variant="button" items={sortItems} width={200}>{#snippet trigger()}<span>{LIB_SORT_NAME[sort]}</span><Icon name="chevronDown" size={15} />{/snippet}</Menu></div>
+				<div class="hb-seg only-pc" role="group" aria-label="Pictures or list">
+					<button type="button" aria-pressed={view === 'pictures'} title="Pictures" aria-label="Pictures" onclick={() => setView('pictures')} data-testid="harbor-lib-pictures"><Icon name="grid" size={17} /></button>
+					<button type="button" aria-pressed={view === 'list'} title="List" aria-label="List" onclick={() => setView('list')} data-testid="harbor-lib-list"><Icon name="list" size={17} /></button>
 				</div>
 			{/if}
-			{#if manage && kind === 'artist'}
-				<button type="button" class="btn" onclick={() => (songsOpen = true)} data-testid="harbor-just-song"><Icon name="music" size={16} /><span class="add-word">Just this song</span></button>
-				<button type="button" class="btn" onclick={() => (playlistOpen = true)} data-testid="harbor-get-playlist"><Icon name="list" size={16} /><span class="add-word">Get a playlist</span></button>
-			{/if}
-			{#if manage}<a class="btn primary" href={addHref}><Icon name="plus" size={16} /><span class="add-word">{ADD_WORD[kind]}</span></a>{/if}
-		{/snippet}
-	</HarborPageHead>
+			{#if manage}<a class="hb-btn y" href={addHref} aria-label={ADD_WORD[kind]}><Icon name="plus" size={17} /><span class="only-pc">{ADD_WORD[kind]}</span></a>{/if}
+		</div>
+	</header>
 
-	{#if kinds.length > 1}
-		<nav class="hl-kinds hp-chips" aria-label="Library kinds">
-			{#each kinds as k (k)}<a class="hp-chip" href={to(`/library?kind=${k}`)} class:on={k === kind} aria-current={k === kind ? 'page' : undefined}>{KIND_NAME[k]}</a>{/each}
-		</nav>
+	{#if spaceOpen && space.length > 1}
+		<div class="hb-deck space" data-testid="harbor-space-by-kind">
+			{#each space as s (s.id)}<a href={to(`/library?kind=${s.id}&order=size`)}><span>{KIND_NAME[s.id]}</span><i style:--w="{Math.max(1, (s.bytes / space[0].bytes) * 100)}%"></i><b>{gb(s.bytes)}</b></a>{/each}
+		</div>
 	{/if}
 
-	{#if kind !== 'manga'}
-		<div class="hl-chips">
-			<div class="hl-chiprow hp-chips" role="group" aria-label="Show only">
-				{#each chipsFor(kind) as c (c)}
-					{#if c === 'all' || counts[c] > 0 || chip === c}
-						<a class="hp-chip" class:on={chip === c} href={href({ only: c === 'all' ? null : c })} data-testid="harbor-chip-{c}">{chipName(kind, c)}<b>{counts[c].toLocaleString('en-US')}</b></a>
-					{/if}
-				{/each}
-				<a class="hp-chip hl-quiet" href={href({ list: '1', only: null, order: null })} title="HolyArrs's full list: saved filters, kept, asked by, collections">More filters</a>
-			</div>
-			<span class="hl-grow"></span>
-			{#if loaded && !failed}<span class="hl-count">{countLine(kind, onKind.length, kindBytes)}</span>{/if}
-		</div>
-		{#if space.length > 1}
-			<p class="hl-space" data-testid="harbor-space-by-kind">
-				<span class="lbl">Space</span>
-				{#each space as s (s.id)}<span class="sp" style:--c={KIND_LOOK[s.id].color}><i></i>{KIND_NAME[s.id]} <b>{gb(s.bytes)}</b></span>{/each}
-			</p>
-		{/if}
+	{#if kinds.length > 1}
+		<nav class="hb-tabs only-phone" aria-label="Library kinds">
+			{#each kinds as k (k)}<a href={to(`/library?kind=${k}`)} aria-current={k === kind ? 'page' : undefined}>{KIND_NAME[k]}</a>{/each}
+		</nav>
+	{/if}
+	{#if kind !== 'manga' || others.length}
+		<nav class="hb-tabs only-pc" aria-label="Show only">
+			{#each kind === 'manga' ? [] : chips as c (c)}
+				<a href={href({ only: c === 'all' ? null : c })} aria-current={chip === c ? 'page' : undefined} data-sveltekit-noscroll data-testid="harbor-chip-{c}">{chipName(c)}{#if c !== 'all'}<span class="n" class:wait={c === 'missing'}>{counts[c].toLocaleString('en-US')}</span>{/if}</a>
+			{/each}
+			<span class="rest">
+				{#each others as o (o.href)}<a href={o.href}>{o.label}</a>{/each}
+				{#if kind !== 'manga'}<a href={href({ list: '1', only: null, order: null })} title="HolyArrs's full list: saved filters, kept, asked by, collections">More filters</a>{/if}
+			</span>
+		</nav>
+	{/if}
+	{#if chip !== 'all'}<p class="now only-phone">Showing: {chipName(chip).toLowerCase()} <a href={href({ only: null })}>Show all</a></p>{/if}
+
+	{#if manage && kind === 'artist'}
+		<p class="extra">
+			<button type="button" class="hb-btn" onclick={() => (songsOpen = true)} data-testid="harbor-just-song"><Icon name="music" size={16} />Get just one song</button>
+			<button type="button" class="hb-btn" onclick={() => (playlistOpen = true)} data-testid="harbor-get-playlist"><Icon name="list" size={16} />Get a playlist</button>
+		</p>
 	{/if}
 
 	{#if failed && !titles.length}
-		<HarborEmpty icon="alert">Harbor could not load the Library: {failed}{#snippet action()}<button type="button" class="btn" onclick={() => ((loaded = false), void load())}>Try again</button>{/snippet}</HarborEmpty>
+		<div class="hb-empty"><b>Harbor could not load the Library</b>{failed} <button type="button" class="hb-btn" onclick={() => ((loaded = false), void load())}>Try again</button></div>
 	{:else if kind === 'manga'}
 		{#if manga && !mangaShown.length}
-			<HarborEmpty icon="library">{q ? `No manga matches "${q}".` : 'No manga yet. Press Add manga to find a series.'}</HarborEmpty>
+			<div class="hb-empty"><b>{q ? `No manga matches “${q}”` : 'No manga yet'}</b>{q ? 'Try fewer letters, or press Add manga to look on every site.' : 'Press Add manga to find a series.'}</div>
 		{/if}
-		<ul class="hl-wall">
+		<ul class="wall">
 			{#each mangaShown as s (s.series)}
-				<li class="hl-card">
-					<a class="hl-po" href={to(`/library/manga/series?title=${encodeURIComponent(s.series)}`)} aria-label={s.series}>
-						<span class="hl-po-name">{s.series}</span>
-						<img src={mangaCover(s.series)} alt="" loading="lazy" decoding="async" onerror={(e) => ((e.currentTarget as HTMLImageElement).style.display = 'none')} />
-						{#if (s.new ?? 0) > 0}<span class="hl-tag green"><i></i>{s.new} new</span>{:else if s.gaps?.length}<span class="hl-tag amber"><i></i>{s.gaps.length} missing</span>{/if}
-					</a>
-					<span class="hl-bar {s.gaps?.length ? 'amber' : 'green'}"><i style:width="100%"></i></span>
-					<span class="hl-cap">{s.series}</span>
-					<span class="hl-sub">{mangaLine(s.chapters, s.volumes)}</span>
-				</li>
+				<li>{@render cover(s.series, to(`/library/manga/series?title=${encodeURIComponent(s.series)}`), mangaCover(s.series), { p: null, dim: false, still: true }, mangaWords(s))}</li>
 			{/each}
 		</ul>
 	{:else if loaded && !shown.length}
-		<HarborEmpty icon="library">{q ? `Nothing in ${KIND_NAME[kind]} matches "${q}".` : chip !== 'all' ? 'Nothing here right now.' : `${KIND_NAME[kind]} is empty so far. Press ${ADD_WORD[kind]} to find something.`}</HarborEmpty>
+		<div class="hb-empty"><b>{q ? `Nothing in ${KIND_NAME[kind]} matches “${q}”` : chip !== 'all' ? 'Nothing here right now' : `${KIND_NAME[kind]} is empty so far`}</b>{q ? `Press ${ADD_WORD[kind]} to look outside your library.` : chip !== 'all' ? '' : `Press ${ADD_WORD[kind]} to find something.`}</div>
 	{:else if shownView === 'pictures'}
-		<ul class="hl-wall" class:hl-square={kind === 'artist'} data-testid="harbor-lib-wall">
+		<ul class="wall" class:square={kind === 'artist'} data-testid="harbor-lib-wall">
 			{#each shown.slice(0, limit) as t, i (t.id)}
-				{@const tag = coverTag(t)}
-				{@const line = coverLine(t)}
-				<li class="hl-card" data-lib-i={i} data-title-id={t.id}>
-					<a class="hl-po" href={to(`/library/${t.id}`)} aria-label={t.name}>
-						<span class="hl-po-name">{t.name}</span>
-						{#if t.artwork?.[0]}<img src={sized(t.artwork[0], 'poster', 340)} alt="" loading="lazy" decoding="async" />{/if}
-						{#if tag}<span class="hl-tag {tag.tone}"><i></i>{tag.text}</span>{/if}
-					</a>
-					<span class="hl-bar {line.tone}" title={hereWords(t)}><i style:width="{line.pct}%"></i></span>
-					<span class="hl-cap">{t.name}</span>
-					<span class="hl-sub">{underLine(t)}</span>
-				</li>
+				<li data-lib-i={i} data-title-id={t.id}>{@render cover(t.name, to(`/library/${t.id}`), t.artwork?.[0], tideOf(t), coverWords(t), kind === 'artist')}</li>
 			{/each}
 		</ul>
 	{:else}
-		<div class="hl-table" role="table" aria-label={KIND_NAME[kind]} data-testid="harbor-lib-table">
-			<div class="tr th" role="row">
-				{#if manage}<span class="c-tick" role="columnheader"><input type="checkbox" checked={allPicked} indeterminate={n > 0 && !allPicked} aria-label="Tick all" onchange={pickAll} /></span>{/if}
-				<span class="c-art" role="columnheader"></span>
-				<span class="c-name" role="columnheader">{kind === 'artist' ? 'Artist' : kind === 'movie' ? 'Movie' : 'Show'}</span>
-				<span class="c-n" role="columnheader">{kind === 'movie' ? 'Year' : kind === 'artist' ? 'Albums' : 'Seasons'}</span>
-				<span class="c-here" role="columnheader">{kind === 'movie' ? 'Here' : kind === 'artist' ? 'Songs here' : 'Episodes here'}</span>
+		<div class="hb-deck table" class:ticks={manage} role="table" aria-label={KIND_NAME[kind]} data-testid="harbor-lib-table">
+			<div class="line th" role="row">
+				{#if manage}<span class="tick" role="columnheader"><input type="checkbox" checked={allPicked} indeterminate={n > 0 && !allPicked} aria-label="Tick all" onchange={pickAll} /></span>{/if}
+				<span role="columnheader"></span>
+				{@render head(kind === 'artist' ? 'Artist' : kind === 'movie' ? 'Movie' : 'Show', 'name')}
+				{#if kind === 'movie'}{@render head('Year', 'year')}{:else}<span role="columnheader">{kind === 'artist' ? 'Songs here' : 'Episodes here'}</span>{/if}
 				<span class="c-rule" role="columnheader">Quality rule</span>
-				<span class="c-size" role="columnheader">Size</span>
-				<span class="c-next" role="columnheader">Next</span>
+				{@render head('Size', 'size')}
+				<span class="c-next" role="columnheader">How it is</span>
 			</div>
 			{#each shown.slice(0, limit) as t, i (t.id)}
-				{@const line = coverLine(t)}
 				{@const nx = nextWords(t)}
-				<div class="tr" role="row" class:on={picked.has(t.id)} data-lib-i={i} data-title-id={t.id}>
-					{#if manage}<span class="c-tick" role="cell"><input type="checkbox" checked={picked.has(t.id)} aria-label="Tick {t.name}" onchange={() => toggle(t.id)} /></span>{/if}
-					<span class="c-art" role="cell">{#if t.artwork?.[0]}<img src={sized(t.artwork[0], 'poster', 92)} alt="" loading="lazy" decoding="async" />{/if}</span>
-					<a class="c-name" role="cell" href={to(`/library/${t.id}`)}>{t.name}</a>
-					<span class="c-n" role="cell">{underLine(t) || '—'}</span>
-					<span class="c-here" role="cell">{#if t.kind !== 'movie'}<span class="hl-bar {line.tone}"><i style:width="{line.pct}%"></i></span>{/if}<span>{t.kind === 'movie' ? hereWords(t) : `${hereOf(t)} of ${airedOf(t)}`}</span></span>
-					<span class="c-rule" role="cell">{t.pick_rules_name ?? '—'}</span>
-					<span class="c-size" role="cell">{gb(t.size_bytes) || '—'}</span>
-					<span class="c-next {nx.tone}" role="cell"><i></i>{nx.text}</span>
+				{@const td = tideOf(t)}
+				<div class="line" role="row" class:on={picked.has(t.id)} data-lib-i={i} data-title-id={t.id}>
+					{#if manage}<span class="tick" role="cell"><input type="checkbox" checked={picked.has(t.id)} aria-label="Tick {t.name}" onchange={() => toggle(t.id)} /></span>{/if}
+					<span class="c" role="cell"><HarborTide src={t.artwork?.[0]} name={t.name} progress={td.p} dim={td.dim} still={td.still} square={kind === 'artist'} width={36} /></span>
+					<a class="name" role="cell" href={to(`/library/${t.id}`)}>{t.name}{#if kind !== 'movie' && underLine(t)}<small>{underLine(t)}</small>{/if}</a>
+					<span role="cell">{kind === 'movie' ? (t.year ?? '') : hereWords(t).replace(/ songs?$/, '')}</span>
+					<span class="c-rule" role="cell">{t.pick_rules_name ?? ''}</span>
+					<span role="cell">{gb(t.size_bytes)}</span>
+					<span class="c-next {nx.tone}" role="cell">{nx.text}</span>
 				</div>
 			{/each}
 		</div>
 	{/if}
-	{#if kind !== 'manga' && shown.length > limit}<div class="hl-more" bind:this={more}><button type="button" class="btn" onclick={() => (limit += PAGE)}>Show more</button></div>{/if}
+	{#if kind !== 'manga' && shown.length > limit}<div class="more" bind:this={more}><button type="button" class="hb-btn" onclick={() => (limit += PAGE)}>Show more</button></div>{/if}
 
 	{#if kind !== 'manga' && shown.length > 24}
-		<nav class="hl-az" aria-label="Jump to a letter" data-testid="harbor-az">
+		<nav class="az" aria-label="Jump to a letter" data-testid="harbor-az">
 			{#each LETTERS as l (l)}<button type="button" disabled={sort === 'name' && !starts.has(l)} onclick={() => void jump(l)}>{l}</button>{/each}
 		</nav>
 	{/if}
 
 	{#if manage && shownView === 'list' && n > 0}
-		<div class="hl-bulk" role="toolbar" aria-label="Change the ticked titles" data-testid="harbor-bulk">
+		<div class="bulk" role="toolbar" aria-label="Change the ticked titles" data-testid="harbor-bulk">
 			<b>{n.toLocaleString('en-US')} picked</b>
-			<span class="hl-dot" aria-hidden="true">·</span>
-			<div class="hl-menu"><Menu label="Quality rule" variant="button" placement="above" items={ruleItems.length ? ruleItems : [{ label: 'No rule fits all of these', disabled: true }]} width={240}>{#snippet trigger()}<Icon name="sliders" size={15} /><span>Quality rule</span>{/snippet}</Menu></div>
-			<div class="hl-menu"><Menu label="Follow" variant="button" placement="above" items={followItems} width={200}>{#snippet trigger()}<Icon name="check" size={15} /><span>Follow</span>{/snippet}</Menu></div>
-			<button type="button" class="btn sm" disabled={busy} onclick={lookForMissing}><Icon name="search" size={15} />Look for missing</button>
-			<div class="hl-menu"><Menu label="Move" variant="button" placement="above" items={moveItems} width={300}>{#snippet trigger()}<Icon name="folderMove" size={15} /><span>Move</span>{/snippet}</Menu></div>
-			<button type="button" class="btn sm danger" disabled={busy} onclick={() => void remove()} data-testid="harbor-bulk-remove">{confirmRemove ? `Remove ${things}? Files stay` : 'Remove'}</button>
-			<button type="button" class="hl-x" aria-label="Untick all" onclick={() => ((picked = new Set()), (confirmRemove = false))}><Icon name="x" size={16} /></button>
+			<div class="hb-menu"><Menu label="Quality rule" variant="button" placement="above" items={ruleItems.length ? ruleItems : [{ label: 'No rule fits all of these', disabled: true }]} width={240}>{#snippet trigger()}<span>Quality rule</span><Icon name="chevronUp" size={14} />{/snippet}</Menu></div>
+			<div class="hb-menu"><Menu label="Follow" variant="button" placement="above" items={followItems} width={200}>{#snippet trigger()}<span>Follow</span><Icon name="chevronUp" size={14} />{/snippet}</Menu></div>
+			<div class="hb-menu"><Menu label="Move" variant="button" placement="above" items={moveItems} width={300}>{#snippet trigger()}<span>Move</span><Icon name="chevronUp" size={14} />{/snippet}</Menu></div>
+			<button type="button" class="hb-btn" disabled={busy} onclick={lookForMissing}>Look for missing</button>
+			<button type="button" class="hb-btn drop" disabled={busy} onclick={() => void remove()} data-testid="harbor-bulk-remove">{confirmRemove ? `Remove ${things}? The files stay` : 'Remove'}</button>
+			<button type="button" class="hb-ib" aria-label="Untick all" title="Untick all" onclick={() => ((picked = new Set()), (confirmRemove = false))}><Icon name="x" size={17} /></button>
 		</div>
 	{/if}
 </section>
@@ -380,109 +397,95 @@
 {#if kind === 'artist'}<HarborSongs bind:open={songsOpen} /><HarborPlaylist bind:open={playlistOpen} />{/if}
 
 <style>
-	.hl { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; min-width: 0; padding: 0 0 96px; }
-	.hl-grow { flex: 1; }
-	.hl-find { display: flex; align-items: center; gap: 8px; height: 40px; width: clamp(180px, 20vw, 300px); padding: 0 12px; border-radius: var(--r-b); border: 1px solid var(--line-strong); background: var(--surface-1); color: var(--text-faint); }
-	.hl-find:focus-within { border-color: var(--accent); }
-	.hl-find input { flex: 1; min-width: 0; border: 0; background: none; color: var(--text); font: 400 var(--fs-2)/1 var(--font-ui); outline: none; }
-	.hl-find input::placeholder { color: var(--text-faint); }
-	.hl-menu { display: contents; }
-	.hl-menu :global(button[aria-haspopup]) { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 12px; border-radius: var(--r-b); border: 1px solid var(--line-strong); background: var(--surface-1); color: var(--text); font: 500 var(--fs-2)/1 var(--font-ui); cursor: pointer; white-space: nowrap; }
-	.hl-menu :global(button[aria-haspopup]:hover) { background: var(--surface-2); }
-	.hl-seg { display: flex; height: 40px; padding: 3px; gap: 2px; border-radius: var(--r-b); border: 1px solid var(--line-strong); background: var(--surface-1); }
-	.hl-seg button { width: 38px; display: grid; place-items: center; border: 0; border-radius: var(--r-s); background: none; color: var(--text-faint); cursor: pointer; }
-	.hl-seg button.on { background: var(--surface-3); color: var(--text); }
-	.hl-seg button:focus-visible, .hl-po:focus-visible, .hl-az button:focus-visible, .btn:focus-visible { outline: none; box-shadow: var(--focus-ring); }
-	.btn { display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 16px; border-radius: var(--r-b); border: 1px solid var(--line-strong); background: var(--surface-2); color: var(--text); font: 500 var(--fs-2)/1 var(--font-ui); text-decoration: none; white-space: nowrap; cursor: pointer; }
-	.btn:hover:not(:disabled) { background: var(--surface-3); }
-	.btn:disabled { opacity: 0.5; cursor: default; }
-	.btn.sm { height: 34px; padding: 0 12px; font-size: var(--fs-2); }
-	.btn.primary { background: var(--accent-fill); border-color: transparent; color: var(--accent-ink); font-weight: 600; }
-	.btn.primary:hover { background: var(--accent-fill-hover); }
-	.btn.danger { color: var(--fail-text); }
-	.hl-kinds { display: none; gap: 8px; overflow-x: auto; scrollbar-width: none; }
-	.hl-chips { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-	.hl-chiprow { display: flex; gap: 8px; flex-wrap: wrap; min-width: 0; }
-	.hl-count { color: var(--text-muted); font: 400 var(--fs-2)/1 var(--font-ui); white-space: nowrap; }
-	.hl-space { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; margin: -4px 0 0; color: var(--text-muted); font: 400 var(--fs-2)/1.2 var(--font-ui); }
-	.hl-space .lbl { color: var(--text-faint); text-transform: uppercase; letter-spacing: 0.08em; font-size: var(--fs-1); font-weight: 600; }
-	.hl-space .sp { display: inline-flex; align-items: center; gap: 6px; }
-	.hl-space i { width: 8px; height: 8px; border-radius: 50%; background: var(--c); }
-	.hl-space b { color: var(--text); font-weight: 500; }
+	.hl { position: relative; min-width: 0; padding-bottom: 96px; font-family: var(--font-ui); color: var(--text); }
+	.only-phone { display: none !important; }
+	.tools { display: flex; align-items: center; gap: 8px; }
+	.tools .hb-btn { min-height: 42px; }
+	.hb-head { flex-wrap: nowrap; }
+	.hb-head > div:first-child { flex: 1 0 auto; max-width: 50%; }
+	.tools { flex: 0 1 auto; min-width: 0; justify-content: flex-end; }
+	.hb-find { flex: 0 1 250px; width: auto; min-width: 168px; }
+	.hb-seg button { width: 42px; padding: 0; }
+	.sizes { display: flex; flex-wrap: wrap; gap: 2px 10px; }
+	.ask { padding: 0; border: 0; border-bottom: 1px solid var(--line-strong); border-radius: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+	.ask:hover { color: var(--text); border-color: currentColor; }
+
+	.space { display: grid; gap: 2px; max-width: 640px; margin: -4px 0 20px; padding-block: 12px; }
+	.space a { display: grid; grid-template-columns: 76px minmax(0, 1fr) 72px; align-items: center; gap: 14px; min-height: 34px; color: var(--text-muted); font: 400 var(--fs-2)/1.2 var(--font-ui); text-decoration: none; border-radius: var(--r-s); }
+	.space a:hover { color: var(--text); }
+	.space i { width: var(--w); height: 8px; border-radius: var(--r-s); background: var(--accent); opacity: 0.75; }
+	.space a:hover i { opacity: 1; }
+	.space b { color: var(--text); font-weight: 400; text-align: end; font-variant-numeric: tabular-nums; }
+
+	.hb-tabs { margin-bottom: 24px; }
+	.hb-tabs .n { margin-inline-start: 7px; color: var(--text-muted); font-size: var(--fs-2); font-weight: 400; }
+	.hb-tabs .n.wait { color: var(--wait-text); }
+	.rest { display: flex; gap: 22px; margin-inline-start: auto; }
+	.now { margin: -8px 0 16px; color: var(--text-muted); font: 400 var(--fs-2)/1.4 var(--font-ui); }
+	.now a { margin-inline-start: 8px; color: var(--accent-text); }
+	.extra { display: flex; flex-wrap: wrap; gap: 8px; margin: -6px 0 22px; }
+
 	/* Pictures */
-	.hl-wall { list-style: none; margin: 4px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 24px 18px; }
-	.hl-card { display: grid; gap: 4px; min-width: 0; scroll-margin-top: 24px; }
-	.hl-po { position: relative; display: block; aspect-ratio: 2 / 3; border-radius: var(--r-b); overflow: hidden; background: var(--surface-2); color: var(--text); text-decoration: none; }
-	.hl-square .hl-po { aspect-ratio: 1; }
-	.hl-po img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-	.hl-po-name { position: absolute; inset: auto 10px 14px; text-align: center; font: 600 var(--fs-2)/1.25 var(--font-ui); letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-muted); }
-	.hl-po:hover img { filter: brightness(1.08); }
-	.hl-tag { position: absolute; top: 8px; left: 8px; display: inline-flex; align-items: center; gap: 6px; max-width: calc(100% - 16px); padding: 5px 9px; border-radius: var(--r-s); background: rgb(8 13 21 / 86%); font: 500 var(--fs-1)/1 var(--font-ui); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-	.hl-tag i { flex: none; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
-	.hl-tag.green { color: var(--ok); }
-	.hl-tag.blue { color: var(--info); }
-	.hl-tag.amber { color: var(--wait); }
-	.hl-bar { display: block; height: 3px; margin-top: 6px; border-radius: var(--r-s); background: var(--line); overflow: hidden; }
-	.hl-bar i { display: block; height: 100%; border-radius: var(--r-s); background: var(--c, var(--ok)); }
-	.hl-bar.green { --c: var(--ok); }
-	.hl-bar.blue { --c: var(--info); }
-	.hl-bar.amber { --c: var(--wait); }
-	.hl-bar.grey { --c: var(--text-faint); }
-	.hl-cap { margin-top: 4px; font: 500 var(--fs-3)/1.3 var(--font-ui); color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-	.hl-sub { font: 400 var(--fs-2)/1.3 var(--font-ui); color: var(--text-muted); }
+	.wall { display: grid; grid-template-columns: repeat(auto-fill, minmax(148px, 1fr)); gap: 28px 20px; margin: 0; padding: 0; list-style: none; }
+	.wall li { min-width: 0; scroll-margin-top: 24px; content-visibility: auto; contain-intrinsic-size: auto 290px; }
+	.cov { display: block; border-radius: var(--r-cover); color: inherit; text-decoration: none; }
+	.cov b { display: -webkit-box; margin-top: 10px; overflow: hidden; font: 500 var(--fs-3)/1.3 var(--font-ui); overflow-wrap: anywhere; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; }
+	.cov small { display: block; margin-top: 2px; color: var(--text-muted); font: 400 var(--fs-2)/1.4 var(--font-ui); }
+	.cov:hover b, .name:hover { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+	:is(.here, .coming):is(small, .c-next) { color: var(--accent-text); }
+	.wait:is(small, .c-next) { color: var(--wait-text); }
+	.cov:focus-visible, .ask:focus-visible, .space a:focus-visible, .line a:focus-visible, .az button:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+
 	/* List */
-	.hl-table { border: 1px solid var(--line); border-radius: var(--r-c); overflow: hidden; background: var(--surface-1); }
-	.tr { display: grid; grid-template-columns: 44px 48px minmax(140px, 1.6fr) minmax(80px, 0.8fr) minmax(150px, 1.4fr) minmax(90px, 0.8fr) 80px minmax(120px, 1fr); align-items: center; gap: 12px; min-height: 64px; padding: 0 18px; border-top: 1px solid var(--line); font: 400 var(--fs-2)/1.3 var(--font-ui); color: var(--text-muted); scroll-margin-top: 24px; }
-	.tr.th { min-height: 44px; border-top: 0; color: var(--text-faint); font-size: var(--fs-2); }
-	.tr.on { background: var(--surface-2); }
-	.tr:not(.th):hover { background: var(--surface-2); }
-	.hl-table:not(:has(.c-tick)) .tr { grid-template-columns: 48px minmax(140px, 1.6fr) minmax(80px, 0.8fr) minmax(150px, 1.4fr) minmax(90px, 0.8fr) 80px minmax(120px, 1fr); }
-	.c-tick input { width: 18px; height: 18px; accent-color: var(--accent); cursor: pointer; }
-	.c-art img { width: 34px; height: 50px; object-fit: cover; border-radius: var(--r-s); display: block; }
-	.c-name { color: var(--text); font-weight: 500; text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-	.c-name:hover { text-decoration: underline; }
-	.c-here { display: flex; align-items: center; gap: 12px; }
-	.c-here .hl-bar { width: 110px; margin: 0; flex: none; }
-	.c-here span:last-child { white-space: nowrap; color: var(--text); }
-	.c-rule, .c-size { color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-	.c-next { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
-	.c-next i { width: 7px; height: 7px; border-radius: 50%; background: currentColor; flex: none; }
-	.c-next.green { color: var(--ok-text); }
-	.c-next.blue { color: var(--info-text); }
-	.c-next.amber { color: var(--wait-text); }
-	.c-next.grey { color: var(--text-faint); }
-	.hl-more { display: grid; place-items: center; padding: 12px; }
-	.hl-empty { display: grid; justify-items: start; gap: 10px; margin: 24px 0; color: var(--text-muted); font: 400 var(--fs-3)/1.4 var(--font-ui); }
+	.table { padding: 4px 20px 8px; }
+	.line { display: grid; grid-template-columns: 36px minmax(150px, 2fr) minmax(90px, 0.7fr) minmax(90px, 0.8fr) 84px minmax(130px, 1fr); align-items: center; gap: 16px; min-height: 68px; color: var(--text-muted); font: 400 var(--fs-2)/1.35 var(--font-ui); scroll-margin-top: 24px; font-variant-numeric: tabular-nums; }
+	.ticks .line { grid-template-columns: 20px 36px minmax(150px, 2fr) minmax(90px, 0.7fr) minmax(90px, 0.8fr) 84px minmax(130px, 1fr); }
+	.line + .line { border-top: 1px solid var(--line); }
+	.line.th { min-height: 46px; }
+	.th a { display: inline-flex; align-items: center; gap: 5px; color: inherit; text-decoration: none; border-radius: var(--r-s); }
+	.th a:hover, .th [aria-sort] a { color: var(--text); }
+	.line.on { margin-inline: -20px; padding-inline: 20px; background: var(--accent-soft); }
+	.tick { display: grid; }
+	.tick input { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); cursor: pointer; }
+	.name { min-width: 0; color: var(--text); font: 500 var(--fs-3)/1.3 var(--font-ui); text-decoration: none; overflow-wrap: anywhere; border-radius: var(--r-s); }
+	.name small { display: block; color: var(--text-muted); font: 400 var(--fs-2)/1.4 var(--font-ui); }
+	.more { display: grid; place-items: center; padding: 28px 0 0; }
+
 	/* A to Z jump bar down the right side */
-	.hl-az { position: fixed; right: 6px; top: 50%; transform: translateY(-50%); z-index: 5; display: grid; gap: 0; padding: 6px 2px; border-radius: var(--r-b); background: color-mix(in srgb, var(--bg) 80%, transparent); }
-	.hl-az button { width: 22px; height: 19px; border: 0; padding: 0; background: none; color: var(--text-muted); font: 600 var(--fs-1)/1 var(--font-ui); cursor: pointer; border-radius: var(--r-s); }
-	.hl-az button:hover:not(:disabled) { color: var(--accent-text); background: var(--surface-2); }
-	.hl-az button:disabled { color: var(--line-strong); cursor: default; }
-	/* The bulk bar */
-	.hl-bulk { position: fixed; left: var(--sidebar-expanded, 0px); right: 0; bottom: calc(20px + env(safe-area-inset-bottom)); z-index: 20; width: fit-content; max-width: calc(100vw - var(--sidebar-expanded, 0px) - 32px); margin: 0 auto; display: flex; align-items: center; gap: 8px; padding: 10px 12px 10px 18px; border-radius: var(--r-c); border: 1px solid var(--line-strong); background: var(--surface-1); box-shadow: var(--shadow-lift); font: 500 var(--fs-2)/1 var(--font-ui); flex-wrap: wrap; }
-	.hl-bulk b { font-weight: 600; font-size: var(--fs-3); }
-	.hl-bulk .hl-dot { color: var(--text-faint); }
-	.hl-bulk .hl-menu :global(button[aria-haspopup]) { height: 34px; font-size: var(--fs-2); background: var(--surface-2); }
-	.hl-bulk .hl-x { width: 32px; height: 32px; display: grid; place-items: center; border: 0; border-radius: var(--r-b); background: none; color: var(--text-muted); cursor: pointer; }
-	@media (max-width: 1100px) {
-		.tr, .hl-table:not(:has(.c-tick)) .tr { grid-template-columns: 40px 44px minmax(120px, 1.6fr) minmax(130px, 1.4fr) minmax(110px, 1fr); }
-		.c-n, .c-rule, .c-size { display: none; }
-		.hl-table:not(:has(.c-tick)) .tr { grid-template-columns: 44px minmax(120px, 1.6fr) minmax(130px, 1.4fr) minmax(110px, 1fr); }
+	.az { position: fixed; right: 4px; top: 50%; translate: 0 -50%; z-index: 5; display: grid; }
+	.az button { width: 24px; height: 20px; padding: 0; border: 0; border-radius: var(--r-s); background: none; color: var(--text-muted); font: 400 var(--fs-1)/1 var(--font-ui); cursor: pointer; }
+	.az button:hover:not(:disabled) { color: var(--text); background: var(--surface-2); }
+	.az button:disabled { opacity: 0.35; cursor: default; }
+
+	/* What to do with the ticked ones */
+	.bulk { position: fixed; left: var(--sidebar-expanded, 0px); right: 0; bottom: calc(20px + env(safe-area-inset-bottom)); z-index: 20; width: fit-content; max-width: calc(100vw - var(--sidebar-expanded, 0px) - 32px); margin: 0 auto; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 10px 10px 20px; border-radius: var(--r-c); background: var(--surface-1); box-shadow: 0 0 0 1px var(--line-strong), var(--shadow-lift); }
+	.bulk b { margin-inline-end: 8px; font: 500 var(--fs-3)/1 var(--font-ui); }
+	.bulk .drop { color: var(--fail-text); }
+
+	@media (max-width: 1180px) and (min-width: 768px) {
+		.hb-head { flex-wrap: wrap; }
+		.hb-head > div:first-child { max-width: none; }
+	}
+	@media (max-width: 1280px) {
+		.line { grid-template-columns: 36px minmax(150px, 2fr) 100px 84px minmax(120px, 1fr); }
+		.ticks .line { grid-template-columns: 20px 36px minmax(150px, 2fr) 100px 84px minmax(120px, 1fr); }
+		.c-rule { display: none; }
 	}
 	@media (max-width: 767px) {
-		.hl { padding: 4px 0 96px; gap: 12px; }
-		:global(.hp-head) .btn.primary { order: 2; }
-		.hl-find { order: 5; width: 100%; }
-		.hl-seg { display: none; }
-		.hl-count { order: -1; flex-basis: 100%; }
-		.add-word { display: none; }
-		.btn.primary { width: 40px; padding: 0; justify-content: center; }
-		.hl-kinds { display: flex; }
-		.hl-chiprow { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
-		.hl-wall { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px 10px; }
-		.hl-az { display: none; }
-		.hl-bulk { left: 0; max-width: calc(100vw - 24px); bottom: calc(76px + env(safe-area-inset-bottom)); }
-		.tr, .hl-table:not(:has(.c-tick)) .tr { grid-template-columns: 32px 40px minmax(0, 1fr) auto; gap: 10px; padding: 0 12px; }
-		.c-here { display: none; }
+		.only-pc { display: none !important; }
+		.only-phone { display: flex !important; }
+		.hb-menu.only-phone { display: contents !important; }
+		.now.only-phone { display: block !important; }
+		.hl { padding-bottom: 32px; }
+		.hb-head { flex-wrap: wrap; margin-bottom: 14px; }
+		.hb-head > div:first-child { flex: 1 1 100%; max-width: none; }
+		.tools { flex: 1 1 100%; min-width: 0; }
+		.hb-find { flex: 1; min-width: 0; }
+		.tools .hb-btn { min-width: 46px; min-height: 46px; padding: 0; }
+		.hb-tabs { margin-bottom: 18px; }
+		.wall { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px 12px; }
+		.wall li { contain-intrinsic-size: auto 220px; }
+		.cov b { margin-top: 8px; font-size: var(--fs-2); }
+		.az { display: none; }
 	}
 </style>

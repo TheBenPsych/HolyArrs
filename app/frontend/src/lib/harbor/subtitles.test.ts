@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bySeason, chipKind, offsetLabel, movedLine, percent, shiftBars, sourceWords, subtitleNeeds, tabSentence, type TabFile, type Stats } from './subtitles.ts';
+import { hasWords, lacksWords, subsTitle, bySeason, chipKind, offsetLabel, movedLine, percent, shiftBars, sourceWords, subtitleNeeds, tabSentence, type TabFile, type Stats } from './subtitles.ts';
 import type { SubtitleRow } from '#lib/subtitles/index.ts';
 
 const sub = (o: Partial<SubtitleRow>): SubtitleRow => ({ ID: 1, file_id: 1, language: 'en', forced: false, hearing_impaired: false, place: 'built_in', score_parts: [], origin: 'found', state: 'present', tries: 0, sync: {}, ...o });
@@ -14,14 +14,20 @@ describe('Harbor subtitles', () => {
 	});
 	it('says what an episode has and where it came from', () => {
 		expect(sourceWords(ep(1, [sub({})]))).toBe('Inside the video');
-		expect(sourceWords(ep(3, [sub({ place: 'beside', origin: 'fetched', site: 'OpenSubtitles', sync: { from_subtitle_id: 4, offset_ms: -1200 } })]))).toBe('OpenSubtitles · timing fixed by 1.2 s');
+		expect(sourceWords(ep(3, [sub({ place: 'beside', origin: 'fetched', site: 'OpenSubtitles', sync: { from_subtitle_id: 4, offset_ms: -1200 } })]))).toBe('From OpenSubtitles, timing fixed by 1.2 s');
 		expect(sourceWords(ep(5, [], [sub({ place: 'wish', state: 'none_good_enough', tries: 0 })]))).toBe('Not looked for yet');
-		expect(sourceWords(ep(4, [sub({})], [sub({ place: 'wish', state: 'wanted', forced: true })]))).toBe('Inside the video · forced one not found yet');
+		expect(sourceWords(ep(4, [sub({})], [sub({ place: 'wish', state: 'wanted', forced: true })]))).toBe('Inside the video, forced one not found yet');
+	});
+	it('names what is here and what is not', () => {
+		expect(hasWords(ep(1, [sub({}), sub({ language: 'es' }), sub({ forced: true })]))).toBe('English, Spanish and English (signs and songs)');
+		expect(lacksWords(ep(2, [], [sub({ place: 'wish' })]))).toBe('No English yet');
+		expect(subsTitle({ missing: 119, reported: 1 } as Stats)).toBe('120 videos need subtitles');
+		expect(subsTitle({ missing: 0, reported: 0 } as Stats)).toBe('Everything has its subtitles');
 	});
 	it('writes the sentence on top', () => {
 		const files = [ep(1, [sub({})]), ep(4, [sub({})], [sub({ place: 'wish', forced: true })]), ep(5, [], [sub({ place: 'wish' })])];
 		expect(tabSentence(files, false)).toBe('2 of 3 episodes have English subtitles. Episode 5 has none yet, and episode 4 is missing its forced (signs and songs) subtitles.');
-		expect(tabSentence([ep(1, [sub({})])], false)).toBe('All 1 episodes have English subtitles.');
+		expect(tabSentence([ep(1, [sub({})])], false)).toBe('The one episode here has English subtitles.');
 	});
 	it('groups by season', () => {
 		const g = bySeason([{ ...ep(1, []), season: 2 }, ep(1, []), ep(2, [])]);

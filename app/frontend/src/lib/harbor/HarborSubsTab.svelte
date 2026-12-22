@@ -1,8 +1,8 @@
 <!-- Harbor: the Subtitles tab on every show and movie (redesign 3 subtitle
-     manager; Ben 2026-11-30). One line per episode with small marks for the
-     subtitles it has: green came with the video, gold Harbor added it,
-     dashed means missing. Missing ones get Get it for me and Choose
-     subtitles, like the rest of Harbor; the rest keep those in "...". -->
+     manager; redrawn in redesign 4, batch 4). One line per episode in words:
+     which languages it has and where they came from. An episode without the
+     one it wants says so in amber and gets Get it for me and Choose subtitles;
+     the rest keep those behind the three dots. -->
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import Icon from '#lib/ui/Icon.svelte';
@@ -10,10 +10,9 @@
 	import { api, message } from '#lib/core/api.ts';
 	import { toasts } from '#lib/core/toasts.svelte.ts';
 	import type { SubtitleRow } from '#lib/subtitles/index.ts';
-	import HarborGlyph from './HarborGlyph.svelte';
 	import HarborChooseSubs from './HarborChooseSubs.svelte';
 	import HarborTimingFix from './HarborTimingFix.svelte';
-	import { bySeason, chipKind, chipWord, epCode, haveFirst, langWord, sourceWords, tabSentence, type TabAnswer, type TabFile } from './subtitles.ts';
+	import { bySeason, chipKind, chipWord, epCode, hasWords, haveFirst, lacksWords, langWord, sourceWords, tabSentence, type TabAnswer, type TabFile } from './subtitles.ts';
 
 	let { titleId, name, movie }: { titleId: number; name: string; movie: boolean } = $props();
 
@@ -74,7 +73,7 @@
 	let timingSub = $state<SubtitleRow | null>(null);
 	let timingHeading = $state('');
 	const fileHeading = (f: TabFile, lang?: string) =>
-		[name, movie ? f.version || '' : `Season ${f.season}, Episode ${f.episode}`, lang ? langWord(lang) : ''].filter(Boolean).join(' · ');
+		[name, movie ? f.version || '' : `Season ${f.season}, Episode ${f.episode}`, lang ? langWord(lang) : ''].filter(Boolean).join(', ');
 	function choose(f: TabFile) {
 		chooseFile = f.file_id;
 		chooseHeading = fileHeading(f, f.missing[0]?.language ?? f.wants[0]?.language);
@@ -103,70 +102,60 @@
 		return items;
 	}
 	const seasonWord = (s: number | null) => (s === null ? 'Movie' : s === 0 ? 'Specials' : `Season ${s}`);
+	// The line under an episode: what it has and from where, or that nothing was found.
+	const under = (f: TabFile) => [hasWords(f), sourceWords(f)].filter(Boolean).map((x, i) => (i ? x.charAt(0).toLowerCase() + x.slice(1) : x)).join(', ');
 	const reports = $derived(data?.reports ?? []);
 </script>
 
 <section class="st" data-testid="harbor-subs-tab">
 	{#if failed && !data}
-		<div class="st-empty"><p>Harbor could not load the subtitles: {failed}</p><button type="button" class="btn" onclick={() => void load()}>Try again</button></div>
+		<div class="hb-empty"><b>Harbor could not load the subtitles</b>{failed} <button type="button" class="hb-btn" onclick={() => void load()}>Try again</button></div>
 	{:else if data}
-		<div class="st-top">
+		<div class="top">
 			<p>{tabSentence(data.files, movie)}</p>
-			{#if missingFiles.length}
-				<button type="button" class="btn primary" disabled={gettingAll} onclick={() => void getAll()}><HarborGlyph name="wand" size={16} />{gettingAll ? 'Starting…' : 'Get missing subtitles'}</button>
+			{#if missingFiles.length > 1}
+				<button type="button" class="hb-btn y" disabled={gettingAll} onclick={() => void getAll()}><Icon name="search" size={17} />{gettingAll ? 'Starting…' : 'Get the missing ones'}</button>
 			{/if}
 		</div>
 		{#if data.watch_only}
-			<p class="st-note"><Icon name="eye" size={15} />Harbor is only watching your media folder for now. It shows what is here and can look for options, but it saves nothing until the switch-over.</p>
+			<p class="hb-note"><Icon name="eye" size={17} /><span>Harbor is only watching your media folder for now. It shows what is here and can look for options, but it saves nothing until the switch-over.</span></p>
 		{/if}
 		{#each reports as r, i (i)}
-			<p class="st-note warn"><Icon name="alert" size={15} />{epCode(r)} {r.why}</p>
+			<p class="hb-note wait"><Icon name="alert" size={17} /><span>{epCode(r)} {r.why}</span></p>
 		{/each}
 
 		{#if group}
-			<div class="card">
-				<div class="card-h">
-					<span class="ic" aria-hidden="true"><Icon name="subtitle" size={16} /></span>
-					<b>{seasonWord(group.season)}</b>
-					{#if !movie}{@const h = haveFirst(group.files)}<span class="muted">{h.have} of {h.of} with {langWord(h.lang)}</span>{/if}
-					<span class="grow"></span>
-					{#each groups.filter((g) => g !== group) as g (g.season)}
-						<button type="button" class="link" onclick={() => (season = g.season)}>{seasonWord(g.season)}</button>
-					{/each}
+			{#if groups.length > 1}
+				<div class="hb-seg seasons" role="group" aria-label="Season">
+					{#each groups as g (g.season)}<button type="button" aria-pressed={g === group} onclick={() => (season = g.season)}>{seasonWord(g.season)}</button>{/each}
 				</div>
-				<div class="tbl" role="table" aria-label="Subtitles">
-					<div class="tr th" role="row">
-						<span role="columnheader">{movie ? '' : '#'}</span><span role="columnheader">{movie ? 'Copy' : 'Episode'}</span><span role="columnheader">Subtitles</span><span role="columnheader" class="c-from">Where they came from</span><span role="columnheader"></span>
-					</div>
+			{/if}
+			<div class="hb-deck">
+				{#if !movie}{@const h = haveFirst(group.files)}<div class="hb-dh"><h2>{seasonWord(group.season)}</h2><span>{h.have} of {h.of} with {langWord(h.lang)}</span></div>{/if}
+				<div role="list" aria-label="Subtitles">
 					{#each group.files as f (f.file_id)}
-						<div class="tr" class:needs={f.missing.length} role="row" data-testid="harbor-subs-row">
-							<span class="c-num" role="cell">{movie ? '' : (f.episode ?? '')}</span>
-							<span class="c-name" role="cell">{movie ? f.version || 'Main copy' : f.name || epCode(f)}</span>
-							<span class="c-chips" role="cell">
-								{#each f.subtitles as s (s.ID)}<span class="mark {chipKind(s)}" title={s.site ? `From ${s.site}` : s.place === 'built_in' ? 'Inside the video' : 'Next to the video'}><Icon name="subtitle" size={12} />{chipWord(s)}</span>{/each}
-								{#each f.missing as m (m.ID)}<span class="mark missing" title="Missing"><Icon name="subtitle" size={12} />{chipWord(m)}</span>{/each}
-							</span>
-							<span class="c-from" role="cell">{sourceWords(f)}</span>
-							<span class="c-acts" role="cell">
+						<div class="hb-row" class:ask={f.missing.length} role="listitem" data-testid="harbor-subs-row">
+							{#if !movie}<span class="num">{f.episode ?? ''}</span>{/if}
+							<div class="g">
+								<b>{movie ? f.version || 'Main copy' : f.name || epCode(f)}</b>
+								{#if f.missing.length}<small class="lacks">{lacksWords(f)}</small>{/if}
+								<small>{under(f)}</small>
+							</div>
+							<div class="hb-acts">
 								{#if f.missing.length}
-									<button type="button" class="btn sm" disabled={busy.has(f.file_id)} onclick={() => void getIt(f)}><HarborGlyph name="wand" size={15} />{busy.has(f.file_id) ? 'Looking…' : 'Get it for me'}</button>
-									<button type="button" class="btn sm" onclick={() => choose(f)}><HarborGlyph name="hand" size={15} />Choose subtitles</button>
+									<button type="button" class="hb-btn" disabled={busy.has(f.file_id)} onclick={() => void getIt(f)}>{busy.has(f.file_id) ? 'Looking…' : 'Get it for me'}</button>
+									<button type="button" class="hb-btn" onclick={() => choose(f)}>Choose subtitles</button>
 								{:else}
-									<Menu label="More for {f.name || name}" items={moreItems(f)} width={260} />
+									<span class="hb-menu dots"><Menu label="More for {f.name || name}" items={moreItems(f)} width={260} /></span>
 								{/if}
-							</span>
+							</div>
 						</div>
 					{/each}
 				</div>
 			</div>
-			<div class="legend">
-				<span class="mark inside"><Icon name="subtitle" size={12} />EN</span><span>came with the video</span>
-				<span class="mark harbor"><Icon name="subtitle" size={12} />EN</span><span>Harbor added it</span>
-				<span class="mark missing"><Icon name="subtitle" size={12} />EN</span><span>missing</span>
-			</div>
 		{/if}
 	{:else}
-		<p class="st-empty muted">Loading subtitles…</p>
+		<div class="hb-empty">Reading…</div>
 	{/if}
 </section>
 
@@ -175,44 +164,16 @@
 	ondone={() => void load()} onfindother={() => { const f = data?.files.find((x) => x.file_id === timingSub?.file_id); if (f) choose(f); }} />
 
 <style>
-	.st { display: grid; gap: 14px; min-width: 0; font: 400 var(--fs-2)/1.4 var(--font-ui); color: var(--text); }
-	.st-top { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
-	.st-top p { margin: 0; flex: 1; min-width: 240px; font-size: var(--fs-3); color: var(--text); }
-	.st-note { margin: 0; display: flex; gap: 8px; align-items: flex-start; padding: 10px 12px; border-radius: var(--r-b); background: var(--surface-2); color: var(--text-muted); font-size: var(--fs-2); }
-	.st-note.warn { background: color-mix(in srgb, var(--sea-subtitles) 14%, transparent); color: var(--text); }
-	.st-empty { display: grid; gap: 10px; justify-items: start; color: var(--text-muted); }
-	.card { border: 1px solid var(--line); border-radius: var(--r-c); background: var(--surface-1); overflow: hidden; }
-	.card-h { display: flex; align-items: center; gap: 10px; padding: 12px 18px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
-	.card-h b { font: 600 var(--fs-3)/1.2 var(--font-ui); }
-	.ic { width: 30px; height: 30px; display: grid; place-items: center; border-radius: var(--r-b); background: color-mix(in srgb, var(--sea-subtitles) 16%, transparent); color: var(--sea-subtitles); }
-	.muted { color: var(--text-muted); }
-	.grow { flex: 1; }
-	.link { border: 0; background: none; color: var(--accent-text); font: 500 var(--fs-2)/1 var(--font-ui); cursor: pointer; padding: 4px; }
-	.tr { display: grid; grid-template-columns: 34px minmax(140px, 1.2fr) minmax(150px, 1fr) minmax(160px, 1.3fr) auto; gap: 14px; align-items: center; min-height: 58px; padding: 6px 18px; border-top: 1px solid var(--line); }
-	.tr.th { min-height: 40px; border-top: 0; color: var(--text-faint); font-size: var(--fs-2); }
-	.tr.needs { background: color-mix(in srgb, var(--surface-2) 60%, transparent); }
-	.c-num { color: var(--text-muted); }
-	.c-name { font-weight: 500; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-	.c-chips { display: flex; gap: 6px; flex-wrap: wrap; }
-	.c-from { color: var(--text-muted); min-width: 0; }
-	.c-acts { display: flex; gap: 6px; justify-content: flex-end; }
-	.mark { display: inline-flex; align-items: center; gap: 5px; height: 26px; padding: 0 8px; border-radius: var(--r-s); font: 500 var(--fs-1)/1 var(--font-ui); white-space: nowrap; }
-	.mark.inside { background: color-mix(in srgb, var(--sea-shows) 16%, transparent); color: var(--sea-shows); }
-	.mark.harbor { background: color-mix(in srgb, var(--sea-subtitles) 18%, transparent); color: var(--sea-subtitles); }
-	.mark.missing { border: 1.5px dashed var(--sea-subtitles); color: var(--sea-subtitles); background: transparent; }
-	.legend { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; color: var(--text-muted); font-size: var(--fs-2); }
-	.legend span:not(.mark) { margin-right: 10px; }
-	.btn { display: inline-flex; align-items: center; gap: 7px; height: 40px; padding: 0 16px; border-radius: var(--r-b); border: 1px solid var(--line-strong); background: var(--surface-2); color: var(--text); font: 500 var(--fs-2)/1 var(--font-ui); cursor: pointer; white-space: nowrap; }
-	.btn.sm { height: 36px; padding: 0 12px; background: transparent; }
-	.btn:hover:not(:disabled) { background: var(--surface-3); }
-	.btn:disabled { opacity: 0.55; cursor: default; }
-	.btn.primary { background: var(--accent-fill); border-color: transparent; color: var(--accent-ink); font-weight: 600; }
-	.btn:focus-visible, .link:focus-visible { outline: none; box-shadow: var(--focus-ring); }
-	@media (max-width: 900px) {
-		.tr { grid-template-columns: minmax(0, 1fr) auto; row-gap: 6px; padding: 10px 14px; }
-		.tr.th, .c-num, .c-from { display: none; }
-		.c-name, .c-chips { grid-column: 1; }
-		.c-acts { grid-column: 2; grid-row: 1 / span 2; }
-		.c-acts .btn.sm { width: 38px; padding: 0; justify-content: center; font-size: 0; gap: 0; }
+	.st { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; min-width: 0; color: var(--text); font-family: var(--font-ui); }
+	.top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; min-height: 42px; }
+	.top p { flex: 1 1 260px; max-width: 72ch; margin: 0; font: 400 var(--fs-3)/1.5 var(--font-ui); }
+	.seasons { width: fit-content; max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+	.seasons button { min-width: 92px; }
+	.hb-dh span { color: var(--text-muted); font: 400 var(--fs-2)/1.3 var(--font-ui); }
+	.num { flex: none; width: 26px; color: var(--text-muted); font: 400 var(--fs-3)/1.3 var(--font-ui); font-variant-numeric: tabular-nums; }
+	.lacks { color: var(--wait-text); }
+	@media (max-width: 767px) {
+		.top .hb-btn { width: 100%; }
+		.hb-row.ask .hb-acts { padding-inline-start: 41px; }
 	}
 </style>

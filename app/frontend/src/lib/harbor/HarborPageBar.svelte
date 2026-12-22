@@ -39,13 +39,13 @@
 			pageHead.link = l;
 		});
 	});
-	const tabs = $derived(row && row.tabs.length > 1 && pageHead.heads === 0 ? row.tabs : []);
-	const shown = $derived(tabs.length > 0 || keepField || back || !!barLead.snippet || !!barTools.snippet);
+	const tabs = $derived(row && row.tabs.length > 1 && pageHead.heads === 0 && !pageHead.own ? row.tabs : []);
+	const shown = $derived(tabs.length > 0 || keepField || (back && !pageHead.own) || !!barLead.snippet || !!barTools.snippet);
 </script>
 
 {#if shown}
 	<div class="harbor-pagebar" data-testid="harbor-pagebar">
-		{#if back}<button type="button" class="back" aria-label="Back" title="Back" onclick={() => window.history.back()}><Icon name="chevronLeft" size={18} /></button>{/if}
+		{#if back && !pageHead.own}<button type="button" class="back" aria-label="Back" title="Back" onclick={() => window.history.back()}><Icon name="chevronLeft" size={18} /></button>{/if}
 		{#if barLead.snippet}<div class="slot">{@render barLead.snippet()}</div>{/if}
 		{#if row && tabs.length}
 			<nav class="tabs" aria-label="{row.label} pages" data-testid="harbor-tabs">

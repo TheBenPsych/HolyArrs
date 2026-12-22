@@ -4,7 +4,8 @@
 // and every part of the page tells the same story.
 // Design: harbor-10-bold-look screen 6; ideas-2 "story" and "plainfile".
 import type { Ask, EpisodeView, EventRecord, SeasonSummary, ShowInfo } from '#lib/core/types.ts';
-import { gb, seasonBlock, type BlockState } from './shelves.ts';
+import { sizeShort } from './activity.ts';
+import { seasonBlock, type BlockState } from './shelves.ts';
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString('en-US')} ${n === 1 ? one : many}`;
 
@@ -59,6 +60,28 @@ export function focusSeason(show?: ShowInfo | null): number | null {
 		seasons.find((s) => s.aired > 0)?.number ??
 		seasons[seasons.length - 1].number
 	);
+}
+
+export interface PipRun {
+	state: 'here' | 'coming' | 'missing' | 'later';
+	n: number;
+	/** "here", "on its way", "missing", "not out yet" */
+	words: string;
+}
+
+/** pipRuns splits a season into the blocks HarborPips draws. Episodes nobody asked for count as missing only when the season is followed. */
+export function pipRuns(se: SeasonSummary): PipRun[] {
+	const total = Math.max(se.episodes, se.in_library);
+	const here = Math.min(se.in_library, total);
+	const coming = Math.min(se.downloading ?? 0, total - here);
+	const later = Math.min(se.not_out_yet, total - here - coming);
+	const runs: PipRun[] = [
+		{ state: 'here', n: here, words: 'here' },
+		{ state: 'coming', n: coming, words: 'on its way' },
+		{ state: 'missing', n: total - here - coming - later, words: 'missing' },
+		{ state: 'later', n: later, words: 'not out yet' }
+	];
+	return runs.filter((r) => r.n > 0);
 }
 
 export type EpisodeState = 'here' | 'coming' | 'later' | 'missing' | 'bad' | 'skipped';
@@ -129,6 +152,11 @@ export function episodeStrip(eps: EpisodeView[], now = new Date(), max = 8): Epi
 	return { cards: all.slice(start, start + max), summary: parts.join(' · ') };
 }
 
+/** "2024, movie, 2 hr 46 min, drama and adventure, PG-13": the one line of facts under a title's name. */
+export function factWords(xs: string[]): string {
+	return xs.filter(Boolean).map((x) => (/^[A-Z][a-z]+( & [A-Z][a-z]+)?$/.test(x) ? x.toLowerCase() : x)).join(', ');
+}
+
 export type StepTone = 'pink' | 'violet' | 'amber' | 'sky' | 'mint';
 
 export interface StoryStep {
@@ -194,16 +222,16 @@ export function storySteps(input: StoryInput): StoryStep[] {
 	const steps: StoryStep[] = [];
 
 	if (ask) {
-		steps.push({ key: 'asked', name: 'Asked', sub: [who(ask.asked_by), day(ask.asked_at)].filter(Boolean).join(' · '), done: true, tone: 'pink' });
+		steps.push({ key: 'asked', name: 'Asked', sub: [who(ask.asked_by), day(ask.asked_at)].filter(Boolean).join(', '), done: true, tone: 'pink' });
 		const yes = ask.decided_at && ask.state !== 'turned_down' ? ask : asks.find((a) => a.decided_at && a.state !== 'turned_down');
 		const yesEvent = firstOf('ask_approved');
 		const approved = !!yes || !!yesEvent || input.onDisk;
 		const by = yes?.auto_approved ? 'Said yes by itself' : who(yes?.decided_by) || yesEvent?.actor_name || '';
-		steps.push({ key: 'approved', name: 'Approved', sub: approved ? [first(by), day(yes?.decided_at ?? yesEvent?.At)].filter(Boolean).join(' · ') : 'Waiting for a yes', done: approved, tone: 'violet' });
+		steps.push({ key: 'approved', name: 'Approved', sub: approved ? [first(by), day(yes?.decided_at ?? yesEvent?.At)].filter(Boolean).join(', ') : 'Waiting for a yes', done: approved, tone: 'violet' });
 	} else {
 		const added = firstOf('title_added', 'adopted');
 		const by = added?.Kind === 'adopted' ? 'Found on Tower' : first(added?.actor_name);
-		steps.push({ key: 'added', name: 'Added', sub: [by, day(added?.At ?? input.addedAt)].filter(Boolean).join(' · '), done: true, tone: 'pink' });
+		steps.push({ key: 'added', name: 'Added', sub: [by, day(added?.At ?? input.addedAt)].filter(Boolean).join(', '), done: true, tone: 'pink' });
 	}
 
 	const sent = lastOf('download_sent');
@@ -214,15 +242,15 @@ export function storySteps(input: StoryInput): StoryStep[] {
 	const skipped = !sent && !moving && input.onDisk;
 	if (!skipped) {
 		const found = !!sent || moving || input.onDisk;
-		steps.push({ key: 'found', name: 'Found', sub: found ? [input.resolution, day(sent?.At)].filter(Boolean).join(' · ') || 'A good copy' : 'Looking for a good copy', done: found, tone: 'amber' });
+		steps.push({ key: 'found', name: 'Copy found', sub: found ? [input.resolution, day(sent?.At)].filter(Boolean).join(', ') || 'A good copy' : 'Looking for a good copy', done: found, tone: 'amber' });
 		const done = !moving && (!!finished || input.onDisk);
-		const sub = moving && !done ? (typeof input.progress === 'number' ? `Coming in · ${Math.round(Math.min(1, Math.max(0, input.progress)) * 100)}%` : 'Coming in now') : done ? [gb(input.sizeEach), howLong(sent?.At, finished?.At ?? landed?.At)].filter(Boolean).join(' · ') : 'Not yet';
+		const sub = moving && !done ? (typeof input.progress === 'number' ? `Coming in, ${Math.round(Math.min(1, Math.max(0, input.progress)) * 100)}%` : 'Coming in now') : done ? [input.sizeEach ? sizeShort(input.sizeEach) : '', howLong(sent?.At, finished?.At ?? landed?.At)].filter(Boolean).join(', ') : 'Not yet';
 		steps.push({ key: 'downloaded', name: 'Downloaded', sub: sub || 'Done', done, tone: 'sky' });
 	}
 	const told = ask?.available_at;
 	const asker = ask ? who(ask.asked_by) : '';
 	const toldWords = told && asker ? (asker === 'You' ? 'you were told' : `${asker} was told`) : '';
-	const glowSub = moving ? 'As soon as it is in' : input.onDisk ? [day(landed?.At ?? told ?? input.addedAt), toldWords].filter(Boolean).join(' · ') : 'Not yet';
+	const glowSub = moving ? 'As soon as it is in' : input.onDisk ? [day(landed?.At ?? told ?? input.addedAt), toldWords].filter(Boolean).join(', ') : 'Not yet';
 	steps.push({ key: 'glowfin', name: 'On Glowfin', sub: glowSub, done: input.onDisk && !moving, tone: 'mint' });
 	return steps;
 }
@@ -297,7 +325,7 @@ export function fileLines(f: FileFacts | null | undefined, kind: string): FileLi
 	const subs = names(f.subtitles);
 	return [
 		{ key: 'picture', label: 'Picture', value: pictureWords(f), tone: 'mint' },
-		{ key: 'size', label: 'Size', value: each ? `${gb(f.size_each)} per episode, ${gb(f.size_total)} in all` : gb(f.size_total) || 'Not known', tone: 'sky' },
+		{ key: 'size', label: 'Size', value: each ? `${sizeShort(f.size_each)} each, ${sizeShort(f.size_total)} in all` : f.size_total ? sizeShort(f.size_total) : 'Not known', tone: 'sky' },
 		{ key: 'sound', label: 'Sound', value: soundWords(f), tone: 'violet' },
 		{ key: 'subtitles', label: 'Subtitles', value: subs.length ? andList(subs) + (f.forced ? ', plus signs-only' : '') : f.forced ? 'Signs-only' : 'None', tone: 'pink' }
 	];

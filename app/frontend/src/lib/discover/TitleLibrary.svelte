@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { untrack } from 'svelte'; // Harbor
 		import { ask } from '#lib/ui/ask.svelte.ts';
 	import { serverWords } from '#lib/core/i18n/server-words.ts';
 	import { t, appLocale } from '#lib/core/i18n/i18n.svelte.ts';
@@ -33,7 +34,8 @@
 	import { toasts } from '#lib/core/toasts.svelte.ts';
 	import { session } from '#lib/core/session.svelte.ts';
 	import type { LibraryFolder, PickRulesView, SeasonSummary, TitleView } from '#lib/core/types.ts';
-	import { bytes, ago, date } from '#lib/core/format.ts';
+	import { ago, date } from '#lib/core/format.ts';
+	import { HarborPips, focusSeason, sizeShort as bytes } from '#lib/harbor/index.ts'; // Harbor
 	import { orderLabel, splitOutside } from './episode-groups.ts';
 	import { EpisodeOrder } from './episode-order.svelte.ts';
 	import { belowGoodEnough, onlyVersion, pointsOf, seasonOf, versionRows, versionScope } from './episode-points.ts';
@@ -60,6 +62,16 @@
 	const verLabel = $derived(owned?.versions?.find((v) => v.id === ver)?.label ?? '');
 	const sl = new SeasonLists(() => ({ id: owned?.id, seasons: owned?.show?.seasons, rev: own.episodesRev, manage }));
 	const below = $derived(manage ? Object.values(sl.eps).flat().map((x) => onlyVersion(x, ver)).filter(belowGoodEnough).length : 0);
+
+	// Harbor: a show opens with the season you most likely came for (coming in, else with gaps, else the newest).
+	let harborOpened = 0;
+	$effect(() => {
+		const o = owned;
+		if (!o?.show || ownTab !== 'library' || harborOpened === o.id) return;
+		harborOpened = o.id;
+		const n = focusSeason(o.show);
+		if (n != null && !untrack(() => sl.open.size)) untrack(() => sl.toggle(o.id, n));
+	});
 
 	function toggleAll(o: TitleView) {
 		if (sl.open.size) return sl.open.clear();
@@ -413,11 +425,12 @@
 					{#each [...o.show.seasons].sort((x, y) => y.number - x.number).map((x) => seasonOf(x, ver)) as se (se.number)}
 						{@const isOpen = sl.open.has(se.number)}
 						{@const full = se.episodes > 0 && se.in_library >= se.episodes}
-						<LibraryRow testid="season" name={se.number === 0 ? t('discover.titleLibrary.specials') : t('discover.titleLibrary.seasonN', { n: se.number })} open={isOpen} ontoggle={() => sl.toggle(o.id, se.number)} count={`${se.in_library} of ${se.episodes} here`} countTone={full ? 'full' : se.in_library > 0 ? 'part' : !se.in_library && se.missing > 0 && se.aired > 0 ? 'none' : ''} pct={se.episodes ? Math.round((100 * se.in_library) / se.episodes) : null} actions={manage ? seasonActions(o, se) : []} actionsLabel={t('discover.titleLibrary.seasonTools2', { number: se.number })}>
+						<LibraryRow testid="season" name={se.number === 0 ? t('discover.titleLibrary.specials') : t('discover.titleLibrary.seasonN', { n: se.number })} open={isOpen} ontoggle={() => sl.toggle(o.id, se.number)} count={`${se.in_library} of ${se.episodes} here`} countTone={full ? 'full' : se.in_library > 0 ? 'part' : !se.in_library && se.missing > 0 && se.aired > 0 ? 'none' : ''} actions={manage ? seasonActions(o, se) : []} actionsLabel={t('discover.titleLibrary.seasonTools2', { number: se.number })}>
 							{#snippet lead()}
 								{#if manage}<KeepTick look={seasonLook(se)} label={t('discover.titleLibrary.keepSeasonUpTo', { number: se.number })} title={seasonLook(se) === 'on' ? t('discover.titleLibrary.keptUpToDate') : seasonLook(se) === 'part' ? t('mediafiles.keep.part') : t('discover.titleLibrary.notKeptUpToDate')} disabled={busyAction === `k${se.number}`} onclick={() => keepSeason(o.id, se.number, seasonLook(se) !== 'on')} />{/if}
 							{/snippet}
 							{#snippet notes()}
+								<HarborPips season={se} />
 								{#if se.downloading}<span class="note dl">{t('discover.titleLibrary.downloading', { downloading: se.downloading })}</span>{/if}
 								{#if se.failed}<span class="note fail">{t('discover.titleLibrary.failed', { failed: se.failed })}</span>{/if}
 								{#if se.next_air_date}<span class="note">{t('discover.titleLibrary.next', { v: airWords(se.next_air_day, se.next_air_date) })}</span>{/if}

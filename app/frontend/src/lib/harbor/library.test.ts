@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { TitleView } from '#lib/core/types.ts';
-import { chipCounts, lastLookWords, readMissingTab, whenWords, countLine, coverLine, coverTag, hereWords, letterOf, letterStarts, loadView, nextWords, passesChip, readChip, saveView, sortLibrary, spaceByKind, underLine } from './library.ts';
+import { chipCounts, lastLookWords, readMissingTab, whenWords, coverWords, tideOf, libTitle, hereWords, letterOf, letterStarts, loadView, nextWords, passesChip, readChip, saveView, sortLibrary, spaceByKind, underLine } from './library.ts';
 
 const base = (o: Partial<TitleView>): TitleView => ({ id: 1, kind: 'movie', name: 'X', ids: null, keep_up_to_date: true, why_added: '', release_gate: '', gate_delay_days: 0, stage: 'released', gate_open: true, gate_reason: '', artwork: [], versions: [], slots: [], ...o }) as TitleView;
 const show = (o: Record<string, unknown>, t: Partial<TitleView> = {}) => base({ kind: 'show', show: { episodes: 10, not_out_yet: 0, missing: 0, in_library: 10, downloading: 0, status: 'continuing', seasons: [], season_count: 2, ...o } as unknown as TitleView['show'], ...t });
@@ -8,34 +8,32 @@ const here = { id: 1, version: '', version_id: 1, state: 'in_library', state_lab
 
 const NOW = Date.parse('2026-12-01T15:00:00');
 
-describe('cover line and label', () => {
-	it('is green when everything is here', () => {
-		expect(coverLine(show({}))).toEqual({ tone: 'green', pct: 100 });
-		expect(coverTag(show({}), NOW)).toBeNull();
+describe('a cover', () => {
+	it('is in full colour when everything is here, and says nothing special', () => {
+		expect(tideOf(show({}))).toEqual({ p: null, dim: false, still: true });
+		expect(coverWords(show({}), NOW)).toEqual({ text: '2 seasons', tone: '' });
 	});
-	it('is blue while episodes come in', () => {
-		const t = show({ in_library: 9, missing: 1, downloading: 1 });
-		expect(coverLine(t).tone).toBe('blue');
-		expect(coverTag(t, NOW)).toEqual({ text: '1 coming', tone: 'blue' });
-	});
-	it('is amber when some are missing', () => {
+	it('fills with colour as far as a show is here', () => {
 		const t = show({ in_library: 8, missing: 2 });
-		expect(coverLine(t)).toEqual({ tone: 'amber', pct: 80 });
-		expect(coverTag(t, NOW)).toEqual({ text: '2 missing', tone: 'amber' });
+		expect(tideOf(t)).toEqual({ p: 0.8, dim: true, still: true });
+		expect(coverWords(t, NOW)).toEqual({ text: '2 missing', tone: 'wait' });
+		expect(coverWords(show({ in_library: 9, missing: 1, downloading: 1 }), NOW)).toEqual({ text: '1 coming in', tone: 'coming' });
 	});
 	it('says when the next episode comes out this week', () => {
-		const t = show({ next_air_date: '2026-12-03T02:00:00' });
-		expect(coverTag(t, NOW)?.text).toMatch(/^New (Wed|Thu)$/);
+		expect(coverWords(show({ next_air_date: '2026-12-03T02:00:00' }), NOW).text).toMatch(/^New episode (tomorrow|Thu)$/);
 	});
-	it('labels a missing movie and a downloading one', () => {
-		expect(coverTag(base({ slots: [{ ...here, state: 'wanted' }] }), NOW)).toEqual({ text: 'Missing', tone: 'amber' });
-		expect(coverTag(base({ slots: [{ ...here, state: 'downloading' }] }), NOW)?.text).toBe('Downloading');
-		expect(coverTag(base({ slots: [here] }), NOW)).toBeNull();
+	it('follows a movie from missing to here', () => {
+		const at = (s: object) => base({ year: 2025, slots: [{ ...here, ...s }] as TitleView['slots'] });
+		expect(coverWords(at({ state: 'wanted' }), NOW)).toEqual({ text: 'Missing', tone: 'wait' });
+		expect(tideOf(at({ state: 'wanted' }))).toMatchObject({ p: null, dim: true });
+		const half = at({ state: 'downloading', download: { active: true, progress: 0.48 } });
+		expect(coverWords(half, NOW)).toEqual({ text: '48% here', tone: 'coming' });
+		expect(tideOf(half)).toEqual({ p: 0.48, dim: true, still: false });
+		expect(coverWords(at({}), NOW)).toEqual({ text: '2025', tone: '' });
 	});
 	it('does not nag about titles nobody follows', () => {
 		const t = show({ in_library: 3, missing: 7 }, { keep_up_to_date: false });
-		expect(coverLine(t).tone).toBe('grey');
-		expect(coverTag(t, NOW)).toBeNull();
+		expect(coverWords(t, NOW).tone).toBe('');
 		expect(nextWords(t, NOW).text).toBe('Not followed');
 	});
 });
@@ -44,12 +42,18 @@ describe('words', () => {
 	it('fills the list columns', () => {
 		expect(hereWords(show({ in_library: 23, episodes: 24 }))).toBe('23 of 24');
 		expect(underLine(show({}))).toBe('2 seasons');
-		expect(underLine(base({ year: 2025 }))).toBe('2025');
-		expect(nextWords(show({ downloading: 1, in_library: 9 }), NOW)).toEqual({ text: '1 downloading', tone: 'blue' });
-		expect(nextWords(show({ status: 'ended' }), NOW)).toEqual({ text: 'Ended', tone: 'grey' });
-		expect(nextWords(show({}), NOW)).toEqual({ text: 'All here', tone: 'green' });
-		expect(countLine('show', 412, 18.4e12)).toBe('412 shows · 18.4 TB');
-		expect(countLine('movie', 1, 0)).toBe('1 movie');
+		expect(nextWords(show({ downloading: 1, in_library: 9 }), NOW)).toEqual({ text: '1 coming in', tone: 'coming' });
+		expect(nextWords(show({ status: 'ended' }), NOW)).toEqual({ text: 'All here, ended', tone: '' });
+		expect(nextWords(show({}), NOW)).toEqual({ text: 'All here', tone: '' });
+	});
+	it('names the page by how things are', () => {
+		const wanted = base({ slots: [{ ...here, state: 'wanted' }] as TitleView['slots'] });
+		const got = base({ slots: [here] as TitleView['slots'] });
+		expect(libTitle('movie', [got, got, wanted])).toBe('3 movies, 1 missing');
+		expect(libTitle('movie', [got, got])).toBe('2 movies, nothing missing');
+		expect(libTitle('show', [show({}), show({ in_library: 8, missing: 2 })])).toBe('2 shows, 2 episodes missing');
+		expect(libTitle('show', [show({ in_library: 9, downloading: 1 })])).toBe('1 show, 1 episode coming in');
+		expect(libTitle('artist', [])).toBe('No artists yet');
 	});
 });
 
@@ -108,7 +112,7 @@ describe('Missing page words', () => {
 		expect(lastLookWords({ tab: 'missing', last_look: '2026-11-30T13:00:00', reason: 'Only fakes found.' }, NOW)).toBe('Looked yesterday: only fakes found');
 		expect(lastLookWords({ tab: 'better', last_look: '2026-12-01T08:00:00' }, NOW)).toBe('Looked this morning, nothing better yet');
 		expect(lastLookWords({ tab: 'missing', next_look: '2026-12-01T21:00:00' }, NOW)).toBe('Next look at 9 PM');
-		expect(lastLookWords({ tab: 'waiting' }, NOW)).toBe('Harbor grabs it once it is out');
+		expect(lastLookWords({ tab: 'waiting' }, NOW)).toBe('Comes in by itself once it is out');
 	});
 });
 

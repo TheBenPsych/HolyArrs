@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Ask, EpisodeView, EventRecord, SeasonSummary, ShowInfo } from '#lib/core/types.ts';
-import { andList, episodeCard, episodeStrip, fileHeadline, fileLines, focusSeason, howLong, languageName, outWords, seasonRing, seasonRings, storySteps } from './title.ts';
+import { andList, episodeCard, episodeStrip, fileHeadline, fileLines, focusSeason, howLong, languageName, outWords, seasonRing, seasonRings, storySteps, factWords, pipRuns } from './title.ts';
 
 const season = (o: Partial<SeasonSummary>): SeasonSummary => ({ number: 1, name: '', keep_up_to_date: true, episodes: 10, aired: 10, in_library: 10, missing: 0, not_out_yet: 0, better_wanted: 0, ...o });
 const show = (seasons: SeasonSummary[]) => ({ seasons }) as ShowInfo;
@@ -65,30 +65,30 @@ describe('how it got here', () => {
 			me: 'ben'
 		});
 		expect(steps.map((s) => [s.name, s.sub, s.done])).toEqual([
-			['Asked', 'Jake · Nov 2', true],
-			['Approved', 'Ben · Nov 2', true],
-			['Found', '1080p · Nov 3', true],
-			['Downloaded', '1.4 GB · 6 min', true],
-			['On Glowfin', 'Nov 3 · Jake was told', true]
+			['Asked', 'Jake, Nov 2', true],
+			['Approved', 'Ben, Nov 2', true],
+			['Copy found', '1080p, Nov 3', true],
+			['Downloaded', '1.4 GB, 6 min', true],
+			['On Glowfin', 'Nov 3, Jake was told', true]
 		]);
 	});
 	it('shows what is still to come', () => {
 		const steps = storySteps({ kind: 'movie', asks: [ask({ state: 'asked', asked_by: { id: 1, name: 'Ben' } })], onDisk: false, me: 'Ben' });
 		expect(steps.map((s) => [s.name, s.sub, s.done])).toEqual([
-			['Asked', 'You · Nov 2', true],
+			['Asked', 'You, Nov 2', true],
 			['Approved', 'Waiting for a yes', false],
-			['Found', 'Looking for a good copy', false],
+			['Copy found', 'Looking for a good copy', false],
 			['Downloaded', 'Not yet', false],
 			['On Glowfin', 'Not yet', false]
 		]);
 		const moving = storySteps({ kind: 'movie', onDisk: false, moving: true, progress: 0.48, addedAt: '2026-11-20T10:00:00Z' });
-		expect(moving.find((s) => s.key === 'downloaded')?.sub).toBe('Coming in · 48%');
+		expect(moving.find((s) => s.key === 'downloaded')?.sub).toBe('Coming in, 48%');
 		expect(moving[0]).toMatchObject({ name: 'Added', done: true });
 	});
 	it('skips the download for a title found on Tower', () => {
 		const steps = storySteps({ kind: 'movie', events: [ev('adopted', '2026-10-01T10:00:00Z')], onDisk: true });
 		expect(steps.map((s) => [s.name, s.sub])).toEqual([
-			['Added', 'Found on Tower · Oct 1'],
+			['Added', 'Found on Tower, Oct 1'],
 			['On Glowfin', 'Oct 1']
 		]);
 	});
@@ -104,12 +104,12 @@ describe('what you have', () => {
 		const lines = fileLines({ files: 24, resolution: '1080p', size_total: 33.6e9, size_each: 1.4e9, audio: ['jpn', 'eng'], channels: '2.0', subtitles: ['eng'], forced: true, video_codec: 'hevc' }, 'show');
 		expect(lines.map((l) => [l.label, l.value])).toEqual([
 			['Picture', '1080p, sharp'],
-			['Size', '1.4 GB per episode, 33.6 GB in all'],
+			['Size', '1.4 GB each, 34 GB in all'],
 			['Sound', 'Japanese and English, stereo'],
 			['Subtitles', 'English, plus signs-only']
 		]);
 		const movie = fileLines({ files: 1, resolution: '2160p', hdr: 'dv', size_total: 22e9, size_each: 22e9, audio: ['en'], channels: '5.1', subtitles: [] }, 'movie');
-		expect(movie.map((l) => l.value)).toEqual(['4K, very sharp with Dolby Vision', '22.0 GB', 'English, surround', 'None']);
+		expect(movie.map((l) => l.value)).toEqual(['4K, very sharp with Dolby Vision', '22 GB', 'English, surround', 'None']);
 		expect(fileLines({ files: 0, size_total: 0, size_each: 0, audio: [], subtitles: [] }, 'movie')).toEqual([]);
 		expect(fileLines({ files: 3, resolution: '720p', mixed: true, size_total: 3e9, size_each: 1e9, audio: [], subtitles: [] }, 'show')[0].value).toBe('Mostly 720p, good');
 	});
@@ -119,5 +119,17 @@ describe('what you have', () => {
 		expect(languageName('und')).toBe('');
 		expect(andList(['English', 'Japanese', 'French', 'German'])).toBe('English, Japanese and 2 more');
 		expect(fileHeadline({ files: 24, size_total: 1, size_each: 1, audio: [], subtitles: [] }, 'show')).toBe('24 episodes on Tower');
+	});
+});
+
+describe('a season as blocks', () => {
+	const se = (o: object) => ({ number: 1, name: '', keep_up_to_date: true, episodes: 10, aired: 8, in_library: 5, missing: 2, not_out_yet: 2, better_wanted: 0, ...o });
+	it('splits it into here, on its way, missing and not out', () => {
+		expect(pipRuns(se({ downloading: 1 })).map((r) => [r.state, r.n])).toEqual([['here', 5], ['coming', 1], ['missing', 2], ['later', 2]]);
+		expect(pipRuns(se({ in_library: 10, missing: 0, not_out_yet: 0 })).map((r) => [r.state, r.n])).toEqual([['here', 10]]);
+		expect(pipRuns(se({ episodes: 0, in_library: 0, not_out_yet: 0 }))).toEqual([]);
+	});
+	it('writes the facts as one plain line', () => {
+		expect(factWords(['2024', 'movie', '2 hr 46 min', 'Drama', 'Adventure', '', 'PG-13'])).toBe('2024, movie, 2 hr 46 min, drama, adventure, PG-13');
 	});
 });

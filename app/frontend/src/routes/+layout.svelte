@@ -14,7 +14,7 @@
 	// Retro and own themes may ask for Anton titles; the browser fetches the file only when a page uses it.
 	import '#lib/ui/anton.css';
 	import { onMount, setContext, tick, type Snippet } from 'svelte';
-	import { watchTitles, harborSearchKey, HarborSideMenu, HarborMoreMenu, HarborTaskbar, HarborTitleBar, HarborPageBar, harborSideMenu, sideHere, sideTabs, ownField, towerNow, refreshTowerNow, startWatchdog, watchVisit } from '#lib/harbor/index.ts';
+	import { pageHead, watchTitles, harborSearchKey, HarborSideMenu, HarborMoreMenu, HarborTaskbar, HarborTitleBar, HarborPageBar, harborSideMenu, sideHere, sideTabs, ownField, towerNow, refreshTowerNow, startWatchdog, watchVisit } from '#lib/harbor/index.ts';
 	import { navigating, page, updated } from '$app/state';
 	import { afterNavigate, beforeNavigate, goto, onNavigate, preloadCode } from '$app/navigation';
 	import { hideReconnecting, loaderReady, navEnded, navWatch, reconnectWatch, showReconnecting } from '#lib/core/loader.ts';
@@ -153,7 +153,7 @@
 	);
 	const path = $derived(appPath(page.url.pathname));
 	// Harbor: the side-menu row and page tab for this page.
-	const sideNow = $derived(sideHere(sideMenu, path, (page.shallow?.url ?? page.url).searchParams));
+	const sideNow = $derived(sideHere(sideMenu, path, (page.shallow?.url ?? page.url).searchParams, pageHead.own));
 	// Tower's state for the dot and Home, every minute, for people who manage the Library.
 	$effect(() => {
 		if (!(session.s.state === 'signed_in' && allowed('manage_library'))) return;

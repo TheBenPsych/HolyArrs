@@ -107,6 +107,7 @@ const short = (iso?: string) => (iso ? new Date(iso).toLocaleDateString('en-US',
 export function gb(bytes?: number): string {
 	if (!bytes || bytes <= 0) return '';
 	if (bytes >= 1e12) return `${(bytes / 1e12).toFixed(1)} TB`;
+	if (bytes >= 1e10) return `${Math.round(bytes / 1e9)} GB`;
 	if (bytes >= 1e9) return `${(bytes / 1e9).toFixed(1)} GB`;
 	return `${Math.max(1, Math.round(bytes / 1e6))} MB`;
 }
@@ -155,7 +156,7 @@ export function titleStory(t: TitleView): TitleStory {
 	if (states.includes('failed')) return { tone: 'bad', sentence: 'The download failed. Harbor will look for another copy.', facts };
 	if (states.includes('not_out_yet')) {
 		const when = short(t.digital_date ?? t.physical_date);
-		return { tone: 'quiet', sentence: when ? `Not out to buy or stream until ${when}. Harbor grabs it then.` : 'Not out yet. Harbor grabs it when it is.', facts };
+		return { tone: 'quiet', sentence: when ? `Not out to buy or stream until ${when}. It comes in by itself then.` : 'Not out yet. It comes in by itself when it is.', facts };
 	}
 	if (!t.keep_up_to_date) return { tone: 'quiet', sentence: 'Not on Glowfin, and Harbor is not looking for it.', facts };
 	return { tone: 'need', sentence: 'Not on Glowfin yet. Harbor is looking for a good copy.', facts };

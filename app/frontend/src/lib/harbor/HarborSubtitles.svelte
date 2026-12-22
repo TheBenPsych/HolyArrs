@@ -1,23 +1,20 @@
-<!-- Harbor: the Subtitles page in the side menu (redesign 3 subtitle
-     manager; Ben 2026-11-30). Replaces Bazarr's missing and history pages.
-     Four numbers on top, then tabs: Needs subtitles (everything still
-     missing, and Glowfin's "Subtitles are wrong" reports, with why),
-     Recently added, Timing fixed and Turned down. -->
+<!-- Harbor: the Subtitles page in the side menu (redesign 3 subtitle manager;
+     redrawn in redesign 4, batch 4). Its name says how many videos still need
+     subtitles, one line under it has the numbers, then tabs: Needs subtitles
+     (everything still missing, and Glowfin's "Subtitles are wrong" reports,
+     with why), Recently added, Timing fixed and Turned down. -->
 <script lang="ts">
 	import { everyWhileVisible } from './while-visible.ts';
-	import HarborEmpty from './HarborEmpty.svelte';
-	import HarborPageHead from './HarborPageHead.svelte';
+	import HarborTide from './HarborTide.svelte';
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
 	import Icon from '#lib/ui/Icon.svelte';
 	import { api, message } from '#lib/core/api.ts';
 	import { to } from '#lib/core/paths.ts';
 	import { toasts } from '#lib/core/toasts.svelte.ts';
-	import { sized } from '#lib/core/tmdb-image.ts';
-	import HarborGlyph from './HarborGlyph.svelte';
 	import HarborChooseSubs from './HarborChooseSubs.svelte';
 	import HarborTimingFix from './HarborTimingFix.svelte';
-	import { PAGE_TABS, agoWords, epCode, langWord, percent, readPageTab, type PageRow, type PageTab, type Stats } from './subtitles.ts';
+	import { PAGE_TABS, agoWords, epCode, langWord, percent, readPageTab, subsTitle, type PageRow, type PageTab, type Stats } from './subtitles.ts';
 
 	let stats = $state<Stats | null>(null);
 	let rows = $state<PageRow[]>([]);
@@ -32,18 +29,21 @@
 	async function load(t: PageTab) {
 		try {
 			const r = await api.get<{ stats: Stats; rows: PageRow[] }>(`/harbor/subtitles?tab=${t}`);
+			// An answer for a tab that is no longer open does not belong on this one.
+			if (t !== tab) return;
 			stats = r.stats;
 			rows = r.rows ?? [];
 			failed = '';
 		} catch (e) {
-			failed = message(e);
+			if (t === tab) failed = message(e);
 		} finally {
-			loaded = true;
+			if (t === tab) loaded = true;
 		}
 	}
 	$effect(() => {
 		const t = tab;
 		loaded = false;
+		rows = [];
 		limit = 100;
 		void load(t);
 	});
@@ -52,8 +52,7 @@
 		return () => timer();
 	});
 
-	const KIND = (r: PageRow) => (r.anime ? { word: 'Anime', c: 'var(--sea-anime)' } : r.kind === 'movie' ? { word: 'Movie', c: 'var(--sea-movies)' } : { word: 'Show', c: 'var(--sea-shows)' });
-	const what = (r: PageRow) => [r.kind === 'movie' ? '' : epCode(r), r.language ? langWord(r.language) + (r.forced ? ' forced' : '') : ''].filter(Boolean).join(' · ');
+	const what = (r: PageRow) => [r.kind === 'movie' ? '' : epCode(r), r.language ? langWord(r.language) + (r.forced ? ' (signs and songs)' : '') : ''].filter(Boolean).join(', ');
 	const rowKey = (r: PageRow, i: number) => `${r.file_id}-${r.language}-${r.forced ? 1 : 0}-${r.subtitle_id ?? 0}-${i}`;
 
 	async function getIt(r: PageRow, k: string) {
@@ -81,13 +80,30 @@
 		}
 	}
 
+	const s1 = $derived(stats);
+	const sums = $derived(
+		s1
+			? [
+					`${percent(s1.have_english, s1.files)} of ${s1.files.toLocaleString('en-US')} videos have English`,
+					s1.timing_month ? `${s1.timing_month.toLocaleString('en-US')} timings fixed this month${s1.timing_self ? `, ${s1.timing_self === s1.timing_month ? 'all' : s1.timing_self.toLocaleString('en-US')} by itself` : ''}` : '',
+					`Harbor looks again every ${s1.look_hours === 1 ? 'hour' : `${s1.look_hours} hours`}`
+				].filter(Boolean).join('. ') + '.'
+			: 'What every video has, and what it still needs'
+	);
+	const EMPTY: Record<PageTab, [string, string]> = {
+		needs: ['Nothing needs subtitles', 'Every video has the ones it wants.'],
+		added: ['Nothing added yet', 'Subtitles Harbor finds show up here, newest first.'],
+		timing: ['No timing fixed yet', 'When lines come too early or too late, Harbor moves them and says so here.'],
+		turned: ['Nothing turned down', 'Subtitles you remove are kept here, so Harbor never fetches them again.']
+	};
+
 	let chooseOpen = $state(false);
 	let chooseFile = $state<number | null>(null);
 	let heading = $state('');
 	let timingOpen = $state(false);
 	let timingId = $state<number | null>(null);
 	let timingOld = $state(false);
-	const headOf = (r: PageRow, extra = '') => [r.title, epCode(r), r.language ? langWord(r.language) : '', extra].filter(Boolean).join(' · ');
+	const headOf = (r: PageRow, extra = '') => [r.title, epCode(r), r.language ? langWord(r.language) : '', extra].filter(Boolean).join(', ');
 	function choose(r: PageRow) {
 		chooseFile = r.file_id;
 		heading = headOf(r);
@@ -105,68 +121,62 @@
 <svelte:head><title>Subtitles · Harbor</title></svelte:head>
 
 <section class="sp" data-testid="harbor-subtitles">
-	<HarborPageHead icon="subtitle" title="Subtitles" sub="Replaces Bazarr">
-		{#snippet actions()}
-			<a class="btn" href={to('/settings/subtitles')}><Icon name="settings" size={16} />Subtitle settings</a>
+	<header class="hb-head">
+		<div><h1>{stats ? subsTitle(stats) : 'Subtitles'}</h1><p>{sums}</p></div>
+		<div class="hb-acts">
+			<a class="hb-btn" href={to('/settings/subtitles')}><Icon name="settings" size={16} />Subtitle settings</a>
 			{#if tab === 'needs' && (stats?.missing ?? 0) > 0}
-				<button type="button" class="btn primary" disabled={gettingAll} onclick={() => void getAll()} data-testid="harbor-subs-get-all"><HarborGlyph name="wand" size={16} />{gettingAll ? 'Starting…' : 'Get all missing'}</button>
+				<button type="button" class="hb-btn y" disabled={gettingAll} onclick={() => void getAll()} data-testid="harbor-subs-get-all"><Icon name="search" size={17} />{gettingAll ? 'Starting…' : 'Get all missing'}</button>
 			{/if}
-		{/snippet}
-	</HarborPageHead>
-
-	<nav class="hp-chips" aria-label="Subtitle lists">
-		{#each PAGE_TABS as x (x.id)}
-			<a class="hp-chip" href={x.id === 'needs' ? to('/subtitles') : to(`/subtitles?tab=${x.id}`)} class:on={tab === x.id} aria-current={tab === x.id ? 'page' : undefined}>
-				{x.label}{#if x.id === 'needs' && stats}<b>{(stats.missing + stats.reported).toLocaleString('en-US')}</b>{/if}
-			</a>
-		{/each}
-	</nav>
+		</div>
+	</header>
 
 	{#if stats}
-		<div class="tiles">
-			<div class="tile"><span>Have English</span><b>{percent(stats.have_english, stats.files)}</b><small>{stats.have_english.toLocaleString('en-US')} of {stats.files.toLocaleString('en-US')}</small></div>
-			<div class="tile"><span>Missing</span><b>{stats.missing.toLocaleString('en-US')}</b><small>Harbor looks every {stats.look_hours} {stats.look_hours === 1 ? 'hour' : 'hours'}</small></div>
-			<div class="tile"><span>Timing fixed</span><b>{stats.timing_month.toLocaleString('en-US')}</b><small>this month, {stats.timing_self.toLocaleString('en-US')} by itself</small></div>
-			<div class="tile"><span>Turned down</span><b>{stats.turned_down.toLocaleString('en-US')}</b><small>never fetched again</small></div>
+		<div class="notes">
+			{#each stats.broken_sites ?? [] as b (b.id)}<p class="hb-note bad" role="alert" data-testid="harbor-subs-broken-site"><Icon name="alert" size={17} /><span><b>{b.name}</b> {b.words}</span><a href={to('/settings/subtitles')}>Fix it</a></p>{/each}
+			{#if stats.watch_only}<p class="hb-note"><Icon name="eye" size={17} /><span>Harbor is only watching your media folder for now. These lists are real, but Harbor saves and fixes nothing until the switch-over. Bazarr still does that.</span></p>{/if}
+			{#if !stats.listens}<p class="hb-note"><Icon name="sound" size={17} /><span>This Harbor cannot listen to the audio yet, so timing is not checked by itself. It comes with the next Harbor update.</span></p>{/if}
+			{#if !stats.translates}<p class="hb-note"><Icon name="translate" size={17} /><span>To translate when there is no English, Harbor needs a translator. <a href={to('/settings/subtitles')}>Add one in Subtitle settings</a></span></p>{/if}
 		</div>
-		{#each stats.broken_sites ?? [] as b (b.id)}<p class="note broken" role="alert" data-testid="harbor-subs-broken-site"><Icon name="alert" size={15} /><span><strong>{b.name}</strong> {b.words}</span><a class="fix" href={to('/settings/subtitles')}>Fix it</a></p>{/each}
-		{#if stats.watch_only}<p class="note"><Icon name="eye" size={15} />Harbor is only watching your media folder for now. These lists are real, but Harbor saves and fixes nothing until the switch-over; Bazarr still does that.</p>{/if}
-		{#if !stats.listens}<p class="note"><Icon name="sound" size={15} />This Harbor cannot listen to the audio yet, so timing is not checked by itself. It comes with the next Harbor update.</p>{/if}
-		{#if !stats.translates}<p class="note"><Icon name="translate" size={15} />To translate when there is no English, Harbor needs a translator. Add one in <a href={to('/settings/subtitles')}>Subtitle settings</a>.</p>{/if}
 	{/if}
 
+	<nav class="hb-tabs" aria-label="Subtitle lists">
+		{#each PAGE_TABS as x (x.id)}<a href={x.id === 'needs' ? to('/subtitles') : to(`/subtitles?tab=${x.id}`)} aria-current={tab === x.id ? 'page' : undefined}>{x.label}</a>{/each}
+	</nav>
+
 	{#if failed && !rows.length}
-		<HarborEmpty icon="alert">Harbor could not load this list: {failed}{#snippet action()}<button type="button" class="btn" onclick={() => void load(tab)}>Try again</button>{/snippet}</HarborEmpty>
+		<div class="hb-empty"><b>Harbor could not load this list</b>{failed} <button type="button" class="hb-btn" onclick={() => void load(tab)}>Try again</button></div>
 	{:else if loaded && !rows.length}
-		<HarborEmpty icon="subtitle">{tab === 'needs' ? 'Nothing needs subtitles. Everything has the ones it wants.' : tab === 'added' ? 'Harbor has not added any subtitles yet.' : tab === 'timing' ? 'No timing has been fixed yet.' : 'Nothing has been turned down.'}</HarborEmpty>
+		<div class="hb-empty"><b>{EMPTY[tab][0]}</b>{EMPTY[tab][1]}</div>
 	{:else if rows.length}
-		<div class="tbl" role="table" aria-label="Subtitles">
-			<div class="tr th" role="row"><span role="columnheader"></span><span role="columnheader">What</span><span role="columnheader" class="c-why">{tab === 'needs' ? 'Why' : tab === 'turned' ? 'Why' : 'What happened'}</span><span role="columnheader"></span></div>
+		<div class="hb-deck" role="list" aria-label="Subtitles">
 			{#each rows.slice(0, limit) as r, i (rowKey(r, i))}
 				{@const k = rowKey(r, i)}
-				{@const kd = KIND(r)}
-				<div class="tr" class:rep={!!r.reported} role="row" data-testid="harbor-subs-page-row">
-					<span class="c-art" role="cell">{#if r.art}<img src={sized(r.art, 'poster', 92)} alt="" loading="lazy" decoding="async" />{:else}<span class="blank"></span>{/if}</span>
-					<span class="c-what" role="cell">
-						{#if r.title_id}<a href={to(`/library/${r.title_id}?htab=subtitles`)}>{r.title}</a>{:else}<b>{r.title}</b>{/if}
-						<small><i style:--c={kd.c}></i><em style:color={kd.c}>{kd.word}</em>{what(r)}</small>
-					</span>
-					<span class="c-why" role="cell">{r.why}{#if tab !== 'needs' && r.at}<small> · {agoWords(r.at)}</small>{/if}</span>
-					<span class="c-acts" role="cell">
-						{#if tab === 'needs' && r.file_id}
-							<button type="button" class="btn sm" disabled={busy.has(k)} onclick={() => void getIt(r, k)}><HarborGlyph name="wand" size={15} />{busy.has(k) ? 'Looking…' : 'Get it for me'}</button>
-							<button type="button" class="btn sm" onclick={() => choose(r)}><HarborGlyph name="hand" size={15} />Choose subtitles</button>
-						{:else if (tab === 'added' || tab === 'timing') && r.subtitle_id}
-							<button type="button" class="btn sm" onclick={() => timing(r)}><Icon name="clock" size={15} />Fix the timing</button>
-							<button type="button" class="btn sm" onclick={() => choose(r)}><HarborGlyph name="hand" size={15} />Choose other</button>
-						{/if}
-					</span>
+				{@const link = r.title_id ? to(`/library/${r.title_id}?htab=subtitles`) : undefined}
+				<div class="hb-row ask" role="listitem" data-testid="harbor-subs-page-row">
+					<span class="c"><HarborTide src={r.art} name={r.title} width={44} /></span>
+					<div class="g">
+						{#if link}<a href={link}><b>{r.title}</b></a>{:else}<b>{r.title}</b>{/if}
+						{#if what(r)}<small>{what(r)}</small>{/if}
+						<small class="why" class:rep={!!r.reported}>{r.why}{#if tab !== 'needs' && r.at}, {agoWords(r.at)}{/if}</small>
+					</div>
+					{#if tab === 'needs' && r.file_id}
+						<div class="hb-acts">
+							<button type="button" class="hb-btn" disabled={busy.has(k)} onclick={() => void getIt(r, k)}>{busy.has(k) ? 'Looking…' : 'Get it for me'}</button>
+							<button type="button" class="hb-btn" onclick={() => choose(r)}>Choose subtitles</button>
+						</div>
+					{:else if (tab === 'added' || tab === 'timing') && r.subtitle_id}
+						<div class="hb-acts">
+							<button type="button" class="hb-btn" onclick={() => timing(r)}>Fix the timing</button>
+							<button type="button" class="hb-btn" onclick={() => choose(r)}>Choose others</button>
+						</div>
+					{/if}
 				</div>
 			{/each}
 		</div>
-		{#if rows.length > limit}<div class="more"><button type="button" class="btn" onclick={() => (limit += 100)}>Show more ({(rows.length - limit).toLocaleString('en-US')} left)</button></div>{/if}
+		{#if rows.length > limit}<div class="more"><button type="button" class="hb-btn" onclick={() => (limit += 100)}>Show more ({(rows.length - limit).toLocaleString('en-US')} left)</button></div>{/if}
 	{:else}
-		<p class="empty">Loading…</p>
+		<div class="hb-empty">Reading…</div>
 	{/if}
 </section>
 
@@ -175,47 +185,22 @@
 	onfindother={() => { chooseOpen = true; }} />
 
 <style>
-	.sp { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; min-width: 0; padding: 0 0 64px; font: 400 var(--fs-2)/1.4 var(--font-ui); color: var(--text); }
-	.tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
-	.tile { display: grid; gap: 6px; padding: 16px 18px; border: 1px solid var(--line); border-radius: var(--r-c); background: var(--surface-1); }
-	.tile span { color: var(--text-muted); font-size: var(--fs-2); }
-	.tile b { font: 600 var(--fs-5)/1.1 var(--font-ui); }
-	.tile small { color: var(--text-muted); font-size: var(--fs-2); }
-	.note { margin: 0; display: flex; gap: 8px; align-items: flex-start; padding: 10px 12px; border-radius: var(--r-b); background: var(--surface-2); color: var(--text-muted); font-size: var(--fs-2); }
-	.note a { color: var(--accent-text); }
-	.note.broken { align-items: center; color: var(--fail-text); background: color-mix(in srgb, var(--fail) 10%, var(--surface-2)); border: 1px solid color-mix(in srgb, var(--fail) 45%, transparent); }
-	.note.broken span { flex: 1; }
-	.note.broken strong { color: var(--text); }
-	.note.broken .fix { color: var(--fail-text); font-weight: 600; white-space: nowrap; }
-	.tbl { border: 1px solid var(--line); border-radius: var(--r-c); overflow: hidden; background: var(--surface-1); }
-	.tr { display: grid; grid-template-columns: 52px minmax(180px, 1.3fr) minmax(200px, 1.7fr) auto; gap: 16px; align-items: center; min-height: 72px; padding: 0 18px; border-top: 1px solid var(--line); }
-	.tr.th { min-height: 44px; border-top: 0; color: var(--text-faint); font-size: var(--fs-2); }
-	.tr:not(.th):hover { background: var(--surface-2); }
-	.tr.rep { background: color-mix(in srgb, var(--sea-subtitles) 7%, transparent); }
-	.c-art img, .c-art .blank { width: 38px; height: 56px; object-fit: cover; border-radius: var(--r-s); display: block; background: var(--surface-3); }
-	.c-what { display: grid; gap: 3px; min-width: 0; }
-	.c-what a, .c-what b { color: var(--text); font-weight: 500; text-decoration: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-	.c-what a:hover { text-decoration: underline; }
-	.c-what small { display: flex; align-items: center; gap: 7px; color: var(--text-muted); font-size: var(--fs-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-	.c-what small i { width: 7px; height: 7px; border-radius: 50%; background: var(--c); flex: none; }
-	.c-what small em { font-style: normal; }
-	.c-why { color: var(--text); }
-	.c-why small { color: var(--text-faint); }
-	.c-acts { display: flex; gap: 6px; justify-content: flex-end; }
-	.btn { display: inline-flex; align-items: center; gap: 7px; height: 40px; padding: 0 16px; border-radius: var(--r-b); border: 1px solid var(--line-strong); background: var(--surface-2); color: var(--text); font: 500 var(--fs-2)/1 var(--font-ui); text-decoration: none; white-space: nowrap; cursor: pointer; }
-	.btn:hover:not(:disabled) { background: var(--surface-3); }
-	.btn:disabled { opacity: 0.55; cursor: default; }
-	.btn.sm { height: 36px; padding: 0 14px; background: transparent; }
-	.btn.primary { background: var(--accent-fill); border-color: transparent; color: var(--accent-ink); font-weight: 600; }
-	.btn:focus-visible { outline: none; box-shadow: var(--focus-ring); }
-	.empty { display: grid; justify-items: start; gap: 10px; margin: 24px 0; color: var(--text-muted); font-size: var(--fs-3); }
-	.more { display: grid; place-items: center; }
-	@media (max-width: 1100px) { .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-	@media (max-width: 900px) {
-		.tr { grid-template-columns: 44px minmax(0, 1fr) auto; padding: 10px 14px; }
-		.c-why { grid-column: 2 / 4; grid-row: 2; color: var(--text-muted); font-size: var(--fs-2); }
-		.tr.th .c-why { display: none; }
-		.c-art { grid-row: 1 / span 2; }
-		.c-acts .btn.sm { width: 38px; padding: 0; justify-content: center; font-size: 0; gap: 0; }
+	.sp { min-width: 0; padding-bottom: 64px; color: var(--text); font-family: var(--font-ui); }
+	.notes { display: grid; gap: 8px; margin-bottom: 14px; }
+	.notes:empty { display: none; }
+	.hb-tabs { margin-bottom: 20px; }
+	.hb-row .c { width: 44px; }
+	.why.rep { color: var(--wait-text); }
+	.more { display: grid; place-items: center; padding-top: 24px; }
+	/* On a wide screen the reason stands in its own column, so the eye can run down it. */
+	@media (min-width: 1100px) {
+		.g { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 28px; align-items: center; }
+		.g > :is(a, b, small:not(.why)) { grid-column: 1; }
+		.g .why { grid-column: 2; grid-row: 1 / span 2; margin: 0; }
+	}
+	@media (max-width: 767px) {
+		.hb-head .hb-acts { width: 100%; }
+		.hb-head .hb-btn { flex: 1; }
+		.hb-row.ask .hb-acts { padding-inline-start: 59px; }
 	}
 </style>

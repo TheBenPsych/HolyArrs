@@ -62,8 +62,9 @@ html:not([data-skin]) .hp-ico { display: none; }
 }
 
 /* H6: the loading spinner shows the Harbor mark, not HolyArrs' star.
-   PageLoader (an upstream file) only names its star group .pl-star. */
-[data-testid='page-loader'] .pl-star { display: none; }
+   PageLoader (an upstream file) names its mark .ms (.pl-star before HolyArrs 1.4). */
+[data-testid='page-loader'] :is(.pl-star, .ms) { display: none; }
+[data-testid='page-loader'] .ow { --logo-ring: var(--accent); --logo-track: var(--line); }
 [data-testid='page-loader'] .ow::before { content: ''; position: absolute; inset: 16px; border-radius: var(--r-b); background: var(--accent); }
 [data-testid='page-loader'] .ow::after { content: ''; position: absolute; left: 50%; top: 50%; width: 10px; height: 18px; translate: -50% -50%; background: white; clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
 

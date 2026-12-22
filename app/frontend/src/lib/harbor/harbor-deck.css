@@ -59,13 +59,37 @@
 
 /* One of two or three: the lit one is on. Buttons, or links when it changes the address. */
 .hb-seg { display: flex; padding: 3px; border-radius: var(--r-b); background: var(--surface-2); }
-.hb-seg :is(button, a) { flex: 1; display: grid; place-items: center; min-height: 36px; padding: 0 9px; border: 0; border-radius: var(--r-s); background: none; color: var(--text-muted); font: 400 var(--fs-2)/1.1 var(--font-ui); text-decoration: none; white-space: nowrap; cursor: pointer; }
+.hb-seg :is(button, a) { flex: 1 0 auto; display: grid; place-items: center; min-height: 36px; padding: 0 12px; border: 0; border-radius: var(--r-s); background: none; color: var(--text-muted); font: 400 var(--fs-2)/1.1 var(--font-ui); text-decoration: none; white-space: nowrap; cursor: pointer; }
 .hb-seg a { min-width: 78px; }
 .hb-seg :is(button, a):hover { color: var(--text); }
 .hb-seg :is([aria-pressed='true'], [aria-current]), .hb-seg :is([aria-pressed='true'], [aria-current]):hover { background: var(--accent-fill); color: var(--accent-ink); font-weight: 500; }
 .hb-seg :is(button, a):focus-visible { outline: none; box-shadow: var(--focus-ring); }
 
+/* A find box, and a menu that opens from a word or from three dots. */
+.hb-find { display: flex; align-items: center; gap: 10px; width: min(300px, 100%); height: 42px; padding: 0 14px; border-radius: var(--r-b); background: var(--surface-1); color: var(--text-muted); cursor: text; }
+.hb-find:focus-within { box-shadow: var(--focus-ring); }
+.hb-find input { flex: 1; min-width: 0; height: 100%; border: 0; background: none; color: var(--text); font: 400 var(--fs-3)/1.2 var(--font-ui); outline: none; }
+.hb-find input::placeholder { color: var(--text-muted); opacity: 1; }
+.hb-menu { display: contents; }
+.hb-menu button[aria-haspopup] { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-width: 42px; height: 42px; padding: 0 14px; border: 0; border-radius: var(--r-b); background: var(--surface-2); color: var(--text); font: 500 var(--fs-2)/1 var(--font-ui); white-space: nowrap; cursor: pointer; }
+.hb-menu button[aria-haspopup]:hover { background: var(--surface-3); }
+.hb-menu button[aria-haspopup]:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.hb-menu.dots button[aria-haspopup] { width: 42px; padding: 0; background: none; color: var(--text-muted); }
+.hb-menu.dots button[aria-haspopup]:hover { background: var(--surface-2); color: var(--text); }
+/* A line under the heading that needs reading: a thin panel with a sign in front. */
+.hb-note { display: flex; align-items: center; gap: 12px; margin: 0; padding: 12px 18px; border-radius: var(--r-b); background: var(--surface-1); color: var(--text-muted); font: 400 var(--fs-2)/1.45 var(--font-ui); }
+.hb-note svg { flex: none; }
+.hb-note > span { flex: 1; min-width: 0; }
+.hb-note a { color: var(--accent-text); }
+.hb-note b { color: var(--text); font-weight: 500; }
+.hb-note.wait { background: var(--wait-soft); color: var(--text); }
+.hb-note.wait svg { color: var(--wait); }
+.hb-note.bad { background: var(--fail-soft); color: var(--text); }
+.hb-note.bad :is(svg, a) { color: var(--fail-text); }
+
 @media (max-width: 767px) {
+	.hb-find { height: 46px; }
+	.hb-menu button[aria-haspopup] { height: 46px; }
 	.hb-seg :is(button, a) { min-height: 44px; }
 	.hb-deck { padding: 14px 16px; }
 	.hb-btn { min-height: 44px; }
