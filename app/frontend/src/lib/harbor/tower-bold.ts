@@ -156,29 +156,30 @@ export function nextUp(line: DayLine): DayPoint | null {
 	return line.points.find((p) => p.state === 'next') ?? null;
 }
 
-// ---------- Settings: a search box and six plain groups ----------
-
-export type GroupColour = 'pink' | 'violet' | 'sky' | 'aqua' | 'mint' | 'amber';
+// ---------- Settings: a search box and plain groups ----------
 
 export interface SettingsGroup {
 	id: string;
 	label: string;
 	line: string;
-	colour: GroupColour;
 	icon: IconName;
 	/** Settings pages in this group, in this order. */
 	pages: string[];
 }
 
 export const SETTINGS_GROUPS: SettingsGroup[] = [
-	{ id: 'library', label: 'Library', line: 'Folders, file names and what Harbor handles', colour: 'pink', icon: 'folder', pages: ['/settings/library-folders', '/settings/naming', '/settings/title-defaults', '/settings/music', '/settings/parts', '/settings/move'] },
-	{ id: 'quality', label: 'Quality', line: 'Which copies to get, and subtitles', colour: 'amber', icon: 'sliders', pages: ['/settings/pick-rules', '/settings/subtitles'] },
-	{ id: 'finding', label: 'Finding', line: 'Search sites, lists and movie and show info', colour: 'violet', icon: 'search', pages: ['/settings/sources', '/settings/search', '/settings/outside-lists', '/settings/tmdb'] },
-	{ id: 'downloading', label: 'Downloading', line: 'Download apps and when jobs run', colour: 'sky', icon: 'download', pages: ['/settings/downloaders', '/settings/schedules'] },
-	{ id: 'people', label: 'People', line: 'Who comes in, what they can ask for, alerts', colour: 'aqua', icon: 'people', pages: ['/settings/users', '/settings/requests', '/settings/alerts', '/settings/sign-in'] },
-	{ id: 'connections', label: 'Connections', line: 'Jellyfin, game servers and other apps', colour: 'mint', icon: 'plug', pages: ['/settings/connections', '/settings/media-servers', '/settings/remote-access', '/settings/api', '/settings/ai'] },
-	{ id: 'harbor', label: 'Harbor itself', line: 'Backups, logs, look and what changed', colour: 'amber', icon: 'settings', pages: ['/settings/changes', '/settings/backups', '/settings/health', '/settings/logs', '/settings/appearance', '/settings/this-app', '/settings/danger'] }
+	{ id: 'library', label: 'Library', line: 'Where files live and what they are called', icon: 'folder', pages: ['/settings/library-folders', '/settings/naming', '/settings/title-defaults', '/settings/music', '/settings/tmdb', '/settings/cleanup', '/settings/storage'] },
+	{ id: 'quality', label: 'Quality', line: 'Which copies to get', icon: 'sliders', pages: ['/settings/pick-rules', '/settings/subtitles'] },
+	{ id: 'finding', label: 'Finding and downloading', line: 'Where copies come from', icon: 'download', pages: ['/settings/sources', '/settings/search', '/settings/outside-lists', '/settings/downloaders', '/settings/download-handling', '/settings/schedules'] },
+	{ id: 'people', label: 'People', line: 'Who comes in and what they can ask for', icon: 'people', pages: ['/settings/users', '/settings/requests', '/settings/sign-in'] },
+	{ id: 'alerts', label: 'Alerts', line: 'What Harbor tells you, and where', icon: 'bell', pages: ['/settings/alerts', '/settings/email', '/settings/health'] },
+	{ id: 'connections', label: 'Other apps', line: 'Jellyfin, game servers and the old apps', icon: 'plug', pages: ['/settings/connections', '/settings/media-servers', '/settings/move', '/settings/request-apps', '/settings/remote-access', '/settings/api', '/settings/ai'] },
+	{ id: 'harbor', label: 'Harbor itself', line: 'Backups, parts and what changed', icon: 'settings', pages: ['/settings/changes', '/settings/backups', '/settings/parts', '/settings/this-app', '/settings/logs', '/settings/danger'] },
+	{ id: 'you', label: 'Just you', line: 'How Harbor looks and works for you', icon: 'user', pages: ['/settings/appearance', '/settings/home-explore', '/settings/my-alerts', '/settings/security'] }
 ];
+
+/** Pages reached another way: your account sits in the account menu, and Download apps only points at two pages already listed. */
+const ELSEWHERE = new Set(['/settings/account', '/settings/download-apps']);
 
 /** What each page was called in Sonarr, Radarr, Lidarr, Prowlarr, Bazarr, Seerr and the rest, so old names are easy to find. */
 export const WAS_NAMES: Record<string, string> = {
@@ -186,8 +187,6 @@ export const WAS_NAMES: Record<string, string> = {
 	'/settings/naming': 'Media Management naming',
 	'/settings/title-defaults': 'Monitoring and series types',
 	'/settings/music': 'Lidarr metadata profiles',
-	'/settings/parts': 'Movies, shows, anime, music, manga',
-	'/settings/move': 'Import from the old apps',
 	'/settings/pick-rules': 'Quality profiles and custom formats',
 	'/settings/subtitles': 'Bazarr languages and providers',
 	'/settings/sources': 'Prowlarr indexers',
@@ -211,16 +210,15 @@ export const WAS_NAMES: Record<string, string> = {
 	'/settings/this-app': 'About'
 };
 
-/** "was Prowlarr indexers", or "" for a page that is new in Harbor. */
+/** "Prowlarr indexers": what the old apps called this page, or "" for one that is new in Harbor. */
 export function wasName(href: string): string {
-	const w = WAS_NAMES[href];
-	return w ? `was ${w}` : '';
+	return WAS_NAMES[href] ?? '';
 }
 
 /**
- * settingsGroups puts the pages a person may open into the seven groups. A page
- * no group names lands in Harbor itself, so nothing is ever lost; My account stays
- * in the account menu. Empty groups are left out.
+ * settingsGroups puts the pages a person may open into their groups. A page no
+ * group names lands in Harbor itself, so nothing is ever lost. Empty groups are
+ * left out.
  */
 export function settingsGroups<S extends { href: string }>(sections: S[], groups: SettingsGroup[] = SETTINGS_GROUPS): { group: SettingsGroup; items: S[] }[] {
 	const placed = new Set(groups.flatMap((g) => g.pages));
@@ -228,8 +226,8 @@ export function settingsGroups<S extends { href: string }>(sections: S[], groups
 		group,
 		items: group.pages.map((h) => sections.find((s) => s.href === h)).filter((s): s is S => !!s)
 	}));
-	const lost = sections.filter((s) => !placed.has(s.href) && s.href !== '/settings/account');
-	if (lost.length) out[out.length - 1].items.push(...lost);
+	const lost = sections.filter((s) => !placed.has(s.href) && !ELSEWHERE.has(s.href));
+	if (lost.length) (out.find((g) => g.group.id === 'harbor') ?? out[out.length - 1]).items.push(...lost);
 	return out.filter((g) => g.items.length);
 }
 

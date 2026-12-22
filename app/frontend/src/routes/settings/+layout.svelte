@@ -2,7 +2,6 @@
 	import { t } from '#lib/core/i18n/i18n.svelte.ts';
 	import '../(frame)/settings-content.css';
 	import Icon from '#lib/ui/Icon.svelte';
-	import StatusPill from '#lib/ui/StatusPill.svelte';
 	import SettingsCard from '#lib/ui/SettingsCard.svelte';
 	import PageHeader from '#lib/ui/PageHeader.svelte';
 	import Confirm from '#lib/ui/Confirm.svelte';
@@ -14,18 +13,20 @@
 	import { askInView, inView, reducedMotion } from '#lib/core/motion.ts';
 	import { backdrop } from '#lib/accounts/index.ts';
 	import { minimalLook } from '#lib/core/look.svelte.ts';
-	import { partsNow, offPartName, partOff } from '#lib/mediafiles/index.ts';
-	import { settingsNow, refreshSettingsStatus, pageState, stateWords } from '#lib/alerts/index.ts';
+	import { partsNow, offPartName } from '#lib/mediafiles/index.ts';
+	import { settingsNow, refreshSettingsStatus, pageState } from '#lib/alerts/index.ts';
 	import type { Snippet } from 'svelte';
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
 	import { afterNavigate, goto, onNavigate } from '$app/navigation';
 	import { to, appPath } from '#lib/core/paths.ts';
 	import { groupAt, mayOpen, sectionFor, sections as all, visible } from '#lib/core/settings.ts';
-	import { settingsGroups, wasName } from '#lib/harbor/index.ts';
+	import { HarborTitle, settingsGroups, wasName } from '#lib/harbor/index.ts'; // Harbor
+	import { hostHead } from '#lib/ui/head-host.svelte.ts'; // Harbor
+	import './harbor-settings.css'; // Harbor
 	import { session } from '#lib/core/session.svelte.ts';
 
-	// Settings: the home is one card per section over a still, blurred wall of this Library's posters; a section's own page lists its pages; a page shows its section's name and a row of capsules for the section's pages. Every page has one back link to its parent. The top bar's field searches settings while you are here.
+	// Settings: the home is one card per section over a still, blurred wall of this Library's posters; a section's own page lists its pages; a page shows its own name and its group's pages as tabs (Harbor: HarborTitle), with one line back to its parent above it.
 
 	const sections = $derived(visible(all, session.can).filter((section) => !offPartName(partsNow.answer, section.href)));
 	// Harbor (redesign 3, part 5): the seven groups, the same as the Settings home.
@@ -56,9 +57,20 @@
 	});
 	const tiles = $derived(wall(homeArt.posters));
 	let workspace = $state<HTMLElement>();
-	let capsRow = $state<HTMLElement>();
-	const status = $derived(settingsNow.answer && currentSection ? pageState(settingsNow.answer, currentSection.href) : null);
-	// Which way the next screen moves: into a group (zoom or push), back to the home (the home plays it), or along a group's capsules (a quiet fade).
+	// Harbor: PageHeader hands its title and buttons over, so a page has one heading (lib/ui/head-host).
+	const host = hostHead();
+	const onSection = $derived(currentSection?.href === current);
+	const title = $derived((onSection ? currentSection?.label : '') || host.title || sectionPage?.label || currentSection?.label || 'Settings');
+	const line = $derived.by(() => {
+		if (sectionPage) return sectionPage.line;
+		if (!onSection) return host.sub;
+		const old = wasName(current);
+		return `${(host.sub || currentSection?.about || '').replace(/\.$/, '')}.${old ? ` In the old apps: ${old}.` : ''}`;
+	});
+	const tabs = $derived((currentGroup?.items ?? []).map((i) => ({ href: i.href, label: i.label, dot: flagged(i.href) })));
+	// What this page has to put right, in its own words.
+	const wrong = $derived(onSection ? (settingsNow.answer?.items ?? []).filter((i) => i.severity !== 'info' && i.href === current) : []);
+	// Which way the next screen moves: into a group (zoom or push), back to the home (the home plays it), or along a group's tabs (a quiet fade).
 	onNavigate(({ from, to: next }) => {
 		if (!from || !next) return;
 		const a = appPath(from.url.pathname);
@@ -89,9 +101,6 @@
 			arrive();
 			push(workspace, false);
 		} else if (m === 'swap') swap(workspace);
-		// Keep the current capsule in view on narrow screens.
-		const cur = capsRow?.querySelector<HTMLElement>('[aria-current="page"]');
-		cur?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
 	}
 	// Escape on a page (nothing open, not typing) goes back to the Settings home.
 	function escape(e: KeyboardEvent) {
@@ -173,12 +182,6 @@
 
 <svelte:window onhashchange={() => location.hash && highlight(decodeURIComponent(location.hash.slice(1)))} onkeydown={escape} />
 
-{#snippet pill()}
-	<!-- Sources switched off in Parts: the page says Off, not Not set up. -->
-	{#if currentSection?.href === '/settings/sources' && partOff('sources')}<span class="page-status" data-testid="page-status"><StatusPill kind="missing" label={t('settings.sources.offState')} /></span>
-	{:else if status && stateWords(status)}<span class="page-status" data-testid="page-status"><StatusPill kind={status.state === 'ok' ? 'in_library' : status.state === 'attention' ? 'failed' : 'missing'} label={stateWords(status)} /></span>{/if}
-{/snippet}
-
 <!-- Background: this Library's posters, blurred and dimmed, still. -->
 {#if tiles.length && home && backdrop.value === 'posters' && !minimalLook()}
 	<div class="sx-wall" aria-hidden="true" data-poster-wall>
@@ -187,46 +190,14 @@
 	</div>
 {/if}
 
-<div class="settings-shell look-fold" class:home>
+<div class="settings-shell look-fold" id={home ? undefined : 'hs'} class:home>
+	<!-- Harbor: the page's own name, the way back and its group's pages as tabs (HarborTitle), like every other page. -->
 	{#if !home}
-		<div class="group-top">
-			<!-- Settings home is for staff; a member on their own pages goes back Home instead of being bounced. -->
-			<a class="back-home" href={to(back.href)} data-testid="settings-back" aria-label={t('settings.layout.backTo', { name: back.name })}><Icon name="chevronLeft" size={17} /><span class="back-name">{back.name}</span></a>
-		</div>
-		{#if sectionPage}
-			<div class="name-row"><h1 class="group-name" data-testid="settings-group-name">{sectionPage.label}</h1>{@render pill()}</div>
-			<p class="group-line">{sectionPage.line}</p>
-		{:else if currentGroup}
-			<div class="name-row"><p class="group-name" data-testid="settings-group-name">{currentGroup.group.label}</p>{@render pill()}</div>
-			{#if currentGroup.items.length > 1}
-				<nav class="caps" aria-label={t('settings.layout.sections')} data-testid="settings-nav" bind:this={capsRow}>
-					{#each currentGroup.items as section (section.href)}
-						<a class="cap" href={to(section.href)} aria-current={currentSection?.href === section.href ? 'page' : undefined}>
-							{section.label}
-							{#if flagged(section.href)}<span class="flag" title={t('settings.layout.needsAttention')}><span class="sr-only">, {t('settings.layout.needsAttentionLower')}</span></span>{/if}
-						</a>
-					{/each}
-				</nav>
-			{/if}
-		{/if}
-	{/if}
-	<div class="settings-row" class:with-nav={!home}>
-	{#if !home}
-		<!-- Wide screens: every settings page down the left, by group, each with its old name on hover. -->
-		<nav class="setnav" aria-label="All settings pages" data-testid="settings-side-nav">
-			{#each groups as g (g.group.id)}
-				<p class="sng">{g.group.label}</p>
-				{#each g.items as section (section.href)}
-					<a class="sni" href={to(section.href)} title={wasName(section.href) || section.about} aria-current={currentSection?.href === section.href ? 'page' : undefined}>
-						{section.label}
-						{#if flagged(section.href)}<span class="flag"><span class="sr-only">, {t('settings.layout.needsAttentionLower')}</span></span>{/if}
-					</a>
-				{/each}
-			{/each}
-		</nav>
+		<HarborTitle {title} sub={line} actions={host.actions ?? undefined} {back} where={currentGroup?.group.label ?? ''} tabs={tabs} at={currentSection?.href} testid="settings-page-name" />
+		{#each wrong as w (w.text)}<p class="hb-note wait"><Icon name="alert" size={18} /><span>{w.text}</span></p>{/each}
 	{/if}
 	<div class="settings-workspace" bind:this={workspace}>
-		<div class="settings-content" class:solo={currentGroup?.items.length === 1 && currentGroup.items[0].label === currentGroup.group.label}>
+		<div class="settings-content">
 			{#if blocked}
 				{@const sec = sectionFor(all, current)}
 				{#if sec}<PageHeader title={sec.label} />{/if}
@@ -252,7 +223,6 @@
 			{/if}
 		</div>
 	</div>
-	</div>
 </div>
 
 <style>
@@ -270,53 +240,9 @@
 	@keyframes wall-drift { to { transform: rotate(-8deg) scale(1.15) translate(-40px, -60px); } }
 
 	.settings-shell { position: relative; isolation: isolate; }
-	/* Harbor: the page list on the left on wide screens; the group's capsules stay for narrower ones. */
-	.settings-row.with-nav { display: flex; gap: 28px; align-items: flex-start; }
-	.settings-row.with-nav .settings-workspace { flex: 1; }
-	.setnav { display: none; flex: none; width: 210px; position: sticky; top: calc(var(--topbar, 0px) + 12px); max-height: calc(100vh - var(--topbar, 0px) - 24px); overflow-y: auto; padding-bottom: 12px; scrollbar-width: thin; }
-	.sng { margin: 14px 0 4px; padding: 0 10px; font: 600 11.5px/1.2 var(--font-ui); letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-faint); }
-	.sng:first-child { margin-top: 0; }
-	.sni { display: flex; align-items: center; gap: 8px; min-height: 34px; padding: 0 10px; border-radius: 8px; color: var(--text-muted); font: 400 14px/1.2 var(--font-ui); text-decoration: none; }
-	.sni:hover { background: var(--surface-2); color: var(--text); }
-	.sni[aria-current='page'] { background: var(--surface-3); color: var(--text); font-weight: 500; }
-	.sni:focus-visible { outline: none; box-shadow: var(--focus-ring); }
-	@media (min-width: 1280px) {
-		.setnav { display: block; }
-		.settings-shell:not(.home) .caps { display: none; }
-	}
 	.settings-workspace { min-width: 0; max-width: 980px; }
 	.settings-shell.home .settings-workspace { max-width: none; }
 	.settings-content { width: 100%; min-width: 0; container: settings / inline-size; }
-	.flag { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--fail); }
-	.group-top { display: flex; align-items: center; gap: 12px; min-height: 36px; }
-	.page-status { margin-left: auto; }
-	.name-row { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 12px; }
-	.back-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-	.group-line { margin: -8px 0 18px; color: var(--text-muted); font: var(--t-subhead); }
-	.back-home { max-width: 100%; display: inline-flex; align-items: center; gap: 2px; min-height: 44px; margin-left: -6px; padding: 0 12px 0 4px; border-radius: var(--r-btn); color: var(--accent-text); font: var(--t-callout); font-weight: 500; transition: background var(--dur-fast) var(--ease-out); }
-	.back-home:hover { background: color-mix(in srgb, var(--text) 6%, transparent); }
-	.back-home:focus-visible, .cap:focus-visible { outline: none; box-shadow: var(--focus-ring); }
-	.group-name { margin: 2px 0 12px; font: 700 30px/1.12 var(--font-display, var(--font-ui)); letter-spacing: -0.022em; }
-
-	/* The group's pages, one capsule each; the current one is filled. */
-	.caps { display: flex; gap: 8px; overflow-x: auto; margin: 0 -4px 22px; padding: 4px; scrollbar-width: none; overscroll-behavior-x: contain; }
-	.caps::-webkit-scrollbar { display: none; }
-	.cap {
-		position: relative; flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 14px; border-radius: calc(10px * var(--radius-scale, 1));
-		background: color-mix(in srgb, var(--surface-2) 72%, transparent); box-shadow: inset 0 0 0 1px var(--line); color: var(--text-muted);
-		font: 500 14px/1 var(--font-ui); white-space: nowrap; text-decoration: none;
-		transition: background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
-	}
-	.cap:hover { color: var(--text); background: color-mix(in srgb, var(--surface-3) 80%, transparent); }
-	.cap[aria-current='page'] { background: var(--text); color: var(--bg); box-shadow: none; }
-	@media (pointer: coarse) { .cap { min-height: 44px; } }
-
-	@media (max-width: 767px) {
-		.group-name { margin-bottom: 10px; }
-		/* Phones: the sections wrap onto a second line; nothing sits past the screen edge. */
-		.caps { margin-bottom: 16px; flex-wrap: wrap; overflow-x: visible; }
-		.back-home { margin-left: -10px; }
-	}
 
 	/* Content: the card grid from settings-content.css, plus the "flash" for search hits. */
 	/* Hand-built cards wear the same surface, corners and title as SettingsCards. */
@@ -341,7 +267,7 @@
 	@keyframes flash { 0%, 30% { background: var(--accent-soft); box-shadow: 0 0 0 6px var(--accent-soft); } 100% { background: transparent; box-shadow: 0 0 0 6px transparent; } }
 	@media (prefers-reduced-motion: reduce) {
 		.settings-content :global(.flash-target) { animation: none; background: var(--accent-soft); box-shadow: 0 0 0 6px var(--accent-soft); }
-		.sx-wall, .cap, .back-home { transition: none; }
+		.sx-wall { transition: none; }
 		.sx-wall .tiles { animation: none; }
 	}
 
@@ -360,33 +286,11 @@
 	/* One centred column, as wide as Status reads well. */
 	.settings-shell:not(.home) { max-width: 1120px; margin-inline: auto; }
 	.settings-shell:not(.home) .settings-workspace { max-width: none; }
-	.group-name { margin: 2px 0 14px; font: var(--t-large-title); letter-spacing: var(--t-large-title-track, -0.022em); }
 	/* Section tabs: the Status tab track (one pill, the open tab lifted in white). A row too long for the screen (a phone, or long words in de, hu, fi, ar) wraps onto more lines instead of hiding its last tabs past the edge; the corners stay round on one line and soften on two. */
-	.caps { display: inline-flex; flex-wrap: wrap; gap: 2px; max-width: 100%; margin: 0 0 20px; padding: 2px; border-radius: calc(18px * var(--radius-scale, 1)); background: var(--surface-2); overflow-x: visible; }
 	/* A single label wider than the screen (long words in bg, ca, nl) breaks onto a second line inside its tab. */
-	.cap { min-height: 32px; height: auto; max-width: 100%; padding: 6px 16px; white-space: normal; background: none; box-shadow: none; color: color-mix(in srgb, var(--text) 76%, var(--bg)); font: var(--t-subhead); font-size: 14px; }
-	.cap:hover { background: none; color: var(--text); }
-	.cap[aria-current='page'] { background: var(--seg-thumb); color: var(--text); box-shadow: 0 0 0 1px var(--line-strong), 0 1px 2px color-mix(in srgb, var(--shade, #000) 12%, transparent); }
-	@media (pointer: coarse) { .caps { border-radius: calc(22px * var(--radius-scale, 1)); } .cap { min-height: 44px; } }
-	/* Desktop: one row. Tabs give up side padding and a little type size so every tab fits on the line; narrower screens wrap as before. */
-	/* From 768px the sidebar lists the same pages, so the pill tabs only show on phones. */
-	/* Harbor has no sidebar: the tabs stay until its own page list shows (1280px, .setnav). */
-	@media (min-width: 1280px) { .caps, .group-top { display: none; } }
-	@media (min-width: 1000px) {
-		.caps { flex-wrap: nowrap; }
-		.cap { flex: 0 1 auto; padding-inline: clamp(7px, 0.9vw, 16px); font-size: clamp(12.5px, 1.2vw, 14px); white-space: nowrap; }
-	}
-	@media (max-width: 767px) {
-		.group-name { font-size: 30px; }
-		.caps { margin-bottom: 16px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
-		.cap { padding: 6px 14px; }
-	}
 	/* The open section's own title: a quiet bar with its buttons on the right (the tab already names it). */
 	.settings-content :global(> .ui-head), .settings-content :global(.ui-head) { margin-bottom: 4px; }
 	.settings-content :global(.ui-head h1) { font: 600 20px/1.25 var(--font-ui); letter-spacing: -0.01em; }
-	/* A one-page group already shows its name big above; the page title stays for screen readers only. */
-	.settings-content.solo :global(.ui-head h1) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-	.settings-content.solo :global(.ui-head .row) { min-height: 0; }
 	.settings-content :global(.ui-head .row) { align-items: center; min-height: 40px; }
 	/* Every section is the Library folders pattern: a small grey heading, then one glass sheet of rows. */
 	.settings-content { grid-template-columns: minmax(0, 1fr) !important; gap: 22px !important; }

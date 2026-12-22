@@ -4,24 +4,11 @@
    the switch-over cards. The pages of books, manga and who you follow are
    built from harbor-deck.css. */
 
-.hm-page { display: flex; flex-direction: column; gap: 18px; font-family: var(--font-ui); color: var(--text); }
-.hm-top { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
-.hm-top h1 { margin: 0; font: 500 var(--fs-6)/1.15 var(--font-ui); letter-spacing: -0.015em; }
-.hm-top .hm-sub { color: var(--text-muted); font: 400 var(--fs-3)/1.4 var(--font-ui); }
-.hm-top .hm-ico { display: none; }
 .hm-grow { flex: 1; min-width: 0; }
 /* On a phone the title keeps its width and the button drops below it. */
-.hm-top .hm-grow { flex: 1 1 220px; }
 .hm-muted { color: var(--text-muted); }
-.hm-small { font-size: var(--fs-2); }
 
-.hm-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; padding: 0 15px; border: 0; border-radius: var(--r-b); background: var(--surface-2); color: var(--text); font: 500 var(--fs-2)/1.1 var(--font-ui); text-decoration: none; white-space: nowrap; cursor: pointer; flex: none; }
-.hm-btn:hover:not(:disabled) { background: var(--surface-3); }
-.hm-btn:disabled { opacity: 0.55; cursor: default; }
-.hm-btn.primary { background: var(--accent-fill); color: var(--accent-ink); }
-.hm-btn.primary:hover:not(:disabled) { background: var(--accent-fill-hover); }
-.hm-btn.ghost { background: none; color: var(--text-muted); }
-.hm-btn:focus-visible, .hm-link:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.hm-link:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 .hm-link { color: var(--accent-text); text-decoration: none; background: none; border: 0; padding: 0; font: inherit; cursor: pointer; }
 .hm-link:hover { text-decoration: underline; }
 
@@ -32,10 +19,7 @@
 textarea.hm-input { height: auto; min-height: 112px; padding: 12px 14px; line-height: 1.5; resize: vertical; }
 
 /* A panel is told from the page by its colour; one thin line sits between two rows. */
-.hm-card, .hm-list { min-width: 0; overflow: hidden; border-radius: var(--r-c); background: var(--surface-1); }
-.hm-card-h { display: flex; align-items: center; gap: 10px; padding: 16px 20px 6px; }
-.hm-card-h h2 { margin: 0; font: 500 var(--fs-4)/1.3 var(--font-ui); }
-.hm-card-h .hm-link { margin-inline-start: auto; font-size: var(--fs-2); }
+.hm-list { min-width: 0; overflow: hidden; border-radius: var(--r-c); background: var(--surface-1); }
 .hm-hic { width: 34px; height: 34px; border-radius: var(--r-b); display: grid; place-items: center; flex: none; background: var(--accent-soft); color: var(--accent-text); }
 .hm-row { position: relative; display: flex; align-items: center; gap: 14px; padding: 11px 20px; font: 400 var(--fs-2)/1.4 var(--font-ui); min-width: 0; }
 .hm-row + .hm-row::before, .hm-tick + .hm-tick::before { content: ''; position: absolute; inset: 0 20px auto; border-top: 1px solid var(--line); }
@@ -70,34 +54,12 @@ textarea.hm-input { height: auto; min-height: 112px; padding: 12px 14px; line-he
 .hm-pbar i { display: block; height: 100%; background: var(--accent); border-radius: var(--r-s); }
 .hm-foot { display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap; }
 
-.hm-kc { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
-.hm-k { padding: 16px 18px; border-radius: var(--r-c); background: var(--surface-1); display: flex; flex-direction: column; gap: 7px; min-width: 0; }
-.hm-k .hm-kh { display: flex; align-items: center; gap: 8px; }
-.hm-k .hm-kh b { font-weight: 500; }
-.hm-k .hm-kh .hm-dot { margin-inline-start: auto; }
-.hm-k .hm-ln { font-size: var(--fs-2); color: var(--text-muted); line-height: 1.4; }
-.hm-k .hm-ln b { color: var(--text); font-weight: 500; }
-.hm-dot { display: inline-block; flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--accent); }
-.hm-dot.amber { background: var(--wait); }
-.hm-dot.red { background: var(--fail); }
-.hm-nights { display: flex; gap: 4px; }
-.hm-nights i { width: 14px; height: 6px; border-radius: var(--r-s); background: var(--accent); }
-.hm-nights i.bad { background: var(--fail); }
-.hm-al { display: flex; align-items: center; gap: 12px; margin: 0; padding: 12px 18px; border-radius: var(--r-b); background: var(--wait-soft); font: 400 var(--fs-3)/1.45 var(--font-ui); }
-.hm-al .hm-ai { color: var(--wait); flex: none; display: grid; }
-.hm-al.ok { background: var(--accent-soft); }
-.hm-al.ok .hm-ai { color: var(--accent); }
 .hm-two { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 18px; align-items: start; }
 
 @media (max-width: 1100px) {
-	.hm-kc { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 	.hm-two { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 767px) {
-	.hm-top h1 { font-size: var(--fs-5); }
-	.hm-btn { min-height: 44px; }
-	.hm-kc { grid-template-columns: minmax(0, 1fr); }
 	.hm-row, .hm-tick { padding-inline: 16px; }
-	.hm-card-h { padding-inline: 16px; }
 	.hm-row + .hm-row::before, .hm-tick + .hm-tick::before { inset-inline: 16px; }
 }

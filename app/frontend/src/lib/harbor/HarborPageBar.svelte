@@ -30,7 +30,7 @@
 		back?: boolean;
 	} = $props();
 
-	// Harbor finish pass (H2): a page with HarborPageHead shows these links under its own name.
+	// Harbor finish pass (H2): a page with HarborTitle shows these links under its own name.
 	$effect(() => {
 		const [r, t, l] = [row, tab, link];
 		untrack(() => {
@@ -72,7 +72,7 @@
 	.back:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 	.tabs { display: flex; gap: 24px; overflow-x: auto; scrollbar-width: none; min-width: 0; border-bottom: 1px solid var(--line); }
 	.tabs::-webkit-scrollbar { display: none; }
-	/* Same tabs as HarborPageHead's (harbor-frame.css .hp-links). */
+	/* Same tabs as harbor-frame.css .hp-links. */
 	.tab { flex: none; display: flex; align-items: center; gap: 8px; padding: 2px 0 12px; margin-bottom: -1px; border-bottom: 2px solid transparent; color: var(--text-muted); font: 500 var(--fs-3)/1 var(--font-ui); text-decoration: none; white-space: nowrap; }
 	.tab:hover { color: var(--text); }
 	.tab.on { color: var(--text); border-bottom-color: var(--accent); }

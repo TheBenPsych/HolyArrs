@@ -59,7 +59,7 @@ describe('ruleBlocks', () => {
 
 describe('findOldName', () => {
 	it('finds a setting by the old app’s words', () => {
-		expect(findOldName('delay profile')[0]).toMatchObject({ now: 'Rules › “after waiting … days”' });
+		expect(findOldName('delay profile')[0]).toMatchObject({ now: 'Tower › Rules › “after waiting … days”' });
 		expect(findOldName('bazarr forced')[0].href).toBe('/settings/subtitles');
 		expect(findOldName('')).toEqual([]);
 		expect(findOldName('zzz')).toEqual([]);

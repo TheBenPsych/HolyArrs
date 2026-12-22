@@ -20,6 +20,7 @@ export { openInGlowfin, glowfinLink } from './glowfin.ts';
 export { default as HarborTidy } from './HarborTidy.svelte';
 export { default as HarborTitleStrip } from './HarborTitleStrip.svelte';
 export { default as HarborJobs } from './HarborJobs.svelte';
+export { default as HarborLooks } from './HarborLooks.svelte';
 export { default as HarborRules } from './HarborRules.svelte';
 export { default as HarborShrinker } from './HarborShrinker.svelte';
 export { default as HarborTitle } from './HarborTitle.svelte';

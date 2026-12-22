@@ -4,7 +4,7 @@
      it back starts it again. -->
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import Icon from '#lib/ui/Icon.svelte';
+	import Icon, { type IconName } from '#lib/ui/Icon.svelte';
 	import { api, message } from '#lib/core/api.ts';
 	import { to } from '#lib/core/paths.ts';
 	import { toasts } from '#lib/core/toasts.svelte.ts';
@@ -44,76 +44,89 @@
 			busy = '';
 		}
 	}
-	const stateWords: Record<SwitchApp['state'], string> = { old: 'Old app does it', moving: 'Moving…', harbor: 'Harbor does it', later: 'Later' };
+	const stateWords: Record<SwitchApp['state'], string> = { old: 'Still the old app', moving: 'Moving…', harbor: 'Harbor does it', later: 'Later' };
+	const icons: Record<string, IconName> = { radarr: 'film', sonarr: 'tv', lidarr: 'music', prowlarr: 'search', bazarr: 'subtitle', seerr: 'requests' };
+	const bad = (a: SwitchApp) => (a.checks ?? []).filter((c) => !c.ok);
+	const good = (a: SwitchApp) => (a.checks ?? []).filter((c) => c.ok);
 </script>
 
-<section class="hm-card hs" data-testid="harbor-switch-apps">
-	<div class="hm-card-h">
-		<h2>Switch over, one app at a time</h2>
-		<button type="button" class="hm-btn hm-small" onclick={() => void load(true)}><Icon name="refresh" size={14} />Check again</button>
+<section class="hb-deck" data-testid="harbor-switch-apps" aria-labelledby="apps-h">
+	<div class="hb-dh">
+		<h2 id="apps-h">Move one app at a time</h2>
+		<button type="button" class="hb-btn q" onclick={() => void load(true)}><Icon name="refresh" size={17} />Check again</button>
 	</div>
-	<div class="hs-in">
-		<p class="hm-note">Radarr first, then Sonarr, then the rest. Each old app is stopped, not deleted, so Put it back starts it again.</p>
-		{#if failed}
-			<p class="hm-empty">{failed}</p>
-		{:else if !apps}
-			<p class="hm-note">Loading…</p>
-		{:else}
-			{#each apps as a (a.app)}
-				<div class="hs-app {a.state}" data-testid="switch-app-{a.app}">
-					<div class="hs-h">
-						<b>{a.name}</b><span class="hm-sub">{a.job}</span>
-						<span class="hs-st">{stateWords[a.state]}</span>
-					</div>
-					{#if a.line}<span class="hm-ln">{a.line}</span>{/if}
-					{#if a.checks?.length}
-						<ul class="hs-checks">
-							{#each a.checks as c (c.name)}
-								<li class:bad={!c.ok} class:warn={!c.ok && !c.must}>
-									<Icon name={c.ok ? 'check' : c.must ? 'x' : 'alert'} size={14} />
-									<span><b>{c.name}.</b> {c.line} {#if !c.ok && c.link}<a class="hm-link" href={to(c.link)}>Open</a>{/if}</span>
-								</li>
-							{/each}
-						</ul>
-					{/if}
-					{#if a.state === 'old' && a.checks?.length}
-						{#if asking === a.app}
-							<p class="hm-al">
-								<span class="hm-ai"><Icon name="alert" size={18} /></span>
-								<span>Harbor takes over: {a.job.toLowerCase()} goes through Harbor, Glowfin follows within 5 minutes, and {a.name} is stopped (not deleted).</span>
-							</p>
-							<div class="hs-btns">
-								<button type="button" class="hm-btn" disabled={busy === a.app} onclick={() => void act(a.app, 'move')}>Yes, move it</button>
-								<button type="button" class="hm-btn ghost" onclick={() => (asking = '')}>Not now</button>
-							</div>
-						{:else}
-							<div class="hs-btns"><button type="button" class="hm-btn" disabled={!a.can_move || busy !== ''} onclick={() => (asking = a.app)}>Move to Harbor</button></div>
-						{/if}
-					{/if}
-					{#if a.can_back}
-						<div class="hs-btns"><button type="button" class="hm-btn ghost" disabled={busy !== ''} onclick={() => void act(a.app, 'back')}>Put {a.name} back</button></div>
-					{/if}
+	<p class="lead">Radarr first, then Sonarr, then the rest. An old app is stopped, not deleted, so you can always put it back.</p>
+	{#if failed}
+		<p class="hb-empty">{failed}</p>
+	{:else if !apps}
+		<p class="hb-empty">Loading…</p>
+	{:else}
+		{#each apps as a (a.app)}
+			<div class="app {a.state}" data-testid="switch-app-{a.app}">
+				<div class="hb-row">
+					<span class="hb-sq"><Icon name={a.state === 'harbor' ? 'check' : (icons[a.app] ?? 'archive')} size={21} /></span>
+					<div class="g"><b>{a.name} <span>{a.job}</span></b><small class="st">{stateWords[a.state]}{a.line ? `. ${a.line}` : ''}</small></div>
+					{#if a.can_back}<button type="button" class="hb-btn" disabled={busy !== ''} onclick={() => void act(a.app, 'back')}>Put {a.name} back</button>{/if}
+					{#if a.state === 'old' && a.checks?.length && asking !== a.app}<button type="button" class="hb-btn" class:y={a.can_move} disabled={!a.can_move || busy !== ''} onclick={() => (asking = a.app)}>Move to Harbor</button>{/if}
 				</div>
-			{/each}
-		{/if}
-	</div>
+				{#if asking === a.app}
+					<div class="hb-note wait ask">
+						<Icon name="alert" size={18} />
+						<span>Harbor takes over: {a.job.toLowerCase()} goes through Harbor, Glowfin follows within 5 minutes, and {a.name} is stopped (not deleted).</span>
+						<div class="hb-acts">
+							<button type="button" class="hb-btn y" disabled={busy === a.app} onclick={() => void act(a.app, 'move')}>Yes, move it</button>
+							<button type="button" class="hb-btn" onclick={() => (asking = '')}>Not now</button>
+						</div>
+					</div>
+				{/if}
+				{#if a.checks?.length}
+					<ul>
+						{#each bad(a) as c (c.name)}
+							<li class={c.must ? 'fail' : 'wait'}><Icon name={c.must ? 'x' : 'alert'} size={16} /><span><b>{c.name}.</b> {c.line} {#if c.link}<a href={to(c.link)}>Open</a>{/if}</span></li>
+						{/each}
+						{#if good(a).length}
+							<li>
+								<details>
+									<summary><Icon name="check" size={16} />{good(a).length} {good(a).length === 1 ? 'check' : 'checks'} passed</summary>
+									{#each good(a) as c (c.name)}<p><b>{c.name}.</b> {c.line}</p>{/each}
+								</details>
+							</li>
+						{/if}
+					</ul>
+				{/if}
+			</div>
+		{/each}
+	{/if}
 </section>
 
 <style>
-	.hs-in { padding: 14px 18px; display: flex; flex-direction: column; gap: 12px; }
-	.hs-app { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--r-c); }
-	.hs-app.harbor { border-color: color-mix(in srgb, var(--ok) 45%, transparent); }
-	.hs-app.moving { border-color: color-mix(in srgb, var(--wait) 45%, transparent); }
-	.hs-app.later { opacity: 0.8; }
-	.hs-h { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
-	.hs-st { margin-inline-start: auto; font-size: var(--fs-1); font-weight: 600; color: var(--text-muted); }
-	.harbor .hs-st { color: var(--ok); }
-	.moving .hs-st { color: var(--wait); }
-	.hs-checks { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 5px; font-size: var(--fs-2); }
-	.hs-checks li { display: flex; gap: 7px; align-items: flex-start; color: var(--text-muted); }
-	.hs-checks li :global(svg) { flex: none; margin-top: 2px; color: var(--ok); }
-	.hs-checks li.bad :global(svg) { color: var(--fail); }
-	.hs-checks li.warn :global(svg) { color: var(--wait); }
-	.hs-checks b { color: var(--text); font-weight: 500; }
-	.hs-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+	.lead { max-width: 76ch; margin: 0 0 6px; color: var(--text-muted); font: 400 var(--fs-2)/1.45 var(--font-ui); }
+	.app + .app { border-top: 1px solid var(--line); }
+	.hb-sq { background: var(--surface-2); color: var(--text-muted); }
+	.harbor .hb-sq { background: var(--accent-soft); color: var(--accent-text); }
+	.moving .hb-sq { background: var(--wait-soft); color: var(--wait-text); }
+	.harbor .st { color: var(--accent-text); }
+	.moving .st { color: var(--wait-text); }
+	ul { display: grid; gap: 7px; margin: 0; padding: 0 0 16px 65px; list-style: none; color: var(--text-muted); font: 400 var(--fs-2)/1.45 var(--font-ui); }
+	li { display: flex; align-items: flex-start; gap: 9px; }
+	li > :global(svg), summary :global(svg) { flex: none; margin-top: 2px; }
+	li b { color: var(--text); font-weight: 500; }
+	li a { color: var(--accent-text); }
+	.fail > :global(svg) { color: var(--fail-text); }
+	.wait > :global(svg) { color: var(--wait-text); }
+	summary { display: flex; align-items: center; gap: 9px; width: fit-content; min-height: 28px; border-radius: var(--r-s); cursor: pointer; list-style: none; }
+	summary::-webkit-details-marker { display: none; }
+	summary :global(svg) { margin: 0; color: var(--accent-text); }
+	summary:hover { color: var(--text); }
+	summary:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+	details p { margin: 6px 0 0 25px; }
+	.ask { flex-wrap: wrap; margin: 0 0 14px 65px; }
+	.ask > span { flex: 1 1 260px; }
+	@media (max-width: 767px) {
+		.hb-row { flex-wrap: wrap; }
+		.hb-row .g { flex-basis: calc(100% - 70px); }
+		.hb-row > .hb-btn { flex: 1; margin-inline-start: 65px; }
+		ul { padding-inline-start: 0; }
+		.ask { margin-inline-start: 0; }
+	}
 </style>

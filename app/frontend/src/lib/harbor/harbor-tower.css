@@ -36,6 +36,8 @@
 }
 @media (max-width: 767px) {
 	.tw { gap: 14px; }
+	.tw .hb-dh:has(> h2 + .hb-btn.q:last-child) { flex-wrap: nowrap; }
+	.tw .hb-dh:has(> h2 + .hb-btn.q:last-child) h2 { flex: 1; min-width: 0; }
 	.tw-read { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 	.tw-read > .r { padding: 13px 16px; }
 	.tw-read > .r:nth-child(odd)::before { display: none; }

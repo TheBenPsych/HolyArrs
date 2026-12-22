@@ -15,7 +15,7 @@
 	import { look, setLook, minimalLook, type Look } from '#lib/core/look.svelte.ts';
 	import { rowStatLines, type RowStat } from '#lib/discover/index.ts';
 	import { serverWords } from '#lib/core/i18n/server-words.ts';
-	import { TILE_DEFAULT, TILE_NAMES, type TileId, homeTiles, loadTiles, saveTiles } from '#lib/harbor/index.ts';
+	import { HarborLooks, TILE_DEFAULT, TILE_NAMES, type TileId, homeTiles, loadTiles, saveTiles } from '#lib/harbor/index.ts';
 	const aboutGroups = ['Information', 'Production', 'Links', 'Ratings', 'Feel'] as const;
 	const isDefault = $derived(!ratingPicks.custom && ratingPicks.list.length === DEFAULT_RATINGS.length && DEFAULT_RATINGS.every((r) => ratingPicks.list.includes(r)));
 
@@ -139,6 +139,8 @@
 
 <PageHeader title={t('settings.appearance.title')} />
 
+<!-- Harbor -->
+<SettingsCard id="harbor-look" title="Harbor's look" description="Saved in this browser."><HarborLooks /></SettingsCard>
 
 <SettingsCard id="theme-card" title={t('accounts.theme.themesTitle')} description={t('accounts.theme.themesDesc')} icon="appearance">
 	<div id="theme" tabindex="-1"><ThemePicker /></div>

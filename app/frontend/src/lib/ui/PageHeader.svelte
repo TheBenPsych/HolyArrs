@@ -3,6 +3,7 @@
 	import type { Snippet } from 'svelte';
 	import Icon from './Icon.svelte';
 	import { embedded } from './embedded.ts';
+	import { hosted } from './head-host.svelte.ts'; // Harbor
 
 	let {
 		title,
@@ -12,6 +13,8 @@
 	}: { title: string; subtitle?: string; back?: { href: string; label: string }; actions?: Snippet; size?: 'large' | 'title1' } = $props();
 
 	const inner = embedded();
+	// Harbor: in Settings the layout draws the name, with the group's pages as tabs under it.
+	const away = !inner && hosted(() => ({ title, sub: subtitle, actions }));
 	// Watches the big title; once it scrolls above the screen the mini bar shows.
 	let head = $state<HTMLElement>();
 	let shrunk = $state(false);
@@ -28,7 +31,7 @@
 	<h2>{title}</h2>
 	{#if actions}<div class="actions">{@render actions()}</div>{/if}
 </div>
-{:else}
+{:else if !away}
 <div class="mini" class:show={shrunk} aria-hidden="true">{title}</div>
 <header class="ui-head {size}">
 	<div class="row">

@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import type { ScheduleRow } from '#lib/health/index.ts';
 import { changeLine, clock, labelRows, dayLine, everyWords, nextUp, settingsGroups, wasName, weekDots, weekWords, whenWords } from './tower-bold.ts';
 
-
 describe('weekDots', () => {
 	const week = { days: ['1', '2', '3', '4', '5', '6', '7'], keys: { a: ['', '', 'ok', 'ok', 'fail', 'ok', 'ok'], b: ['', '', 'ok', 'wait', 'ok', 'ok', 'ok'] } };
 	it('shows the worst of a tile’s rows each day, and today live', () => {
@@ -59,16 +58,16 @@ describe('dayLine', () => {
 
 describe('settingsGroups', () => {
 	const s = (href: string) => ({ href });
-	it('puts pages into the seven groups, and unknown pages into Harbor itself', () => {
-		const g = settingsGroups([s('/settings/sources'), s('/settings/downloaders'), s('/settings/new-thing'), s('/settings/account'), s('/settings/backups')]);
-		expect(g.map((x) => x.group.label)).toEqual(['Finding', 'Downloading', 'Harbor itself']);
-		expect(g[2].items.map((i) => i.href)).toEqual(['/settings/backups', '/settings/new-thing']);
+	it('puts pages into their groups, and unknown pages into Harbor itself', () => {
+		const g = settingsGroups([s('/settings/sources'), s('/settings/downloaders'), s('/settings/new-thing'), s('/settings/account'), s('/settings/backups'), s('/settings/appearance')]);
+		expect(g.map((x) => x.group.label)).toEqual(['Finding and downloading', 'Harbor itself', 'Just you']);
+		expect(g[1].items.map((i) => i.href)).toEqual(['/settings/backups', '/settings/new-thing']);
 	});
 });
 
 describe('wasName', () => {
 	it('says what a page was called in the old apps', () => {
-		expect(wasName('/settings/sources')).toBe('was Prowlarr indexers');
+		expect(wasName('/settings/sources')).toBe('Prowlarr indexers');
 		expect(wasName('/settings/changes')).toBe('');
 	});
 });
