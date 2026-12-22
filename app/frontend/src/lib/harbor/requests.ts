@@ -66,6 +66,26 @@ export function track(a: Pick<Ask, 'state' | 'step' | 'problem' | 'available_at'
 	return [yes, { label, at: 'here' }, { label: 'Download', at: 'todo' }, last()];
 }
 
+export interface StoryStop {
+	name: string;
+	sub: string;
+	at: Stop4['at'];
+	progress?: number;
+}
+
+/** One request told from the start: who asked, who said yes or no, then where it is now. */
+export function storyOf(a: Pick<Ask, 'state' | 'step' | 'problem' | 'available_at' | 'asked_by' | 'asked_at' | 'people' | 'decided_by' | 'decided_at' | 'auto_approved' | 'note'>, card: BoardCard | undefined, now: Date): StoryStop[] {
+	const when = (iso?: string) => (iso ? (sameDay(new Date(iso), now) ? `today at ${clock(iso, now)}` : new Date(iso).toLocaleDateString('en-US', { month: 'long', day: 'numeric' })) : '');
+	const others = [...new Set((a.people ?? []).filter((p) => p.id !== a.asked_by?.id).map((p) => p.name))];
+	const also = others.length ? `. ${new Intl.ListFormat('en-US').format(others)} ${others.length === 1 ? 'wants' : 'want'} it too` : '';
+	const asked: StoryStop = { name: `${a.asked_by?.name || 'Someone'} asked`, sub: `${when(a.asked_at)}${also}`.replace(/^t/, 'T'), at: 'done' };
+	const by = [a.decided_by?.name, when(a.decided_at)].filter(Boolean).join(', ');
+	if (a.state === 'asked') return [asked, { name: 'Waiting for a yes', sub: '', at: 'here' }];
+	if (a.state === 'turned_down') return [asked, { name: 'Turned down', sub: a.note ? `${by}: ${a.note}` : by, at: 'bad' }];
+	const [, ...stops] = track(a, card, now);
+	return [asked, { name: 'Approved', sub: a.auto_approved ? 'By itself, no yes needed' : by, at: 'done' }, ...stops.map((x) => ({ name: x.label, sub: '', at: x.at, progress: x.progress }))];
+}
+
 /** Monday, midnight, on the person's own clock: when the weekly limits start again. */
 export function weekStart(now: Date): Date {
 	const d = new Date(now.getFullYear(), now.getMonth(), now.getDate());

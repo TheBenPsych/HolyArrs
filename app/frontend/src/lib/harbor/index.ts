@@ -1,8 +1,5 @@
 // Harbor's own module: everything the fork adds lives under lib/harbor.
 export { HARBOR_NAME, harborTitle, watchTitles } from './name.ts';
-export { harborNav, HARBOR_PLACES, HARBOR_MORE } from './nav.ts';
-export { harborPlaces, harborTabs, placeHere, type HarborPlace, type PlaceId } from './places.ts';
-export { default as HarborTopMenu } from './HarborTopMenu.svelte';
 export { default as HarborSideMenu } from './HarborSideMenu.svelte';
 export { default as HarborMoreMenu } from './HarborMoreMenu.svelte';
 export { default as HarborTaskbar } from './HarborTaskbar.svelte';
@@ -11,7 +8,6 @@ export { default as HarborPageBar } from './HarborPageBar.svelte';
 export { default as HarborHome } from './HarborHome.svelte';
 export { harborSideMenu, moreGroups, sideHere, sideTabs, rowOf, type SideMenu, type SideRow, type RowId } from './sidemenu.ts';
 export { towerNow, refreshTowerNow, type TowerAnswer, type TowerAlert } from './tower-now.svelte.ts';
-export { default as HarborToday } from './HarborToday.svelte';
 export { default as HarborAsk } from './HarborAsk.svelte';
 export { default as HarborLibrary } from './HarborLibrary.svelte';
 export { default as HarborMissing } from './HarborMissing.svelte';
@@ -44,7 +40,6 @@ export { default as HarborTitleTop } from './HarborTitleTop.svelte';
 export { default as HarborTitleTabs, type OwnTab } from './HarborTitleTabs.svelte';
 export { default as HarborTitleStory } from './HarborTitleStory.svelte';
 export { isAnime as isAnimeTitle } from './shelves.ts';
-export { default as HarborGlyph } from './HarborGlyph.svelte';
 export { default as HarborDiscover } from './HarborDiscover.svelte';
 export { default as HarborRequests } from './HarborRequests.svelte';
 export { default as HarborSubtitles } from './HarborSubtitles.svelte';

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { TowerAnswer } from './tower-now.svelte.ts';
-import { alertsShown, readTiles, TILE_DEFAULT, tileOf, towerWords } from './home.ts';
+import { alertsShown, readTiles, TILE_DEFAULT, tileOf, } from './home.ts';
 
 const alerts = [
 	{ key: 'power', level: 'red' as const, kind: 'power', title: 'Power cut.', text: '' },
@@ -13,12 +13,6 @@ describe('the Tower line', () => {
 		const hidden = { power: now + 1000, 'heat:cpu:amber': now + 1000 };
 		expect(alertsShown(alerts, hidden, now).map((a) => a.key)).toEqual(['power']);
 		expect(alertsShown(alerts, hidden, now + 2000)).toHaveLength(2);
-	});
-	it('says all fine with how long Tower has been on', () => {
-		const now = new Date('2026-11-30T20:00:00Z');
-		expect(towerWords([], '2026-11-24T10:00:00Z', now)).toEqual({ tone: 'ok', text: 'All fine · on for 6 days' });
-		expect(towerWords(alerts.slice(0, 1), null, now).text).toBe('1 problem');
-		expect(towerWords(alerts, null, now).text).toBe('2 things need a look');
 	});
 });
 

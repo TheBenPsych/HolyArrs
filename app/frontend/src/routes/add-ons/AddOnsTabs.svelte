@@ -1,6 +1,7 @@
 <!-- The Add-ons page's tabs: Plugins (/add-ons), Themes, Languages and Indexers. Links, so each tab has its own address. -->
 <script lang="ts">
 	import { page } from '$app/state';
+	import './harbor-addons.css'; // Harbor
 	import { HarborTitle } from '#lib/harbor/index.ts'; // Harbor: the page's name above Tower's tabs; these four are the small choice under them
 	import { t } from '#lib/core/i18n/i18n.svelte.ts';
 	import { partOff } from '#lib/mediafiles/index.ts';
@@ -23,5 +24,5 @@
 </nav>
 
 <style>
-	.kinds { width: fit-content; max-width: 100%; margin: 4px 0 18px; overflow-x: auto; scrollbar-width: none; }
+	.kinds { width: fit-content; max-width: 100%; margin: 16px 0 18px; overflow-x: auto; scrollbar-width: none; }
 </style>

@@ -131,6 +131,7 @@
 	.does :global(.ui-act.round[aria-pressed='true']), .does :global(.ui-actmenu .ui-pop > .trigger[aria-expanded='true']) { background: var(--accent-soft); color: var(--accent-text); }
 	.does :global(:is(.ui-act, .ui-actmenu .ui-pop > .trigger):focus-visible), .small :global(button:focus-visible), .crumbs a:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 
+	@media (min-width: 768px) and (max-width: 940px) { .tt { column-gap: 22px; } .does { gap: 6px; } .does > :global(.hb-btn) { padding-inline: 13px; } }
 	@media (max-width: 767px) {
 		.tt { grid-template-columns: 112px minmax(0, 1fr); grid-template-rows: none; gap: 12px 16px; }
 		.art { inset-block-start: -16px; }

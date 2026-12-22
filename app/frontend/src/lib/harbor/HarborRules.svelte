@@ -87,6 +87,10 @@
 	const oldHits = $derived(findOldName(oldQuery));
 
 	onMount(() => void loadRules());
+
+	// A full stop or comma stays with the word before it, so it never starts a line.
+	const ENDS = /^[.,]/;
+	const endOf = (next: unknown) => (typeof next === 'string' && ENDS.test(next) ? next[0] : '');
 </script>
 
 <section class="tw" aria-label="Rules" data-testid="harbor-rules">
@@ -104,8 +108,8 @@
 					<div>
 						<p class="says">
 							{#each b.parts as p, i (i)}
-									{#if typeof p === 'string'}{p}
-									{:else if !canAct}<span class="word" class:off={p.off}>{p.word}</span>
+									{#if typeof p === 'string'}{typeof b.parts[i - 1] === 'object' && ENDS.test(p) ? p.slice(1) : p}
+									{:else if !canAct}<span class="word" class:off={p.off}>{p.word}</span>{endOf(b.parts[i + 1])}
 									{:else if p.edit && editing === p.edit.key}
 										{#if p.edit.kind === 'choice'}
 											<select class="pick" aria-label="Change {p.word}" bind:value={draft} disabled={saving} onchange={() => p.edit && draft !== String((p.edit as { value: string }).value) && save(p.edit.key, draft)} onblur={() => !saving && (editing = null)}>
@@ -120,8 +124,9 @@
 												<button type="button" class="hb-btn q" onclick={() => (editing = null)}>Cancel</button>
 											</span>
 										{/if}
-									{:else if p.edit}<button type="button" class="word" class:off={p.off} onclick={() => startEdit(p)} disabled={saving}>{p.word}</button>
-									{:else}<a class="word" class:off={p.off} href={to(p.href)}>{p.word}</a>{/if}
+									{endOf(b.parts[i + 1])}
+									{:else if p.edit}<span class="glue"><button type="button" class="word" class:off={p.off} onclick={() => startEdit(p)} disabled={saving}>{p.word}</button>{endOf(b.parts[i + 1])}</span>
+									{:else}<a class="word" class:off={p.off} href={to(p.href)}>{p.word}</a>{endOf(b.parts[i + 1])}{/if}
 								{/each}
 						</p>
 						{#if canAct}<a class="more" href={to(b.more)}>More for {b.title.toLowerCase()}</a>{/if}
@@ -151,6 +156,8 @@
 	h2 { margin: 0; font: 500 var(--fs-3)/1.8 var(--font-ui); }
 	.says { max-width: 68ch; margin: 0; font: 400 var(--fs-4)/1.75 var(--font-ui); text-wrap: pretty; }
 	.word { display: inline; padding: 0; border: 0; background: none; color: var(--accent-text); font: inherit; font-weight: 500; text-align: start; text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 5px; cursor: pointer; }
+	.glue { white-space: nowrap; }
+	.glue .word { white-space: normal; }
 	span.word { color: var(--text); cursor: default; }
 	.word.off { color: var(--text-muted); text-decoration-style: dashed; }
 	.word:hover:not(span) { text-decoration-thickness: 3px; }

@@ -247,8 +247,8 @@
 		// Focus the window itself, so no button opens wearing a focus ring.
 		win.focus({ preventScroll: true });
 	}
-	// ?ask=<id> (History's "Go to Requests") opens that ask's window once the asks are here.
-	let wanted = typeof location === 'undefined' ? 0 : Number(new URLSearchParams(location.search).get('ask')) || 0;
+	// ?ask=<id> (History's "Go to Requests") opens that ask's window once the asks are here. Harbor: only on the old page (?old=1); HarborAskStory answers it elsewhere.
+	let wanted = typeof location === 'undefined' || !location.search.includes('old=1') ? 0 : Number(new URLSearchParams(location.search).get('ask')) || 0;
 	$effect(() => {
 		const a = wanted ? ctx.viewed.find((x) => x.id === wanted) : undefined;
 		if (!a) return;

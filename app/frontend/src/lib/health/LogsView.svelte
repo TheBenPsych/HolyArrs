@@ -1,5 +1,6 @@
 <script lang="ts">
 	// The Status page's Logs tab: what gets written, and the lines to read or download.
+	import { copyText } from '#lib/ui/clipboard.ts';
 	import { t } from '#lib/core/i18n/i18n.svelte.ts';
 	import { SkSettings } from '#lib/ui/sk/index.ts';
 	import Field from '#lib/ui/Field.svelte';
@@ -339,13 +340,9 @@
 	}
 	async function copy(r: Row) {
 		const full = `${r.at} ${r.level.toUpperCase()} ${r.text}`;
-		try {
-			await navigator.clipboard.writeText(full);
-			copied = String(r.i);
-			setTimeout(() => (copied = ''), 1300);
-		} catch {
-			/* no clipboard here; the text stays selectable */
-		}
+		if (!(await copyText(full))) return; // Harbor: also works on Tower's plain http address
+		copied = String(r.i);
+		setTimeout(() => (copied = ''), 1300);
 	}
 
 	let tb: HTMLElement | undefined = $state();

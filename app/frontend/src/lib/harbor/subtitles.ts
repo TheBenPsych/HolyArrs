@@ -144,10 +144,6 @@ export function chipKind(s: Pick<SubtitleRow, 'place' | 'origin'>): ChipKind {
 	if (s.place === 'wish') return 'missing';
 	return s.place === 'beside' && (s.origin === 'fetched' || s.origin === 'by_hand') ? 'harbor' : 'inside';
 }
-export function harborMade(s: Pick<SubtitleRow, 'place' | 'origin' | 'state'>): boolean {
-	return chipKind(s) === 'harbor' && s.state === 'present';
-}
-
 /** "S1 E5", or "" for a movie. */
 export function epCode(f: { season?: number; episode?: number }): string {
 	if (f.season === undefined || f.season === null || f.episode === undefined || f.episode === null) return '';

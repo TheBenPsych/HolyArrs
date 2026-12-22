@@ -312,3 +312,7 @@ html[data-skin='glass'] .harbor-taskbar .start-menu em { background: linear-grad
 html[data-skin] .hb-find.hb-find.hb-find.hb-find.hb-find input, html[data-skin] label.box.box.box.box input { min-height: 0; padding: 0; border: 0 !important; border-radius: 0 !important; background: none !important; box-shadow: none !important; }
 html[data-skin='retro'] :is(.hb-find, label.box) { background: #fff; box-shadow: var(--w95-sunk); }
 html[data-skin='glass'] :is(.hb-find, label.box) { background: #fff; box-shadow: inset 0 0 0 1px var(--line-strong); }
+
+/* Tower > Status keeps HolyArrs's button names; in 95 they are raised like every other. */
+html[data-skin='retro'] .status .sx-b:not(.q) { background: var(--w95-face); color: var(--text); box-shadow: var(--w95-raised); }
+html[data-skin='retro'] .status .sx-b:not(.q):active { box-shadow: var(--w95-sunk); }

@@ -3,12 +3,12 @@
      a card with what you would weigh (HarborAskCard); under them every approved
      one tracked like a parcel, with four stops. This replaces the Board. The
      other tabs: what arrived, what was turned down (with "Approve after all"),
-     and the people who ask (HarborAskers). HolyArrs's own page stays for one
-     request's story (?ask=) and at ?old=1. -->
+     and the people who ask (HarborAskers). ?ask=<id> opens one request's story
+     over it (HarborAskStory). HolyArrs's own page stays at ?old=1. -->
 <script lang="ts">
-	import { onMount } from 'svelte';
+	import { onMount, untrack } from 'svelte';
 	import { page } from '$app/state';
-	import { replaceState } from '$app/navigation';
+	import { goto, replaceState } from '$app/navigation';
 	import Icon from '#lib/ui/Icon.svelte';
 	import { api } from '#lib/core/api.ts';
 	import { to } from '#lib/core/paths.ts';
@@ -16,6 +16,7 @@
 	import type { Ask, TitleView } from '#lib/core/types.ts';
 	import { libraryGrid } from '#lib/mediafiles/index.ts';
 	import HarborAskCard from './HarborAskCard.svelte';
+	import HarborAskStory from './HarborAskStory.svelte';
 	import HarborAskers from './HarborAskers.svelte';
 	import HarborProblemDrawer from './HarborProblemDrawer.svelte';
 	import HarborTide from './HarborTide.svelte';
@@ -98,6 +99,16 @@
 		tab = t;
 		limit = 40;
 		replaceState(tabHref(t), page.state);
+	}
+	// ---------- One request's story, from its address ----------
+	const told = $derived(data.asks.find((a) => String(a.id) === page.url.searchParams.get('ask')));
+	let shut = $state(0);
+	$effect(() => {
+		if (told) untrack(() => ((shut = 0), (tab = told.state === 'available' ? 'arrived' : told.state === 'turned_down' ? 'down' : 'now')));
+	});
+	function closeStory() {
+		shut = told?.id ?? 0;
+		void goto(tabHref(tab), { reset: false, replace: true });
 	}
 	const slide = (id: number) => (gliding.keys.includes(`ask-${id}`) ? `tide-ask-${id}` : '');
 	const story = (a: Ask) => to(`/requests?ask=${a.id}`);
@@ -183,6 +194,7 @@
 	{/if}
 </section>
 
+{#if told && told.id !== shut}{#key told.id}<HarborAskStory ask={told} card={cardOf.get(told.id)} {now} {approver} onanswer={(yes) => data.answerSoon(told.id, yes)} onclose={closeStory} />{/key}{/if}
 <HarborProblemDrawer bind:problem={open} {fixes} />
 
 <style>

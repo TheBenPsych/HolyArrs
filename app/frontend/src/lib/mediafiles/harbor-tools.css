@@ -1,0 +1,36 @@
+/* Harbor (redesign 4, batch 8): the Library's tool pages (Stats, Import,
+   Rename, Leaving soon, Held, Turned down, Video codecs) in the tide look:
+   plain panels, one line between rows, words in sentence case. Only the look;
+   LibraryToolPage.svelte keeps the layout. */
+.tp[data-tool][data-tool] { gap: 16px; }
+:is(.tp[data-tool][data-tool], .ht) .tp-gap { display: none; }
+:is(.tp[data-tool][data-tool], .ht) .tp-cap { display: flex; align-items: center; gap: 2px; min-width: 0; height: 42px; padding: 0; border: 0; border-radius: var(--r-b); background: var(--surface-2); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; }
+:is(.tp[data-tool][data-tool], .ht) .tp-cap :is(.ui-btn, .trigger.button, select) { height: 42px; min-height: 42px; border-radius: var(--r-b); font: 500 var(--fs-2)/1.1 var(--font-ui); }
+:is(.tp[data-tool][data-tool], .ht) .tp-cap select { min-width: 0; max-width: 100%; padding: 0 30px 0 14px; border: 0; background-color: transparent; color: var(--text); cursor: pointer; }
+:is(.tp[data-tool][data-tool], .ht) .tp-cap .ui-btn.secondary { border: 0; background: none; box-shadow: none; }
+:is(.tp[data-tool][data-tool], .ht) .tp-cap select:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.ht .tp-cap .tp-lab { padding: 0 0 0 14px; color: var(--text-muted); font: 400 var(--fs-2)/1 var(--font-ui); white-space: nowrap; }
+.ht .tp-cap .tp-val { padding: 0 14px; color: var(--text-muted); font: 400 var(--fs-2)/1 var(--font-ui); white-space: nowrap; }
+:is(.tp[data-tool][data-tool], .ht) .tp-cap.switch-list { padding: 3px; }
+:is(.tp[data-tool][data-tool], .ht) .tp-cap.switch-list a { height: 36px; border-radius: var(--r-s); font: 400 var(--fs-2)/1.1 var(--font-ui); box-shadow: none; }
+:is(.tp[data-tool][data-tool], .ht) .tp-cap.switch-list a[aria-current='page'] { background: var(--accent-fill); color: var(--accent-ink); font-weight: 500; }
+.tp[data-tool][data-tool] .tp-sheet { border-radius: var(--r-c); background: var(--surface-1); box-shadow: none; }
+.tp[data-tool][data-tool] .tp-sheet::before { content: none; }
+.tp[data-tool][data-tool] .tp-pad { padding: 18px 22px; }
+.tp[data-tool][data-tool] :is(.tp-sheet > h2, .h2, .fh) { margin-top: 0; color: var(--text); font: 500 var(--fs-4)/1.3 var(--font-ui); letter-spacing: 0; }
+.tp[data-tool][data-tool] .tp-table th { background: none; color: var(--text-muted); font: 400 var(--fs-2)/1 var(--font-ui); letter-spacing: 0; text-transform: none; }
+.tp[data-tool][data-tool] :is(.tp-table a, .name) { font-weight: 500; }
+.tp[data-tool][data-tool] .tp-msg { padding: 12px 18px; border-radius: var(--r-b); background: var(--surface-1); box-shadow: none; color: var(--text-muted); font: 400 var(--fs-2)/1.45 var(--font-ui); }
+.tp[data-tool][data-tool] .tp-msg.bad { background: var(--fail-soft); color: var(--text); }
+.tp[data-tool][data-tool] .tp-msg.bad svg { color: var(--fail-text); }
+.tp[data-tool][data-tool] .field { padding: 0; border: 0; background: none; box-shadow: none; }
+.tp[data-tool][data-tool] .field > label { font: 400 var(--fs-2)/1.4 var(--font-ui); color: var(--text-muted); }
+.tp[data-tool][data-tool] .field .input { height: 42px; border: 0; border-radius: var(--r-b); background-color: var(--surface-2); box-shadow: none; }
+.tp[data-tool][data-tool] .field .input:focus-visible { box-shadow: var(--focus-ring); }
+.tp[data-tool][data-tool] .pick .ui-btn { height: 42px; border-radius: var(--r-b); }
+@media (max-width: 767px) {
+	.ht .acts:has(.tp-cap) { width: 100%; }
+	.tp[data-tool][data-tool] .tp-pad { padding: 14px 16px; }
+}
+.ht .acts:has(.tp-cap) .dlfind { flex: 0 1 240px; min-width: 0; }
+@media (min-width: 1100px) { .ht .acts:has(.tp-cap) { flex-wrap: nowrap; } }

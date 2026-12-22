@@ -117,7 +117,8 @@ export const englishLine = (key: string): string | undefined => en[key];
 
 /** The line for `key` in the current language, with {name} filled from `vars`. */
 export function t(key: string, vars?: Record<string, string | number>): string {
-	const line = harborName(harborWord(key) ?? lang.words[key] ?? en[key] ?? key); // Harbor
+	const said = harborWord(key) ?? lang.words[key] ?? en[key] ?? key; // Harbor
+	const line = key.startsWith('health.support.') ? said : harborName(said); // Harbor: the thank-you page names who made HolyArrs
 	return vars ? line.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m)) : line;
 }
 

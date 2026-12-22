@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { HarborSection } from './nav.ts';
+import type { HarborSection } from './sidemenu.ts';
 import { harborSideMenu, moreGroups, rowOf, sideHere, sideTabs } from './sidemenu.ts';
 
 // What buildNav gives an owner (routes/(frame)/nav.ts), trimmed to the parts Harbor reads.

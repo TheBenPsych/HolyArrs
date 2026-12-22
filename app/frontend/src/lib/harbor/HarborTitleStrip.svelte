@@ -12,55 +12,35 @@
 	const shownStates = $derived([...new Set(blocks.map((b) => b.state))] as BlockState[]);
 </script>
 
-<section class="harbor-strip tone-{story.tone}" aria-label="Where this stands" data-testid="harbor-title-strip">
-	<p class="sentence"><span class="dot" aria-hidden="true"></span>{story.sentence}</p>
-	{#if story.facts.length}<p class="facts">{#each story.facts as f (f)}<span>{f}</span>{/each}</p>{/if}
+<section class="strip" aria-label="Where this stands" data-testid="harbor-title-strip">
+	<p class="say tone-{story.tone}">{story.sentence}</p>
+	{#if story.facts.length}<p class="small">{story.facts.join(', ')}</p>{/if}
 
 	{#if blocks.length}
-		<div class="seasons" data-testid="harbor-seasons">
-			<ul class="blocks" aria-label="Seasons">
+		<div data-testid="harbor-seasons">
+			<ul aria-label="Seasons">
 				{#each blocks as b (b.number)}
-					<li class="block {b.state}" title={b.label}><span class="n">{b.number}</span><span class="sr-only">{b.label}</span></li>
+					<li class={b.state} title={b.label}><span aria-hidden="true">{b.number}</span><span class="sr-only">{b.label}</span></li>
 				{/each}
 			</ul>
-			<p class="key">{#each shownStates as s (s)}<span class="k {s}"></span>{BLOCK_WORD[s]}{/each}</p>
+			<p class="key">{#each shownStates as s (s)}<i class={s}></i>{BLOCK_WORD[s]}{/each}</p>
 		</div>
 	{/if}
 </section>
 
 <style>
-	.harbor-strip {
-		--tone: var(--info);
-		display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; gap: 10px; margin: 0 0 18px; padding: 14px 18px;
-		border: 1px solid var(--line); border-inline-start: 4px solid var(--tone); border-radius: var(--r-c);
-		background: color-mix(in srgb, var(--tone) 7%, var(--surface-1));
-	}
-	.tone-landed { --tone: var(--ok); }
-	.tone-moving { --tone: var(--info); }
-	.tone-need { --tone: var(--accent); }
-	.tone-bad { --tone: var(--fail); }
-	.tone-quiet { --tone: var(--text-faint); }
-	.sentence { display: flex; align-items: baseline; gap: 10px; margin: 0; font: 600 var(--fs-4)/1.35 var(--font-display); color: var(--text); }
-	.dot { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--tone); transform: translateY(-1px); }
-	.facts { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding-inline-start: 20px; }
-	.facts span { padding: 3px 9px; border-radius: var(--r-b); background: var(--surface-2, var(--surface-1)); border: 1px solid var(--line); font: 600 var(--fs-1)/1.3 var(--font-ui); color: var(--text-muted); }
-
-	.seasons { display: grid; gap: 6px; padding-inline-start: 20px; }
-	.blocks { display: flex; flex-wrap: wrap; gap: 4px; margin: 0; padding: 0; list-style: none; }
-	.block { display: grid; place-items: center; min-width: 26px; height: 22px; padding: 0 4px; border-radius: var(--r-s); font: 600 var(--fs-1)/1 var(--font-ui); color: #fff; }
-	.block.complete, .k.complete { background: var(--ok); }
-	.block.gaps, .k.gaps { background: var(--accent); }
-	.block.coming, .k.coming { background: var(--wait); }
-	.block.unaired, .k.unaired { background: color-mix(in srgb, var(--text) 30%, transparent); }
-	.block.skipped, .k.skipped { background: transparent; border: 1.5px dashed color-mix(in srgb, var(--text) 35%, transparent); color: var(--text-muted); }
-	.key { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0; font: 500 var(--fs-1)/1 var(--font-ui); color: var(--text-faint); }
-	.k { width: 10px; height: 10px; border-radius: var(--r-s); margin-inline-start: 8px; }
-	.k:first-child { margin-inline-start: 0; }
-
-
-	@media (max-width: 767px) {
-		.harbor-strip { padding: 12px 14px; }
-		.sentence { font-size: var(--fs-3); }
-		.facts, .seasons { padding-inline-start: 0; }
-	}
+	.strip { display: grid; gap: 4px; min-width: 0; margin: 0 0 20px; font-family: var(--font-ui); }
+	.say { max-width: 60ch; margin: 0; color: var(--text); font: 400 var(--fs-4)/1.4 var(--font-ui); text-wrap: pretty; }
+	.tone-bad { color: var(--fail-text); }
+	.small, .key { margin: 0; color: var(--text-muted); font: 400 var(--fs-2)/1.5 var(--font-ui); }
+	ul { display: flex; flex-wrap: wrap; gap: 5px; margin: 10px 0 6px; padding: 0; list-style: none; }
+	li { display: grid; place-items: center; min-width: 32px; height: 28px; padding: 0 6px; border-radius: var(--r-s); background: var(--surface-2); color: var(--text-muted); font: 500 var(--fs-2)/1 var(--font-ui); }
+	.complete { background: var(--accent-soft); color: var(--accent-text); }
+	.gaps { background: var(--wait-soft); color: var(--wait-text); }
+	.skipped { opacity: 0.6; }
+	.key { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
+	i { width: 10px; height: 10px; border-radius: var(--r-s); background: var(--surface-3); }
+	i:not(:first-child) { margin-inline-start: 9px; }
+	i.complete { background: var(--accent); }
+	i.gaps { background: var(--wait); }
 </style>

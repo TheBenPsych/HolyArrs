@@ -11,6 +11,7 @@
 	import { api as client } from '#lib/core/api.ts';
 	import HarborMangaSites from './HarborMangaSites.svelte';
 	import HarborTide from './HarborTide.svelte';
+	import HarborTitle from './HarborTitle.svelte';
 	import { leftCount, leftGroups, queueLine, seriesLine, type MangaQueue, type MangaView } from './manga.ts';
 
 	let view = $state<MangaView | null>(null);
@@ -56,13 +57,9 @@
 </script>
 
 <section class="ms" data-testid="harbor-manga">
-	<header class="hb-head">
-		<div>
-			<h1>Manga sites and files</h1>
-			<p>Harbor keeps one copy of each chapter, the official one first, and names them in order.</p>
-		</div>
-		{#if view?.on}<button type="button" class="hb-btn" onclick={tidyNow} disabled={busy} data-testid="harbor-manga-tidy"><Icon name="refresh" size={17} />{busy ? 'Tidying…' : 'Tidy now'}</button>{/if}
-	</header>
+	<HarborTitle title="Manga sites and files" sub="Harbor keeps one copy of each chapter, the official one first, and names them in order.">
+		{#snippet actions()}{#if view?.on}<button type="button" class="hb-btn" onclick={tidyNow} disabled={busy} data-testid="harbor-manga-tidy"><Icon name="refresh" size={17} />{busy ? 'Tidying…' : 'Tidy now'}</button>{/if}{/snippet}
+	</HarborTitle>
 
 	{#if failed}
 		<div class="hb-empty"><b>Harbor could not read the manga shelf</b>Try again in a minute.</div>
@@ -107,6 +104,7 @@
 </section>
 
 <style>
+	.ms > :global(.ht) { margin-bottom: 20px; }
 	.ms { display: grid; min-width: 0; padding-bottom: 64px; font-family: var(--font-ui); color: var(--text); }
 	.hb-note { margin-bottom: 12px; }
 	.hb-row.top { align-items: flex-start; }

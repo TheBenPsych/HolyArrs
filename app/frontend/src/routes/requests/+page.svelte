@@ -456,8 +456,8 @@
 		isNew: (id) => fresh.has(id),
 		get reports() { return session.can('manage_library') ? inbox.reports : -1; }
 	};
-	// Harbor: the new Requests page (redesign 3, part 3). HolyArrs's own page stays for one request's story (?ask=) and ?old=1.
-	const harborNew = $derived(!harborPage.url.searchParams.has('ask') && !harborPage.url.searchParams.has('old'));
+	// Harbor: the new Requests page (redesign 3, part 3). HolyArrs's own page stays at ?old=1.
+	const harborNew = $derived(!harborPage.url.searchParams.has('old'));
 </script>
 
 <svelte:head><title>{t('requests.page.title')}</title></svelte:head>

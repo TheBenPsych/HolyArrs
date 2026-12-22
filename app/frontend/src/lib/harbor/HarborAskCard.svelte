@@ -7,7 +7,7 @@
 	import { onMount } from 'svelte';
 	import Icon from '#lib/ui/Icon.svelte';
 	import { api } from '#lib/core/api.ts';
-	import { to } from '#lib/core/paths.ts';
+	import { detailPath, to } from '#lib/core/paths.ts';
 	import type { Ask } from '#lib/core/types.ts';
 	import HarborTide from './HarborTide.svelte';
 	import type { ApproveHow } from './board-data.svelte.ts';
@@ -41,6 +41,8 @@
 		if (d && new Date(d) > now) return `Not out to watch at home until ${dayWords(d, now)}. It waits, then comes in by itself.`;
 		return ask.step?.kind === 'not_out' ? 'Not out yet. It waits, then comes in by itself.' : '';
 	});
+	/** The title's own page: in your Library, else as Discover shows it. Music has none, so it opens the request's story. */
+	const page = $derived(to(ask.title_id ? `/library/${ask.title_id}` : kind !== 'artist' && ask.tmdb_id ? detailPath(kind, ask.tmdb_id) : `/requests?ask=${ask.id}`));
 	const who = $derived(ask.asked_by?.name || 'Someone');
 	const placeName = (f: { label: string; path: string }) => f.label || f.path.split('/').filter(Boolean).at(-1) || f.path;
 
@@ -65,9 +67,9 @@
 </script>
 
 <article class="rq" id="ask-{ask.id}" data-testid="request-card">
-	<a class="c" href={to(`/requests?ask=${ask.id}`)} tabindex="-1" aria-hidden="true"><HarborTide src={ask.poster} name={ask.name} width={118} move={slide} /></a>
+	<a class="c" href={page} tabindex="-1" aria-hidden="true"><HarborTide src={ask.poster} name={ask.name} width={118} move={slide} /></a>
 	<div class="t">
-		<a class="n" href={to(`/requests?ask=${ask.id}`)}>{ask.name}{#if ask.season_words || ask.album_words}{' '}<span>{ask.season_words || ask.album_words}</span>{/if}</a>
+		<a class="n" href={page}>{ask.name}{#if ask.season_words || ask.album_words}{' '}<span>{ask.season_words || ask.album_words}</span>{/if}</a>
 		<small>{who} asked {ago(ask.asked_at, now)}</small>
 		<ul>
 			{#if size > 0}<li><Icon name="download" size={17} /><span>About {bytesWords(size)}{ruleName ? ` in ${ruleName}` : ''}</span></li>{/if}
@@ -120,5 +122,7 @@
 	.seas small { margin: 0; font-size: var(--fs-1); }
 	.seas button[aria-pressed='true'] { background: var(--accent-soft); color: var(--text); }
 	.chg select:focus-visible, .seas button:focus-visible, .n:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+	/* A tablet, one card a line: the buttons end the words' column. */
+	@media (min-width: 768px) and (max-width: 940px) { .acts { grid-column: 2; justify-content: flex-end; } .acts .hb-btn { flex: none; } }
 	@media (max-width: 767px) { .rq { grid-template-columns: 92px minmax(0, 1fr); gap: 14px; padding: 14px; } }
 </style>

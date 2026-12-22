@@ -1,4 +1,5 @@
 <script lang="ts">
+	import '../harbor-door.css'; // Harbor
 	import { t } from '#lib/core/i18n/i18n.svelte.ts';
 	import { SetupBar, firstOpen, stepsFor, phaseOf, phasesFor, stepFromName, resumeStep, nextStep, prevStep, type Phase, type Plan, type Step } from '#lib/setup/index.ts';
 	import { LinkServers, type Library, type ServerKind } from '#lib/setup/index.ts';

@@ -24,6 +24,10 @@ export const HARBOR_WORDS: Record<string, string> = {
 	'mediafiles.select.searchNow': 'Look for missing',
 	'music.chooseARelease': 'Choose a copy',
 	'music.chooseAReleaseFor': 'Choose a copy of {name}',
+	// The people who made HolyArrs are thanked by their own name (batch 8).
+	'health.support.heading': 'Harbor is built on HolyArrs, made by one person, in the open.',
+	'health.support.p1': "From Luis, who made it: “I started HolyArrs because I was tired of running six apps to do one job. Now it's one app that finds, downloads, subtitles and files your shows and movies, and it's free for everyone who runs it.”",
+	'health.support.p2': 'Behind every install is a metadata server Luis runs and pays for each month. It fills in your posters, trailers and details in Harbor too.',
 	// Settings page names that say what the page is for (redesign 4, batch 7).
 	'core.settings.libraryFolders.about': 'Where movies, shows and music are kept',
 	'core.settings.naming.label': 'File names',

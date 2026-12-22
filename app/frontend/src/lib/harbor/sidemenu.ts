@@ -9,7 +9,26 @@
 // kept as a small tab on the row it belongs to, so nothing is lost.
 // Pure, so it is testable without a browser.
 
-import type { HarborItem, HarborSection } from './nav.ts';
+
+/** The parts of a sidebar row Harbor reads. Matches NavItem in routes/(frame)/nav.ts. */
+export interface HarborItem {
+	href: string;
+	label: string;
+	icon: string;
+	need: string | null;
+	also?: string[];
+	badge?: number;
+	badgeLabel?: string;
+	ring?: number;
+	dot?: boolean;
+}
+
+/** The parts of a sidebar section Harbor reads. Matches NavSection in routes/(frame)/nav.ts. */
+export interface HarborSection<I extends HarborItem = HarborItem> {
+	id: string;
+	label: string | null;
+	items: I[];
+}
 
 export type RowId =
 	| 'home' | 'discover' | 'requests' | 'calendar'
@@ -96,7 +115,7 @@ export function rowOf(path: string, search: Pick<URLSearchParams, 'get'> = new U
 
 /**
  * harborSideMenu builds the grouped menu from HolyArrs's sections (the
- * output of buildNav, before harborNav). manager: may manage the Library.
+ * output of buildNav). manager: may manage the Library.
  */
 export function harborSideMenu(sections: HarborSection[], opts: { manager: boolean; towerDot?: 'red' | 'amber' | 'green'; issues?: number }): SideMenu {
 	const items = sections.flatMap((s) => s.items);

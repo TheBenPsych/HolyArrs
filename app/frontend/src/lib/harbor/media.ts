@@ -119,11 +119,6 @@ export function clock(seconds: number): string {
 	return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 }
 
-/** Book number in a series: "1", "2.5". */
-export function seriesNumber(n: number | null): string {
-	return n === null || n === undefined ? '' : String(n);
-}
-
 /** The words under a copy: "1.2 GB · AudioBook Bay · 14 sharing". */
 export function copyLine(c: BookCopy): string {
 	const bits = [sizeWords(c.size)];
@@ -149,20 +144,6 @@ export function gridCells(g: MangaGrid, readingAt: number | null): GridCell[] {
 	const cells: GridCell[] = g.chapters.map((c) => ({ label: c.label, kind: c.main ? 'main' : 'gap', reading: readingAt !== null && Math.floor(c.number) === Math.floor(readingAt), number: c.number, source: c.source, isNew: c.new }));
 	for (const m of g.missing) cells.push({ label: m, kind: 'missing', reading: false, number: Number(m) });
 	return cells.sort((a, b) => a.number - b.number);
-}
-
-/** "208 of 211 chapters are here." */
-export function gridLine(g: MangaGrid): string {
-	const here = g.chapters.length;
-	const of = Math.max(g.total ?? 0, here + g.missing.length);
-	const main = g.sources.find((s) => s.main)?.source;
-	const others = g.sources.filter((s) => !s.main);
-	let line = of > here ? `${here.toLocaleString('en-US')} of ${of.toLocaleString('en-US')} chapters are here.` : `${here.toLocaleString('en-US')} ${here === 1 ? 'chapter is' : 'chapters are'} here.`;
-	if (main && others.length) {
-		const n = others.reduce((a, s) => a + s.chapters, 0);
-		line += ` ${n === 1 ? '1 chapter' : `${n} chapters`} missing on ${main} came from ${others.map((s) => s.source).join(' and ')}.`;
-	}
-	return line;
 }
 
 /** Practice score (fixer pick 1): what Harbor would have picked next to what the old apps picked. */

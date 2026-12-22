@@ -39,6 +39,7 @@
 	.day { overflow: hidden; }
 	/* The line scrolls sideways on narrow screens instead of squeezing the names together. */
 	.scroll { overflow-x: auto; margin: 0 -20px; padding: 0 20px; scrollbar-width: none; }
+	@media (max-width: 1100px) { .scroll { mask-image: linear-gradient(to left, transparent, black 56px); } }
 	.track { position: relative; min-width: 920px; height: 150px; margin: 0 50px 0 4px; }
 	.rail { position: absolute; inset: 62px 0 auto; height: 6px; border-radius: var(--r-s); background: var(--surface-3); overflow: hidden; }
 	.rail i { display: block; height: 100%; background: var(--accent); }
