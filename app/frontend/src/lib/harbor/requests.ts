@@ -75,10 +75,16 @@ export interface StoryStop {
 
 /** One request told from the start: who asked, who said yes or no, then where it is now. */
 export function storyOf(a: Pick<Ask, 'state' | 'step' | 'problem' | 'available_at' | 'asked_by' | 'asked_at' | 'people' | 'decided_by' | 'decided_at' | 'auto_approved' | 'note'>, card: BoardCard | undefined, now: Date): StoryStop[] {
-	const when = (iso?: string) => (iso ? (sameDay(new Date(iso), now) ? `today at ${clock(iso, now)}` : new Date(iso).toLocaleDateString('en-US', { month: 'long', day: 'numeric' })) : '');
+	const before = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
+	const when = (iso?: string) => {
+		if (!iso) return '';
+		const d = new Date(iso);
+		if (sameDay(d, now)) return `today at ${clock(iso, now)}`;
+		return sameDay(d, before) ? 'yesterday' : d.toLocaleDateString('en-US', { month: 'long', day: 'numeric' });
+	};
 	const others = [...new Set((a.people ?? []).filter((p) => p.id !== a.asked_by?.id).map((p) => p.name))];
 	const also = others.length ? `. ${new Intl.ListFormat('en-US').format(others)} ${others.length === 1 ? 'wants' : 'want'} it too` : '';
-	const asked: StoryStop = { name: `${a.asked_by?.name || 'Someone'} asked`, sub: `${when(a.asked_at)}${also}`.replace(/^t/, 'T'), at: 'done' };
+	const asked: StoryStop = { name: `${a.asked_by?.name || 'Someone'} asked`, sub: `${when(a.asked_at)}${also}`.replace(/^[ty]/, (c) => c.toUpperCase()), at: 'done' };
 	const by = [a.decided_by?.name, when(a.decided_at)].filter(Boolean).join(', ');
 	if (a.state === 'asked') return [asked, { name: 'Waiting for a yes', sub: '', at: 'here' }];
 	if (a.state === 'turned_down') return [asked, { name: 'Turned down', sub: a.note ? `${by}: ${a.note}` : by, at: 'bad' }];

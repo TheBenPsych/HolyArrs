@@ -58,6 +58,9 @@ describe('the story of one request', () => {
 			{ name: 'Waiting for a yes', sub: '', at: 'here' }
 		]);
 	});
+	it('says yesterday instead of a date', () => {
+		expect(storyOf(one({ asked_at: '2026-12-20T22:00:00', people: [] }), undefined, at)[0].sub).toBe('Yesterday');
+	});
 	it('says who turned it down and why', () => {
 		expect(storyOf(one({ state: 'turned_down', decided_by: { id: 1, name: 'Ben' }, decided_at: '2026-12-17T10:00:00', note: 'We have it' }), undefined, at)[1]).toMatchObject({ name: 'Turned down', sub: 'Ben, December 17: We have it', at: 'bad' });
 	});
