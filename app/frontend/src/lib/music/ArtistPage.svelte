@@ -3,6 +3,7 @@
 	import { serverWords } from '#lib/core/i18n/server-words.ts';
 	import { t } from '#lib/core/i18n/i18n.svelte.ts';
 	import '#lib/ui/title-page.css';
+	import { titleStory } from '#lib/harbor/index.ts'; // Harbor
 	import LoadError from '#lib/ui/LoadError.svelte';
 	import TitleSection from '#lib/ui/TitleSection.svelte';
 	import { audienceStatus } from '#lib/ui/title-status.ts';
@@ -64,7 +65,8 @@
 		failed: artist?.failed ?? 0,
 		onSearch: () => void searchMissing(),
 		onRefresh: () => void refreshNow(),
-		onAsk: session.can('ask') ? askMore : undefined
+		onAsk: session.can('ask') ? askMore : undefined,
+		story: titleStory(title) // Harbor
 	});
 
 	// The hero's Get missing and the ⋯ menu's Search now: one search for every missing track.

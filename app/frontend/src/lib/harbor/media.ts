@@ -87,12 +87,13 @@ export type MangaComing = { title: string; chapter: string; date: string; usual:
 export type BookDate = { date: string; name: string; author: string; format: string; here: boolean };
 
 /** Which chip a book falls under. */
-export type BookChip = 'all' | 'ebooks' | 'audiobooks' | 'both' | 'asked';
+export type BookChip = 'all' | 'ebooks' | 'audiobooks' | 'both' | 'missing' | 'asked';
 
 export function bookMatches(b: BookEntry, chip: BookChip, q: string): boolean {
 	if (chip === 'ebooks' && !b.ebook) return false;
 	if (chip === 'audiobooks' && !b.audiobook) return false;
 	if (chip === 'both' && !(b.ebook && b.audiobook)) return false;
+	if (chip === 'missing' && b.flag !== 'missing') return false;
 	if (chip === 'asked') return false;
 	const s = q.trim().toLowerCase();
 	return !s || b.name.toLowerCase().includes(s) || b.author.toLowerCase().includes(s) || b.series.toLowerCase().includes(s);

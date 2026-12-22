@@ -139,9 +139,14 @@ export function titleStory(t: TitleView): TitleStory {
 	}
 	if (t.kind === 'artist' && t.artist) {
 		const a = t.artist;
-		if (a.in_library >= a.tracks && a.tracks > 0) return { tone: 'landed', sentence: `All ${plural(a.tracks, 'song')} from ${plural(a.included, 'album')} are on Glowfin.`, facts };
+		const have = `${a.in_library.toLocaleString('en-US')} of ${plural(a.tracks, 'song')} are on Glowfin`;
+		if (gb(t.size_bytes)) facts.unshift(gb(t.size_bytes));
+		if (a.next_release) facts.unshift(`next album ${short(a.next_release)}`);
+		if (!a.tracks) return { tone: 'quiet', sentence: 'Harbor is still reading their list of albums.', facts };
+		if ((a.downloading ?? 0) > 0) return { tone: 'moving', sentence: `${plural(a.downloading ?? 0, 'song')} coming in now. ${have}.`, facts };
+		if (a.in_library >= a.tracks) return { tone: 'landed', sentence: `All ${plural(a.tracks, 'song')} from ${plural(a.included, 'album')} are on Glowfin.`, facts };
 		if (a.in_library === 0) return { tone: t.keep_up_to_date ? 'need' : 'quiet', sentence: t.keep_up_to_date ? `No songs on Glowfin yet. Harbor is looking for ${plural(a.tracks, 'song')}.` : 'No songs on Glowfin, and Harbor is not following this artist.', facts };
-		return { tone: t.keep_up_to_date ? 'need' : 'quiet', sentence: `${a.in_library} of ${plural(a.tracks, 'song')} are on Glowfin.`, facts };
+		return { tone: t.keep_up_to_date ? 'need' : 'quiet', sentence: `${have}${t.keep_up_to_date && a.missing ? `, ${a.missing.toLocaleString('en-US')} missing` : ''}.${t.keep_up_to_date ? '' : ' Harbor is not following this artist.'}`, facts };
 	}
 	const states = t.slots.map((s) => s.state);
 	const dl = t.slots.find((s) => s.download?.active);

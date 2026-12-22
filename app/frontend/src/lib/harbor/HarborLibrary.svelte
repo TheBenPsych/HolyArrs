@@ -188,7 +188,7 @@
 		{ kind: 'separator' },
 		...moreItems
 	]);
-	const addHref = $derived(kind === 'manga' ? to('/library/manga') : kind === 'artist' ? to('/discover?kind=music') : to(kind === 'movie' || kind === 'show' || kind === 'anime' ? `/discover?kind=${kind}` : '/discover'));
+	const addHref = $derived(kind === 'manga' ? to('/discover?kind=manga') : kind === 'artist' ? to('/discover?kind=music') : to(kind === 'movie' || kind === 'show' || kind === 'anime' ? `/discover?kind=${kind}` : '/discover'));
 
 	// The A to Z jump bar: sorts A to Z if needed, then goes to the first title of that letter.
 	async function jump(letter: string) {

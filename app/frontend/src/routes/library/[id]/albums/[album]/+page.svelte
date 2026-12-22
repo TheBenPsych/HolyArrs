@@ -1,43 +1,35 @@
 <script lang="ts">
 	import { serverWords } from '#lib/core/i18n/server-words.ts';
 	import '#lib/ui/title-page.css';
+	import '#lib/harbor/harbor-title.css'; // Harbor
+	import '#lib/harbor/harbor-music.css'; // Harbor
+	import { albumSay, albumTide, HarborAlbumWall, HarborTitleTabs, HarborTop } from '#lib/harbor/index.ts'; // Harbor
 	import PageLoader from '#lib/ui/PageLoader.svelte';
 	import Button from '#lib/ui/Button.svelte';
 	import IconButton from '#lib/ui/IconButton.svelte';
 	import { TitleEmpty as EmptyState } from '#lib/mediafiles/index.ts';
-	import TitleHero from '#lib/ui/TitleHero.svelte';
-	import ActionButton from '#lib/ui/ActionButton.svelte';
 	import ActionMenu from '#lib/ui/ActionMenu.svelte';
 	import type { MenuItem } from '#lib/ui/Menu.svelte';
-	import TitleSection from '#lib/ui/TitleSection.svelte';
 	import Sheet from '#lib/ui/Sheet.svelte';
 	import Menu from '#lib/ui/Menu.svelte';
-	import StatusCard from '#lib/ui/StatusCard.svelte';
 	import StatusLabel from '#lib/ui/StatusLabel.svelte';
-	import PillButton from '#lib/ui/PillButton.svelte';
 	import RowIcon from '#lib/ui/RowIcon.svelte';
-	import TitleTabs from '#lib/ui/TitleTabs.svelte';
 	import { HistoryTimeline } from '#lib/downloads/index.ts';
 	import SettingsGroup from '#lib/ui/SettingsGroup.svelte';
 	import SettingRow from '#lib/ui/SettingRow.svelte';
 	import { pickTab, readTab, type TitleTab, type TitleTabItem } from '#lib/ui/title-tabs.ts';
 	import Icon from '#lib/ui/Icon.svelte';
-	import Shelf from '#lib/ui/Shelf.svelte';
-	import WideCard from '#lib/ui/WideCard.svelte';
-	import { audienceStatus } from '#lib/ui/title-status.ts';
 	import { SkTrackRow } from '#lib/ui/sk/index.ts';
 	import { HistoryLine as CompactRow, isRoutine, groupDownloads } from '#lib/downloads/index.ts';
-	import { crumbFor, RenamePreview, ShowDeleteDialog, ShowReleases } from '#lib/mediafiles/index.ts';
+	import { RenamePreview, ShowDeleteDialog, ShowReleases } from '#lib/mediafiles/index.ts';
 	import { albumCover, albumKind, albumStateOf, albumYear, pressingLabel, trackLength, noSongsLine, TRACK_REASK_MS, sleep, trackListView } from '#lib/music/index.ts';
 	import type { PressingView, TrackView } from '#lib/music/index.ts';
 	import { ReportSheet, hasFile } from '#lib/requests/index.ts';
 	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
-	import { tick } from 'svelte';
 	import { to } from '#lib/core/paths.ts';
 	import { api, message } from '#lib/core/api.ts';
 	import { tone } from '#lib/core/format.ts';
-	import { scrollToStart } from '#lib/core/motion.ts';
 	import { session } from '#lib/core/session.svelte.ts';
 	import { toasts } from '#lib/core/toasts.svelte.ts';
 	import type { AlbumSummary, EventPage, EventRecord, TitleView } from '#lib/core/types.ts';
@@ -182,23 +174,12 @@
 		return () => (live = false);
 	});
 	const more = $derived([...siblings].sort((x, y) => (y.release_date ?? '').localeCompare(x.release_date ?? '')).slice(0, 18));
-	// The cover, once known to load; else the artist's picture fills the frame.
-	let coverOk = $state(false);
-	$effect(() => {
-		const id = album?.id;
-		coverOk = false;
-		if (!id || typeof Image === 'undefined') return;
-		const img = new Image();
-		img.onload = () => album?.id === id && (coverOk = true);
-		img.src = albumCover(id);
-	});
 	const totalLength = $derived.by(() => {
 		const ms = (tracks ?? []).reduce((n, t) => n + (t.length_ms ?? 0), 0);
 		if (!ms) return '';
 		const m = Math.round(ms / 60000);
 		return m >= 60 ? tr('library.album.hrMin', { h: Math.floor(m / 60), m: m % 60 }) : tr('shows.sheet.minutes', { n: m });
 	});
-	const audience = $derived(audienceStatus(album && album.in_library > 0 && !album.missing ? 'in_library' : 'missing', staff ? 'staff' : 'member', { tracked: true, titleKind: 'artist' }));
 	const heroItems = $derived<MenuItem[]>([
 		{ label: tr('mediafiles.releaseSheet.choose'), icon: 'list', onselect: () => search(false), disabled: busy === 'list' || !album?.included },
 		{ kind: 'separator' },
@@ -217,12 +198,6 @@
 	let albumTab = $state<TitleTab>(typeof location !== 'undefined' ? (readTab(location.search) ?? 'library') : 'library');
 	const tabNow = $derived(pickTab(albumTab, staff ? ['library', 'history', 'settings'] : ['library'], 'library'));
 	const albumTabs = $derived<TitleTabItem[]>([{ v: 'library', label: tr('music.library') }, { v: 'history', label: tr('music.history') }, { v: 'settings', label: tr('music.settings') }]);
-	function toLibrary() {
-		albumTab = 'library';
-		void tick().then(() => scrollToStart(document.getElementById('album-library')));
-	}
-	// The four states of the status card, as on a movie or an artist.
-	const libKind = $derived<'have' | 'downloading' | 'failed' | 'missing'>(album?.state === 'downloading' ? 'downloading' : album?.state === 'failed' ? 'failed' : album && album.in_library > 0 ? 'have' : 'missing');
 	const labelTone = (s = '') => (['have', 'imported', 'in_library', 'kept'].includes(s) ? 'have' : ['downloading', 'importing', 'searching'].includes(s) ? 'downloading' : s === 'failed' ? 'failed' : 'missing');
 
 	// Search now lets HolyArrs pick; Choose a release lists every Release.
@@ -310,62 +285,38 @@
 <PageLoader loading={!album} label={tr('library.album.loading')}>
 {#if album}
 	{@const st = albumStateOf(album)}
+	{@const say = albumSay(album)}
 	<div class="tp">
-		<TitleHero
-			title={album.name}
-			cover={coverOk ? albumCover(album.id) : null}
-			poster={coverOk ? null : artist?.artwork[0]}
-			square
-			crumbIcon="music"
-			breadcrumb={[{ href: to(crumbFor('artist').path), label: crumbFor('artist').label }, { href: to(`/library/${titleId}`), label: artist?.name ?? tr('mediafiles.kindCap.artist') }, { href: to(`/library/${titleId}/albums/${albumId}`), label: album.name }]}
-			meta={[albumYear(album.release_date), albumKind(album), tracks?.length ? tr('mediafiles.unit.track.' + (tracks.length === 1 ? 'one' : 'other'), { n: tracks.length }) : '', totalLength].filter(Boolean)}
-			status={audience.kind}
-			statusLabel={staff ? st.label : audience.label}
-			description={album.disambiguation}
-		>
-			{#snippet byline()}
-				{#if artist}<a class="artist-link" href={to(`/library/${titleId}`)}>{artist.name}</a>{/if}
-				{#if album!.dropped}<span>{tr('library.album.noLongerListed')}</span>{/if}
-			{/snippet}
-			{#snippet actions()}
-				{#if staff}
-					<!-- Like a movie or an artist: Get missing while tracks are missing, Include for a left-out album, a quiet In Library when there is nothing to do. -->
-					{#if !album!.included}
-						<ActionButton icon="plus" label={tr('music.include')} caption={tr('music.include')} primary disabled={busy === 'include'} onclick={include} data-testid="hero-library" />
-					{:else if album!.missing > 0 || album!.state === 'better_wanted'}
-						<ActionButton icon="search" label={st.label} caption={album!.state === 'better_wanted' && !album!.missing ? tr('shows.search.better') : tr('discover.titlePage.getMissing')} primary disabled={busy === 'search'} onclick={() => search(true)} data-testid="hero-library" />
-					{:else}
-						<ActionButton icon="check" label={tr('shows.page.goLibrary')} caption={tr('shows.page.inLibraryCaption')} onclick={toLibrary} data-testid="hero-library" />
-					{/if}
-					<ActionMenu label={tr('shows.page.moreActions')} caption={tr('shows.page.more')} icon="more" items={moreItems} />
-				{:else if mayReport}
-					<ActionMenu label={tr('shows.page.moreActions')} caption={tr('shows.page.more')} icon="more" items={moreItems} />
+		<!-- Harbor: the same top as every page about one thing (lib/harbor/HarborTop). -->
+		{#snippet under()}{#if artist}<p class="by-artist"><a href={to(`/library/${titleId}`)}>{artist.name}</a>{#if album!.dropped}<span>{tr('library.album.noLongerListed')}</span>{/if}</p>{/if}{/snippet}
+		{#snippet does()}
+			{#if staff}
+				{#if !album!.included}<button type="button" class="hb-btn y" disabled={busy === 'include'} onclick={include} data-testid="album-include"><Icon name="plus" size={17} />Get this album</button>
+				{:else}
+					{#if album!.missing > 0 || album!.state === 'better_wanted'}<button type="button" class="hb-btn y" disabled={busy === 'search'} onclick={() => search(true)} data-testid="hero-library"><Icon name="search" size={17} />{album!.missing ? (album!.in_library ? 'Get the missing songs' : 'Look for it now') : 'Find a better copy'}</button>{/if}
+					<button type="button" class="hb-btn" disabled={busy === 'list'} onclick={() => search(false)} data-testid="album-choose"><Icon name="list" size={17} />Choose a copy</button>
 				{/if}
-			{/snippet}
-		</TitleHero>
+			{/if}
+			{#if moreItems.length}<ActionMenu label={tr('shows.page.moreActions')} caption={tr('shows.page.more')} icon="more" items={moreItems} />{/if}
+		{/snippet}
+		<HarborTop
+			testid="harbor-album-top" name={album.name} row="music" square cover={albumCover(album.id)} tide={albumTide(album)} {under}
+			crumbs={[{ href: to('/library?kind=artist'), label: 'Music' }, { href: to(`/library/${titleId}`), label: artist?.name ?? tr('mediafiles.kindCap.artist') }]}
+			line={[albumKind(album).toLowerCase().replaceAll(' · ', ', '), albumYear(album.release_date), tracks?.length ? `${tracks.length} ${tracks.length === 1 ? 'song' : 'songs'}` : '', totalLength].filter(Boolean).join(', ')}
+			tagline={album.disambiguation} sentence={say.sentence} tone={say.tone} actions={does}
+		/>
+		<span class="sr-only" data-testid="album-state">{st.label}</span>
 
-		{#if staff}<TitleTabs tabs={albumTabs} value={tabNow} onchange={(v) => (albumTab = v)} fallback="library" testid="album-tabs" />{/if}
-		<div class="alb">
+		{#if staff}<HarborTitleTabs tabs={albumTabs} value={tabNow} kind="album" fallback="library" onchange={(v) => (albumTab = v as TitleTab)} />{/if}
+		<div class="alb harbor-songs harbor-lib">
 		{#if tabNow === 'library'}
-		{#if staff}
-			<div id="album-library">
-			<StatusCard kind={libKind} title={tr('library.album.haveOf', { have: album.in_library, total: album.tracks })} sub={libKind === 'have' ? undefined : st.label}>
-				<span class="sr-only" data-testid="album-state">{st.label}</span>
-				{#snippet actions()}
-					{#if !album!.included}<PillButton primary icon="plus" disabled={busy === 'include'} onclick={include} data-testid="album-include">{tr('music.include')}</PillButton>
-					{:else}<PillButton icon="grid" disabled={busy === 'list'} onclick={() => search(false)} data-testid="album-choose">{tr('mediafiles.releaseSheet.choose')}</PillButton>{/if}
-				{/snippet}
-			</StatusCard>
-			</div>
-		{/if}
-		<TitleSection id="h-tracks" title={tr('library.album.tracks')} primary>
+		<section aria-label={tr('library.album.tracks')}>
 			{#if !tracks?.length && album.included && trackListView(0, askingSongs || tracks === null) === 'skeleton'}
 				<ol class="tracks" aria-busy="true" aria-label={tr('library.album.loadingTracks')}>{#each Array.from({ length: 8 }, (_, i) => i) as i (i)}<li><SkTrackRow height={52} /></li>{/each}</ol>
 			{:else if !tracks?.length}
 				<p class="small muted">{album.included ? noSongsLine() : tr('library.album.leftOut')}</p>
 				{#if staff && album.included}<Button icon="refresh" busy={busy === 'refresh'} disabled={busy === 'refresh'} onclick={refresh} data-testid="album-refresh">{tr('music.refreshDetails')}</Button>{/if}
 			{:else}
-				{@const allOk = tracks.every((x) => x.slots.length > 0 && x.slots.every((sl) => tone(sl.state) === 'ok'))}
 				<ol class="tracks">
 					{#each tracks as t (t.id)}
 						{@const here = t.slots.some((sl) => tone(sl.state) === 'ok')}
@@ -375,7 +326,7 @@
 							<span class="trk-len">{trackLength(t.length_ms)}</span>
 							{#if staff}
 								<span class="trk-st">
-									{#each allOk ? [] : t.slots as sl (sl.id)}
+									{#each t.slots.filter((x) => tone(x.state) !== 'ok') as sl (sl.id)}<!-- Harbor: only songs that are not here say so. -->
 										<span data-testid="track-state"><StatusLabel tone={labelTone(sl.state)}>{t.slots.length > 1 ? `${sl.version}: ` : ''}{serverWords(sl.state_label)}</StatusLabel></span>
 									{/each}
 								</span>
@@ -387,7 +338,7 @@
 					{/each}
 				</ol>
 			{/if}
-		</TitleSection>
+		</section>
 		{:else if tabNow === 'history' && artist}
 			<div data-testid="album-history"><HistoryTimeline events={history} title={artist} /></div>
 		{:else if tabNow === 'settings'}
@@ -415,13 +366,8 @@
 		</div>
 
 		{#if more.length}
-			<Shelf title={tr('library.album.moreBy', { name: artist?.name ?? tr('library.album.theArtist') })} item="var(--title-item)" anchor="title-similar" placeholder="wide" lines={1}>
-				{#each more as a (a.id)}
-					<WideCard title={a.name} href={to(`/library/${titleId}/albums/${a.id}`)} image={albumCover(a.id)} needsArt kind="artist" subtitle={[albumYear(a.release_date), albumKind(a)].filter(Boolean).join(' · ')} owned={a.in_library > 0 ? { state: a.missing ? 'partial' : 'available', label: a.missing ? tr('library.album.tracksHere', { have: a.in_library, total: a.tracks }) : tr('shows.list.inLibrary') } : null} />
-				{/each}
-			</Shelf>
+			<section><h2 class="hb-sect">{tr('library.album.moreBy', { name: artist?.name ?? tr('library.album.theArtist') })}</h2><HarborAlbumWall albums={more} href={(a) => to(`/library/${titleId}/albums/${a.id}`)} cover={albumCover} /></section>
 		{/if}
-
 		{#if staff}
 			<Sheet bind:open={listing} title={tr('mediafiles.releaseSheet.choose')} description={scope.label} size="lg">
 				{#if listing}<ShowReleases titleId={artist?.id ?? titleId} {scope} jobs={listJobs} music bare onclose={() => (listing = false)} onchange={load} />{/if}
@@ -450,10 +396,10 @@
 {/if}
 
 <style>
-	.artist-link { color: var(--text); font-weight: 600; }
-	.artist-link:hover { text-decoration: underline; text-underline-offset: 3px; }
-	#album-library { margin-bottom: 28px; }
-	.alb :global(#h-tracks) { font: 700 20px/1.2 var(--font-ui); letter-spacing: -.01em; margin-bottom: 12px; }
+	.by-artist { margin: 6px 0 0; font: 400 var(--fs-3)/1.4 var(--font-ui); }
+	.by-artist a { color: var(--accent-text); text-decoration: none; }
+	.by-artist a:hover { text-decoration: underline; text-underline-offset: 3px; }
+	.by-artist span { margin-inline-start: 10px; color: var(--text-muted); }
 	.tracks { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
 	.trk { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto auto 32px; align-items: center; gap: 12px; min-height: 46px; padding: 0 8px; border-radius: calc(8px * var(--radius-scale, 1)); font: 500 14px/1.2 var(--font-ui); }
 	.trk:hover { background: color-mix(in srgb, var(--text) 5%, transparent); }

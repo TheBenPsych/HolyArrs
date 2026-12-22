@@ -250,8 +250,8 @@
 		out.push(...s.notYet.slice(0, 5).map((r) => titleLine(r, 'Not yours yet')));
 		out.push(...s.people.slice(0, 2).map((r) => titleLine(r, 'People')));
 		for (const h of manga?.hits.slice(0, 3) ?? []) {
-			const href = to(`/library/manga?q=${encodeURIComponent(h.title)}`);
-			out.push({ key: `manga-${h.key}`, group: 'Manga', name: h.title, sub: `${hitLine(h)}${h.official ? ' Official release.' : ''}`, art: h.cover ? to(h.cover) : undefined, href, act: { label: 'Open in Manga', run: () => go(href) } });
+			const href = to(`/discover?kind=manga&q=${encodeURIComponent(h.title)}`);
+			out.push({ key: `manga-${h.key}`, group: 'Manga', name: h.title, sub: `${hitLine(h)}${h.official ? ' Official release.' : ''}`, art: h.cover ? to(h.cover) : undefined, href, act: { label: 'Open', run: () => go(href) } });
 		}
 		for (const j of jumpsFor(words, JUMPS)) {
 			const href = to(j.href);

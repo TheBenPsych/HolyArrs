@@ -1,19 +1,37 @@
-<!-- Harbor: who you follow (Ben 2026-11-30). Followed artists, authors and
-     manga get new albums, books and chapters by themselves; they show on Home
-     with Undo. Turning one off stops anything new coming in. -->
+<!-- Harbor: who you follow (Ben 2026-11-30; redrawn in redesign 4, batch 5).
+     Followed artists, authors and manga get new albums, books and chapters by
+     themselves; they show on Home with Undo. Turning one off stops anything
+     new coming in, and what is here stays. -->
 <script lang="ts">
-	import { onMount } from 'svelte';
+	import { onMount, untrack } from 'svelte';
+	import { page } from '$app/state';
 	import Icon from '#lib/ui/Icon.svelte';
 	import { api, message } from '#lib/core/api.ts';
 	import { to } from '#lib/core/paths.ts';
 	import { toasts } from '#lib/core/toasts.svelte.ts';
 	import type { FollowArtist, FollowAuthor, FollowingView } from './media.ts';
 	import HarborFollowNews from './HarborFollowNews.svelte';
+	import { pageHead } from './page-head.svelte.ts';
+
+	type Tab = 'artists' | 'authors' | 'manga';
+	const TABS: { id: Tab; name: string; row: 'music' | 'books' | 'manga' }[] = [
+		{ id: 'artists', name: 'Artists', row: 'music' },
+		{ id: 'authors', name: 'Authors', row: 'books' },
+		{ id: 'manga', name: 'Manga', row: 'manga' }
+	];
 
 	let view = $state<FollowingView | null>(null);
 	let failed = $state('');
 	let q = $state('');
-	let tab = $state<'artists' | 'authors' | 'manga'>('artists');
+	let limit = $state(200);
+	const tab = $derived(TABS.find((t) => t.id === page.url.searchParams.get('show')) ?? TABS[0]);
+
+	// It belongs to Music, Books and Manga alike: the side menu lights the one whose tab is open.
+	$effect(() => {
+		const r = tab.row;
+		untrack(() => ((pageHead.own = r), (pageHead.heads += 1)));
+		return () => untrack(() => ((pageHead.own = null), (pageHead.heads -= 1)));
+	});
 
 	async function load() {
 		failed = '';
@@ -25,11 +43,20 @@
 	}
 	onMount(() => void load());
 
-	const has = (name: string) => !q.trim() || name.toLowerCase().includes(q.trim().toLowerCase());
-	const sorted = <T extends { name: string; following: boolean }>(xs: T[]) => xs.filter((x) => has(x.name)).sort((a, b) => Number(b.following) - Number(a.following) || a.name.localeCompare(b.name));
-	const artists = $derived(sorted(view?.artists ?? []));
-	const authors = $derived(sorted(view?.authors ?? []));
-	const manga = $derived((view?.manga ?? []).filter(has));
+	interface Line { key: string; name: string; under: string; on: boolean; href?: string; press: () => void }
+	const things = (x: number, one: string) => `${x.toLocaleString('en-US')} ${x === 1 ? one : `${one}s`}`;
+	const lines = $derived.by<Line[]>(() => {
+		if (!view) return [];
+		const all: Line[] =
+			tab.id === 'artists' ? (view.artists ?? []).map((a) => ({ key: `a${a.id}`, name: a.name, under: things(a.albums, 'album'), on: a.following, href: to(`/library/${a.id}`), press: () => void artist(a) }))
+			: tab.id === 'authors' ? (view.authors ?? []).map((a) => ({ key: a.name, name: a.name, under: things(a.books, 'book'), on: a.following, press: () => void author(a) }))
+			: (view.manga ?? []).map((m) => ({ key: m, name: m, under: 'New chapters four times a day', on: true, href: to(`/library/manga/series?title=${encodeURIComponent(m)}`), press: () => void unfollowManga(m) }));
+		const w = q.trim().toLowerCase();
+		return all.filter((l) => !w || l.name.toLowerCase().includes(w)).sort((a, b) => Number(b.on) - Number(a.on) || a.name.localeCompare(b.name));
+	});
+	const counts = $derived({ artists: (view?.artists ?? []).filter((a) => a.following).length, authors: (view?.authors ?? []).filter((a) => a.following).length, manga: view?.manga?.length ?? 0 });
+	const total = $derived(counts.artists + counts.authors + counts.manga);
+	const none = $derived(tab.id === 'artists' ? 'No artists in Music yet' : tab.id === 'authors' ? view?.authors_error || 'No authors in Books yet' : 'You do not follow any manga yet');
 
 	async function artist(a: FollowArtist) {
 		try {
@@ -60,54 +87,46 @@
 	}
 </script>
 
-<section class="hm-page" data-testid="harbor-following" style:--hm-c="var(--sea-music)">
-	<header class="hm-top">
-		<span class="hm-ico" aria-hidden="true"><Icon name="heart" size={22} /></span>
-		<div class="hm-grow"><h1>Who you follow</h1><span class="hm-sub">New albums, books and chapters come in by themselves. Each shows on Home with Undo.</span></div>
-		<label class="hm-find"><Icon name="search" size={17} /><input type="search" bind:value={q} placeholder="Find a name" aria-label="Find a name" /></label>
+<section class="fo" data-testid="harbor-following">
+	<header class="hb-head">
+		<div>
+			<h1>{view && total ? `You follow ${total.toLocaleString('en-US')}` : 'Who you follow'}</h1>
+			<p>New albums, books and chapters come in by themselves. Each shows on Home with Undo.</p>
+		</div>
+		<label class="hb-find"><Icon name="search" size={17} /><input type="search" bind:value={q} placeholder="Find a name" aria-label="Find a name" /></label>
 	</header>
 
-	<HarborFollowNews />
+	<HarborFollowNews here />
 
-	<div class="hm-chips" role="group" aria-label="Kind">
-		<button type="button" class="hm-chip" class:on={tab === 'artists'} onclick={() => (tab = 'artists')}>Artists{#if view}<b>{view.artists.filter((a) => a.following).length}</b>{/if}</button>
-		<button type="button" class="hm-chip" class:on={tab === 'authors'} onclick={() => (tab = 'authors')}>Authors{#if view}<b>{view.authors.filter((a) => a.following).length}</b>{/if}</button>
-		<button type="button" class="hm-chip" class:on={tab === 'manga'} onclick={() => (tab = 'manga')}>Manga{#if view}<b>{view.manga.length}</b>{/if}</button>
-	</div>
+	<nav class="hb-tabs" aria-label="Kind">
+		{#each TABS as t (t.id)}<a href={to(t.id === 'artists' ? '/following' : `/following?show=${t.id}`)} aria-current={tab.id === t.id ? 'page' : undefined} data-sveltekit-noscroll>{t.name}{#if view}<span class="n">{counts[t.id].toLocaleString('en-US')}</span>{/if}</a>{/each}
+	</nav>
 
 	{#if failed}
-		<div class="hm-card"><p class="hm-empty">{failed}</p></div>
+		<div class="hb-empty"><b>Harbor could not read who you follow</b>{failed}</div>
 	{:else if !view}
-		<p class="hm-note">Loading…</p>
+		<p class="hb-empty" aria-busy="true">Loading…</p>
+	{:else if !lines.length}
+		<div class="hb-empty"><b>{q ? `Nobody matches “${q}”` : none}</b>{q || tab.id !== 'manga' ? '' : 'Get a series on Discover and Harbor follows it from then on.'}</div>
 	{:else}
-		<div class="hm-card">
-			<div class="hm-rows">
-				{#if tab === 'artists'}
-					{#if !artists.length}<p class="hm-empty">No artists in Music yet.</p>{/if}
-					{#each artists.slice(0, 300) as a (a.id)}
-						<div class="hm-row">
-							<span class="hm-t"><b>{a.name}</b><span>{a.albums} {a.albums === 1 ? 'album' : 'albums'}</span></span>
-							<span class="hm-end"><button type="button" class="hm-btn sm" class:primary={!a.following} aria-pressed={a.following} onclick={() => void artist(a)}>{a.following ? 'Following' : 'Follow'}</button></span>
-						</div>
-					{/each}
-				{:else if tab === 'authors'}
-					{#if view.authors_error}<p class="hm-empty">{view.authors_error}</p>{:else if !authors.length}<p class="hm-empty">No authors in Books yet.</p>{/if}
-					{#each authors.slice(0, 300) as a (a.name)}
-						<div class="hm-row">
-							<span class="hm-t"><b>{a.name}</b><span>{a.books} {a.books === 1 ? 'book' : 'books'}</span></span>
-							<span class="hm-end"><button type="button" class="hm-btn sm" class:primary={!a.following} aria-pressed={a.following} onclick={() => void author(a)}>{a.following ? 'Following' : 'Follow'}</button></span>
-						</div>
-					{/each}
-				{:else}
-					{#if !manga.length}<p class="hm-empty">You don't follow any manga yet. Open one and press Follow on its page in Manga.</p>{/if}
-					{#each manga as m (m)}
-						<div class="hm-row">
-							<span class="hm-t"><a class="hm-link" href={to(`/library/manga/series?title=${encodeURIComponent(m)}`)}><b>{m}</b></a></span>
-							<span class="hm-end"><button type="button" class="hm-btn sm" onclick={() => void unfollowManga(m)}>Following</button></span>
-						</div>
-					{/each}
-				{/if}
-			</div>
+		<div class="hb-deck">
+			{#each lines.slice(0, limit) as l (l.key)}
+				<div class="hb-row">
+					<div class="g">{#if l.href}<a href={l.href}><b>{l.name}</b></a>{:else}<b>{l.name}</b>{/if}<small>{l.under}</small></div>
+					<button type="button" class="hb-btn" class:on={l.on} aria-pressed={l.on} aria-label="{l.on ? 'Stop following' : 'Follow'} {l.name}" onclick={l.press}>{#if l.on}<Icon name="check" size={16} />Following{:else}Follow{/if}</button>
+				</div>
+			{/each}
 		</div>
+		{#if lines.length > limit}<p class="more"><button type="button" class="hb-btn" onclick={() => (limit += 200)}>Show more</button></p>{/if}
 	{/if}
 </section>
+
+<style>
+	.fo { min-width: 0; padding-bottom: 64px; font-family: var(--font-ui); color: var(--text); }
+	.hb-tabs { margin: 24px 0 18px; }
+	.n { margin-inline-start: 7px; color: var(--text-muted); font-size: var(--fs-2); font-weight: 400; }
+	.hb-btn { min-width: 118px; }
+	.on { background: none; color: var(--accent-text); }
+	.more { display: grid; place-items: center; margin: 24px 0 0; }
+	@media (max-width: 767px) { .hb-find { width: 100%; } }
+</style>

@@ -73,7 +73,7 @@
 	<div class="hm-drawer" data-testid="harbor-songs">
 		<form class="hm-tools" onsubmit={(e) => (e.preventDefault(), void find())}>
 			<input class="hm-input hm-grow" bind:value={q} placeholder="Song name and artist" aria-label="Song name and artist" />
-			<button type="submit" class="hm-btn primary" disabled={looking || !q.trim()}><Icon name="search" size={15} />Find</button>
+			<button type="submit" class="hb-btn y" disabled={looking || !q.trim()}><Icon name="search" size={15} />Find</button>
 		</form>
 		{#if failed}<p class="hm-bad">{failed}</p>{/if}
 		{#if looking}<p class="hm-note">Looking…</p>{/if}
@@ -82,11 +82,11 @@
 				{#if !found.length}<p class="hm-empty">No songs match that.</p>{/if}
 				{#each found as s (s.id)}
 					<div class="hm-row">
-						<button type="button" class="hm-btn sm ghost sg-play" aria-label={playing === s.id ? 'Stop the preview' : `Hear a preview of ${s.title}`} onclick={() => void preview(s)}><Icon name={playing === s.id ? 'pause' : 'play'} size={15} /></button>
+						<button type="button" class="hb-btn q sg-play" aria-label={playing === s.id ? 'Stop the preview' : `Hear a preview of ${s.title}`} onclick={() => void preview(s)}><Icon name={playing === s.id ? 'pause' : 'play'} size={15} /></button>
 						{#if s.cover}<img class="hm-thumb sq" src={s.cover} alt="" loading="lazy" />{/if}
-						<span class="hm-t"><b>{s.title}{s.explicit ? ' (explicit)' : ''}</b><span>{s.artist} · {s.album} · {clock(s.seconds)}</span></span>
+						<span class="hm-t"><b>{s.title}{s.explicit ? ' (explicit)' : ''}</b><span>{s.artist}, {s.album}, {clock(s.seconds)}</span></span>
 						<span class="hm-end">
-							<button type="button" class="hm-btn sm" class:primary={!asked[s.id]} disabled={!!asked[s.id]} onclick={() => void getSong(s)}>{asked[s.id] ?? 'Get this song'}</button>
+							<button type="button" class="hb-btn" disabled={!!asked[s.id]} onclick={() => void getSong(s)}>{asked[s.id] ?? 'Get this song'}</button>
 						</span>
 					</div>
 				{/each}

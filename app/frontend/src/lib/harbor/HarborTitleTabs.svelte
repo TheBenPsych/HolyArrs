@@ -1,5 +1,6 @@
 <!-- The tabs of a title you have (redesign 4, batch 4). Plain words in the
-     order you use them: a show opens on Episodes, a movie on About, and
+     order you use them: a show opens on Episodes, an artist on Albums, an
+     album on Songs, a movie on About, and
      Subtitles is a tab of its own (it lost its button when HolyArrs 1.4 came
      in). HolyArrs keeps four panes; Subtitles is Harbor's fifth. The open tab
      is kept in the address, so Back and reload land on it. -->
@@ -13,11 +14,11 @@
 	import { page } from '$app/state';
 	import { TAB_NAMES, tabUrl, type TitleTabItem } from '#lib/ui/title-tabs.ts';
 
-	let { tabs, value, show, fallback, onchange }: { tabs: TitleTabItem[]; value: OwnTab; show: boolean; /** The tab the address leaves out. */ fallback: TitleTab; onchange: (v: OwnTab) => void } = $props();
+	let { tabs, value, kind, fallback, onchange }: { tabs: TitleTabItem[]; value: OwnTab; kind: 'movie' | 'show' | 'artist' | 'album'; /** The tab the address leaves out. */ fallback: TitleTab; onchange: (v: OwnTab) => void } = $props();
 
-	const WORD = $derived<Record<OwnTab, string>>({ library: show ? 'Episodes' : 'Files', overview: 'About', subtitles: 'Subtitles', history: 'History', settings: 'Settings' });
-	const order = $derived<OwnTab[]>(show ? ['library', 'overview', 'subtitles', 'history', 'settings'] : ['overview', 'library', 'subtitles', 'history', 'settings']);
-	const mine = $derived(order.filter((v) => (v === 'subtitles' ? tabs.some((t) => t.v === 'settings') : tabs.some((t) => t.v === v))));
+	const WORD = $derived<Record<OwnTab, string>>({ library: { movie: 'Files', show: 'Episodes', artist: 'Albums', album: 'Songs' }[kind], overview: 'About', subtitles: 'Subtitles', history: 'History', settings: 'Settings' });
+	const order = $derived<OwnTab[]>(kind === 'movie' ? ['overview', 'library', 'subtitles', 'history', 'settings'] : ['library', 'overview', 'subtitles', 'history', 'settings']);
+	const mine = $derived(order.filter((v) => (v === 'subtitles' ? (kind === 'movie' || kind === 'show') && tabs.some((t) => t.v === 'settings') : tabs.some((t) => t.v === v))));
 	const alertOf = (v: OwnTab) => tabs.find((t) => t.v === v)?.alert;
 
 	let shown: OwnTab | null = null;

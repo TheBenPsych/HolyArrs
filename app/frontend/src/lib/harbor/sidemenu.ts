@@ -57,7 +57,10 @@ const HARBOR_PAGES: { row: RowId; href: string; label: string; manager: boolean 
 	{ row: 'tower', href: '/tower?tab=jobs', label: 'Jobs', manager: true },
 	{ row: 'tower', href: '/tower?tab=shrinker', label: 'Shrinker', manager: true },
 	{ row: 'tower', href: '/tower?tab=rules', label: 'Rules', manager: true },
-	{ row: 'movies', href: '/library/tidy', label: 'Tidy', manager: true }
+	{ row: 'movies', href: '/library/tidy', label: 'Tidy', manager: true },
+	{ row: 'manga', href: '/library/manga', label: 'Sites and files', manager: true },
+	{ row: 'manga', href: '/following?show=manga', label: 'Who you follow', manager: true },
+	{ row: 'music', href: '/following', label: 'Who you follow', manager: true }
 ];
 
 /** Pages the one Discover page replaced (redesign 4, batch 2): their links lead there now, so the menu leaves them out. */
@@ -81,7 +84,8 @@ export function rowOf(path: string, search: Pick<URLSearchParams, 'get'> = new U
 		if (k === 'manga') return 'manga';
 		return 'movies';
 	}
-	if (under('/music')) return 'music';
+	if (under('/music') || /^\/library\/\d+\/albums\//.test(path)) return 'music';
+	if (under('/library/manga')) return 'manga';
 	if (under('/library') || under('/title')) return 'movies';
 	if (path === '/downloads/history') return 'history';
 	if (under('/downloads')) return 'downloads';

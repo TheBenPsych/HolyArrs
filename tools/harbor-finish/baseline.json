@@ -1,10 +1,4 @@
 {
- "HarborBooks.svelte": {
-  "colours": 1,
-  "corners": 0,
-  "sizes": 0,
-  "speeds": 0
- },
  "HarborChooseSubs.svelte": {
   "colours": 1,
   "corners": 0,
@@ -19,12 +13,6 @@
  },
  "HarborFailingDrive.svelte": {
   "colours": 5,
-  "corners": 0,
-  "sizes": 0,
-  "speeds": 0
- },
- "HarborLibrary.svelte": {
-  "colours": 1,
   "corners": 0,
   "sizes": 0,
   "speeds": 0
@@ -53,22 +41,10 @@
   "sizes": 0,
   "speeds": 1
  },
- "HarborTitleStory.svelte": {
-  "colours": 1,
-  "corners": 1,
-  "sizes": 0,
-  "speeds": 0
- },
  "HarborTitleStrip.svelte": {
   "colours": 1,
   "corners": 0,
   "sizes": 0,
-  "speeds": 0
- },
- "HarborTitleTop.svelte": {
-  "colours": 0,
-  "corners": 2,
-  "sizes": 1,
   "speeds": 0
  },
  "HarborToday.svelte": {
@@ -103,12 +79,6 @@
  },
  "harbor-look.css": {
   "colours": 102,
-  "corners": 0,
-  "sizes": 0,
-  "speeds": 0
- },
- "harbor-media.css": {
-  "colours": 1,
   "corners": 0,
   "sizes": 0,
   "speeds": 0

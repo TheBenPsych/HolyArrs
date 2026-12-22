@@ -2,6 +2,9 @@
 	import { t, appLocale } from '#lib/core/i18n/i18n.svelte.ts';
 	import { dragScroll } from '#lib/ui/drag-scroll.ts';
 	import { copyText } from '#lib/ui/clipboard.ts';
+	import '#lib/harbor/harbor-title.css'; // Harbor
+	import '#lib/harbor/harbor-music.css'; // Harbor
+	import { HarborTop } from '#lib/harbor/index.ts'; // Harbor
 	import PageLoader from '#lib/ui/PageLoader.svelte';
 	import LoadError from '#lib/ui/LoadError.svelte';
 	import Shelf from '#lib/ui/Shelf.svelte';
@@ -15,18 +18,16 @@
 	import { followHint, followLabel, followPath, setFollow } from '#lib/ui/follow.ts';
 	import Menu, { type MenuItem } from '#lib/ui/Menu.svelte';
 	import { AskArtistDialog, AddArtistDialog } from '#lib/requests/index.ts';
-	import { albumYear, GapNotice, gapWaits, keepShown, noSongsLine, reaskWhileIncomplete, sameLists, sameTracks, TRACK_REASK_MS, trackListView, albumArtistFix, albumHref, appPicture, artistHref, musicLoadError, askAgainOnce, coreIfSlow, coverFor, withCover, kindWord, length, owned, type AlbumCoreData, type AlbumPageData, type PageAlbum, type PageArtist, type PageCredit, type PageTrack, paintWindow, sampleCover, tintOf, unpaintWindow } from '#lib/music/index.ts';
+	import { albumYear, GapNotice, gapWaits, keepShown, noSongsLine, reaskWhileIncomplete, sameLists, sameTracks, TRACK_REASK_MS, trackListView, albumArtistFix, albumHref, appPicture, artistHref, musicLoadError, askAgainOnce, coreIfSlow, coverFor, withCover, kindWord, length, owned, type AlbumCoreData, type AlbumPageData, type PageAlbum, type PageArtist, type PageCredit, type PageTrack } from '#lib/music/index.ts';
 	import type { LookupArtist, MusicSettings } from '#lib/music/index.ts';
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
-	import { beforeNavigate, goto } from '$app/navigation';
+	import { goto } from '$app/navigation';
 	import { api, message } from '#lib/core/api.ts';
 	import { session } from '#lib/core/session.svelte.ts';
 	import { refreshInbox } from '#lib/core/inbox.svelte.ts';
 	import { toasts } from '#lib/core/toasts.svelte.ts';
 	import { to } from '#lib/core/paths.ts';
-	import { pictureOf } from '#lib/core/pictures.ts';
-	import { minimalLook } from '#lib/core/look.svelte.ts';
 	import type { Ask, LibraryFolder, PickRulesView } from '#lib/core/types.ts';
 
 	// An album's page: the cover beside its title and actions, the tracklist with what the Library has, its other editions, and where to go next.
@@ -40,7 +41,6 @@
 	let errorNet = $state(false);
 	let busy = $state(false);
 	let lookup = $state<LookupArtist | null>(null);
-	let coverIn = $state(false);
 	let folders = $state<LibraryFolder[]>([]);
 	let rules = $state<PickRulesView[]>([]);
 	let defaults = $state<MusicSettings | null>(null);
@@ -115,10 +115,8 @@
 		near = null;
 		edition = '';
 		lookup = null;
-		coverIn = false;
 		askedHere = false;
 		reasking = false;
-		sampled = null;
 		showEditions = false;
 		void load();
 		return () => leave?.abort();
@@ -143,28 +141,6 @@
 	});
 	// The hero cover at its slot (the big size only on sharp screens), on its main colour until it arrives; the preload asks the same address.
 	const heroCover = $derived(coverFor(cover, 260, undefined, true).src);
-	const coverTint = $derived(pictureOf(cover)?.color || null);
-	// The page colour: sampled from the cover once it shows (truer than the stored colour, which can miss a blue cover), else the stored one (lib/music/album-tint.ts).
-	let sampled = $state<string | null>(null);
-	// The minimal look keeps the cover but not its colour: the page follows the theme.
-	const minimal = $derived(minimalLook());
-	const tint = $derived(!minimal && (sampled || coverTint) ? tintOf(sampled || coverTint) : null);
-	const tintStyle = $derived(tint ? `--al-bg:${tint.bg};--al-band:${tint.band};--al-soft:${tint.soft}` : '');
-	// The whole window (side menu, top bar, page) takes the colour while the album shows. Between two albums it keeps the last colour until the next is known, and fades back to the normal look on leaving.
-	$effect(() => {
-		if (tint) paintWindow(tint);
-		else if (minimal) unpaintWindow();
-	});
-	// Going on to another album keeps the colour until that album's is known (no flash between two).
-	let toAlbum = false;
-	beforeNavigate((nav) => (toAlbum = nav.to?.route.id === page.route.id));
-	onMount(() => () => {
-		if (!toAlbum) unpaintWindow();
-	});
-	function coverLoaded(e: Event) {
-		coverIn = true;
-		if (!minimal) sampled = sampleCover(e.currentTarget as HTMLImageElement);
-	}
 	const songs = $derived.by(() => {
 		const n = list.length;
 		const ms = picked?.list?.length ? list.reduce((s, t) => s + (t.length_ms ?? 0), 0) : (data?.length_ms ?? 0);
@@ -223,7 +199,6 @@
 	});
 	const titleId = $derived(data?.title_id || lookup?.title_id || 0);
 	const asked = $derived(askedHere || !!lookup?.ask?.albums?.some((a) => a.mbid === mbid) || (!!lookup?.ask && !lookup.ask.albums?.length));
-	const status = $derived(data ? owned(data, asked) : null);
 	// The editions switcher: the picked edition's own list, else the main one.
 	const picked = $derived(data?.editions.find((e) => e.mbid === edition) ?? null);
 	const list = $derived<PageTrack[]>(picked?.list?.length ? picked.list : (data?.tracks ?? []));
@@ -280,31 +255,24 @@
 		subtitle={[albumYear(a.release_date), kindWord(a)].filter(Boolean).join(' · ')} badges={a.explicit ? ['E'] : undefined} owned={owned(a)} />
 {/snippet}
 
-<div class="album" class:tinted={!!tint} class:minimal style={tintStyle} data-tint={tint?.bg ?? ''}>
+<div class="album tp harbor-artist harbor-songs">
 	{#if error && !data}<LoadError hasData={false} message={error} network={errorNet} onretry={load} {busy} />{/if}
 	<PageLoader loading={!hero && !error} cached={fromCache} label={t('music.loadingThisAlbum')} onretry={load}>
 		{#if hero && !(error && !data)}
-			<header class="hero" data-hero>
-				<div class="cover" class:in={coverIn} style:background-color={coverTint}>
-					{#if cover && !coverFailed}<img src={heroCover} alt={t('music.cover', { name: hero.name })} width="320" height="320" decoding="async" fetchpriority="high" onload={coverLoaded} onerror={() => { coverIn = false; coverFailed = true; }} />{:else}<ArtPlaceholder name={hero.name} shape="square" color={coverTint} />{/if}
-				</div>
-				<div class="words">
-					<h1>{hero.name}{#if data?.explicit}<span class="e big" aria-label={t('music.explicit')}>E</span>{/if}</h1>
-					<a class="by" href={artistHref(hero.artist.mbid)}>{hero.artist.name}</a>
-					<p class="meta">{[kindWord(hero), albumYear(hero.release_date)].filter(Boolean).join(' · ')}</p>
-					{#if hero.disambiguation}<p class="blurb">{hero.disambiguation}</p>{/if}
-					<div class="actions">
-						<ActionButton icon="user" label={t('music.goTo', { name: hero.artist.name })} caption={t('music.artist')} href={artistHref(hero.artist.mbid)} />
-						{#if titleId || manage || mayAsk}
-							<ActionButton primary icon={titleId ? 'library' : asked ? 'check' : 'plus'} label={cta} disabled={!titleId && (asked || !lookup || asking)} busy={asking} onclick={act} data-testid="album-ask" />
-						{:else}
-							<ActionButton primary icon="user" label={t('music.openArtist')} href={artistHref(hero.artist.mbid)} />
-						{/if}
-						{#if titleId}<ActionButton icon="bell" label={followLabel(following)} title={followHint('artist', following, false)} pressed={following} busy={followBusy} onclick={flipFollow} data-testid="follow" />{/if}
-					</div>
-					{#if status && data}<span class="pill {status.state}" data-testid="album-state">{status.label}{#if data.part_id && data.tracks.length}{t('music.ofTracks2', { have: haveCount, total: data.tracks.length })}{/if}</span>{/if}
-				</div>
-			</header>
+			<!-- Harbor: the same top as every page about one thing (lib/harbor/HarborTop). -->
+			{#snippet under()}<p class="by-artist"><a href={artistHref(hero!.artist.mbid)}>{hero!.artist.name}</a></p>{/snippet}
+			{#snippet does()}
+				{#if !titleId && asked}<span class="got"><Icon name="check" size={17} />Asked for</span>
+				{:else if titleId || manage || mayAsk}<button type="button" class="hb-btn y" disabled={!titleId && (!lookup || asking)} onclick={act} data-testid="album-ask"><Icon name={titleId ? 'library' : 'plus'} size={17} />{titleId ? cta : manage ? 'Get it' : 'Ask for it'}</button>{/if}
+				{#if titleId}<ActionButton icon="bell" label={followLabel(following)} title={followHint('artist', following, false)} pressed={following} busy={followBusy} onclick={flipFollow} data-testid="follow" />{/if}
+			{/snippet}
+			<HarborTop
+				testid="harbor-album-top" name={hero.name} row={titleId ? 'music' : 'discover'} square cover={heroCover || undefined} {under}
+				crumbs={[titleId ? { href: to('/library?kind=artist'), label: 'Music' } : { href: to('/discover?kind=music'), label: 'Discover' }, { href: artistHref(hero.artist.mbid), label: hero.artist.name }]}
+				line={[kindWord(hero).toLowerCase().replaceAll(' · ', ', '), albumYear(hero.release_date), data?.tracks.length ? `${data.tracks.length} ${data.tracks.length === 1 ? 'song' : 'songs'}` : ''].filter(Boolean).join(', ')}
+				tagline={hero.disambiguation} actions={does} onbroken={() => (coverFailed = true)}
+				sentence={data?.part_id && data.tracks.length ? (haveCount >= data.tracks.length ? 'All of it is on Glowfin.' : `${haveCount} of ${data.tracks.length} songs are on Glowfin.`) : asked && !titleId ? 'You asked for it. It waits for a yes on Requests.' : 'Not in your library yet.'}
+			/>
 
 			{#if !data}
 				<section class="block" aria-busy="true" aria-label={t('music.loadingTheTracks')}>
@@ -315,7 +283,6 @@
 					{#if !data.tracks.length && data.gap}<GapNotice gap={data.gap} />
 					{:else if trackListView(data.tracks.length, reasking) === 'skeleton'}<div class="tracks" aria-busy="true" aria-label={t('music.loadingTheTracks')}>{#each Array.from({ length: 10 }, (_, i) => i) as i (i)}<SkTrackRow height={48} />{/each}</div>
 					{:else if trackListView(data.tracks.length, reasking) === 'gave-up'}<p class="note">{noSongsLine()}</p>{/if}
-					{#if data.part_id && list.length}<p class="count" data-testid="album-have">{t('music.haveMissing', { have: haveCount, missing: missingCount })}</p>{/if}
 					{#each discs as [disc, tracks] (disc)}
 						{#if discs.length > 1}<h3 class="disc">{t('music.disc', { n: disc })}</h3>{/if}
 						<ol class="tracks">
@@ -392,80 +359,35 @@
 {/if}
 
 <style>
-	/* The page sits on its cover's colour, edge to edge, in both app themes. */
-	.album {
-		--al-bg: #1d1d22; --al-band: #19191d; --al-soft: #d2d2d3;
-		--music-item: max(168px, calc((100vw - 96px) / 7.2));
-		--text: #fff; --text-muted: var(--al-soft); --surface-1: rgb(255 255 255 / 8%); --surface-2: rgb(255 255 255 / 12%); --accent: #fff; --border: rgb(255 255 255 / 14%);
-		display: flex; flex-direction: column; gap: 28px; min-width: 0;
-		margin: calc(var(--s-6) * -1) calc(var(--gutter) * -1) calc(var(--s-12) * -1); padding: 40px var(--gutter) 0;
-		background: var(--al-bg); color: #fff; color-scheme: dark;
-		transition: background-color var(--dur-slow) var(--ease-out);
-	}
-	.hero { display: grid; grid-template-columns: 270px minmax(0, 1fr); gap: 36px; align-items: end; margin: 0; max-width: 1180px; }
-	.cover { position: relative; width: 270px; aspect-ratio: 1; display: grid; place-items: center; border-radius: var(--r-btn); overflow: hidden; background: rgb(255 255 255 / 8%); box-shadow: 0 18px 44px color-mix(in srgb, var(--shade, #000) 38%, transparent), 0 3px 10px color-mix(in srgb, var(--shade, #000) 22%, transparent); }
-	.cover img { width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity var(--dur-slow) var(--ease-out); }
-	.cover.in img { opacity: 1; }
-	.words { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding-bottom: 4px; }
-	h1 { margin: 0; font: 700 34px/1.12 var(--font-display); letter-spacing: -.015em; text-wrap: balance; overflow-wrap: anywhere; }
-	.by { color: var(--al-soft); font: 400 24px/1.2 var(--font-display); letter-spacing: -.01em; }
-	.by:hover { color: #fff; text-decoration: underline; }
-	.meta { margin: 2px 0 0; color: var(--al-soft); font: 600 13px/1.4 var(--font-ui); text-transform: uppercase; letter-spacing: .04em; }
-	.blurb { margin: 6px 0 0; max-width: 62ch; color: var(--al-soft); font: var(--t-subhead); }
-	.actions { display: flex; align-items: center; gap: 12px; margin-top: 16px; }
-	.pill { margin-top: 6px; padding: 6px 12px; border-radius: var(--r-pill); background: rgb(255 255 255 / 10%); color: #fff; font: var(--t-footnote); font-weight: 600; font-variant-numeric: tabular-nums; }
-	.e { display: inline-grid; place-items: center; flex: none; width: 15px; height: 15px; margin-left: 8px; border-radius: calc(3px * var(--radius-scale, 1)); background: var(--al-soft); color: var(--al-bg); font: 700 10px/1 var(--font-ui); vertical-align: 2px; }
-	.e.big { width: 24px; height: 24px; font-size: 14px; border-radius: calc(5px * var(--radius-scale, 1)); vertical-align: 5px; margin-left: 10px; }
+	/* Harbor: the theme's own colours, not the cover's (harbor-music.css has the rest). */
+	.album { display: flex; flex-direction: column; gap: 24px; min-width: 0; }
+	.by-artist { margin: 6px 0 0; font: 400 var(--fs-3)/1.4 var(--font-ui); }
+	.by-artist a { color: var(--accent-text); text-decoration: none; }
+	.by-artist a:hover { text-decoration: underline; text-underline-offset: 3px; }
+	.e { display: inline-grid; place-items: center; flex: none; width: 15px; height: 15px; margin-left: 8px; border-radius: var(--r-s); background: var(--text-muted); color: var(--bg); font: 700 10px/1 var(--font-ui); vertical-align: 2px; }
 	.block { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
-	h2 { margin: 0; font: var(--t-title2); }
-	.disc { margin: 12px 0 0; font: var(--t-headline); color: var(--al-soft); }
-	.count, .note { margin: 0; color: var(--al-soft); font: var(--t-subhead); font-variant-numeric: tabular-nums; }
-	.tracks { margin: 0; padding: 0; list-style: none; max-width: 1180px; }
-	.tracks li { position: relative; display: grid; grid-template-columns: 28px minmax(0, 1fr) 20px 52px 36px; align-items: center; gap: 12px; min-height: 48px; padding: 0 4px 0 12px; border-radius: calc(8px * var(--radius-scale, 1)); transition: background-color var(--dur-fast) var(--ease-out); }
-	/* A thin line between rows, from the title column on, hidden around a highlighted row. */
-	.tracks li + li::before { content: ''; position: absolute; top: 0; left: 52px; right: 12px; height: 1px; background: rgb(255 255 255 / 14%); }
-	.tracks li:hover, .tracks li:focus-within { background: rgb(255 255 255 / 9%); }
-	.tracks li:hover::before, .tracks li:hover + li::before, .tracks li:focus-within::before, .tracks li:focus-within + li::before { opacity: 0; }
-	.n { color: var(--al-soft); font: var(--t-subhead); font-variant-numeric: tabular-nums; text-align: right; }
-	.t-name { display: flex; align-items: center; min-width: 0; font: var(--t-callout); }
+	h2 { margin: 0; }
+	.disc { margin: 12px 0 0; color: var(--text-muted); font: 500 var(--fs-3)/1.3 var(--font-ui); }
+	.note { margin: 0; color: var(--text-muted); font: 400 var(--fs-2)/1.4 var(--font-ui); }
+	.tracks { margin: 0; list-style: none; }
+	.tracks li { display: grid; grid-template-columns: 28px minmax(0, 1fr) 20px 52px 36px; align-items: center; gap: 12px; min-height: 48px; }
+	.tracks li + li { border-top: 1px solid var(--line); }
+	.n { color: var(--text-muted); font: 400 var(--fs-2)/1.3 var(--font-ui); font-variant-numeric: tabular-nums; }
+	.t-name { display: flex; align-items: center; min-width: 0; font: 400 var(--fs-3)/1.3 var(--font-ui); }
 	.t-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-	.t-have { display: grid; place-items: center; color: var(--al-soft); }
-	.t-have.in_library { color: #fff; }
-	.t-len { color: var(--al-soft); font: var(--t-footnote); font-variant-numeric: tabular-nums; text-align: right; }
-	.t-more { display: grid; place-items: center; color: var(--al-soft); }
-	.foot { display: flex; flex-direction: column; gap: 2px; max-width: 1180px; padding: 4px 12px 8px; color: var(--al-soft); font: var(--t-footnote); }
+	.t-have { display: grid; place-items: center; color: var(--text-muted); }
+	.t-have.in_library { color: var(--accent); }
+	.t-len { color: var(--text-muted); font: 400 var(--fs-2)/1.3 var(--font-ui); font-variant-numeric: tabular-nums; text-align: right; }
+	.t-more { display: grid; place-items: center; color: var(--text-muted); }
+	.foot { display: flex; flex-direction: column; gap: 2px; color: var(--text-muted); font: 400 var(--fs-2)/1.5 var(--font-ui); }
 	.foot p { margin: 0; }
-	.ed-link { align-self: flex-start; margin-top: 8px; padding: 0; border: 0; background: none; color: #fff; font: 600 13px/1.4 var(--font-ui); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+	.ed-link { align-self: flex-start; margin-top: 8px; padding: 0; border: 0; background: none; color: var(--accent-text); font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 	.chips { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
-	.band { display: flex; flex-direction: column; gap: 28px; margin: 4px calc(var(--gutter) * -1) 0; padding: 28px var(--gutter) 56px; background: var(--al-band); border-top: 1px solid rgb(255 255 255 / 8%); transition: background-color var(--dur-slow) var(--ease-out); }
+	.band { display: flex; flex-direction: column; gap: 28px; min-width: 0; padding-bottom: 32px; }
 	.circles { display: flex; gap: 18px; overflow-x: auto; margin: 0; padding: 4px 2px 8px; list-style: none; scrollbar-width: none; }
 	.sq-rail { --poster-ratio: 1; }
-	/* Minimal: the theme's own colours instead of the dark cover palette, and a smaller cover. */
-	.album.minimal { --al-bg: var(--bg); --al-band: var(--surface-2); --al-soft: var(--text-muted); --text: inherit; --text-muted: inherit; --surface-1: inherit; --surface-2: inherit; --accent: inherit; --border: inherit; color: var(--text); color-scheme: inherit; }
-	.album.minimal .hero { grid-template-columns: 200px minmax(0, 1fr); gap: 28px; }
-	.album.minimal .cover { width: 200px; background: var(--surface-2); box-shadow: 0 4px 14px color-mix(in srgb, var(--shade, #000) 16%, transparent); }
-	.album.minimal .by:hover, .album.minimal .t-have.in_library, .album.minimal .ed-link { color: var(--text); }
-	.album.minimal .pill { background: var(--surface-2); color: var(--text); }
-	.album.minimal .tracks li + li::before { background: var(--line); }
-	.album.minimal .tracks li:hover, .album.minimal .tracks li:focus-within { background: var(--surface-2); }
-	.album.minimal .band { border-top-color: var(--line); }
-	:global(html:not([data-theme='dark'])) .album.minimal .actions :global(.ui-act) { background: color-mix(in srgb, var(--text) 7%, transparent); border-color: var(--line); color: var(--text); backdrop-filter: none; -webkit-backdrop-filter: none; }
-	:global(html:not([data-theme='dark'])) .album.minimal .actions :global(.ui-act.primary), :global(html:not([data-theme='dark'])) .album.minimal .actions :global(.ui-act[aria-pressed='true']) { background: var(--text); border-color: var(--text); color: var(--bg); box-shadow: none; }
-	:global(html:not([data-theme='dark'])) .album.minimal .actions :global(.ui-act:focus-visible) { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--text); }
 	@media (max-width: 767px) {
-		.album.minimal .hero { grid-template-columns: minmax(0, 1fr); gap: 20px; }
-		.album.minimal .cover { width: min(200px, 60vw); }
-	}
-	@media (max-width: 767px) {
-		.album { --music-item: calc((100cqi - var(--shelf-gap, 12px)) / 2.3); gap: 24px; padding-top: 24px; }
-		.hero { grid-template-columns: minmax(0, 1fr); justify-items: center; text-align: center; gap: 20px; }
-		.cover { width: min(270px, 72vw); }
-		.words { align-items: center; width: 100%; }
-		h1 { font-size: 26px; }
-		.by { font-size: 20px; }
-		.actions { justify-content: center; width: 100%; }
-		.tracks li { grid-template-columns: 24px minmax(0, 1fr) 16px 44px 32px; gap: 10px; padding: 0 0 0 8px; }
-		.tracks li + li::before { left: 42px; right: 8px; }
-		.foot { padding-inline: 8px; }
+		.album { gap: 20px; }
+		.tracks li { grid-template-columns: 24px minmax(0, 1fr) 16px 44px 32px; gap: 10px; }
 	}
 </style>

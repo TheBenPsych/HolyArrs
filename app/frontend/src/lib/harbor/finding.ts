@@ -7,7 +7,7 @@ import type { BoardCard } from './board.ts';
 import { bytesWords, type DItem, type DKind } from './discover.ts';
 import { leftShort } from './tonight.ts';
 
-export type CoverKind = 'movie' | 'show' | 'artist' | 'manga';
+export type CoverKind = 'movie' | 'show' | 'artist' | 'book' | 'manga';
 
 /** One cover on Discover, whatever it is and wherever it was found. */
 export interface Cover {
@@ -29,7 +29,19 @@ export interface Cover {
 	out?: string;
 	/** Manga only: the sites it was found on, as the manga engine gave them. */
 	on?: unknown[];
+	/** Books only: who wrote it, its key in the book search, and its page here when it is on the shelf. */
+	author?: string;
+	bookKey?: string;
+	bookId?: string;
 }
+
+/** One answer of the book search (Glowfin's helper asks Open Library, then its backups). */
+export interface FoundBook { key: string; name: string; author: string; year?: number | null; cover?: string | null; have?: string | null; asked?: string | null }
+
+export const coverOfBook = (b: FoundBook): Cover => ({
+	key: coverKey('book', b.key), kind: 'book', name: b.name, author: b.author, year: b.year ?? undefined, art: b.cover ?? undefined, bookKey: b.key, bookId: b.have ?? undefined,
+	was: b.have ? 'here' : b.asked ? 'approved' : 'new'
+});
 
 export const isAnime = (i: { lang?: string; original_language?: string; genres?: string[] }): boolean =>
 	(i.lang ?? i.original_language) === 'ja' && (i.genres ?? []).some((g) => /anim/i.test(g));
@@ -78,7 +90,7 @@ export function standing(c: Cover, o: { live?: BoardCard; ask?: Ask; mine?: 'got
 	if (o.mine === 'got') return { at: 'looking', words: 'Looking for a copy', askId };
 	if (c.was === 'asked') return { at: 'asked', words: o.approver ? 'Waiting for your yes' : 'Waiting for a yes', askId };
 	if (c.was === 'approved') return { at: 'looking', words: 'Looking for a copy', askId };
-	if (c.was === 'here') return o.whole === false ? { at: 'looking', words: 'Looking for a copy' } : { at: 'here', words: c.kind === 'movie' || c.kind === 'show' ? 'On Glowfin' : 'In your Library' };
+	if (c.was === 'here') return o.whole === false ? { at: 'looking', words: 'Looking for a copy' } : { at: 'here', words: c.kind === 'movie' || c.kind === 'show' || c.kind === 'book' ? 'On Glowfin' : 'In your Library' };
 	return { at: 'new', words: '' };
 }
 
@@ -133,8 +145,8 @@ export function lengthWords(min: number | undefined): string {
 }
 
 /** "2024, 1 h 47 min, Comedy, rated 7.8". */
-export function factLine(c: Pick<Cover, 'kind' | 'year' | 'genres'>, d: Details | null): string {
-	const bits: string[] = [];
+export function factLine(c: Pick<Cover, 'kind' | 'year' | 'genres' | 'author'>, d: Details | null): string {
+	const bits: string[] = [c.author ?? ''];
 	if (c.year) bits.push(String(c.year));
 	const n = (d?.seasons ?? []).filter((s) => s.number > 0).length;
 	if (c.kind === 'show' && n) bits.push(`${n} ${n === 1 ? 'season' : 'seasons'}`);

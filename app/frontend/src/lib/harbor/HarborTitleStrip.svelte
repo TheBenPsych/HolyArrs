@@ -1,12 +1,7 @@
-<!-- Harbor's first layer on a title page: one plain sentence about where the
-     title stands, a block per season for shows (green complete, magenta gaps,
-     amber on the way, grey not aired), and the "More" row that opens the full
-     HolyArrs tools (pick a copy, files, rule, rename) on the same page.
-     Sits above the HolyArrs title page. Design: harbor-5 screen 4, harbor-6 screen 4. -->
+<!-- One sentence on where a title stands, and a block per season for shows,
+     above the older HolyArrs page. Only titles without a TMDB number still
+     open there; every other title has HarborTitleTop. -->
 <script lang="ts">
-	import { tick } from 'svelte';
-	import Icon from '#lib/ui/Icon.svelte';
-	import { session } from '#lib/core/session.svelte.ts';
 	import type { TitleView } from '#lib/core/types.ts';
 	import { BLOCK_WORD, seasonBlocks, titleStory, type BlockState } from './shelves.ts';
 
@@ -15,45 +10,6 @@
 	const story = $derived(titleStory(title));
 	const blocks = $derived(title.kind === 'show' ? seasonBlocks(title) : []);
 	const shownStates = $derived([...new Set(blocks.map((b) => b.state))] as BlockState[]);
-	const manage = $derived(session.can('manage_library') && !session.kid);
-
-	// The HolyArrs title page keeps its tools on its Library tab; each More
-	// button opens that tab, then goes to (or presses) the part it names.
-	type Target = { label: string; icon: 'grid' | 'copy' | 'tools' | 'tv'; find: string; press?: boolean };
-	const more = $derived<Target[]>([
-		{ label: 'Pick a copy yourself', icon: 'grid', find: '[data-testid="lib-pane"] .lib-status .lib-btn:not(.primary)', press: true },
-		...(title.kind === 'show' ? [{ label: 'Seasons and episodes', icon: 'tv' as const, find: '[data-testid="lib-pane"] .lib-h' }] : []),
-		{ label: 'Files', icon: 'copy', find: '[data-testid="version-card"]' },
-		{ label: title.kind === 'show' ? 'Rule for this show' : 'Rule for this movie', icon: 'tools', find: '[data-testid="quality-row"]' },
-		{ label: 'Rename', icon: 'copy', find: '[data-testid="rename-row"]', press: true }
-	]);
-	let hasTabs = $state(false);
-	$effect(() => {
-		void title.id;
-		// The tabs appear once the title page has loaded the Library record.
-		const look = () => (hasTabs = !!document.querySelector('[data-testid="own-tabs"]'));
-		look();
-		const t = setInterval(look, 800);
-		return () => clearInterval(t);
-	});
-
-	async function openMore(target: Target) {
-		const tabs = [...document.querySelectorAll<HTMLElement>('[data-testid="own-tabs"] [role="tab"]')];
-		const lib = tabs[tabs.length - 1];
-		if (lib && lib.getAttribute('aria-selected') !== 'true') lib.click();
-		await tick();
-		for (let i = 0; i < 20; i++) {
-			const el = document.querySelector<HTMLElement>(target.find);
-			if (el) {
-				el.scrollIntoView({ block: 'center', behavior: 'smooth' });
-				if (target.press) el.click();
-				else el.focus?.({ preventScroll: true });
-				return;
-			}
-			await new Promise((r) => setTimeout(r, 100));
-		}
-		document.querySelector('[data-testid="own-pane"]')?.scrollIntoView({ block: 'start', behavior: 'smooth' });
-	}
 </script>
 
 <section class="harbor-strip tone-{story.tone}" aria-label="Where this stands" data-testid="harbor-title-strip">
@@ -68,15 +24,6 @@
 				{/each}
 			</ul>
 			<p class="key">{#each shownStates as s (s)}<span class="k {s}"></span>{BLOCK_WORD[s]}{/each}</p>
-		</div>
-	{/if}
-
-	{#if manage && hasTabs}
-		<div class="more" data-testid="harbor-more">
-			<span class="more-word">More</span>
-			{#each more as m (m.label)}
-				<button type="button" onclick={() => void openMore(m)}><Icon name={m.icon} size={15} />{m.label}</button>
-			{/each}
 		</div>
 	{/if}
 </section>
@@ -110,17 +57,10 @@
 	.k { width: 10px; height: 10px; border-radius: var(--r-s); margin-inline-start: 8px; }
 	.k:first-child { margin-inline-start: 0; }
 
-	.more { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding-top: 8px; border-top: 1px solid var(--line); }
-	.more-word { font: 600 var(--fs-1)/1 var(--font-ui); letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-faint); margin-inline-end: 4px; }
-	.more button { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border: 1px solid var(--line); border-radius: var(--r-b); background: var(--surface-1); color: var(--text); font: 600 var(--fs-2)/1 var(--font-ui); cursor: pointer; }
-	.more button:hover { border-color: var(--tone); }
-	.more button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 	@media (max-width: 767px) {
 		.harbor-strip { padding: 12px 14px; }
 		.sentence { font-size: var(--fs-3); }
 		.facts, .seasons { padding-inline-start: 0; }
-		.more { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: -14px; padding-inline: 14px; }
-		.more button { flex: none; }
 	}
 </style>

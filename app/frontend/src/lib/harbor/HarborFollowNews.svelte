@@ -9,6 +9,9 @@
 	import { toasts } from '#lib/core/toasts.svelte.ts';
 	import type { NewsItem } from './media.ts';
 
+	/** On the page of who you follow itself: no link back to it. */
+	let { here = false }: { here?: boolean } = $props();
+
 	let items = $state<NewsItem[] | null>(null);
 
 	async function load() {
@@ -20,7 +23,7 @@
 	}
 	onMount(() => void load());
 
-	const ICON = { album: 'music', book: 'library', manga: 'image' } as const;
+	const ICON = { album: 'music', book: 'book', manga: 'image' } as const;
 
 	async function undo(n: NewsItem) {
 		try {
@@ -35,20 +38,18 @@
 </script>
 
 {#if items && items.length}
-	<section class="hm-card" data-testid="harbor-follow-news">
-		<div class="hm-card-h">
-			<span class="hm-hic" style:--hm-c="var(--sea-music)"><Icon name="heart" size={16} /></span>
-			<h2>From who you follow</h2>
-			<a class="hm-link" href={to('/following')}>Who you follow</a>
-		</div>
-		<div class="hm-rows">
-			{#each items as n, i (i)}
-				<div class="hm-row">
-					<span class="hm-hic" style:--hm-c={n.kind === 'album' ? 'var(--sea-music)' : n.kind === 'book' ? 'var(--sea-books)' : 'var(--sea-manga)'}><Icon name={ICON[n.kind]} size={15} /></span>
-					<span class="hm-t">{#if href(n)}<a class="hm-link" href={href(n)}><b>{n.name}</b></a>{:else}<b>{n.name}</b>{/if}<span>{n.line}</span></span>
-					<span class="hm-end">{#if n.can_undo && n.id}<button type="button" class="hm-btn sm ghost" onclick={() => void undo(n)}>Undo</button>{/if}</span>
-				</div>
-			{/each}
-		</div>
+	<section class="hb-deck" data-testid="harbor-follow-news">
+		<div class="hb-dh"><h2>From who you follow</h2>{#if !here}<a class="hb-btn q" href={to('/following')}>Who you follow</a>{/if}</div>
+		{#each items as n, i (i)}
+			<div class="hb-row">
+				<span class="hb-sq"><Icon name={ICON[n.kind]} size={20} /></span>
+				<div class="g">{#if href(n)}<a href={href(n)}><b>{n.name}</b></a>{:else}<b>{n.name}</b>{/if}<small>{n.line}</small></div>
+				{#if n.can_undo && n.id}<button type="button" class="hb-btn" onclick={() => void undo(n)}>Undo</button>{/if}
+			</div>
+		{/each}
 	</section>
 {/if}
+
+<style>
+	.hb-sq { background: var(--accent-soft); color: var(--accent-text); }
+</style>

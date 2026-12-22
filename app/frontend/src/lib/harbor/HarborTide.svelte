@@ -16,7 +16,8 @@
 		width = 154,
 		move = '',
 		still = false,
-		square = false
+		square = false,
+		onbroken
 	}: {
 		src?: string;
 		/** For the letter shown when there is no picture. */
@@ -33,6 +34,8 @@
 		still?: boolean;
 		/** Album and artist covers. */
 		square?: boolean;
+		/** The picture would not load. */
+		onbroken?: () => void;
 	} = $props();
 
 	const p = $derived(progress == null ? null : Math.max(0, Math.min(100, progress * 100)));
@@ -43,7 +46,7 @@
 
 <span class="tide" class:square class:dim={dim || p != null} style:--p={p ?? undefined} style:view-transition-name={move || undefined} role={p != null ? 'img' : undefined} aria-label={p != null ? `${Math.round(p)}% here` : undefined}>
 	{#if pic}
-		<img class="lo" src={pic} alt="" loading="lazy" decoding="async" onerror={() => (broken = src ?? '')} />
+		<img class="lo" src={pic} alt="" loading="lazy" decoding="async" onerror={() => { broken = src ?? ''; onbroken?.(); }} />
 		{#if p != null}<img class="hi" src={pic} alt="" loading="lazy" decoding="async" />{/if}
 	{:else}
 		<b class="lo" aria-hidden="true">{name.slice(0, 1)}</b>

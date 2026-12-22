@@ -8,6 +8,8 @@ describe('books', () => {
 		expect(bookMatches(book(), 'ebooks', '')).toBe(true);
 		expect(bookMatches(book(), 'audiobooks', '')).toBe(false);
 		expect(bookMatches(book({ audiobook: { id: 'a1', added: 1, size: 1 } }), 'both', '')).toBe(true);
+		expect(bookMatches(book({ flag: 'missing' }), 'missing', '')).toBe(true);
+		expect(bookMatches(book(), 'missing', '')).toBe(false);
 		expect(bookMatches(book(), 'all', 'yarros')).toBe(true);
 		expect(bookMatches(book(), 'all', 'sanderson')).toBe(false);
 	});

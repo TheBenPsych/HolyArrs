@@ -43,6 +43,8 @@
 	} = $props();
 
 	const c = untrack(() => cover);
+	/** A picture that will not load leaves the plain colour, not a broken sign. */
+	const gone = (e: Event) => ((e.currentTarget as HTMLElement).hidden = true);
 	const uid = $props.id();
 	let box = $state<HTMLDialogElement>();
 	let details = $state<Details | null>(null);
@@ -51,6 +53,7 @@
 	let rulesId = $state(0);
 	let whole = $state(false);
 	let onlyNew = $state(false);
+	let format = $state<'both' | 'ebook' | 'audiobook'>('both');
 	let finding = $state(false);
 
 	const titleId = $derived(cover.titleId ?? at.card?.titleId ?? getting.ids.get(c.key));
@@ -63,7 +66,7 @@
 	const plan = $derived(c.kind === 'show' ? whatOf(numbers, picked) : 'all');
 	const size = $derived(sizeLine(sizeOf(c, details, plan === 'all' ? 'all' : picked, getting.sizes, whole ? (others?.missing.length ?? 0) : 0), getting.manager ? freeOf(getting.folders, folderId) : null));
 	const wide = $derived(c.wide || details?.backdrop || details?.backdrops?.[0]);
-	const more = $derived(titleId ? to(`/library/${titleId}`) : (c.kind === 'movie' || c.kind === 'show') && c.tmdb ? to(detailPath(c.kind, c.tmdb)) : '');
+	const more = $derived(titleId ? to(`/library/${titleId}`) : (c.kind === 'movie' || c.kind === 'show') && c.tmdb ? to(detailPath(c.kind, c.tmdb)) : c.bookId ? to(`/books/${c.bookId}`) : '');
 	const lands = $derived(at.card?.at && at.at === 'here' ? new Date(at.card.at) : at.card && at.at === 'coming' ? finishAt([at.card], now) : null);
 	const placeName = (f: { label: string; path: string }) => f.label || f.path.split('/').filter(Boolean).at(-1) || f.path;
 
@@ -85,7 +88,7 @@
 		picked = picked.includes(n) ? picked.filter((x) => x !== n) : [...picked, n];
 	}
 	function getIt() {
-		void getting.get(c, { folderId, rulesId, what: c.kind === 'artist' ? (onlyNew ? 'future' : 'all') : plan, picked, also: whole ? (others?.missing ?? []) : [] });
+		void getting.get(c, { folderId, rulesId, what: c.kind === 'artist' ? (onlyNew ? 'future' : 'all') : plan, picked, also: whole ? (others?.missing ?? []) : [], format });
 	}
 	async function trailer(e: MouseEvent) {
 		if ((c.kind !== 'movie' && c.kind !== 'show') || !c.tmdb || finding) return;
@@ -127,6 +130,8 @@
 			{/if}
 			{#if c.kind === 'manga'}
 				<p class="say">Harbor gets every chapter it can find, and new ones when they come out.</p>
+			{:else if c.kind === 'book'}
+				<p class="say">Harbor gets <select aria-label="To read or to listen to" bind:value={format}><option value="both">the ebook and the audiobook</option><option value="ebook">only the ebook</option><option value="audiobook">only the audiobook</option></select> and puts {format === 'both' ? 'them' : 'it'} with your books on Glowfin.</p>
 			{:else if getting.manager}
 				<p class="say">
 					Harbor gets {#if c.kind === 'artist'}<select aria-label="Which albums" value={onlyNew ? 'new' : 'all'} onchange={(e) => (onlyNew = e.currentTarget.value === 'new')}><option value="all">every album</option><option value="new">only new albums</option></select>{:else}it{/if}
@@ -154,7 +159,7 @@
 
 		<div class="does">
 			{#if at.at === 'new'}
-				{#if getting.mayGet}<button type="button" class="hb-btn y" onclick={getIt} data-testid="discover-get"><Icon name="plus" size={18} />{!getting.manager && c.kind !== 'manga' ? 'Ask for it' : waits ? 'Get it when it is out' : 'Get it'}</button>{/if}
+				{#if getting.mayGet}<button type="button" class="hb-btn y" onclick={getIt} data-testid="discover-get"><Icon name="plus" size={18} />{!getting.manager && c.kind !== 'manga' && c.kind !== 'book' ? 'Ask for it' : waits ? 'Get it when it is out' : 'Get it'}</button>{/if}
 			{:else if at.at === 'asked' && at.askId != null && session.can('approve')}
 				<button type="button" class="hb-btn y" onclick={() => onanswer(at.askId!, true)}><Icon name="check" size={18} />Approve</button>
 				<button type="button" class="hb-btn" onclick={() => onanswer(at.askId!, false)}>No</button>
@@ -166,10 +171,10 @@
 				{#if getting.manager}<a class="hb-btn y" href={to('/downloads')}>See Downloads</a>{/if}
 			{/if}
 			{#if (c.kind === 'movie' || c.kind === 'show') && c.tmdb && details?.videos?.length}<button type="button" class="hb-btn" disabled={finding} onclick={trailer}><Icon name="play" size={18} />Trailer</button>{/if}
-			{#if more}<a class="hb-btn q" href={more}>More about it</a>{:else if c.kind === 'manga'}<a class="hb-btn q" href={to('/library/manga')}>Your manga</a>{/if}
+			{#if more}<a class="hb-btn q" href={more}>More about it</a>{:else if c.kind === 'manga'}<a class="hb-btn q" href={to('/library?kind=manga')}>Your manga</a>{/if}
 		</div>
 	</div>
-	<div class="art" class:tall={!wide}>{#if wide}<img src={sized(wide, 'backdrop', 780)} alt="" />{:else if c.art}<img src={c.kind === 'manga' ? c.art : sized(c.art, 'poster', 500)} alt="" />{/if}</div>
+	<div class="art" class:tall={!wide}>{#if wide}<img src={sized(wide, 'backdrop', 780)} alt="" onerror={gone} />{:else if c.art}<img src={c.kind === 'manga' || c.kind === 'book' ? c.art : sized(c.art, 'poster', 500)} alt="" onerror={gone} />{/if}</div>
 	<button type="button" class="hb-ib cls" onclick={onclose} aria-label="Close"><Icon name="x" size={20} /></button>
 {/snippet}
 

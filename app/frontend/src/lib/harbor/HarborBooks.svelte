@@ -1,33 +1,51 @@
-<!-- Harbor: the Books place (Ben 2026-11-30: between Music and Manga in the
-     side menu). Ebooks and audiobooks on one page, one cover per book with a
-     Read mark (ebook here) and a Listen mark (audiobook here). Glowfin's
-     helper on Tower answers (Chaptarr does the work until the switch-over). -->
+<!-- Harbor: the Books page (Ben 2026-11-30: between Music and Manga in the side
+     menu; redrawn in redesign 4, batch 5). Ebooks and audiobooks on one page,
+     one cover per book, with a small sign for reading and one for listening.
+     Glowfin's helper on Tower answers (Chaptarr does the work until the
+     switch-over). -->
 <script lang="ts">
-	import { onMount } from 'svelte';
+	import { onMount, untrack } from 'svelte';
+	import { page } from '$app/state';
 	import Icon from '#lib/ui/Icon.svelte';
 	import { api, message } from '#lib/core/api.ts';
 	import { to } from '#lib/core/paths.ts';
-	import { bookCover, bookMatches, sizeWords, type BookChip, type BookShelf } from './media.ts';
+	import { askTrouble, BOOK_CHIPS, bookCounts, booksTitle, bookWords, readBookChip } from './books.ts';
+	import { bookCover, bookMatches, sizeWords, type BookShelf } from './media.ts';
 	import HarborAudioChecks from './HarborAudioChecks.svelte';
+	import HarborTide from './HarborTide.svelte';
+	import HarborWall, { type WallItem } from './HarborWall.svelte';
+	import { pageHead } from './page-head.svelte.ts';
 
+	const PAGE = 120;
 	let shelf = $state<BookShelf | null>(null);
 	let failed = $state('');
-	let chip = $state<BookChip>('all');
 	let q = $state('');
 	let checksOpen = $state(false);
-	let limit = $state(120);
+	let limit = $state(PAGE);
 
-	const CHIPS: { id: BookChip; name: string }[] = [
-		{ id: 'all', name: 'All' },
-		{ id: 'ebooks', name: 'Ebooks' },
-		{ id: 'audiobooks', name: 'Audiobooks' },
-		{ id: 'both', name: 'Both' },
-		{ id: 'asked', name: 'Asked for' }
-	];
-
+	const chip = $derived(readBookChip(page.url.searchParams.get('only')));
+	const counts = $derived(shelf ? bookCounts(shelf) : null);
+	const chips = $derived(BOOK_CHIPS.filter((c) => c.id === 'all' || c.id === chip || (counts && counts[c.id] > 0)));
+	const has = (s: string) => !q.trim() || s.toLowerCase().includes(q.trim().toLowerCase());
 	const shown = $derived((shelf?.books ?? []).filter((b) => bookMatches(b, chip, q)));
-	const asked = $derived((shelf?.asked ?? []).filter((a) => !q.trim() || `${a.name} ${a.author}`.toLowerCase().includes(q.trim().toLowerCase())));
-	const missing = $derived((shelf?.books ?? []).filter((b) => b.flag === 'missing').length);
+	const asked = $derived((shelf?.asked ?? []).filter((a) => has(`${a.name} ${a.author}`)));
+	const wall = $derived<WallItem[]>(
+		shown.slice(0, limit).map((b) => ({
+			key: b.id, href: to(`/books/${b.id}`), name: b.name, src: bookCover(b.id), ...bookWords(b),
+			signs: [...(b.ebook ? [{ icon: 'book' as const, label: 'To read' }] : []), ...(b.audiobook ? [{ icon: 'sound' as const, label: 'To listen to' }] : [])]
+		}))
+	);
+	const kinds = (types: string[]) => types.map((t) => (t === 'audiobook' ? 'audiobook' : 'ebook')).join(' and ');
+
+	// This page draws its own tabs, so the thin bar on top does not repeat them.
+	$effect(() => {
+		untrack(() => (pageHead.heads += 1));
+		return () => untrack(() => (pageHead.heads -= 1));
+	});
+	$effect(() => {
+		void `${chip}${q}`;
+		limit = PAGE;
+	});
 
 	async function load() {
 		failed = '';
@@ -38,79 +56,77 @@
 		}
 	}
 	onMount(() => void load());
+	const href = (c: string) => to(c === 'all' ? '/books' : `/books?only=${c}`);
 </script>
 
-<section class="hm-page" data-testid="harbor-books" style:--hm-c="var(--sea-books)">
-	<header class="hm-top">
-		<span class="hm-ico" aria-hidden="true"><Icon name="library" size={22} /></span>
-		<div class="hm-grow">
-			<h1>Books</h1>
-			{#if shelf}<span class="hm-sub">{shelf.counts.all.toLocaleString('en-US')} books · {shelf.counts.ebooks} to read · {shelf.counts.audiobooks} to listen to · {sizeWords(shelf.bytes)}</span>{/if}
+<section class="books" data-testid="harbor-books">
+	<header class="hb-head">
+		<div>
+			<h1>{shelf ? booksTitle(shelf) : 'Books'}</h1>
+			<p>{shelf?.books.length ? `${sizeWords(shelf.bytes)} to read and to listen to` : 'To read and to listen to'}</p>
 		</div>
-		<label class="hm-find">
-			<Icon name="search" size={17} />
-			<input type="search" bind:value={q} placeholder="Find a book or author" aria-label="Find in Books" />
-		</label>
-		<button type="button" class="hm-btn" onclick={() => (checksOpen = true)} data-testid="harbor-audio-checks-open">
-			<Icon name="sound" size={16} />Audiobook checks{#if missing}<b class="hm-count">{missing}</b>{/if}
-		</button>
-		<a class="hm-btn" href={to('/following')}><Icon name="heart" size={16} />Who you follow</a>
+		<div class="tools">
+			<label class="hb-find"><Icon name="search" size={17} /><input type="search" bind:value={q} placeholder="Find a book or author" aria-label="Find in Books" /></label>
+			<a class="hb-btn y" href={to('/discover?kind=book')} aria-label="Add books"><Icon name="plus" size={17} /><span class="wide">Add books</span></a>
+		</div>
 	</header>
 
-	<div class="hm-chips" role="group" aria-label="Show only">
-		{#each CHIPS as c (c.id)}
-			<button type="button" class="hm-chip" class:on={chip === c.id} aria-pressed={chip === c.id} onclick={() => (chip = c.id)}>
-				{c.name}{#if shelf}<b>{shelf.counts[c.id]}</b>{/if}
-			</button>
+	<nav class="hb-tabs" aria-label="Show only">
+		{#each chips as c (c.id)}
+			<a href={href(c.id)} aria-current={chip === c.id ? 'page' : undefined} data-sveltekit-noscroll>{c.name}{#if counts && c.id !== 'all'}<span class="n" class:wait={c.id === 'missing'}>{counts[c.id].toLocaleString('en-US')}</span>{/if}</a>
 		{/each}
-	</div>
+		<span class="rest">
+			<button type="button" onclick={() => (checksOpen = true)} data-testid="harbor-audio-checks-open">Audiobook checks</button>
+			<a href={to('/following?show=authors')}>Who you follow</a>
+		</span>
+	</nav>
 
 	{#if failed}
-		<div class="hm-card">
-			<p class="hm-empty">Harbor couldn't reach the books on Tower: {failed}</p>
-			<div class="hm-foot" style="padding: 0 18px 16px"><button type="button" class="hm-btn sm" onclick={() => void load()}>Try again</button></div>
-		</div>
+		<div class="hb-empty"><b>Harbor could not reach the books on Tower</b>{failed}<p><button type="button" class="hb-btn" onclick={() => void load()}>Try again</button></p></div>
 	{:else if !shelf}
-		<p class="hm-note">Reading the shelf…</p>
+		<p class="hb-empty" aria-busy="true">Reading the shelf…</p>
 	{:else if chip === 'asked'}
-		<div class="hm-card">
-			{#if !asked.length}<p class="hm-empty">Nothing asked for right now.</p>{/if}
-			<div class="hm-rows">
+		{#if asked.length}
+			<div class="hb-deck">
 				{#each asked as a (a.id)}
-					<div class="hm-row">
-						{#if a.cover}<img class="hm-thumb" src={a.cover} alt="" loading="lazy" />{:else}<span class="hm-thumb"></span>{/if}
-						<span class="hm-t"><b>{a.name}</b><span>{a.author} · {a.types.map((t) => (t === 'audiobook' ? 'Audiobook' : 'Ebook')).join(' and ')}</span></span>
-						<span class="hm-end"><span class="hm-st" class:amber={a.state !== 'done'} class:red={a.state === 'failed'}><i></i>{a.words}</span></span>
+					<div class="hb-row">
+						<span class="c"><HarborTide src={a.cover ?? undefined} name={a.name} dim width={50} /></span>
+						<div class="g"><b>{a.name}</b><small>{a.author}, {kinds(a.types)}</small><small class:bad={askTrouble(a)}>{a.words}</small></div>
 					</div>
 				{/each}
 			</div>
-		</div>
+		{:else}<div class="hb-empty"><b>Nothing asked for right now</b>Press Add books to find one.</div>{/if}
 	{:else if !shown.length}
-		<div class="hm-card"><p class="hm-empty">{q ? `No book matches "${q}".` : shelf.chaptarr ? 'No books here yet.' : 'Chaptarr isn\'t connected on Tower yet, so there are no books to show.'}</p></div>
+		<div class="hb-empty"><b>{q ? `No book matches “${q}”` : shelf.chaptarr ? 'No books here yet' : 'Chaptarr is not connected on Tower yet'}</b>{q ? 'Press Add books to look outside your shelf.' : shelf.chaptarr ? 'Press Add books to find one.' : 'Books show up here once it is.'}</div>
 	{:else}
-		<ul class="hm-wall" data-testid="harbor-books-wall">
-			{#each shown.slice(0, limit) as b (b.id)}
-				<li class="hm-book">
-					<a class="hm-po" href={to(`/books/${b.id}`)} aria-label={b.name}>
-						<span class="hm-po-name">{b.name}</span>
-						<img src={bookCover(b.id)} alt="" loading="lazy" decoding="async" onerror={(e) => ((e.currentTarget as HTMLImageElement).style.display = 'none')} />
-						{#if b.flag === 'missing'}<span class="hm-flag"><i></i>Chapters missing</span>{/if}
-					</a>
-					<span class="hm-cap">{b.name}</span>
-					<span class="hm-by">{b.author}{b.series ? ` · ${b.series}${b.seriesIndex !== null ? ` ${b.seriesIndex}` : ''}` : ''}</span>
-					<span class="hm-marks">
-						<span class="hm-fm" class:no={!b.ebook} title={b.ebook ? 'The ebook is here' : 'No ebook yet'}><Icon name="library" size={12} />Read</span>
-						<span class="hm-fm" class:no={!b.audiobook} title={b.audiobook ? 'The audiobook is here' : 'No audiobook yet'}><Icon name="sound" size={12} />Listen</span>
-					</span>
-				</li>
-			{/each}
-		</ul>
-		{#if shown.length > limit}<div class="hm-foot" style="justify-content:center"><button type="button" class="hm-btn" onclick={() => (limit += 120)}>Show more</button></div>{/if}
+		<HarborWall items={wall} testid="harbor-books-wall" />
+		{#if shown.length > limit}<div class="more"><button type="button" class="hb-btn" onclick={() => (limit += PAGE)}>Show more</button></div>{/if}
 	{/if}
 </section>
 
 <HarborAudioChecks bind:open={checksOpen} onchange={() => void load()} />
 
 <style>
-	.hm-count { margin-inline-start: 2px; min-width: 20px; height: 20px; padding: 0 6px; border-radius: var(--r-b); display: inline-grid; place-items: center; background: var(--wait); color: #1a1205; font-size: var(--fs-1); }
+	.books { min-width: 0; padding-bottom: 64px; font-family: var(--font-ui); color: var(--text); }
+	.tools { display: flex; align-items: center; gap: 8px; }
+	.tools .hb-btn { min-height: 42px; }
+	.hb-tabs { margin-bottom: 24px; }
+	.n { margin-inline-start: 7px; color: var(--text-muted); font-size: var(--fs-2); font-weight: 400; }
+	.n.wait { color: var(--wait-text); }
+	.rest { display: flex; gap: 22px; margin-inline-start: auto; }
+	.rest button { flex: none; padding: 8px 0 11px; border: 0; background: none; color: var(--text-muted); font: 400 var(--fs-3)/1.2 var(--font-ui); white-space: nowrap; cursor: pointer; }
+	.rest button:hover { color: var(--text); }
+	.rest button:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+	.hb-row .c { cursor: default; }
+	.more { display: grid; place-items: center; padding: 28px 0 0; }
+	.hb-empty p { margin: 14px 0 0; }
+	@media (max-width: 767px) {
+		.hb-head { margin-bottom: 14px; }
+		.tools { width: 100%; }
+		.hb-find { flex: 1; min-width: 0; width: auto; }
+		.wide { display: none; }
+		.tools .hb-btn { min-width: 46px; min-height: 46px; padding: 0; }
+		.hb-tabs { margin-bottom: 18px; }
+		.rest { margin-inline-start: 0; }
+	}
 </style>

@@ -38,14 +38,14 @@
 		}, 1200);
 		return () => clearTimeout(wait);
 	});
-	const shelf = (title: string) => to(`/library/manga?q=${encodeURIComponent(title)}`);
+	const shelf = (title: string) => to(`/discover?kind=manga&q=${encodeURIComponent(title)}`);
 </script>
 
 {#if on && term.trim().length >= 3 && (looking || found)}
 	<section class="harbor-manga-row" aria-labelledby="harbor-manga-row-h" data-testid="harbor-manga-row">
 		<div class="top">
 			<h2 id="harbor-manga-row-h">Manga</h2>
-			<a class="all" href={shelf(term.trim())}>Open the Manga shelf</a>
+			<a class="all" href={shelf(term.trim())}>Open on Discover</a>
 		</div>
 		{#if looking && !found}
 			<p class="note" aria-busy="true">Asking your manga sites…</p>

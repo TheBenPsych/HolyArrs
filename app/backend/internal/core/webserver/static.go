@@ -22,7 +22,7 @@ const LoginSeedMark = "<!--holyarrs-signin-seed-->"
 // policy is the Content-Security-Policy of every answer. script-src gets the
 // hashes of the page's own inline scripts (theme, app start).
 const policy = "default-src 'self'; img-src 'self' %s data: blob:; " +
-	"media-src 'self' https://*.googlevideo.com blob:; frame-src 'self' https://www.youtube-nocookie.com; " +
+	"media-src 'self' https://*.googlevideo.com https://*.dzcdn.net https://audio-ssl.itunes.apple.com blob:; frame-src 'self' https://www.youtube-nocookie.com; " +
 	"connect-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; worker-src 'self' blob:; " +
 	"object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
 
@@ -32,7 +32,8 @@ var Files = frontend.Files
 // ImageHosts are the hosts the app loads pictures from besides itself: TMDB,
 // YouTube thumbnails, Wikimedia Commons and TVmaze person photos. The
 // browser tests replace it once at start with a stand-in TMDB.
-var ImageHosts = "https://image.tmdb.org https://i.ytimg.com https://upload.wikimedia.org https://static.tvmaze.com"
+var ImageHosts = "https://image.tmdb.org https://i.ytimg.com https://upload.wikimedia.org https://static.tvmaze.com" +
+	" https://covers.openlibrary.org https://archive.org https://*.archive.org https://books.google.com https://assets.hardcover.app https://*.dzcdn.net https://*.mzstatic.com" // Harbor: book covers and song covers
 
 var (
 	inlineScript = regexp.MustCompile(`(?s)<script>(.*?)</script>`)

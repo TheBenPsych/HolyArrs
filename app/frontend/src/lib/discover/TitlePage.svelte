@@ -626,7 +626,7 @@
 			<LoadError hasData={false} message={t('discover.titlePage.couldNotLoadThis2')} onretry={() => libraryId && void own.loadOwned(libraryId)} />
 		{/if}
 		{#if owned}
-			<HarborTitleTabs tabs={ownTabs} value={harborTab} show={owned.kind === 'show'} onchange={openHarborTab} fallback={owned.kind === 'show' ? 'library' : own.defaultTab} />
+			<HarborTitleTabs tabs={ownTabs} value={harborTab} kind={owned.kind === 'show' ? 'show' : 'movie'} onchange={openHarborTab} fallback={owned.kind === 'show' ? 'library' : own.defaultTab} />
 			<NoDownloaderNote kind={owned.no_downloader} {manage} />
 			<!-- Harbor: the Subtitles tab is Harbor's own; the other tabs open HolyArrs's panes. -->
 			{#if harborTab === 'subtitles'}<HarborSubsTab titleId={owned.id} name={owned.name} movie={owned.kind !== 'show'} />{/if}
