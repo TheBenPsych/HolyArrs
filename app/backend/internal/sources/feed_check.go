@@ -127,6 +127,7 @@ func (s *Searcher) ProbeFeed(ctx context.Context, now time.Time) (bool, any, err
 	groups := followedFolds(ctx, db)
 	hasShow := slices.ContainsFunc(refs, func(r mediafiles.TitleRef) bool { return r.Kind == "show" })
 	hasArtist := slices.ContainsFunc(refs, func(r mediafiles.TitleRef) bool { return r.Kind == "artist" })
+	lib := mediafiles.NewLibrary(refs)
 	for _, answer := range answers {
 		if !answer.src.UseFor.Feed {
 			continue
@@ -149,6 +150,11 @@ func (s *Searcher) ProbeFeed(ctx context.Context, now time.Time) (bool, any, err
 		var noted map[string]bool
 		var notedLoaded bool
 		for _, item := range answer.items {
+			// Harbor: matching stops with the check's time, or the schedules pass
+			// ends without an answer, queues nothing and asks again every pass.
+			if err := ctx.Err(); err != nil {
+				return true, nil, err
+			}
 			if seenByTitle[item.Title].seen {
 				continue
 			}
@@ -163,13 +169,7 @@ func (s *Searcher) ProbeFeed(ctx context.Context, now time.Time) (bool, any, err
 					return true, prepared, nil
 				}
 			}
-			m := mediafiles.MatchRelease(p, refs)
-			if m.Title == nil && hasShow {
-				m = mediafiles.MatchRelease(mediafiles.ParseForLibrary(item.Title, releasename.Hints{Size: item.Size, Show: true}, refs), refs)
-			}
-			if m.Title == nil && hasArtist {
-				m = mediafiles.MatchRelease(releasename.Parse(item.Title, releasename.Hints{Size: item.Size, Music: true}), refs)
-			}
+			m := matchFeedItem(item, lib, hasShow, hasArtist)
 			if m.Title != nil && mediafiles.SourceTakesTitle(answer.src.Tags, m.Title.Tags, m.Title.RuleTags, m.Title.TagsOnly) {
 				return true, prepared, nil
 			}

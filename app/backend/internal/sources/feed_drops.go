@@ -59,16 +59,16 @@ func (d *feedDrops) into(result map[string]any) {
 
 // matchFeedItem matches one feed Release to a Title the way the feed check
 // and its probe do: as named, then as a show, then as an album.
-func matchFeedItem(it Item, refs []mediafiles.TitleRef, hasShow, hasArtist bool) mediafiles.Match {
-	m := mediafiles.MatchRelease(releasename.Parse(it.Title, releasename.Hints{Size: it.Size}), refs)
+func matchFeedItem(it Item, lib *mediafiles.Library, hasShow, hasArtist bool) mediafiles.Match {
+	m := lib.MatchRelease(releasename.Parse(it.Title, releasename.Hints{Size: it.Size}))
 	if m.Title == nil && hasShow {
 		// Read again as a show name ("Part 2" before tags, "- 12").
 		// A season may be named by its name ("Show Rising 1-6") instead of "S02".
-		m = mediafiles.MatchRelease(mediafiles.ParseForLibrary(it.Title, releasename.Hints{Size: it.Size, Show: true}, refs), refs)
+		m = lib.MatchRelease(lib.ParseForLibrary(it.Title, releasename.Hints{Size: it.Size, Show: true}))
 	}
 	if m.Title == nil && hasArtist {
 		// Read again as an album name ("Artist - Album (Year) [FLAC]").
-		m = mediafiles.MatchRelease(releasename.Parse(it.Title, releasename.Hints{Size: it.Size, Music: true}), refs)
+		m = lib.MatchRelease(releasename.Parse(it.Title, releasename.Hints{Size: it.Size, Music: true}))
 	}
 	return m
 }

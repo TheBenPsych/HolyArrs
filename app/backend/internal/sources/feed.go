@@ -235,10 +235,11 @@ func (s *Searcher) HandleFeed(ctx context.Context, r *jobs.Run) error {
 	}
 	hasShow := slices.ContainsFunc(refs, func(r mediafiles.TitleRef) bool { return r.Kind == "show" })
 	hasArtist := slices.ContainsFunc(refs, func(r mediafiles.TitleRef) bool { return r.Kind == "artist" })
+	lib := mediafiles.NewLibrary(refs)
 	byTitle := map[int64][]found{}
 	var unmatched []found
 	for _, f := range all {
-		m := matchFeedItem(f.item, refs, hasShow, hasArtist)
+		m := matchFeedItem(f.item, lib, hasShow, hasArtist)
 		switch {
 		case m.Title == nil:
 			unmatched = append(unmatched, f)
@@ -670,9 +671,10 @@ func (s *Searcher) dropUnmatched(ctx context.Context, fs []found, drops *feedDro
 	s.withSeasonNames(ctx, refs)
 	hasShow := slices.ContainsFunc(refs, func(r mediafiles.TitleRef) bool { return r.Kind == "show" })
 	hasArtist := slices.ContainsFunc(refs, func(r mediafiles.TitleRef) bool { return r.Kind == "artist" })
+	lib := mediafiles.NewLibrary(refs)
 	for _, f := range fs {
 		why := dropNoTitle
-		if matchFeedItem(f.item, refs, hasShow, hasArtist).Title != nil {
+		if matchFeedItem(f.item, lib, hasShow, hasArtist).Title != nil {
 			why = dropTitleNotLooking
 		}
 		drops.add(f.src, f.item.Title, why)

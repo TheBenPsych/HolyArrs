@@ -9,6 +9,8 @@ package jobs
 // Each check now gets its own short limit. A check that runs out is named in
 // the log and its job is queued anyway (the job does the real work and finds
 // out for itself whether there is anything to do), as for a failed check.
+// A check that goes on past its limit, until the pass itself has ended, is
+// named in the log too: the pass can no longer queue its job.
 
 import (
 	"context"
@@ -25,8 +27,14 @@ func harborLimitedProbe(ctx context.Context, kind string, probe ScheduleProbe, n
 	defer cancel()
 	began := time.Now()
 	needed, prepared, err := safeScheduleProbe(pctx, probe, now)
-	harborProbeDone(kind, time.Since(began), harborProbeLimit, ctx.Err() == nil)
-	if took := time.Since(began); took >= harborProbeLimit && ctx.Err() == nil {
+	took := time.Since(began)
+	over := took >= harborProbeLimit
+	// The app stopping also ends the pass; a check cut short by that is no fault.
+	harborProbeDone(kind, took, harborProbeLimit, over || ctx.Err() == nil)
+	switch {
+	case over && ctx.Err() != nil:
+		log.Printf("jobs: schedule %s: its check took %s (limit %s) and the schedules pass ended without it", kind, took.Round(time.Second), harborProbeLimit)
+	case over:
 		log.Printf("jobs: schedule %s: its check took %s (limit %s), so the job was queued without it", kind, took.Round(time.Second), harborProbeLimit)
 		if err == nil {
 			err = fmt.Errorf("schedule %s: check took longer than %s", kind, harborProbeLimit)
