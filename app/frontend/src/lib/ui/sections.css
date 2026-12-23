@@ -17,7 +17,7 @@ button.sx-row:focus-visible, a.sx-row:focus-visible { outline: none; box-shadow:
 .sx-ac { display: flex; align-items: center; gap: 8px; flex: none; }
 .sx-b { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 34px; padding: 0 14px; border: 0; border-radius: calc(10px * var(--radius-scale, 1)); background: var(--surface-3); color: var(--text); font: 600 13px/1 var(--font-ui); white-space: nowrap; text-decoration: none; cursor: pointer; flex: none; }
 .sx-b:hover:not(:disabled) { background: color-mix(in srgb, var(--surface-3) 80%, var(--text)); }
-.sx-b.p { background: var(--text); color: var(--bg); }
+.sx-b.p { background: var(--accent-fill); color: var(--accent-ink); }
 .sx-b.p:hover:not(:disabled) { background: color-mix(in srgb, var(--text) 88%, var(--bg)); }
 .sx-b.q { background: transparent; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 18%, transparent); }
 .sx-b.q:hover:not(:disabled) { background: color-mix(in srgb, var(--text) 6%, transparent); }

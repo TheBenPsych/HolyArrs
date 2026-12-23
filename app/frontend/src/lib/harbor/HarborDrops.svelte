@@ -5,6 +5,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import './harbor-tower.css';
+	import HarborBringTabs from './HarborBringTabs.svelte';
 	import HarborTitle from './HarborTitle.svelte';
 	import Icon from '#lib/ui/Icon.svelte';
 	import { api, message } from '#lib/core/api.ts';
@@ -20,7 +21,7 @@
 	const ASK = { music: 'Artist - Song', books: 'Author - Book name', manga: 'Manga title', video: '' } as const;
 
 	const asking = $derived((drops ?? []).reduce((n, d) => n + d.needs.length, 0));
-	const title = $derived(!asking ? 'Drop folders' : asking === 1 ? 'One file needs a name from you' : `${asking} files need a name from you`);
+	const title = $derived(!asking ? 'Bring in files' : asking === 1 ? 'One file needs a name from you' : `${asking} files need a name from you`);
 
 	async function load() {
 		failed = '';
@@ -53,6 +54,7 @@
 	<HarborTitle {title} sub="Put files in a Drop folder on Tower and Angler names them and puts them where they belong.">
 		{#snippet actions()}<button type="button" class="hb-btn" onclick={() => void load()}><Icon name="refresh" size={17} />Look again</button>{/snippet}
 	</HarborTitle>
+	<HarborBringTabs on="drops" />
 
 	{#if failed}
 		<div class="hb-empty"><b>Angler could not look in the Drop folders</b>{failed}</div>

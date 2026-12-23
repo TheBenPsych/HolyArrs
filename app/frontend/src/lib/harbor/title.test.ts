@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Ask, EpisodeView, EventRecord, SeasonSummary, ShowInfo } from '#lib/core/types.ts';
-import { andList, fileHeadline, fileLines, focusSeason, howLong, languageName, storySteps, factWords, pipRuns } from './title.ts';
+import { topFacts, andList, fileHeadline, fileLines, focusSeason, howLong, languageName, storySteps, factWords, pipRuns } from './title.ts';
 
 const season = (o: Partial<SeasonSummary>): SeasonSummary => ({ number: 1, name: '', keep_up_to_date: true, episodes: 10, aired: 10, in_library: 10, missing: 0, not_out_yet: 0, better_wanted: 0, ...o });
 const show = (seasons: SeasonSummary[]) => ({ seasons }) as ShowInfo;
@@ -95,5 +95,16 @@ describe('a season as blocks', () => {
 	});
 	it('writes the facts as one plain line', () => {
 		expect(factWords(['2024', 'movie', '2 hr 46 min', 'Drama', 'Adventure', '', 'PG-13'])).toBe('2024, movie, 2 hr 46 min, drama, adventure, PG-13');
+	});
+});
+
+describe('the facts at the top of a title', () => {
+	const f = { files: 1, resolution: '1080p', size_total: 8.4e9, size_each: 0, audio: ['en', 'es'], subtitles: ['en', 'es', 'fr'] };
+	it('says each in a word or two', () => {
+		expect(topFacts(f).map((x) => x.value)).toEqual(['1080p', '8.4 GB', 'English and Spanish', 'English and 2 more']);
+	});
+	it('says nothing without a file, and leaves out what is not known', () => {
+		expect(topFacts(null)).toEqual([]);
+		expect(topFacts({ ...f, resolution: '', audio: [], subtitles: [] }).map((x) => x.label)).toEqual(['Size', 'Subtitles']);
 	});
 });

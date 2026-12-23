@@ -95,7 +95,7 @@
 	.lf-file, .lf-track { min-width: 0; overflow-wrap: anywhere; }
 	.lf-acts { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--s-2); }
 	.lf-btn { display: inline-flex; align-items: center; height: 40px; padding: 0 18px; border: 0; border-radius: var(--r-btn); background: color-mix(in srgb, var(--text) 8%, transparent); color: var(--text); font: 600 14px/1 var(--font-ui); cursor: pointer; }
-	.lf-btn.primary { background: var(--text); color: var(--bg); }
+	.lf-btn.primary { background: var(--accent-fill); color: var(--accent-ink); }
 	.lf-btn:disabled { opacity: .5; cursor: default; }
 	.lf-done { display: grid; gap: var(--s-2); padding: var(--s-3); border-radius: var(--r-card); background: var(--surface-2); }
 	.lf-done p { display: flex; align-items: center; gap: var(--s-2); margin: 0; font: 500 15px/1.3 var(--font-ui); }

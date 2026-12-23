@@ -129,7 +129,7 @@
 	.da { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; width: 100%; min-width: 0; }
 	.da > :global(.ui-btn) { flex: 0 0 auto; width: auto; min-width: 0; min-height: 36px; border-radius: var(--r-btn); max-width: 100%; }
 	/* The main action is the plain light button, never the red one. */
-	.da :global(.ui-btn.primary), .ask :global(.ui-btn.primary) { background: var(--text); color: var(--bg); }
+	.da :global(.ui-btn.primary), .ask :global(.ui-btn.primary) { background: var(--accent-fill); color: var(--accent-ink); }
 	.da :global(.ui-btn.primary:hover:not(:disabled)), .ask :global(.ui-btn.primary:hover:not(:disabled)) { background: color-mix(in srgb, var(--text) 85%, var(--bg)); }
 	.da > :global(.ui-btn span) { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 	.btns { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }

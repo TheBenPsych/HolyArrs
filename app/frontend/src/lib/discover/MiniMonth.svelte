@@ -92,7 +92,7 @@
 	.key li { display: flex; align-items: center; gap: 4px; }
 	.key .dot { width: 6px; height: 6px; }
 	.today .n { box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--text) 35%, transparent); color: var(--text); }
-	.on .n { background: var(--text); color: var(--bg); box-shadow: none; }
+	.on .n { background: var(--accent-fill); color: var(--accent-ink); box-shadow: none; }
 	.on.today .n { background: var(--accent-fill); color: var(--text-on-red); }
 	@media (max-width: 1023px) {
 		.pd { height: 44px; font-size: 15px; }

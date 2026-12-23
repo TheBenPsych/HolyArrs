@@ -522,7 +522,7 @@
 	.one div span { color: var(--text-muted); font: var(--t-footnote); }
 	.sh-f { display: flex; align-items: center; gap: 8px; padding: 10px 10px 10px 16px; border-top: 1px solid var(--line); }
 	.sum { flex: 1; color: var(--text-muted); font: var(--t-footnote); }
-	.sh-f .act.primary { background: var(--text); color: var(--bg); height: 40px; padding: 0 18px; font: var(--t-subhead); font-weight: 600; }
+	.sh-f .act.primary { background: var(--accent-fill); color: var(--accent-ink); height: 40px; padding: 0 18px; font: var(--t-subhead); font-weight: 600; }
 	.sh-f .act.ghost { height: 40px; font: var(--t-subhead); }
 	.sh-f .act.round { width: 40px; padding: 0; }
 

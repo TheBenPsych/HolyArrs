@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { TitleView } from '#lib/core/types.ts';
-import { chipCounts, lastLookWords, readMissingTab, whenWords, coverWords, tideOf, libTitle, hereWords, letterOf, letterStarts, loadView, nextWords, passesChip, readChip, saveView, sortLibrary, spaceByKind, underLine } from './library.ts';
+import { chipCounts, lastLookWords, leavingTitle, readMissingTab, whenWords, coverWords, tideOf, libState, libTitle, hereWords, letterOf, letterStarts, loadView, nextWords, passesChip, readChip, saveView, sortLibrary, spaceByKind, underLine } from './library.ts';
 
 const base = (o: Partial<TitleView>): TitleView => ({ id: 1, kind: 'movie', name: 'X', ids: null, keep_up_to_date: true, why_added: '', release_gate: '', gate_delay_days: 0, stage: 'released', gate_open: true, gate_reason: '', artwork: [], versions: [], slots: [], ...o }) as TitleView;
 const show = (o: Record<string, unknown>, t: Partial<TitleView> = {}) => base({ kind: 'show', show: { episodes: 10, not_out_yet: 0, missing: 0, in_library: 10, downloading: 0, status: 'continuing', seasons: [], season_count: 2, ...o } as unknown as TitleView['show'], ...t });
@@ -49,11 +49,13 @@ describe('words', () => {
 	it('names the page by how things are', () => {
 		const wanted = base({ slots: [{ ...here, state: 'wanted' }] as TitleView['slots'] });
 		const got = base({ slots: [here] as TitleView['slots'] });
-		expect(libTitle('movie', [got, got, wanted])).toBe('3 movies, 1 missing');
-		expect(libTitle('movie', [got, got])).toBe('2 movies, nothing missing');
-		expect(libTitle('show', [show({}), show({ in_library: 8, missing: 2 })])).toBe('2 shows, 2 episodes missing');
-		expect(libTitle('show', [show({ in_library: 9, downloading: 1 })])).toBe('1 show, 1 episode coming in');
-		expect(libTitle('artist', [])).toBe('No artists yet');
+		expect(libTitle('movie', 3)).toBe('3 movies');
+		expect(libTitle('show', 1)).toBe('1 show');
+		expect(libTitle('artist', 0)).toBe('No artists yet');
+		expect(libState('movie', [got, got, wanted])).toBe('1 is missing');
+		expect(libState('movie', [got, got])).toBe('nothing is missing');
+		expect(libState('show', [show({}), show({ in_library: 8, missing: 2 })])).toBe('1 has something missing');
+		expect(libState('show', [show({ in_library: 9, downloading: 1 })])).toBe('1 coming in');
 	});
 });
 
@@ -66,6 +68,9 @@ describe('chips', () => {
 		expect(c.ended).toBe(1);
 		expect(c.unfollowed).toBe(1);
 		expect(passesChip(ts[1], 'missing', NOW)).toBe(true);
+		expect(chipCounts(ts, 'show', NOW, new Set([1])).nosubs).toBe(4);
+		expect(c.nosubs).toBe(0);
+		expect(readChip('nosubs', 'artist')).toBe('all');
 		expect(readChip('ended', 'movie')).toBe('all');
 		expect(readChip('ended', 'anime')).toBe('ended');
 	});
@@ -120,5 +125,13 @@ describe('readMissingTab', () => {
 	it('knows the Specials tab (Ben 2026-12-15) and falls back to Missing', () => {
 		expect(readMissingTab('specials')).toBe('specials');
 		expect(readMissingTab('nope')).toBe('missing');
+	});
+});
+
+describe('leaving soon', () => {
+	it('says how many go and by when', () => {
+		expect(leavingTitle([])).toBe('Nothing is leaving');
+		expect(leavingTitle([0])).toBe('1 title leaves today');
+		expect(leavingTitle([1, 7, 3])).toBe('3 titles leave within 7 days');
 	});
 });

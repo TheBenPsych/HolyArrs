@@ -89,7 +89,7 @@
 	@media (hover: hover) and (pointer: fine) {
 		.rule:hover:not(:disabled):not([aria-checked='true']) { background: var(--surface-3); }
 	}
-	.rule[aria-checked='true'] { background: var(--text); color: var(--bg); }
+	.rule[aria-checked='true'] { background: var(--surface-3); color: var(--text); box-shadow: inset 0 0 0 1.5px var(--accent); }
 	.rule:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 	.rule[aria-checked='true']:focus-visible { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--text); }
 	.rule.off { background: transparent; box-shadow: inset 0 0 0 1px var(--line-strong); color: var(--text-muted); cursor: default; }

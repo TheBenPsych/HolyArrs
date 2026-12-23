@@ -12,7 +12,7 @@
 	import { toasts } from '../core/toasts.svelte.ts';
 	import { LOCALES, lang, t } from '#lib/core/i18n/i18n.svelte.ts';
 
-	let { titleId, albumId, season, titleIds, onDone, onCancel, page = false, show = false, changeCount = $bindable(0) }: { titleId?: number; titleIds?: number[]; onCancel?: () => void; albumId?: number; season?: number; onDone?: () => void; page?: boolean; show?: boolean; changeCount?: number } = $props();
+	let { titleId, albumId, season, titleIds, onDone, onCancel, page = false, show = false, changeCount = $bindable(0), applying = $bindable(false), headed = false }: { titleId?: number; titleIds?: number[]; onCancel?: () => void; albumId?: number; season?: number; onDone?: () => void; page?: boolean; show?: boolean; changeCount?: number; applying?: boolean; headed?: boolean } = $props();
 
 	let art = $state<Map<number, string>>(new Map());
 	let steps = $state<RenameStep[]>([]);
@@ -20,7 +20,6 @@
 	let loaded = $state(false);
 	let error = $state('');
 	let job = $state<JobView | null>(null);
-	let applying = $state(false);
 	// The app's language name when names still use English (Name language
 	// off); only owners can read the setting, so others never see the note.
 	let nameLang = $state('');
@@ -84,7 +83,7 @@
 	});
 
 	// The plan hash lets the server refuse if files changed since the preview.
-	async function apply() {
+	export async function apply() {
 		applying = true;
 		error = '';
 		job = null;
@@ -127,7 +126,7 @@
 	{#if !loaded}
 		<div class="tp-sheet tp-pad"><Skeleton lines={4} /></div>
 	{:else}
-		{#if parts.change.length}<p class="tp-note">{t('shows.page.renameNote')}</p>{/if}
+		{#if parts.change.length && !headed}<p class="tp-note">{t('shows.page.renameNote')}</p>{/if}
 		{#if folderChoice}<label class="folders" data-testid="rename-show-folders"><input type="checkbox" checked={showFolders} onchange={toggleFolders} disabled={applying} /><span><span>{t('mediafiles.rename.showFolders')}</span><span class="tp-sub">{t('mediafiles.rename.showFoldersHint')}</span></span></label>{/if}
 		{#if nameLang && steps.some((s) => !s.album_id)}<p class="tp-note" data-testid="rename-name-language"><a href="/settings/naming">{t('mediafiles.rename.nameLanguage', { lang: nameLang })}</a></p>{/if}
 		{#if error}<p class="tp-msg bad" role="alert">{error}</p>{/if}
@@ -182,7 +181,7 @@
 			{/if}
 		</div>
 		{#if parts.same}<p class="tp-note">{t('mediafiles.rename.alreadyRight', { n: parts.same })}</p>{/if}
-		{#if parts.change.length}
+		{#if parts.change.length && !headed}
 			<div class="tp-foot go-foot">
 				<span></span>
 				<Button variant="primary" onclick={apply} busy={applying}>
@@ -307,6 +306,7 @@
 
 	.rename :global(.tp-rows.steps) { margin: 0; }
 	.rename :global(.tp-rows.steps > li) { display: flex; flex-direction: column; gap: 4px; }
+	.rename :global(.tp-rows.steps > li.with-art) { flex-direction: row; gap: 14px; }
 	.name { font: 600 14px/1.3 var(--font-ui); overflow-wrap: anywhere; }
 	.rename .pair .lab { color: var(--text-muted); font: 500 12px/1.5 var(--font-ui); }
 	.rename .pair .path { font: 400 13px/1.5 var(--font-mono); }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { SeasonSummary, TitleView } from '#lib/core/types.ts';
-import { hasGap, lowQuality, isAnime, seasonBlock, seasonBlocks, tidyItems, titleStory } from './shelves.ts';
+import { hasGap, lowQuality, isAnime, seasonBlock, seasonBlocks, titleStory, biggest, readTidyTab, type Saver } from './shelves.ts';
 
 const base = (o: Partial<TitleView>): TitleView => ({ id: 1, kind: 'movie', name: 'X', ids: null, keep_up_to_date: true, why_added: '', release_gate: '', gate_delay_days: 0, stage: 'released', gate_open: true, gate_reason: '', artwork: ['p.jpg'], versions: [], slots: [], ...o }) as TitleView;
 const season = (o: Partial<SeasonSummary>): SeasonSummary => ({ number: 1, name: '', keep_up_to_date: true, episodes: 10, aired: 10, in_library: 10, missing: 0, not_out_yet: 0, better_wanted: 0, ...o });
@@ -32,9 +32,13 @@ describe('title story', () => {
 });
 
 describe('shelves', () => {
-	it('only suggests what is there', () => {
-		const items = tidyItems({ titles: [base({ artwork: [] }), base({ slots: [{ id: 1, version: '', version_id: 1, state: 'better_wanted', state_label: '' }] })], missingSubs: 0, binned: 3 });
-		expect(items.map((i) => i.key)).toEqual(['better-movies', 'posters', 'bin']);
+	it('lists the biggest titles, with what the shrinker could save', () => {
+		const saver = { title_id: 9, name: 'Small but fat', kind: 'movie', files: 1, size: 5, could_save: 3, can_shrink: true, asked: false } satisfies Saver;
+		const list = biggest([base({ id: 1, name: 'Big', size_bytes: 90 }), base({ id: 2, name: 'Mid', size_bytes: 40 }), base({ id: 3, name: 'None' })], [saver], 1);
+		expect(list.map((x) => [x.name, x.saver?.could_save])).toEqual([['Big', undefined], ['Small but fat', 3]]);
+	});
+	it('opens Tidy up on Doubles unless the address says another list', () => {
+		expect([readTidyTab(null), readTidyTab('low'), readTidyTab('nope')]).toEqual(['doubles', 'low', 'doubles']);
 	});
 	it('lists DVD-quality movies, best-loved first', () => {
 		const f = (resolution: number) => [{ id: 1, version: '', version_id: 1, state: 'have', state_label: '', file: { Quality: { resolution } } }] as never;

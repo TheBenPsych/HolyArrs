@@ -196,9 +196,9 @@
 	</nav>{/if}
 
 	{#if kindsHere.length > 1}
-		<nav class="hb-seg kinds" aria-label="Kind">
-			<a aria-current={kind === 'all' ? 'page' : undefined} href={href({ only: null })} data-sveltekit-noscroll>Everything</a>
-			{#each kindsHere as k (k)}<a aria-current={kind === k ? 'page' : undefined} href={href({ only: k })} data-sveltekit-noscroll>{KIND_NAME[k]}</a>{/each}
+		<nav class="hb-chips kinds" aria-label="Kind">
+			<a aria-current={kind === 'all' ? 'page' : undefined} href={href({ only: null })} data-sveltekit-noscroll>Everything<em>{inTab.length.toLocaleString('en-US')}</em></a>
+			{#each kindsHere as k (k)}<a aria-current={kind === k ? 'page' : undefined} href={href({ only: k })} data-sveltekit-noscroll>{KIND_NAME[k]}<em>{inTab.filter((l) => l.kind === k).length.toLocaleString('en-US')}</em></a>{/each}
 		</nav>
 	{/if}
 
@@ -217,8 +217,10 @@
 						{#if tab !== 'waiting' && l.look}<small class="look">{l.look}</small>{/if}
 					</div>
 					<div class="hb-acts">
-						{#if tab !== 'waiting' && !l.manga}<button type="button" class="hb-btn" disabled={looking.has(l.id)} onclick={() => void lookNow(l)}>{looking.has(l.id) ? 'Looking…' : 'Look now'}</button>{/if}
-						<span class="hb-menu dots"><Menu label="More for {l.name}" items={moreItems(l)} width={200} /></span>
+						{#if tab !== 'waiting' && !l.manga}<button type="button" class="hb-btn" disabled={looking.has(l.id)} onclick={() => void lookNow(l)}>{looking.has(l.id) ? 'Looking…' : tab === 'better' ? 'Look for better' : 'Look now'}</button>
+							<a class="hb-btn q wide" href="{l.href}?tab=library">Choose a copy</a>
+							<button type="button" class="hb-btn q wide" onclick={() => void stopFollowing(l)}>Stop following</button>{/if}
+						<span class="hb-menu dots" class:only-small={tab !== 'waiting' && !l.manga}><Menu label="More for {l.name}" items={moreItems(l)} width={200} /></span>
 					</div>
 				</div>
 			{/each}
@@ -231,11 +233,14 @@
 	.hm { min-width: 0; padding-bottom: 64px; font-family: var(--font-ui); }
 	.hb-tabs { margin-bottom: 20px; }
 	.hb-tabs .n { margin-inline-start: 7px; color: var(--text-muted); font-size: var(--fs-2); font-weight: 400; }
-	.kinds { width: fit-content; max-width: 100%; margin-bottom: 16px; overflow-x: auto; scrollbar-width: none; }
+	.kinds { margin-bottom: 16px; }
 	.hb-row .c { width: 44px; }
 	/* On a wide screen the last look stands in its own column, so the eye can run down it. */
+	.wide { display: none; }
 	@media (min-width: 1100px) {
-		.g { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 28px; align-items: center; }
+		.wide { display: inline-flex; padding-inline: 10px; }
+		.only-small { display: none; }
+		.g { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 20px; align-items: center; }
 		.g > :is(a, small:not(.look)) { grid-column: 1; }
 		.g .look { grid-column: 2; grid-row: 1 / span 2; margin: 0; }
 	}

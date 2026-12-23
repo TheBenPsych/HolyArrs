@@ -40,10 +40,10 @@
 <style>
 	.ui-chip { display: inline-flex; align-items: center; border-radius: var(--r-btn); background: var(--surface-2); color: var(--text); transition: background var(--dur-fast) var(--ease-out); }
 	.ui-chip:hover { background: var(--surface-3); }
-	.on { background: var(--text); color: var(--bg); }
+	.on { background: var(--surface-3); color: var(--text); box-shadow: inset 0 0 0 1.5px var(--accent); }
 	.out { background: var(--ha-red-soft); color: var(--text); }
 	.out bdi { text-decoration: line-through; }
-	.on:hover { background: var(--text); }
+	.on:hover { background: var(--surface-3); }
 	.main { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 14px; border-radius: inherit; font: var(--t-subhead); font-size: 14px; color: inherit; }
 	.n { color: inherit; opacity: .7; font-variant-numeric: tabular-nums; }
 	.rm { display: grid; place-items: center; width: 28px; height: 28px; margin-right: 2px; border-radius: 50%; color: inherit; opacity: .75; }

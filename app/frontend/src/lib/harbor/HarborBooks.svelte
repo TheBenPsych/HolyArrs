@@ -1,5 +1,4 @@
-<!-- Harbor: the Books page (Ben 2026-11-30: between Music and Manga in the side
-     menu; redrawn in redesign 4, batch 5). Ebooks and audiobooks on one page,
+<!-- Harbor: the Books page in the Library. Ebooks and audiobooks on one page,
      one cover per book, with a small sign for reading and one for listening.
      Glowfin's helper on Tower answers (Chaptarr does the work until the
      switch-over). -->
@@ -9,8 +8,8 @@
 	import Icon from '#lib/ui/Icon.svelte';
 	import { api, message } from '#lib/core/api.ts';
 	import { to } from '#lib/core/paths.ts';
-	import { askTrouble, BOOK_CHIPS, bookCounts, booksTitle, bookWords, readBookChip } from './books.ts';
-	import { bookCover, bookMatches, sizeWords, type BookShelf } from './media.ts';
+	import { askTrouble, BOOK_CHIPS, bookCounts, booksState, booksTitle, bookWords, readBookChip } from './books.ts';
+	import { bookCover, bookMatches, type BookShelf } from './media.ts';
 	import HarborAudioChecks from './HarborAudioChecks.svelte';
 	import HarborTide from './HarborTide.svelte';
 	import HarborWall, { type WallItem } from './HarborWall.svelte';
@@ -57,23 +56,22 @@
 	<header class="hb-head">
 		<div>
 			<h1>{shelf ? booksTitle(shelf) : 'Books'}</h1>
-			<p>{shelf?.books.length ? `${sizeWords(shelf.bytes)} to read and to listen to` : 'To read and to listen to'}</p>
+			<p>{shelf ? booksState(shelf) : 'To read and to listen to'}</p>
 		</div>
-		<div class="tools">
-			<label class="hb-find"><Icon name="search" size={17} /><input type="search" bind:value={q} placeholder="Find a book or author" aria-label="Find in Books" /></label>
-			<a class="hb-btn y" href={to('/discover?kind=book')} aria-label="Add books"><Icon name="plus" size={17} /><span class="wide">Add books</span></a>
-		</div>
+		<a class="hb-btn y" href={to('/discover?kind=book')}><Icon name="plus" size={17} />Add a book</a>
 	</header>
 
-	<nav class="hb-tabs" aria-label="Show only">
+	<nav class="hb-chips" aria-label="Show only">
 		{#each chips as c (c.id)}
-			<a href={href(c.id)} aria-current={chip === c.id ? 'page' : undefined} data-sveltekit-noscroll>{c.name}{#if counts && c.id !== 'all'}<span class="n" class:wait={c.id === 'missing'}>{counts[c.id].toLocaleString('en-US')}</span>{/if}</a>
+			<a href={href(c.id)} aria-current={chip === c.id ? 'page' : undefined} data-sveltekit-noscroll>{c.name}{#if counts}<em class:bad={c.id === 'missing'}>{counts[c.id].toLocaleString('en-US')}</em>{/if}</a>
 		{/each}
-		<span class="rest">
-			<button type="button" onclick={() => (checksOpen = true)} data-testid="harbor-audio-checks-open">Audiobook checks</button>
-			<a href={to('/following?show=authors')}>Who you follow</a>
-		</span>
+		<a href={to('/following?show=authors')}>Who you follow</a>
 	</nav>
+
+	<div class="tools">
+		<label class="hb-find"><Icon name="search" size={17} /><input type="search" bind:value={q} placeholder="Find a book or author" aria-label="Find in Books" /></label>
+		<button type="button" class="hb-btn" onclick={() => (checksOpen = true)} data-testid="harbor-audio-checks-open">Audiobook checks</button>
+	</div>
 
 	{#if failed}
 		<div class="hb-empty"><b>Angler could not reach the books on Tower</b>{failed}<p><button type="button" class="hb-btn" onclick={() => void load()}>Try again</button></p></div>
@@ -89,9 +87,9 @@
 					</div>
 				{/each}
 			</div>
-		{:else}<div class="hb-empty"><b>Nothing asked for right now</b>Press Add books to find one.</div>{/if}
+		{:else}<div class="hb-empty"><b>Nothing asked for right now</b>Press Add a book to find one.</div>{/if}
 	{:else if !shown.length}
-		<div class="hb-empty"><b>{q ? `No book matches “${q}”` : shelf.chaptarr ? 'No books here yet' : 'Chaptarr is not connected on Tower yet'}</b>{q ? 'Press Add books to look outside your shelf.' : shelf.chaptarr ? 'Press Add books to find one.' : 'Books show up here once it is.'}</div>
+		<div class="hb-empty"><b>{q ? `No book matches “${q}”` : shelf.chaptarr ? 'No books here yet' : 'Chaptarr is not connected on Tower yet'}</b>{q ? 'Press Add a book to look outside your shelf.' : shelf.chaptarr ? 'Press Add a book to find one.' : 'Books show up here once it is.'}</div>
 	{:else}
 		<HarborWall items={wall} testid="harbor-books-wall" />
 		{#if shown.length > limit}<div class="more"><button type="button" class="hb-btn" onclick={() => (limit += PAGE)}>Show more</button></div>{/if}
@@ -102,25 +100,14 @@
 
 <style>
 	.books { min-width: 0; padding-bottom: 64px; font-family: var(--font-ui); color: var(--text); }
-	.tools { display: flex; align-items: center; gap: 8px; }
+	.tools { display: flex; align-items: center; gap: 10px; margin: 14px 0 20px; }
 	.tools .hb-btn { min-height: 42px; }
-	.hb-tabs { margin-bottom: 24px; }
-	.n { margin-inline-start: 7px; color: var(--text-muted); font-size: var(--fs-2); font-weight: 400; }
-	.n.wait { color: var(--wait-text); }
-	.rest { display: flex; gap: 22px; margin-inline-start: auto; }
-	.rest button { flex: none; padding: 8px 0 11px; border: 0; background: none; color: var(--text-muted); font: 400 var(--fs-3)/1.2 var(--font-ui); white-space: nowrap; cursor: pointer; }
-	.rest button:hover { color: var(--text); }
-	.rest button:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 	.hb-row .c { cursor: default; }
 	.more { display: grid; place-items: center; padding: 28px 0 0; }
 	.hb-empty p { margin: 14px 0 0; }
 	@media (max-width: 767px) {
-		.hb-head { margin-bottom: 14px; }
-		.tools { width: 100%; }
-		.hb-find { flex: 1; min-width: 0; width: auto; }
-		.wide { display: none; }
-		.tools .hb-btn { min-width: 46px; min-height: 46px; padding: 0; }
-		.hb-tabs { margin-bottom: 18px; }
-		.rest { margin-inline-start: 0; }
+		.hb-head > .hb-btn { width: 100%; }
+		.tools { margin-block: 12px 16px; }
+		.tools .hb-find { flex: 1; min-width: 0; }
 	}
 </style>

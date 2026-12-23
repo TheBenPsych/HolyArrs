@@ -232,6 +232,19 @@ export function fileLines(f: FileFacts | null | undefined, kind: string): FileLi
 	];
 }
 
+/** The same facts at the top of a title's page, one or two words each. */
+export function topFacts(f: FileFacts | null | undefined): { label: string; value: string }[] {
+	if (!f || f.files <= 0) return [];
+	const n = Number.parseInt(f.resolution ?? '', 10);
+	const subs = names(f.subtitles);
+	return [
+		{ label: 'Picture', value: n >= 2000 ? '4K' : n ? `${f.mixed ? 'Mostly ' : ''}${n}p` : '' },
+		{ label: 'Size', value: f.size_total ? sizeShort(f.size_total) : '' },
+		{ label: 'Sound', value: andList(names(f.audio), 2) },
+		{ label: 'Subtitles', value: subs.length ? andList(subs, 2) : 'None' }
+	].filter((x) => x.value);
+}
+
 /** fileHeadline is the one short line under "What you have": "1 file" or "24 episodes on Tower". */
 export function fileHeadline(f: FileFacts | null | undefined, kind: string): string {
 	if (!f || f.files <= 0) return '';

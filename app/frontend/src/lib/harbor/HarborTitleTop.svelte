@@ -13,7 +13,8 @@
 	import { openInGlowfin } from './glowfin.ts';
 	import { tideOf } from './library.ts';
 	import { isAnime, titleStory } from './shelves.ts';
-	import { factWords } from './title.ts';
+	import { factWords, topFacts, type FileFacts } from './title.ts';
+	import { api } from '#lib/core/api.ts';
 	import HarborTop from './HarborTop.svelte';
 
 	let {
@@ -73,8 +74,18 @@
 		if (d.neverAdd) return 'This one was turned down, so Angler will not get it.';
 		return 'Not in your library yet.';
 	});
-	const small = $derived((story?.facts ?? []).filter((f) => !f.startsWith('Rule: ')));
+	// What the files are, in a word or two each. It comes in just after the page.
+	let files = $state<FileFacts | null>(null);
+	const ownId = $derived(owned?.id ?? 0);
+	$effect(() => {
+		const id = ownId;
+		let live = true;
+		files = null;
+		if (id) api.get<FileFacts>(`/harbor/title-files?title=${id}`).then((r) => live && (files = r), () => {});
+		return () => (live = false);
+	});
 	const rule = $derived(owned?.pick_rules_name ?? '');
+	const has = $derived([...topFacts(files), ...(rule ? [{ label: 'Rule', value: rule, onclick: onrule }] : [])]);
 
 	const tide = $derived(owned ? tideOf(owned) : { p: null, dim: false, still: true });
 	const onDisk = $derived(!!owned && (owned.kind === 'show' ? (owned.show?.in_library ?? 0) > 0 : owned.slots.some((s) => !!s.file)));
@@ -98,10 +109,6 @@
 	{#if scores}<div class="scores" data-testid="harbor-title-scores">{@render scores()}</div>{/if}
 {/snippet}
 
-{#snippet facts2()}
-	{small.join(', ')}{#if rule}{small.length ? ', follows ' : 'Follows '}{#if onrule}<button type="button" onclick={onrule}>the {rule} rule</button>{:else}the {rule} rule{/if}{/if}
-{/snippet}
-
 {#snippet does()}
 	{#if owned && onDisk && manage}<button type="button" class="hb-btn y" onclick={() => void glowfin()} aria-busy={opening || undefined} data-testid="harbor-open-glowfin"><Icon name="play" size={17} />Open in Glowfin</button>{/if}
 	{#if showGet}
@@ -118,7 +125,7 @@
 
 <HarborTop
 	testid="harbor-title-top" name={d.name} {row} {crumbs} cover={d.poster ?? undefined} {tide} art={backdrop} {line} {status} {tagline} under={marks}
-	{sentence} tone={story?.tone ?? 'quiet'} small={small.length || rule ? facts2 : undefined} {byline} actions={does}
+	{sentence} tone={story?.tone ?? 'quiet'} facts={has} {byline} actions={does}
 	note={showGet && manage ? 'Follows your quality rules, 1080p at most. No questions asked.' : ''}
 />
 

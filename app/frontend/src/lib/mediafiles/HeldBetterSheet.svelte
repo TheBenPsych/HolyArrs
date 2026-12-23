@@ -103,7 +103,7 @@
 	.hb-foot { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
 	.hb-cancel, .hb-replace { height: 40px; padding: 0 18px; border: 0; border-radius: var(--r-btn); font: 600 14px/1 var(--font-ui); cursor: pointer; }
 	.hb-cancel { background: color-mix(in srgb, var(--text) 10%, transparent); color: var(--text); }
-	.hb-replace { background: var(--text); color: var(--bg); }
+	.hb-replace { background: var(--accent-fill); color: var(--accent-ink); }
 	.hb-replace.warn { background: var(--wait); color: #111; }
 	.hb-replace:disabled { opacity: var(--disabled-opacity); cursor: not-allowed; }
 </style>

@@ -31,7 +31,9 @@
 	import { toasts } from '#lib/core/toasts.svelte.ts';
 	import { session } from '#lib/core/session.svelte.ts';
 	import { t, tn } from '#lib/core/i18n/i18n.svelte.ts';
-	import { LibraryToolPage, WatchedCleanup, statFacts as factOrder, statValue as valueLabel, statUnit as unitWord, type KindStats, type Watched } from '#lib/mediafiles/index.ts';
+	import type { TitleView } from '#lib/core/types.ts';
+	import { HarborSpace, gb } from '#lib/harbor/index.ts';
+	import { LibraryToolPage, WatchedCleanup, libraryGrid, statFacts as factOrder, statValue as valueLabel, statUnit as unitWord, type KindStats, type Watched } from '#lib/mediafiles/index.ts';
 
 	// Library stats: what the files are (Your files) and who watched what on the media servers.
 
@@ -158,6 +160,7 @@
 		if (new URLSearchParams(location.search).get('tab') === 'watched') tab = 'watched';
 		void load();
 		void loadWatched();
+		void libraryGrid().then((l) => (titles = l), () => {});
 	});
 	function pickTab(v: Tab) {
 		tab = v;
@@ -166,12 +169,15 @@
 		else u.searchParams.delete('tab');
 		history.replaceState(history.state, '', u);
 	}
+	// Harbor: the page's name is how much there is, and space by kind stands on top.
+	let titles = $state.raw<TitleView[]>([]);
+	const heavy = $derived(gb(titles.reduce((n, x) => n + (x.size_bytes ?? 0), 0)));
 	const isOwner = $derived(session.s.role === 'owner');
 </script>
 
 <svelte:head><title>{t('library.stats.title')} · HolyArrs</title></svelte:head>
 
-<LibraryToolPage title={t('library.stats.title')}>
+<LibraryToolPage title={heavy ? `${heavy} in the library` : t('library.stats.title')}>
 	{#snippet bar()}
 		<span class="tp-gap"></span>
 		{#if tab === 'files' && !error && loaded && kinds.length > 1 && !(shown.files === 0 && kinds.every((k) => k.files === 0))}
@@ -181,6 +187,7 @@
 	{/snippet}
 
 {#if tab === 'files'}
+	<HarborSpace {titles} />
 	{#if error}
 		<LoadError hasData={false} message={plainReason(error).text} onretry={load} />
 	{:else}
@@ -302,9 +309,9 @@
 	.sm-kind, .sm-mode { display: flex; flex: none; min-width: 0; max-width: 100%; }
 	@media (max-width: 639px) {
 		:global(.tp-bar:has(.sm-mode) .tp-name) { flex: none; margin: 0; font-size: 24px; white-space: nowrap; }
-		.sm-mode { order: 2; flex: 1 1 0; justify-content: flex-end; }
+		.sm-mode { order: 2; flex: 1 1 100%; }
 		.sm-mode :global(.ui-seg:not(.wrap) button span) { white-space: nowrap; }
-		.sm-kind { order: 3; }
+		.sm-kind { order: 3; flex: 1 1 100%; }
 		:global(.tp-bar:has(.sm-mode) .tp-gap) { display: none; }
 	}
 	.tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
@@ -329,7 +336,7 @@
 	@media (pointer: coarse) { .nm.hinted :global(.trigger) { margin-block: -12px; } }
 	.hint { margin: 0; padding: 4px 2px; font: var(--t-callout); }
 	.bar { height: 6px; border-radius: calc(3px * var(--radius-scale, 1)); background: color-mix(in srgb, var(--text) 8%, transparent); overflow: hidden; }
-	.bar i { display: block; height: 100%; background: var(--accent); transform-origin: left; transition: transform var(--dur-slow) var(--ease-out); }
+	.bar i { display: block; height: 100%; background: var(--ok); transform-origin: left; transition: transform var(--dur-slow) var(--ease-out); }
 	:global([dir='rtl']) .bar i { transform-origin: right; }
 	.num { justify-self: end; color: var(--text-muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
 	.num, .tile b { direction: ltr; unicode-bidi: isolate; }

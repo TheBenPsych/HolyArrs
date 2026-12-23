@@ -33,7 +33,7 @@ describe('buildPlaces', () => {
 		expect(names(mine(), 'library')).toEqual([
 			['Your library', ['Movies', 'Shows', 'Anime', 'Music', 'Books', 'Manga']],
 			['Fix and tidy', ['Missing', 'Could be better', 'Subtitles', 'Tidy up', 'Leaving soon']],
-			['Manage', ['Who you follow', 'Bring in a library', 'Bring in files', 'Drop folders', 'Rename files', 'Manga sites and files', 'Library numbers']]
+			['Manage', ['Who you follow', 'Bring in files', 'Rename files', 'Manga sites and files', 'Library numbers']]
 		]);
 		expect(names(mine(), 'settings')).toEqual([
 			['', ['All settings']],
@@ -91,7 +91,7 @@ describe('placeHere', () => {
 			'/downloads': 'downloads/now', '/downloads?show=skipped': 'downloads/skipped', '/downloads?show=skipped&tab=groups': 'downloads/skipped', '/downloads?show=looking': 'downloads/looking', '/downloads/history': 'downloads/history', '/downloads/history?only=bin&title=3': 'downloads/bin', '/calendar?view=month': 'downloads/calendar',
 			'/library': 'library/movies', '/library?kind=show&only=missing': 'library/shows', '/library?kind=manga': 'library/manga', '/library?show=missing': 'library/missing', '/library?kind=show&show=missing': 'library/missing', '/library?show=missing&tab=specials': 'library/missing', '/library?show=missing&tab=better': 'library/better',
 			'/library/stats': 'library/numbers', '/library/turned-down': 'downloads/skipped', '/library/12/albums/4': 'library/music', '/library/12': 'library/movies', '/library/manga/series': 'library/manga', '/books/3': 'library/books', '/following?show=manga': 'library/follow',
-			'/tower': 'tower/now', '/tower?tile=heat': 'tower/now', '/tower?tab=jobs': 'tower/jobs', '/tower?tab=drops': 'library/drops', '/health?tab=logs': 'tower/health', '/add-ons/themes': 'tower/addons', '/add-ons/weather/today': 'more/add-ons/weather/today',
+			'/tower': 'tower/now', '/tower?tile=heat': 'tower/now', '/tower?tab=jobs': 'tower/jobs', '/tower?tab=drops': 'library/bring', '/library/import': 'library/bring', '/library/import-files?path=x': 'library/bring', '/health?tab=logs': 'tower/health', '/add-ons/themes': 'tower/addons', '/add-ons/weather/today': 'more/add-ons/weather/today',
 			'/settings': 'settings/home', '/settings/sources': 'settings/sources', '/settings/sources/4': 'settings/sources', '/account': 'settings/account', '/settings/account': 'settings/account', '/people/5': 'find/people', '/discover?show=soon': 'find/soon', '/requests?tab=way': 'requests/way', '/title/movie/12': 'find/search'
 		};
 		expect(Object.fromEntries(Object.keys(want).map((u) => [u, at(u)]))).toEqual(want);

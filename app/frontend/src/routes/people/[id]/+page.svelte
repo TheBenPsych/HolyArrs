@@ -630,7 +630,7 @@
 	.c-words h1 { margin: 0; font-size: clamp(30px, 3vw, 40px); color: var(--text); }
 	.c-line { margin: 0; color: var(--text-muted); font: 500 17px/1.3 var(--font-ui); letter-spacing: -.005em; font-variant-numeric: tabular-nums; }
 	.acts { display: flex; align-items: center; gap: 10px; padding-bottom: 8px; }
-	.go { display: inline-flex; align-items: center; height: 44px; padding: 0 20px; border-radius: var(--r-btn); background: var(--text); color: var(--bg); font: 600 15px/1 var(--font-ui); text-decoration: none; }
+	.go { display: inline-flex; align-items: center; height: 44px; padding: 0 20px; border-radius: var(--r-btn); background: var(--accent-fill); color: var(--accent-ink); font: 600 15px/1 var(--font-ui); text-decoration: none; }
 	.go:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 	.slimwrap { position: sticky; top: var(--topbar); z-index: 25; height: 0; margin-bottom: calc(var(--gap) * -1); transition: transform var(--bar-glide); }
 	:global(html.bar-hidden) .slimwrap { transform: translateY(calc(-1 * var(--topbar))); }

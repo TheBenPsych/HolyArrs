@@ -33,7 +33,7 @@
 	.group { display: inline-flex; flex-wrap: wrap; gap: 6px; }
 	.group button { display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 14px; border: 0; border-radius: calc(10px * var(--radius-scale, 1)); background: color-mix(in srgb, var(--text) 8%, transparent); color: var(--text); font: 600 13px/1 var(--font-ui); white-space: nowrap; cursor: pointer; }
 	.group button:hover { filter: brightness(1.08); }
-	.group button.on { background: var(--text); color: var(--bg); }
+	.group button.on { background: var(--surface-3); color: var(--text); box-shadow: inset 0 0 0 1.5px var(--accent); }
 	.group button:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 	@media (pointer: coarse) { .group button { height: 44px; } }
 	@media (max-width: 600px) { .group button { padding: 0 10px; } }

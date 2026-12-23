@@ -181,9 +181,7 @@ const PLACES: { id: Exclude<PlaceId, 'settings'>; name: string; icon: string; li
 			]],
 			['Manage', [
 				['library/follow', 'Who you follow', '/following', 'Artists, authors and manga, and what to get when something new is out', manager, 'monitored artists'],
-				['library/import', 'Bring in a library', '/library/import', 'Add what is already on the drives', manager, 'Library import'],
-				['library/files', 'Bring in files', '/library/import-files', 'Pick files by hand and say what they are', manager, 'Manual import'],
-				['library/drops', 'Drop folders', '/tower?tab=drops', 'Put a file in a folder on Tower and it is named and filed for you', manager],
+				['library/bring', 'Bring in files', '/tower?tab=drops', 'Drop folders on Tower, a whole library that is already on the drives, or files you pick by hand', manager, 'Library import and Manual import'],
 				['library/rename', 'Rename files', '/library/rename', 'See each new name before anything changes', manager, 'Organize'],
 				['library/manga-sites', 'Manga sites and files', '/library/manga', 'Which site each chapter comes from', manager],
 				['library/numbers', 'Library numbers', '/library/stats', 'Space by kind, picture types and titles by year', on('/library/stats')]
@@ -295,6 +293,7 @@ function parentOf(path: string, search: Pick<URLSearchParams, 'get'>): string | 
 	if (under('/library/copies') || under('/library/held')) return 'library/tidy';
 	if (under('/library/turned-down')) return 'downloads/skipped';
 	if (under('/library/deleted')) return 'downloads/bin';
+	if (under('/library/import') || under('/library/import-files')) return 'library/bring';
 	if (under('/library')) return 'library/movies';
 	if (under('/plugins')) return 'tower/addons';
 	if (under('/account')) return 'settings/account';

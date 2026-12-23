@@ -148,25 +148,6 @@ export function titleStory(t: TitleView): TitleStory {
 	return { tone: 'need', sentence: 'Not on Glowfin yet. Angler is looking for a good copy.', facts };
 }
 
-/** One Tidy suggestion: a count, what it means, and where to go to sort it out. */
-export interface TidyItem {
-	key: string;
-	count: number;
-	unit: string;
-	what: string;
-	why: string;
-	action: string;
-	href: string;
-}
-
-export interface TidyInput {
-	titles: TitleView[];
-	/** Titles with missing subtitles, or null when unknown. */
-	missingSubs: number | null;
-	/** Files in the 7-day bin, or null when unknown. */
-	binned: number | null;
-}
-
 /** bestHeight is the tallest picture among a title's files (0 when none is known). */
 export function bestHeight(t: TitleView): number {
 	let h = 0;
@@ -191,24 +172,48 @@ export function noPoster(t: TitleView): boolean {
 	return !t.artwork?.length;
 }
 
-/** tidyItems pulls clean-ups together from what the Library already knows. Only ever suggestions; each button opens the HolyArrs tool that does it. */
-export function tidyItems(i: TidyInput): TidyItem[] {
-	const out: TidyItem[] = [];
-	const betterMovies = i.titles.filter((t) => t.kind === 'movie' && t.slots.some((s) => s.state === 'better_wanted')).length;
-	const betterShows = i.titles.filter((t) => t.kind === 'show' && (t.show?.better_wanted ?? 0) > 0).length;
-	const gapShows = i.titles.filter((t) => t.kind === 'show' && hasGap(t)).length;
-	const gapMovies = i.titles.filter((t) => t.kind === 'movie' && hasGap(t)).length;
-	const posters = i.titles.filter(noPoster).length;
-	const lowq = lowQuality(i.titles).length;
-	if (betterMovies) out.push({ key: 'better-movies', count: betterMovies, unit: betterMovies === 1 ? 'movie' : 'movies', what: 'Waiting for a better copy', why: 'Files below your quality rule, like an old 720p where a good 1080p is out. Angler upgrades them as copies appear.', action: 'See them', href: '/library?kind=movie&show=better' });
-	if (betterShows) out.push({ key: 'better-shows', count: betterShows, unit: betterShows === 1 ? 'show' : 'shows', what: 'Episodes waiting for a better copy', why: 'Some episodes are below the show’s quality rule.', action: 'See them', href: '/library?kind=show&show=better' });
-	if (gapShows) out.push({ key: 'gap-shows', count: gapShows, unit: gapShows === 1 ? 'show' : 'shows', what: 'Episodes missing', why: 'Aired episodes of shows you follow that are not on Glowfin yet.', action: 'See them', href: '/library?kind=show&show=missing' });
-	if (gapMovies) out.push({ key: 'gap-movies', count: gapMovies, unit: gapMovies === 1 ? 'movie' : 'movies', what: 'Asked for but not here yet', why: 'Movies on the shelf with no file yet.', action: 'See them', href: '/library?kind=movie&show=missing' });
-	if (lowq) out.push({ key: 'low-quality', count: lowq, unit: lowq === 1 ? 'movie' : 'movies', what: 'Only in DVD quality or worse', why: 'Best-loved first. Angler can look for a better copy, up to 1080p.', action: 'See the list', href: '#low-quality' });
-	if (posters) out.push({ key: 'posters', count: posters, unit: posters === 1 ? 'title' : 'titles', what: 'Missing poster', why: 'Open one and pick its match again, or refresh its details.', action: 'Fix one at a time', href: '#posters' });
-	if (i.missingSubs) out.push({ key: 'subs', count: i.missingSubs, unit: i.missingSubs === 1 ? 'file' : 'files', what: 'Missing subtitles', why: 'Files without the subtitle languages you asked for.', action: 'Find subtitles', href: '/library/missing-subtitles' });
-	if (i.binned) out.push({ key: 'bin', count: i.binned, unit: i.binned === 1 ? 'file' : 'files', what: 'Waiting in the bin', why: 'Removed files are kept for a while so you can undo.', action: 'Look or undo', href: '/library/deleted' });
-	return out;
+/** The four lists of the Tidy up page. */
+export type TidyTab = 'doubles' | 'low' | 'posters' | 'big';
+export const TIDY_TABS: { id: TidyTab; name: string }[] = [
+	{ id: 'doubles', name: 'Doubles' },
+	{ id: 'low', name: 'Low quality' },
+	{ id: 'posters', name: 'Missing posters' },
+	{ id: 'big', name: 'Biggest files' }
+];
+export const readTidyTab = (v: string | null): TidyTab => TIDY_TABS.find((t) => t.id === v)?.id ?? 'doubles';
+
+/** A copy bigger than the shrinker's goal (GET /harbor/space-savers). */
+export interface Saver {
+	title_id: number;
+	name: string;
+	kind: string;
+	files: number;
+	size: number;
+	could_save: number;
+	can_shrink: boolean;
+	asked: boolean;
+}
+
+/** The same thing held twice (GET /harbor/doubles). */
+export interface Double {
+	title_id: number;
+	name: string;
+	kind: 'copies' | 'titles';
+	what: string;
+	other_id?: number;
+	files: { name: string; size: number }[];
+	spare: number;
+}
+
+/** biggest is the titles that take the most room, with what the shrinker could do. A title it can help always gets in. */
+export function biggest(titles: TitleView[], savers: Saver[], top = 50): { id: number; name: string; size: number; saver?: Saver }[] {
+	const out = new Map(savers.map((s) => [s.title_id, { id: s.title_id, name: s.name, size: s.size, saver: s as Saver | undefined }]));
+	const rest = titles.filter((t) => t.kind !== 'artist' && (t.size_bytes ?? 0) > 0).sort((a, b) => (b.size_bytes ?? 0) - (a.size_bytes ?? 0)).slice(0, top);
+	for (const t of rest) {
+		const had = out.get(t.id);
+		out.set(t.id, { id: t.id, name: t.name, size: t.size_bytes ?? 0, saver: had?.saver });
+	}
+	return [...out.values()].sort((a, b) => b.size - a.size);
 }
 
 // ---- Part 5 of the bold redesign (harbor-10 screen 5, build list row 5) ----

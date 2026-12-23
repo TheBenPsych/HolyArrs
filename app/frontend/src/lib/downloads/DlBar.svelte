@@ -436,7 +436,7 @@
 	.fo.bad .fl2 { color: var(--fail-text); }
 	.fbtn { min-height: 44px; padding: 0 18px; border: 1px solid var(--line); border-radius: var(--r-card); background: none; color: var(--text); font: 500 15px/1 var(--font-ui); cursor: pointer; }
 	.fbtn:disabled { opacity: 0.45; cursor: default; }
-	.fbtn.pri { flex: 1; border-color: transparent; background: var(--text); color: var(--bg); }
+	.fbtn.pri { flex: 1; border-color: transparent; background: var(--accent-fill); color: var(--accent-ink); }
 	.fbtn:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 	@media (min-width: 641px) and (max-width: 1279px) {
 		.dlbar .it.stk { min-width: 52px; }

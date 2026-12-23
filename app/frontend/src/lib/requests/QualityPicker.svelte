@@ -78,7 +78,7 @@
 	.pq-box:focus-visible { outline: none; box-shadow: inset 0 0 0 1.5px var(--text), var(--focus-ring); }
 	.pq-t { min-width: 0; overflow-wrap: anywhere; line-height: 1.25; }
 	.pq-dot { display: inline-grid; place-items: center; flex: none; width: 20px; height: 20px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--line-strong); transition: background 160ms var(--ease-out); }
-	.pq-box[aria-pressed='true'] .pq-dot { background: var(--text); color: var(--bg); box-shadow: none; }
+	.pq-box[aria-pressed='true'] .pq-dot { background: var(--accent-fill); color: var(--accent-ink); box-shadow: none; }
 	.pq .hint { margin: 0; }
 	@media (prefers-reduced-motion: reduce) {
 		.pq-box, .pq-dot { transition: none; }
