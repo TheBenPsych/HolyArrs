@@ -216,7 +216,7 @@
 
 		<div class="tw-col">
 			<section class="hb-deck" id="drives" data-testid="tower-drives">
-				<div class="hb-dh">
+				<div class="hb-dh tight">
 					<h2>Drives</h2>
 					{#if data?.drives.length}<p>{drivesLine(data.drives)}</p>{/if}
 					<span class="sp"></span>
