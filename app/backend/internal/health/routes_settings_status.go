@@ -104,7 +104,7 @@ var checkTarget = map[string]statusTarget{
 
 var stateTarget = map[string]statusTarget{
 	"media_server":  {"/settings/media-servers", "linked", "media server"},
-	"subtitle_site": {"/settings/subtitles", "library", "subtitle site"},
+	"subtitle_site": {"/settings/subtitle-sites", "library", "subtitle site"},
 	"stage":         {"/settings/parts", "general", "stage"},
 }
 

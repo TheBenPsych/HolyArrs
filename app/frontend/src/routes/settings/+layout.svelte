@@ -60,7 +60,7 @@
 		if (sectionPage) return sectionPage.line;
 		if (!onSection) return host.sub;
 		const old = wasName(current);
-		return `${(host.sub || currentSection?.about || '').replace(/\.$/, '')}.${old ? ` In the old apps: ${old}.` : ''}`;
+		return `${(host.sub || currentSection?.about || '').replace(/\.$/, '')}.${old ? ` Was called ${old} in the old apps.` : ''}`;
 	});
 	// What this page has to put right, in its own words.
 	const wrong = $derived(onSection ? (settingsNow.answer?.items ?? []).filter((i) => i.severity !== 'info' && i.href === current) : []);

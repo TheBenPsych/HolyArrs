@@ -5,6 +5,7 @@ export { busyNow } from './schedules.ts';
 export { checkName } from './checks.ts';
 export { default as HealthSections } from './HealthSections.svelte';
 export { default as IpCard } from './IpCard.svelte';
+export { default as LogsView } from './LogsView.svelte';
 export { default as ProxyCard } from './ProxyCard.svelte';
 export { dot } from './schedules.ts';
 export { emptyFilter } from './logs.ts';

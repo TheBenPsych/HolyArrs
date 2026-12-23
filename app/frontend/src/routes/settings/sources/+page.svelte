@@ -250,7 +250,7 @@
 
 <svelte:head><title>{t('core.settings.sources.label')} · HolyArrs</title></svelte:head>
 
-<PageHeader title={t('core.settings.sources.label')} subtitle={sources.length ? `Where Angler looks for copies. Replaces Prowlarr. ${sources.length} ${sources.length === 1 ? 'site' : 'sites'}, ${fine} fine.` : undefined}>
+<PageHeader title={t('core.settings.sources.label')} subtitle={sources.length ? `${sources.length} ${sources.length === 1 ? 'site' : 'sites'}, ${fine} fine.` : undefined}>
 	{#snippet actions()}
 		{#if !editing && sources.length > 1}<Button variant="secondary" type="button" disabled={testingAll || testing !== 0} aria-busy={testingAll} onclick={testAll} data-testid="sources-test-all">{testingAll ? 'Testing…' : 'Test all'}</Button>{/if}
 		{#if !editing && sources.length}<Button icon="plus" variant="primary" type="button" onclick={startAdd}>{t('settings.sources.add')}</Button>{/if}
@@ -566,6 +566,7 @@
 	.ix .end { text-align: right; }
 	.ix .end .st { margin-bottom: 8px; }
 	.ix .nm { min-width: 180px; }
+	@media (min-width: 1280px) { .ix .end { width: 1%; } .ix .end .acts { flex-wrap: nowrap; } }
 	@media (max-width: 767px) {
 		.ix thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 		.ix, .ix tbody, .ix tr, .ix td { display: block; width: 100%; box-sizing: border-box; }
@@ -582,9 +583,9 @@
 	.worked { display: block; color: var(--text-muted); font: 400 12px/1.3 var(--font-ui); } /* Harbor */
 	.st { display: inline-flex; align-items: center; gap: 6px; color: var(--text-muted); font: 500 12px/1 var(--font-ui); white-space: nowrap; }
 	.st i { width: 7px; height: 7px; border-radius: 50%; background: var(--text-faint); }
-	.st.ok i { background: var(--ok); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ok) 18%, transparent); }
-	.st.wait i { background: var(--wait); box-shadow: 0 0 0 3px color-mix(in srgb, var(--wait) 22%, transparent); }
-	.st.fail i, .st.bad i { background: var(--fail); box-shadow: 0 0 0 3px color-mix(in srgb, var(--fail) 22%, transparent); }
+	.st.ok i { background: var(--ok); }
+	.st.wait i { background: var(--wait); }
+	.st.fail i, .st.bad i { background: var(--fail); }
 	.acts { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 6px; min-width: 0; }
 	.note { margin: 6px 0 0; font: 400 13px/1.35 var(--font-ui); color: var(--text-muted); }
 	.name { color: inherit; text-decoration: none; } .name:hover { text-decoration: underline; }

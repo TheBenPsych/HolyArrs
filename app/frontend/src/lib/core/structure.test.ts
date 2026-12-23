@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { LAYER, buildGraph, isCode, isTest, listFiles, zoneOf } from '../../structure-graph.ts';
 
-const MAX_CORE_FILES = 42; // HolyArrs's 41 and Harbor's i18n/harbor-words.ts
+const MAX_CORE_FILES = 43; // HolyArrs's 41 and Harbor's i18n/harbor-words.ts and i18n/harbor-terms.ts
 // Harbor's few-line hooks into HolyArrs files: any module may use them.
 const HARBOR_HOOKS = ['lib/harbor/index.ts', 'lib/harbor/while-visible.ts'];
 const ROUTE_TEST_FOLDERS = ['routes/(home)/', 'routes/(frame)/', 'routes/settings/(home)/'];

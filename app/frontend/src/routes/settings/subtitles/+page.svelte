@@ -21,6 +21,15 @@
 	import { dateTime } from '#lib/core/format.ts';
 	import { toasts } from '#lib/core/toasts.svelte.ts';
 	import { live } from '#lib/core/live.svelte.ts';
+	import { goto } from '$app/navigation';
+	import { to } from '#lib/core/paths.ts';
+
+	// Harbor: one half of these settings at a time, each a page of its own in the menu: the languages here, the sites on /settings/subtitle-sites.
+	let { part = 'languages' }: { part?: 'languages' | 'sites' } = $props();
+	// An older link to the sites on this page.
+	onMount(() => {
+		if (part === 'languages' && location.hash === '#sites-card') void goto(to('/settings/subtitle-sites'), { replaceState: true });
+	});
 
 	let settings = $state<SubtitleSettings | null>(null);
 	let langs = $state<Language[]>([]);
@@ -274,9 +283,13 @@
 	}
 </script>
 
-<svelte:head><title>{t('core.settings.subtitles.label')} · HolyArrs</title></svelte:head>
+<svelte:head><title>{part === 'sites' ? t('settings.subtitles.sites') : t('core.settings.subtitles.label')} · HolyArrs</title></svelte:head>
 
-<PageHeader title={t('settings.subtitles.title')} />
+<PageHeader title={part === 'sites' ? t('settings.subtitles.sites') : t('settings.subtitles.title')}>
+	{#snippet actions()}
+		{#if part === 'sites' && !editing && sites.length}<Button icon="plus" variant="primary" type="button" onclick={startAdd}>{t('settings.subtitles.add')}</Button>{/if}
+	{/snippet}
+</PageHeader>
 
 {#if !loaded}
 	<SkSettings rows={2} />
@@ -284,6 +297,7 @@
 	<LoadError hasData={false} message={error} onretry={load} />
 {:else if settings}
 	{#if error}<LoadError hasData message={error} onretry={load} />{/if}
+	{#if part === 'languages'}
 	<form class="sc-form" id="subtitle-form" onsubmit={saveSettings} aria-label={t('settings.subtitles.defaultLangs')}>
 		<SettingsCard id="lang-card" title={t('settings.subtitles.defaultLangs')} description={t('settings.subtitles.defaultLangsDesc')} advancedName={t('settings.subtitles.defaultLangsAdvanced')}>
 			<!-- Same rows as every card: name on the left, controls and their hint on the right. -->
@@ -403,14 +417,10 @@
 			</SettingsCard>
 		</form>
 	{/if}
+	{:else}
 	<section class="sites-sec" id="sites-card" aria-labelledby="h-sites" tabindex="-1">
-		<div class="sites-head">
-			<div>
-				<h2 id="h-sites" class="h2">{t('settings.subtitles.sites')}</h2>
-				<p class="small muted">{t('settings.subtitles.sitesNote')}</p>
-			</div>
-			{#if !editing && sites.length}<Button icon="plus" variant="primary" type="button" onclick={startAdd}>{t('settings.subtitles.add')}</Button>{/if}
-		</div>
+		<h2 id="h-sites" class="sr-only">{t('settings.subtitles.sites')}</h2>
+		<p class="small muted sites-note">{t('settings.subtitles.sitesNote')}</p>
 
 		{#if editing && form}
 			<form class="card" use:editForm={isNew ? null : editing.ID} onsubmit={save} aria-labelledby="h-site-form">
@@ -541,7 +551,9 @@
 			</ul>
 		{/if}
 	</section>
+	{/if}
 
+	{#if part === 'languages'}
 	<div class="sc-form sub-more">
 		<SettingsCard id="when-to-look" title={t('settings.subtitles.whenToLook')} description={t('settings.subtitles.whenToLookDesc')} advancedName={t('settings.subtitles.whenToLookAdvanced')}>
 			<label class="checkline">
@@ -652,7 +664,7 @@
 		</div>
 	</MoreOptions>
 	<SaveBar {dirty} form="subtitle-form" saving={setBusy} ondiscard={() => (settings = JSON.parse(saved))} />
-
+	{/if}
 {/if}
 
 <style>
@@ -708,17 +720,7 @@
 	.sites-sec {
 		margin-top: 0;
 	}
-	/* The heading reads like every section heading: small and grey, its note beside it. */
-	.sites-head > div { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 10px; padding: 0 6px; }
-	.sites-head .h2 { color: var(--text-muted); font: 600 13px/1.2 var(--font-ui); letter-spacing: 0.02em; }
-	.sites-head p { margin: 0; color: var(--text-muted); font: 400 12px/1.2 var(--font-ui); }
-	.sites-head {
-		display: flex;
-		justify-content: space-between;
-		align-items: flex-end;
-		gap: var(--s-3);
-		margin-bottom: 8px;
-	}
+	.sites-note { margin: 0 0 16px; }
 	/* No sites yet: the empty note sits in the same glass sheet as every other section. */
 	.sites-sec > :global(.ui-empty) { width: auto; max-width: none; margin: 0; padding: 22px 18px; border: var(--sheet-edge); border-radius: var(--sheet-r); background: var(--sheet-bg); box-shadow: var(--sheet-shadow); }
 	.group {
@@ -775,9 +777,6 @@
 		.two,
 		.three {
 			grid-template-columns: 1fr;
-		}
-		.sites-head {
-			flex-direction: column;
 		}
 	}
 	/* Default languages reads top to bottom: toggles, then the list (or its empty note), then Add a language. */

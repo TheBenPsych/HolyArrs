@@ -2,6 +2,7 @@
 // installs (GET /api/v1/languages/<code>/pack), loaded when picked. Any missing line, or a pack not installed yet, shows English.
 import { to } from '#lib/core/paths.ts';
 import { HARBOR_WORDS } from './harbor-words.ts'; // Harbor
+import { harborTerms } from './harbor-terms.ts'; // Harbor
 
 export type Locale =
 	| 'en' | 'es' | 'es-419' | 'pt-br' | 'pt-pt' | 'fr' | 'de' | 'it' | 'nl' | 'sv' | 'nb' | 'da' | 'fi' | 'ru' | 'uk' | 'pl' | 'cs' | 'hu' | 'ro' | 'el'
@@ -108,6 +109,14 @@ export const lang = $state<{ value: Locale; choice: LocaleChoice; words: Record<
 // words, so the upstream tests run unchanged.
 const harborWord = (key: string): string | undefined => (import.meta.env.MODE === 'test' ? undefined : HARBOR_WORDS[key]);
 const harborName = import.meta.env.MODE === 'test' ? (s: string) => s : (s: string) => s.replaceAll('HolyArrs', 'Angler');
+// An English line in Angler's own words, worked out once for each line.
+const said = new Map<string, string>();
+function harborLine(key: string, line: string): string {
+	if (import.meta.env.MODE === 'test' || key.startsWith('health.support.')) return line;
+	let out = said.get(key);
+	if (out === undefined) said.set(key, (out = harborTerms(key, line)));
+	return out;
+}
 
 /** A language asked for whose pack is not installed on the server yet (it shows in English meanwhile); null when none. */
 export const langPack = $state<{ missing: Locale | null; stale: Locale | null }>({ missing: null, stale: null });
@@ -117,8 +126,8 @@ export const englishLine = (key: string): string | undefined => en[key];
 
 /** The line for `key` in the current language, with {name} filled from `vars`. */
 export function t(key: string, vars?: Record<string, string | number>): string {
-	const said = harborWord(key) ?? lang.words[key] ?? en[key] ?? key; // Harbor
-	const line = key.startsWith('health.support.') ? said : harborName(said); // Harbor: the thank-you page names who made HolyArrs
+	const own = harborWord(key) ?? (lang.value === 'en' && en[key] !== undefined ? harborLine(key, en[key]) : (lang.words[key] ?? en[key] ?? key)); // Harbor
+	const line = key.startsWith('health.support.') ? own : harborName(own); // Harbor: the thank-you page names who made HolyArrs
 	return vars ? line.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m)) : line;
 }
 

@@ -13,13 +13,16 @@ body:has([data-signin-panel]) :is(.edge, .portals, .art:not(:has(.layer)) .shade
 [data-signin-panel][data-signin-panel][data-signin-panel] {
 	border: 0;
 	border-radius: var(--r-c);
-	background: var(--surface-1);
-	-webkit-backdrop-filter: none;
-	backdrop-filter: none;
-	box-shadow: none;
+	background: var(--surface-1) !important;
+	-webkit-backdrop-filter: none !important;
+	backdrop-filter: none !important;
+	box-shadow: none !important;
 	color: var(--text);
 }
-[data-signin-panel] .brand { color: var(--text) !important; font: 500 var(--fs-5)/1 var(--font-ui) !important; letter-spacing: 0 !important; }
+[data-signin-panel] .brand { gap: 10px !important; color: var(--text) !important; }
+[data-signin-panel]:not(.setup) .brand { margin: 6px 0 30px !important; }
+[data-signin-panel]:not(.setup) .brand :is(.bm, .brand-mark) { width: 64px !important; height: 64px !important; }
+[data-signin-panel]:not(.setup) .brand .bm { margin: -12px -8px -12px -12px; }
 [data-signin-panel] .title { color: var(--text) !important; font: 500 var(--fs-4)/1.3 var(--font-ui) !important; letter-spacing: 0 !important; }
 [data-signin-panel] :is(.lead, .or, .back a) { color: var(--text-muted) !important; }
 [data-signin-panel] :is(.or::before, .or::after) { background: var(--line) !important; }
@@ -32,9 +35,17 @@ body:has([data-signin-panel]) :is(.edge, .portals, .art:not(:has(.layer)) .shade
 [data-signin-panel] .link:hover { color: var(--text) !important; }
 [data-signin-panel] .form-error { border: 0 !important; border-radius: var(--r-b) !important; background: var(--fail-soft) !important; color: var(--text) !important; font: 400 var(--fs-2)/1.45 var(--font-ui) !important; text-align: start !important; }
 [data-signin-panel] .form-error::before { background: var(--fail-text) !important; }
-[data-signin-panel] .brand span { letter-spacing: 0 !important; text-transform: none !important; }
 [data-signin-panel] :is(.forgot, .help summary) { color: var(--text-muted) !important; font: 400 var(--fs-2)/1.3 var(--font-ui) !important; }
 [data-signin-panel] :is(.forgot, .help summary):hover { color: var(--text) !important; }
-[data-signin-panel] .brand .bm { width: auto !important; height: auto !important; }
 [data-signin-panel] :is(.head h1, .lname) { font-weight: 500 !important; }
+@media (max-width: 600px) {
+	/* In the middle of the page while there are no pictures to show above it. */
+	main:has(> [data-signin-panel]):not(:has(.layer)) { place-items: center !important; }
+	[data-signin-panel][data-signin-panel][data-signin-panel] { padding: 20px 18px 16px; }
+}
 @media (max-width: 767px) { .welcome.welcome .art:not(:has(.layer)) { background: #141618 !important; } }
+/* The main button only changes shade: no trail of little pictures, no lift. */
+:is([data-signin-panel], .welcome) .ui-btn canvas { display: none !important; }
+:is([data-signin-panel], .welcome) .ui-btn:not(:disabled):is(:hover, :active) { transform: none !important; box-shadow: none !important; }
+[data-signin-panel] .corner .ui-ibtn { border: 0 !important; border-radius: var(--r-b) !important; background: var(--surface-2) !important; color: var(--text) !important; }
+[data-signin-panel] .corner .ui-ibtn:hover { background: var(--surface-3) !important; }

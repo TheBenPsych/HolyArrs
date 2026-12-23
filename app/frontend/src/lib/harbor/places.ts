@@ -260,7 +260,8 @@ export function buildPlaces(sections: HarborSection[], opts: PlacesInput): Place
 		// Your own account sits with the settings that are only yours.
 		const mine: PlacePage = { id: 'settings/account', name: 'Your account', href: '/settings/account', what: 'Picture, name, password and linked accounts' };
 		const you = groups.find((g) => g.pages.some((x) => x.href === '/settings/appearance'));
-		if (you) you.pages.push(mine);
+		if (you?.pages.some((x) => x.href === mine.href)) you.pages = [...you.pages];
+		else if (you) you.pages.push(mine);
 		else groups.push({ name: 'Just you', pages: [mine] });
 		places.push({
 			id: 'settings', name: 'Settings', icon: 'settings', line: 'Every choice, in groups',

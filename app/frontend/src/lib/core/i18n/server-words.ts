@@ -1,6 +1,7 @@
 // The server speaks English on the wire (pages still match some of its lines).
 // serverWords shows a known server line in the picked language at display time;
 // messages/en/server-lines.json is built by scripts/server-words.mjs.
+import { harborServerTerms } from './harbor-terms.ts'; // Harbor
 import en from './messages/en/server-lines.json';
 import enDownloads from './messages/en/downloads.json';
 import { appLocale, lang, ltr, t } from './i18n.svelte';
@@ -127,7 +128,7 @@ export function serverWords(text: string | null | undefined): string | null | un
 		const { label, message } = indexerCheck(check)!;
 		return indexerSubject.test(text.trim()) ? `${label}: ${message}` : message;
 	}
-	if (lang.value === 'en') return text;
+	if (lang.value === 'en') return import.meta.env.MODE === 'test' ? text : harborServerTerms(text); // Harbor
 	if (cache.lang !== lang.words) cache.lang = lang.words, cache.lines.clear();
 	let line = cache.lines.get(text);
 	if (line === undefined) cache.lines.set(text, (line = lookCapped(text)));

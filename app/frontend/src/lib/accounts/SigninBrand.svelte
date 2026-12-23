@@ -1,11 +1,11 @@
 <script lang="ts">
+	import AnglerWord from './AnglerWord.svelte';
 	import BrandMark from '#lib/ui/BrandMark.svelte';
-	import { to } from '../core/paths.ts';
 </script>
 
 <div class="brand">
 	<BrandMark size={36} />
-	<span>Angler</span>
+	<AnglerWord />
 </div>
 
 <style>

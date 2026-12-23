@@ -111,6 +111,7 @@ var screenOwners = map[string]Owner{
 	"/settings/search":               Media,
 	"/settings/music":                music,
 	"/settings/subtitles":            subtitles,
+	"/settings/subtitle-sites":       subtitles,
 	"/settings/requests":             wishlist,
 }
 
