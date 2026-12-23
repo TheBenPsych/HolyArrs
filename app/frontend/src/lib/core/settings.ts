@@ -50,6 +50,7 @@ export const sections: Section[] = [
 	{ href: '/settings/naming', group: 'libraries', tint: 'teal', get label() { return t('core.settings.naming.label'); }, icon: 'film', get about() { return t('core.settings.naming.about'); } },
 	{ href: '/settings/tmdb', group: 'libraries', tint: 'purple', get label() { return t('core.settings.tmdb.label'); }, icon: 'image', get about() { return t('core.settings.tmdb.about'); } },
 	{ href: '/settings/subtitles', group: 'libraries', tint: 'amber', get label() { return t('core.settings.subtitles.label'); }, icon: 'subtitle', get about() { return t('core.settings.subtitles.about'); } },
+	{ href: '/settings/subtitle-sites', group: 'libraries', hidden: true, tint: 'amber', label: 'Subtitle sites', icon: 'globe', about: 'Sites, accounts and daily limits' }, // Harbor: the other half of the Subtitles page
 	{ href: '/settings/cleanup', group: 'libraries', tint: 'red', get label() { return t('core.settings.cleanup.label'); }, icon: 'trash', get about() { return t('core.settings.cleanup.about'); }, need: 'users' },
 	{ href: '/settings/library-folders', group: 'libraries', tint: 'blue', get label() { return t('core.settings.libraryFolders.label'); }, icon: 'folder', get about() { return t('core.settings.libraryFolders.about'); } },
 	{ href: '/settings/title-defaults', group: 'libraries', hidden: true, tint: 'orange', get label() { return t('core.settings.titleDefaults.label'); }, icon: 'sliders', get about() { return t('core.settings.titleDefaults.about'); }, need: 'library' },
@@ -83,6 +84,7 @@ export const sections: Section[] = [
 	{ href: '/settings/parts', group: 'system', tint: 'graphite', get label() { return t('core.settings.parts.label'); }, icon: 'grid', get about() { return t('core.settings.parts.about'); }, need: 'users' },
 	// Harbor: every settings change with old and new values and Undo, and all settings as one file.
 	{ href: '/settings/changes', group: 'system', tint: 'gray', label: 'What changed', icon: 'replay', about: 'Every settings change, with Undo, and save all settings as one file' },
+	{ href: '/settings/logs', group: 'system', hidden: true, tint: 'gray', label: 'Logs', icon: 'list', about: 'Read, search and save what Angler writes down', need: 'users' }, // Harbor
 	{ href: '/settings/backups', group: 'system', tint: 'blue', get label() { return t('core.settings.backups.label'); }, icon: 'archive', get about() { return t('core.settings.backups.about'); } },
 	{ href: '/settings/danger', group: 'system', tint: 'red', get label() { return t('core.settings.danger.label'); }, icon: 'refresh', get about() { return t('core.settings.danger.about'); }, need: 'users' },
 	{ href: '/settings/this-app', group: 'system', tint: 'gray', get label() { return t('core.settings.thisApp.label'); }, icon: 'info', get about() { return t('core.settings.thisApp.about'); } },

@@ -95,7 +95,7 @@ func everythingIn(app string, list []map[string]any, listErr error, missing []st
 		if len(show) > 8 {
 			show, more = show[:8], fmt.Sprintf(" and %d more", len(missing)-8)
 		}
-		c.Line = fmt.Sprintf("%s in %s but not in Angler yet: %s%s. On Settings › Import from other apps, press Edit on %s to read it again, then go to Choose and Import to bring them over.",
+		c.Line = fmt.Sprintf("%s in %s but not in Angler yet: %s%s. On Settings › Bring in the old apps, press Edit on %s to read it again, then go to Choose and Import to bring them over.",
 			plural(len(missing), "is", "are"), appName(app), strings.Join(show, ", "), more, appName(app))
 	default:
 		c.OK = true

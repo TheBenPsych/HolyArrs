@@ -131,7 +131,7 @@
 	const samples: (() => void)[] = import.meta.env.VITE_ALERTS_DEMO ? [
 		() => toasts.push('Dune: Part Two requested', 'ok', { body: 'Waiting for approval' }),
 		() => toasts.push('Severance deleted', 'ok', { body: 'Files kept 7 days', ms: 10000, action: { label: 'Undo', run: () => toasts.push('Severance restored', 'ok') } }),
-		() => toasts.push("Couldn't reach qBittorrent", 'fail', { body: 'Check Settings › Downloaders' }),
+		() => toasts.push("Couldn't reach qBittorrent", 'fail', { body: 'Check Settings › Download apps' }),
 		() => toasts.push('Searching for The Bear', 'info'),
 		() => toasts.push('API key copied', 'ok'),
 		() => [1, 2, 3, 4].forEach((n) => toasts.push(`Andor S2E${n} marked failed`, 'info', { body: 'Searching for the next Release' })),
@@ -139,7 +139,7 @@
 		() => {
 			const ago: [string, 'ok' | 'fail' | 'info', string | undefined, number][] = [
 				['Andor added', 'ok', 'Searching for a Release', 2 * 86400],
-				["Couldn't reach Prowlarr", 'fail', 'Check Settings › Sources', 3 * 3600],
+				["Couldn't reach Prowlarr", 'fail', 'Check Settings › Search sites', 3 * 3600],
 				['Backup made', 'ok', undefined, 3600],
 				['Searching for The Bear', 'info', undefined, 5 * 60]
 			];

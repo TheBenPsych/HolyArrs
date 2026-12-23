@@ -5,7 +5,7 @@
 	import { t } from '#lib/core/i18n/i18n.svelte.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import IconButton from '#lib/ui/IconButton.svelte';
-	import { theme, alreadyLinked, inviteTiles, type Way, SigninBackdrop, SigninPortals, closePlexWindow, openPlexWindow, sendToPlex } from '#lib/accounts/index.ts';
+	import { theme, alreadyLinked, inviteTiles, type Way, SigninBackdrop, SigninPortals, AnglerWord, closePlexWindow, openPlexWindow, sendToPlex } from '#lib/accounts/index.ts';
 	import { onDestroy, onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
@@ -191,7 +191,7 @@
 	<div class="panel" class:light={theme.value === 'light'} data-theme={theme.value} data-signin-panel>
 		{#if !discreet}<div class="brand">
 			<BrandMark size={36} />
-			<span>Angler</span>
+			<AnglerWord />
 		</div>{/if}
 		{#if plexWaiting}
 			<div class="wait" role="status" aria-live="polite" data-testid="plex-wait">

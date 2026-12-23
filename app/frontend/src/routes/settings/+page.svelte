@@ -26,9 +26,9 @@
 	const q0 = page.url.searchParams.get('q');
 	if (q0) settingsFind.term = q0;
 	const results = $derived(searchSettings(settingsFind.term, (h) => open.has(h), groupLabel, index).slice(0, 30));
-	// Cards that moved to their own Profile page, and Logs on Status (HolyArrs 1.4).
+	// Cards that moved to their own Profile page.
 	const moved: Record<string, string> = { 'twofactor-me': '/settings/account', 'sessions-me': '/settings/account', 'alerts-me': '/settings/my-alerts' };
-	const link = (r: SettingEntry) => (r.href === '/settings/logs' ? to('/health') + '?tab=logs' : to(moved[r.anchor] ?? r.href) + (r.anchor ? `#${r.anchor}` : ''));
+	const link = (r: SettingEntry) => to(moved[r.anchor] ?? r.href) + (r.anchor ? `#${r.anchor}` : '');
 	// Enter in the top bar field opens the first match.
 	$effect(() => {
 		settingsFind.first = results[0] ? link(results[0]) : '';

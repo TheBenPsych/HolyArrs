@@ -158,10 +158,10 @@ func (s *Service) checks(ctx context.Context, app string, cards []Card, scores m
 	sites := SwitchCheck{Name: "Search sites on in Angler", OK: n > 0, Must: true, Link: "/settings/sources",
 		Line: plural(n, "site is", "sites are") + " switched on."}
 	if n <= 0 {
-		sites.Line = "No search site is switched on in Angler yet. Link Prowlarr in Settings › Finding › Sources."
+		sites.Line = "No search site is switched on in Angler yet. Link Prowlarr in Settings › Search sites."
 		// Sites from Prowlarr arrive paused, so a person turns them on.
 		if p := s.count(ctx, "SELECT count(*) FROM sources"); p > 0 {
-			sites.Line = fmt.Sprintf("%s here but paused, as sites from Prowlarr arrive. Press Resume on each in Settings › Finding › Sources.", plural(p, "site is", "sites are"))
+			sites.Line = fmt.Sprintf("%s here but paused, as sites from Prowlarr arrive. Press Resume on each in Settings › Search sites.", plural(p, "site is", "sites are"))
 		}
 	}
 	out = append(out, sites)
@@ -436,7 +436,7 @@ func harborHostPort() (string, int) {
 func (s *Service) seerrDo(ctx context.Context, method, path string, in, out any) error {
 	base, key, ok := s.oldApp(ctx, "seerr")
 	if !ok {
-		return fmt.Errorf("Seerr isn't connected (add it once on Settings › Import from other apps)")
+		return fmt.Errorf("Seerr isn't connected (add it once on Settings › Bring in the old apps)")
 	}
 	var body io.Reader
 	if in != nil {

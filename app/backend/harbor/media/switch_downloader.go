@@ -23,7 +23,7 @@ func (s *Service) downloaderCheck(ctx context.Context) SwitchCheck {
 	case s.count(ctx, "SELECT count(*) FROM downloaders WHERE state = 'paused'") > 0:
 		c.OK, c.Line = true, "qBittorrent is linked and paused, so Angler sends nothing while it only watches. Move turns it back on."
 	default:
-		c.Line = "Type qBittorrent's password once in Settings › Downloading › Downloaders, then switch it on."
+		c.Line = "Type qBittorrent's password once in Settings › Download apps, then switch it on."
 	}
 	return c
 }

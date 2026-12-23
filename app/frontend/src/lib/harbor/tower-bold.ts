@@ -170,40 +170,42 @@ export interface SettingsGroup {
 
 export const SETTINGS_GROUPS: SettingsGroup[] = [
 	{ id: 'library', label: 'Library', line: 'Where files live and what they are called', icon: 'folder', pages: ['/settings/library-folders', '/settings/naming', '/settings/title-defaults', '/settings/music', '/settings/tmdb', '/settings/cleanup', '/settings/storage'] },
-	{ id: 'quality', label: 'Quality', line: 'Which copies to get', icon: 'sliders', pages: ['/settings/pick-rules', '/settings/subtitles'] },
+	{ id: 'quality', label: 'Quality and subtitles', line: 'Which copies to get, and the words under them', icon: 'sliders', pages: ['/settings/pick-rules', '/settings/subtitles', '/settings/subtitle-sites'] },
 	{ id: 'finding', label: 'Finding and downloading', line: 'Where copies come from', icon: 'download', pages: ['/settings/sources', '/settings/search', '/settings/outside-lists', '/settings/downloaders', '/settings/download-handling', '/settings/schedules'] },
 	{ id: 'people', label: 'People', line: 'Who comes in and what they can ask for', icon: 'people', pages: ['/settings/users', '/settings/requests', '/settings/sign-in'] },
 	{ id: 'alerts', label: 'Alerts', line: 'What Angler tells you, and where', icon: 'bell', pages: ['/settings/alerts', '/settings/email', '/settings/health'] },
-	{ id: 'connections', label: 'Other apps', line: 'Jellyfin, game servers and the old apps', icon: 'plug', pages: ['/settings/connections', '/settings/media-servers', '/settings/move', '/settings/request-apps', '/settings/remote-access', '/settings/api', '/settings/ai'] },
+	{ id: 'connections', label: 'Other apps', line: 'Glowfin, game servers and the old apps', icon: 'plug', pages: ['/settings/connections', '/settings/media-servers', '/settings/move', '/settings/request-apps', '/settings/remote-access', '/settings/api', '/settings/ai'] },
 	{ id: 'harbor', label: 'Angler itself', line: 'Backups, parts and what changed', icon: 'settings', pages: ['/settings/changes', '/settings/backups', '/settings/parts', '/settings/this-app', '/settings/logs', '/settings/danger'] },
-	{ id: 'you', label: 'Just you', line: 'How Angler looks and works for you', icon: 'user', pages: ['/settings/appearance', '/settings/home-explore', '/settings/my-alerts', '/settings/security'] }
+	{ id: 'you', label: 'Just you', line: 'How Angler looks and works for you', icon: 'user', pages: ['/settings/appearance', '/settings/home-explore', '/settings/my-alerts', '/settings/account', '/settings/security'] }
 ];
 
-/** Pages reached another way: your account sits in the account menu, and Download apps only points at two pages already listed. */
-const ELSEWHERE = new Set(['/settings/account', '/settings/download-apps']);
+/** Reached another way: HolyArrs's own Download apps page only points at two pages already listed. */
+const ELSEWHERE = new Set(['/settings/download-apps']);
 
 /** What each page was called in Sonarr, Radarr, Lidarr, Prowlarr, Bazarr, Seerr and the rest, so old names are easy to find. */
 export const WAS_NAMES: Record<string, string> = {
 	'/settings/library-folders': 'Root folders',
-	'/settings/naming': 'Media Management naming',
+	'/settings/naming': 'Media Management',
 	'/settings/title-defaults': 'Monitoring and series types',
 	'/settings/music': 'Lidarr metadata profiles',
 	'/settings/pick-rules': 'Quality profiles and custom formats',
-	'/settings/subtitles': 'Bazarr languages and providers',
+	'/settings/subtitles': 'Bazarr languages',
+	'/settings/subtitle-sites': 'Bazarr providers',
+	'/settings/cleanup': 'Maintainerr',
 	'/settings/sources': 'Prowlarr indexers',
-	'/settings/search': 'Indexer and search options',
+	'/settings/search': 'Indexer options',
 	'/settings/outside-lists': 'Import lists',
 	'/settings/tmdb': 'TMDB and TheTVDB',
 	'/settings/downloaders': 'Download clients',
+	'/settings/download-handling': 'Completed download handling',
 	'/settings/schedules': 'System tasks',
 	'/settings/users': 'Seerr users',
 	'/settings/requests': 'Seerr request rules',
-	'/settings/alerts': 'Connect and notifications',
+	'/settings/alerts': 'Connect',
 	'/settings/sign-in': 'Security',
-	'/settings/connections': 'Download clients, Media server, Connect',
 	'/settings/media-servers': 'Media server',
 	'/settings/remote-access': 'Network',
-	'/settings/api': 'API keys and plugins',
+	'/settings/api': 'API keys',
 	'/settings/backups': 'Backup',
 	'/settings/health': 'System status',
 	'/settings/logs': 'Log files',
@@ -237,14 +239,17 @@ export function settingsGroups<S extends { href: string }>(sections: S[], groups
 export const CHANGE_KINDS = 'settings_changed,setting_changed,secrets_imported';
 
 const AREAS: Record<string, string> = {
-	'pick-rules': 'pick rule',
-	'library-folders': 'Library folder',
-	downloaders: 'downloader',
+	'pick-rules': 'quality rule',
+	'library-folders': 'folder',
+	downloaders: 'download app',
 	sources: 'search site',
-	'outside-lists': 'outside list',
+	'outside-lists': 'list',
 	'own-traits': 'trait',
 	'sign-in': 'sign-in'
 };
+
+/** Settings with no name of their own, by what they decide. */
+const SETTINGS_OF: Record<string, string> = { 'release-gate': '“when a movie counts as out”' };
 
 /** changeLine says one settings change in plain words: "Ben turned off search site 1337x". */
 export function changeLine(e: Pick<EventRecord, 'Kind' | 'Summary' | 'Data' | 'actor_name'>): string {
@@ -258,7 +263,7 @@ export function changeLine(e: Pick<EventRecord, 'Kind' | 'Summary' | 'Data' | 'a
 		const one = AREAS[area];
 		if (one && name) return `${who} ${action === 'deleted' ? 'removed' : action} ${one} “${name}”`;
 		if (area === 'sign-in') return `${who} changed the sign-in settings`;
-		const what = typeof data.what === 'string' ? data.what : area.replace(/-/g, ' ');
+		const what = typeof data.what === 'string' ? data.what : (SETTINGS_OF[area] ?? area.replace(/-/g, ' '));
 		return `${who} ${action} the ${what} settings`;
 	}
 	return e.Summary || 'A setting changed';

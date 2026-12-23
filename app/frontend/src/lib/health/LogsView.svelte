@@ -188,12 +188,6 @@
 		const m = /^([a-z][a-z0-9_-]*):\s+/i.exec(r.text);
 		return m && m[1].toLowerCase() === r.area ? r.text.slice(m[0].length) : r.text;
 	}
-	const AREA_COLORS = ['#8b8bf5', '#7bc47f', '#e08a5b', '#b48bd0', '#4fb3c4', '#c79b4a', '#d977a8', '#8fb1d6'];
-	function areaColor(a: string): string {
-		let h = 0;
-		for (const c of a) h = (h * 31 + c.charCodeAt(0)) >>> 0;
-		return AREA_COLORS[h % AREA_COLORS.length];
-	}
 	let h12 = $state(
 		(() => {
 			try { const v = localStorage.getItem('holyarrs.logs.h12'); if (v === '1' || v === '0') return v === '1'; } catch { /* no saved choice */ }
@@ -492,7 +486,7 @@
 					<button type="button" class="rw" aria-expanded={!!opened[r.i]} onclick={() => (opened[r.i] = !opened[r.i])}>
 						{#if r.at}<time datetime={r.at}>{clock(r.at)}</time>{:else}<time></time>{/if}
 						<span class="lt3">{abbr[r.level]}</span>
-						<span class="ar" style="--c:{areaColor(r.area)}">{r.area}</span>
+						<span class="ar">{r.area}</span>
 						<span class="ms">{bodyOf(r)}</span>
 						{#if r.n > 1}<span class="n" title={r.times.join(', ')}>×{r.n}</span>{/if}
 					</button>
@@ -609,7 +603,7 @@
 	.it.l-error::before, .it.l-warning::before { content: ''; position: absolute; left: 0; top: 4px; bottom: 4px; width: 3px; border-radius: 0 3px 3px 0; background: var(--c); z-index: 1; }
 	.rw time { grid-area: t; font: 12px var(--font-mono, ui-monospace, Consolas, monospace); color: var(--text-muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
 	.lt3 { grid-area: l; font: 600 12px var(--font-mono, ui-monospace, Consolas, monospace); color: var(--c); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-	.ar { grid-area: a; font-size: 11px; line-height: 16px; height: 16px; color: var(--c); background: color-mix(in srgb, var(--c) 14%, transparent); border-radius: 5px; padding: 0 6px; white-space: nowrap; justify-self: start; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+	.ar { grid-area: a; font-size: 11px; line-height: 16px; height: 16px; color: var(--text-muted); background: var(--surface-3); border-radius: 5px; padding: 0 6px; white-space: nowrap; justify-self: start; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 	.ms { grid-area: m; font: 12px/16px var(--font-mono, ui-monospace, Consolas, monospace); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); }
 	.mn:not(.wrap) { overflow-x: auto; overflow-y: hidden; display: grid; grid-template-columns: minmax(max-content, 1fr); scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; }
 	.mn:not(.wrap) .hd { position: static; }
@@ -654,4 +648,6 @@
 		.rw { grid-template-columns: 212px 34px minmax(0, 1fr) auto; grid-template-areas: 't l a n' 'm m m m'; row-gap: 0; padding: 4px 20px; }
 		.xd { padding-inline: 20px; }
 	}
+	.wl .sx-tx b { white-space: nowrap; }
+	@media (max-width: 767px) { .wl .sx-row { flex-direction: column; align-items: stretch; gap: 10px; } }
 </style>

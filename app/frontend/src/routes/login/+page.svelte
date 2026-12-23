@@ -571,7 +571,7 @@
 	.panel.setup { width: min(calc(740px / var(--z)), calc(100% / var(--z))); }
 	/* Setup header matches the wizard's: the 28px logo alone, the step bar right under it. */
 	.panel.setup :global(.brand) { margin-bottom: 0; min-height: 28px; }
-	.panel.setup :global(.brand span) { display: none; }
+	.panel.setup :global(.brand :is(span, .wd)) { display: none; }
 	.panel.setup :global(.brand img) { width: 28px; height: 28px; }
 	/* Dev comparison (?panel=blur, set by SigninPortals): a heavier frosted material. */
 	.panel:global([data-mat='blur']) {

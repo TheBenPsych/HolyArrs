@@ -75,8 +75,8 @@ describe('wasName', () => {
 describe('What changed lately', () => {
 	it('says each change in plain words', () => {
 		expect(changeLine({ Kind: 'settings_changed', Summary: '', actor_name: 'Ben', Data: { area: 'sources', action: 'changed', name: '1337x' } })).toBe('Ben changed search site “1337x”');
-		expect(changeLine({ Kind: 'settings_changed', Summary: '', actor_name: 'Ben', Data: { area: 'downloaders', action: 'deleted', name: 'qBit' } })).toBe('Ben removed downloader “qBit”');
-		expect(changeLine({ Kind: 'settings_changed', Summary: '', actor_name: 'Ben', Data: { area: 'release-gate', action: 'changed' } })).toBe('Ben changed the release gate settings');
+		expect(changeLine({ Kind: 'settings_changed', Summary: '', actor_name: 'Ben', Data: { area: 'downloaders', action: 'deleted', name: 'qBit' } })).toBe('Ben removed download app “qBit”');
+		expect(changeLine({ Kind: 'settings_changed', Summary: '', actor_name: 'Ben', Data: { area: 'release-gate', action: 'changed' } })).toBe('Ben changed the “when a movie counts as out” settings');
 		expect(changeLine({ Kind: 'secrets_imported', Summary: '', actor_name: '' })).toBe('Angler brought in keys from the old apps');
 		expect(changeLine({ Kind: 'setting_changed', Summary: 'Theme set to dark', actor_name: 'Ben' })).toBe('Theme set to dark');
 	});

@@ -103,7 +103,7 @@
 			<svg viewBox="0 0 140 140" class="donut" role="img" aria-label={t('settings.storage.chartLabel', { total: bytes(report.total) })}>
 				<circle cx="70" cy="70" r={R} class="track" />
 				{#each arcs as a (a.id)}
-					<circle cx="70" cy="70" r={R} class="arc" stroke={a.color} stroke-dasharray="{Math.max(a.share * C - 1.5, 0.5)} {C}" stroke-dashoffset={-a.start * C} transform="rotate(-90 70 70)" />
+					<circle cx="70" cy="70" r={R} class="arc" style="stroke: {a.color}" stroke-dasharray="{Math.max(a.share * C - 1.5, 0.5)} {C}" stroke-dashoffset={-a.start * C} transform="rotate(-90 70 70)" />
 				{/each}
 				<text x="70" y="68" text-anchor="middle" class="big">{bytes(report.total)}</text>
 				<text x="70" y="86" text-anchor="middle" class="sub">{t('settings.storage.total')}</text>

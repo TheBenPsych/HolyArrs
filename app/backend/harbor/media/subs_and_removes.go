@@ -153,8 +153,8 @@ func (s *Service) bazarrChecks(ctx context.Context) []SwitchCheck {
 			Line: map[bool]string{true: "Angler brings these files in now, so it can look after their subtitles.", false: "Bazarr follows " + appName(app) + "'s files until it moves."}[done]})
 	}
 	n := s.count(ctx, "SELECT count(*) FROM subtitle_sites WHERE state = 'enabled'")
-	out = append(out, SwitchCheck{Name: "Subtitle sites on in Angler", OK: n > 0, Must: true, Link: "/settings/subtitles",
-		Line: map[bool]string{true: plural(n, "subtitle site is", "subtitle sites are") + " switched on.", false: "Switch on at least one subtitle site in Settings › Subtitles (the move from Bazarr brings them over)."}[n > 0]})
+	out = append(out, SwitchCheck{Name: "Subtitle sites on in Angler", OK: n > 0, Must: true, Link: "/settings/subtitle-sites",
+		Line: map[bool]string{true: plural(n, "subtitle site is", "subtitle sites are") + " switched on.", false: "Switch on at least one subtitle site in Settings › Subtitle sites (the move from Bazarr brings them over)."}[n > 0]})
 	out = append(out, SwitchCheck{Name: "Glowfin's subtitle buttons", OK: true,
 		Line: "Get different subtitles asks Angler from then on. Lining subtitles up with the voices stays in Glowfin."})
 	return out

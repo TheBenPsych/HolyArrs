@@ -50,7 +50,7 @@ func siteLink(kind string) (href, button string) {
 	case kind == "source":
 		return "/settings/sources", "Open search sites"
 	case kind == "subtitle_site":
-		return "/settings/subtitles", "Open subtitle sites"
+		return "/settings/subtitle-sites", "Open subtitle sites"
 	case kind == "media_server":
 		return "/settings/media-servers", "Open media servers"
 	case kind == "update_feed":

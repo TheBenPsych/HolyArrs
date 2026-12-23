@@ -4,12 +4,12 @@ export type Slice = { id: StoragePart['id']; bytes: number; share: number; start
 
 // One colour per part; the legend repeats each with its name and share, so the chart never relies on colour alone.
 export const COLORS: Record<StoragePart['id'], string> = {
-	library: '#0a7aff',
-	metadata: '#af52de',
-	artwork: '#ff9500',
-	explore: '#34c759',
-	history: '#ff2d55',
-	backups: '#8e8e93'
+	library: 'var(--accent)',
+	metadata: 'var(--ok)',
+	artwork: 'var(--text)',
+	explore: 'color-mix(in srgb, var(--ok) 55%, var(--surface-1))',
+	history: 'color-mix(in srgb, var(--accent) 55%, var(--surface-1))',
+	backups: 'var(--text-faint)'
 };
 
 // Share of the whole each part takes, with where its arc starts (0 to 1), biggest first. Empty parts have no arc.

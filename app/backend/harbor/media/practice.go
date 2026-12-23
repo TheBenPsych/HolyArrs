@@ -527,7 +527,7 @@ func (s *Service) RunPractice(ctx context.Context, now time.Time) {
 	// would turn the score red for a week. Wait for sites instead.
 	if s.Store != nil && s.count(ctx, "SELECT count(*) FROM sources WHERE state = 'enabled'") == 0 {
 		st.SitesOn = ""
-		st.Note = "No search site is switched on in Angler yet, so practice waits. Link Prowlarr in Settings › Finding › Sources, then press Resume on its sites there."
+		st.Note = "No search site is switched on in Angler yet, so practice waits. Link Prowlarr in Settings › Search sites, then press Resume on its sites there."
 		st.Ran = now.UTC().Format(time.RFC3339)
 		s.savePractice(st)
 		return
@@ -553,7 +553,7 @@ func (s *Service) RunPractice(ctx context.Context, now time.Time) {
 		}
 		rows, err := s.oldGrabs(ctx, app, since)
 		if errors.Is(err, errNoOldKey) {
-			notes = append(notes, appName(app)+" isn't connected (add it once on Settings › Import from other apps)")
+			notes = append(notes, appName(app)+" isn't connected (add it once on Settings › Bring in the old apps)")
 			continue
 		}
 		if err != nil {

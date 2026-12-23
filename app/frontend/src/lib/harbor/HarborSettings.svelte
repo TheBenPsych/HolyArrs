@@ -67,18 +67,18 @@
 
 {#snippet page(s: Page)}
 	{@const st = stateOf(s.href)}
-	<a class="page" href={to(s.href)} title={wasName(s.href) ? `In the old apps: ${wasName(s.href)}` : undefined}>
+	<a class="page" href={to(s.href)} title={wasName(s.href) ? `Was called ${wasName(s.href)} in the old apps` : undefined}>
 		<b>{s.label}{#if st === 'attention'}<i class="dot"><span class="sr-only">, needs a look</span></i>{/if}</b>
 		<small class:unset={st === 'unset'}>{st === 'unset' ? 'Not set up yet' : s.about}</small>
 	</a>
 {/snippet}
 
 <div class="hs" data-testid="harbor-settings">
-	<HarborTitle {title} sub="Look for it by any name, also the ones from Sonarr, Radarr and Prowlarr." />
+	<HarborTitle {title} sub="Every choice, in groups. The names from Sonarr, Radarr and the rest work in the search too." />
 	<div class="find">
 		<Icon name="search" size={19} />
 		<label class="sr-only" for="harbor-settings-find">Search settings</label>
-		<input id="harbor-settings-find" type="search" placeholder="Subtitles, 1080p, root folder…" autocomplete="off" enterkeyhint="search" bind:value={settingsFind.term} data-testid="harbor-settings-find" />
+		<input id="harbor-settings-find" type="search" placeholder="Find a setting, like subtitles, 1080p or root folder" autocomplete="off" enterkeyhint="search" bind:value={settingsFind.term} data-testid="harbor-settings-find" />
 		{#if query}<button type="button" class="hb-ib" aria-label="Clear the search" onclick={() => (settingsFind.term = '')}><Icon name="x" size={17} /></button>{/if}
 	</div>
 
@@ -112,10 +112,10 @@
 				{/each}
 			</div>
 		{:else}
-			<div class="hb-deck index">
+			<div class="index">
 				{#each groups as { group, items } (group.id)}
-					<section id="group-{group.id}" aria-labelledby="g-{group.id}" data-testid="settings-group">
-						<div class="gh"><Icon name={group.icon} size={20} /><div><h2 id="g-{group.id}">{group.label}</h2><p>{group.line}</p></div></div>
+					<section class="group" id="group-{group.id}" aria-labelledby="g-{group.id}" data-testid="settings-group">
+						<h2 id="g-{group.id}">{group.label}</h2>
 						<div class="pages">{#each items as s (s.href)}{@render page(s)}{/each}</div>
 					</section>
 				{/each}
@@ -143,14 +143,12 @@
 	.find input::-webkit-search-cancel-button { display: none; }
 	.hb-row > :global(svg) { flex: none; color: var(--text-muted); }
 
-	.index { padding-block: 8px; }
-	.index section { display: grid; grid-template-columns: minmax(170px, 230px) minmax(0, 1fr); gap: 8px 32px; padding: 18px 0; scroll-margin-top: 20px; }
-	.index section + section { border-top: 1px solid var(--line); }
-	.gh { display: flex; align-items: flex-start; gap: 12px; padding-top: 8px; }
-	.gh :global(svg) { flex: none; margin-top: 2px; color: var(--accent-text); }
+	/* A card for each group, filled top to bottom, so all the pages are in sight without a second look. */
+	.index { columns: 3 270px; column-gap: 16px; }
+	.group { display: inline-block; width: 100%; margin: 0 0 16px; padding: 18px 10px 10px; border-radius: var(--r-c); background: var(--surface-1); box-shadow: var(--w95-raised, none); scroll-margin-top: 20px; break-inside: avoid; }
 	h2 { margin: 0; font: 500 var(--fs-4)/1.3 var(--font-ui); }
-	.gh p { margin: 2px 0 0; color: var(--text-muted); font: 400 var(--fs-2)/1.4 var(--font-ui); }
-	.pages { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 2px 8px; }
+	.group h2 { padding: 0 12px 6px; }
+	.pages { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; }
 	.page { display: block; min-width: 0; padding: 9px 12px; border-radius: var(--r-b); color: var(--text); text-decoration: none; }
 	.page:hover { background: var(--surface-2); }
 	.page:focus-visible, .pg button:focus-visible { outline: none; box-shadow: var(--focus-ring); }

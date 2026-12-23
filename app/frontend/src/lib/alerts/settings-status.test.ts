@@ -84,7 +84,6 @@ describe('settings groups', () => {
 		const home = groups.filter((g) => g.id !== 'profile');
 		expect(home.map((g) => g.label)).toEqual(['Libraries', 'Downloads', 'Media Quality', 'Users & Access', 'Connected Apps', 'Notifications', 'System']);
 		expect(grouped(sections).find((g) => g.group.id === 'quality')!.items.map((i) => i.href)).toEqual(['/settings/pick-rules', '/settings/search']);
-		expect(sections.some((s) => s.href === '/settings/logs')).toBe(false);
 	});
 
 	it('lists Folders for people who can change settings and keeps Storage for the owner', () => {
@@ -132,8 +131,7 @@ describe('searchSettings', () => {
 	});
 
 	it('every entry points at a page that exists', () => {
-		// Logs moved to the Status page; their entry still opens them there.
-		const hrefs = new Set([...sections.map((s) => s.href), '/settings/logs']);
+		const hrefs = new Set(sections.map((s) => s.href));
 		for (const e of settingIndex) expect(hrefs.has(e.href), e.href).toBe(true);
 	});
 });

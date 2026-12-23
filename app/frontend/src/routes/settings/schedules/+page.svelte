@@ -317,21 +317,13 @@
 	.groups { display: grid; gap: 22px; }
 	.groups + .sched-group { margin-top: 22px; }
 	/* The same section label as every Settings sheet header. */
-	.group-head { padding: 0 6px 6px; font: 600 13px/1.2 var(--font-ui); letter-spacing: 0.02em; color: var(--text-muted); }
-	.group-about { margin: -2px 6px 8px; color: var(--text-muted); font: var(--t-footnote); font-weight: 400; }
+	.group-head { padding: 0 0 10px; font: 500 var(--fs-4)/1.3 var(--font-ui); color: var(--text); }
+	.group-about { margin: -6px 0 10px; color: var(--text-muted); font: var(--t-footnote); font-weight: 400; }
 	.group-about :global(a) { color: var(--accent-text); font-weight: 600; }
 	.s-card { margin: 0; padding: 0; border-radius: var(--r-panel); background: var(--surface-1); box-shadow: 0 0 0 1px var(--line); }
 	/* Same sheet as every other Settings section. */
 	.sched-card { container-type: inline-size; overflow: hidden; border: var(--sheet-edge); border-radius: var(--sheet-r); background: var(--sheet-bg); box-shadow: var(--sheet-shadow); }
 	.sched-card ul { margin: 0; padding: 0; list-style: none; }
-	/* Lined look: job tables lose their own frame; the column names keep their line and rows run to the page edge. */
-	:global(.settings-shell.settings-shell) .s-card, :global(.settings-shell.settings-shell) .sched-card, :global(.settings-shell.settings-shell) .now-card { border: 0; border-radius: 0; background: none; box-shadow: none; overflow: visible; }
-	:global(.settings-shell.settings-shell) .cols { padding-inline: 0; }
-	:global(.settings-shell.settings-shell) .group-head { margin-inline: 0; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
-	:global(.settings-shell.settings-shell) .line { padding-inline: 0; }
-	:global(.settings-shell.settings-shell) .now-card li { padding-inline: 0; }
-	:global(.settings-shell.settings-shell) li + li::before { left: 0; }
-
 	.now { margin-bottom: 22px; }
 	.now-card { padding: 4px 0; list-style: none; box-shadow: 0 0 0 1px color-mix(in srgb, var(--wait) 40%, var(--line)); }
 	.now-card li { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 0 16px; }
@@ -346,7 +338,7 @@
 		align-items: center;
 		column-gap: 12px;
 	}
-	.cols { padding: 9px 16px 7px; border-bottom: 1px solid var(--line); color: var(--text-muted); font: var(--t-caption); letter-spacing: 0.01em; }
+	.cols { padding: 11px 12px 9px 36px; border-bottom: 1px solid var(--line); color: var(--text-muted); font: var(--t-caption); letter-spacing: 0.01em; }
 	li { position: relative; }
 	li + li::before { content: ''; position: absolute; top: 0; left: 36px; right: 0; border-top: 1px solid var(--line); }
 	.line { min-height: 52px; padding: 7px 12px 7px 16px; }
@@ -359,7 +351,7 @@
 	.k { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 	.faint { color: var(--text-muted); }
 	.meta { display: contents; }
-	.acts { display: flex; align-items: center; justify-content: flex-end; gap: 4px; }
+	.acts { display: flex; align-items: center; justify-content: flex-end; gap: 6px; }
 
 	.dot { position: relative; flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--text-faint); }
 	/* A job that is fine needs no mark; only the ones to look at get a colour. */

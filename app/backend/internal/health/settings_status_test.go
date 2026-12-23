@@ -114,7 +114,7 @@ func TestSettingsStatusRules(t *testing.T) {
 			{Group: "library", Page: "/settings/library-folders", Text: "Movies: low on space", Severity: "warning"},
 			{Group: "maintenance", Page: "/settings/backups", Text: "needs a look", Severity: "error"},
 			{Group: "general", Page: "/settings/parts", Text: "The stage search is stuck", Severity: "warning"},
-			{Group: "library", Page: "/settings/subtitles", Text: "The subtitle site Subs failed", Severity: "error"},
+			{Group: "library", Page: "/settings/subtitle-sites", Text: "The subtitle site Subs failed", Severity: "error"},
 			{Group: "copies", Page: "/settings/sources", Text: "The Source Ind is not answering", Severity: "error"},
 			{Group: "general", Page: "/settings/this-app", Text: "A newer HolyArrs is out", Severity: "info"},
 		}

@@ -400,10 +400,10 @@
 {/if}
 
 <style>
-	.every { margin: 32px 0 12px; font: var(--t-headline); }
+	.every { margin: 14px 0 0; font: 500 var(--fs-4)/1.3 var(--font-ui); }
 	/* One gap between the intro, the list and the Season packs card. */
 	.packs {
-		margin-top: var(--s-4);
+		margin-top: 0;
 	}
 	.pack-choice {
 		border: 0;
