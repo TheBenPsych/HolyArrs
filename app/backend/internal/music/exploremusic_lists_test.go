@@ -202,6 +202,10 @@ func TestNoListBrandWord(t *testing.T) {
 			if strings.HasSuffix(p, ".test.ts") {
 				return nil
 			}
+			// Harbor's Import a playlist takes a link from there, so its box says so.
+			if filepath.Base(p) == "HarborPlaylist.svelte" {
+				return nil
+			}
 			b, err := os.ReadFile(p)
 			if err != nil {
 				return err

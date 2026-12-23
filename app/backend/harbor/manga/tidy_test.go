@@ -168,3 +168,37 @@ func TestIsNew(t *testing.T) {
 		}
 	}
 }
+
+// Tidying again with nothing new leaves series.json alone; a new chapter
+// writes it.
+func TestTidyWritesOnlyWhatChanged(t *testing.T) {
+	lib := t.TempDir()
+	raw := filepath.Join(lib, "engine-trial", "mangas", "MangaFire (EN)", "Kagurabachi")
+	writeCBZ(t, filepath.Join(raw, "unofficial_Ch. 1.cbz"), 0)
+	l := Librarian{Library: lib, RawRoot: filepath.Join(lib, "engine-trial"), Rules: DefaultRules(),
+		Info: map[string]map[string]any{TitleKey("Kagurabachi"): {"author": "Takeru Hokazono", "genres": []string{"Action"}}}}
+	file := filepath.Join(lib, "Kagurabachi", "series.json")
+	tidy := func() time.Time {
+		t.Helper()
+		if _, err := l.TidyAll(); err != nil {
+			t.Fatal(err)
+		}
+		fi, err := os.Stat(file)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return fi.ModTime()
+	}
+	tidy()
+	old := time.Now().Add(-time.Hour).Truncate(time.Second)
+	if err := os.Chtimes(file, old, old); err != nil {
+		t.Fatal(err)
+	}
+	if at := tidy(); !at.Equal(old) {
+		t.Fatal("nothing changed, but series.json was written again")
+	}
+	writeCBZ(t, filepath.Join(raw, "unofficial_Ch. 2.cbz"), 0)
+	if at := tidy(); at.Equal(old) {
+		t.Fatal("a new chapter must be written down")
+	}
+}

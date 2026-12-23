@@ -2946,5 +2946,22 @@
 	"server.downloads.paused-the-old-torrent-after-confirming": "Paused the old torrent after confirming its replacement in {name}",
 	"server.downloads.this-earlier-torrent-is-still-paused": "this earlier torrent is still paused in qBittorrent. Resume it there and try again, or choose another Release",
 	"server.downloads.the-decision-for-this-has-changed": "the decision for this {noun} has changed",
-	"server.migrate.stop-looking-for-deleted-tracks": "Stop looking for deleted tracks"
+	"server.migrate.stop-looking-for-deleted-tracks": "Stop looking for deleted tracks",
+	"server.discover.funny": "Funny",
+	"server.discover.space-and-sci-fi": "Space and sci-fi",
+	"server.discover.title-is-needed": "title is needed",
+	"server.health.harbor-can-t-reach-the-shrinker": "Angler can't reach the shrinker on Tower yet.",
+	"server.health.nothing-of-that-title-is-waiting": "Nothing of that title is waiting to be made smaller.",
+	"server.health.pick-exactly-six-different-tiles": "Pick exactly six different tiles.",
+	"server.requests.approve": "Approve",
+	"server.requests.harbor-has-no-owner-yet": "Angler has no owner yet",
+	"server.requests.kids-can-t-ask-in-harbor": "Kids can't ask in Angler. A grown-up can ask for them.",
+	"server.requests.this-alert-is-too-old-answer": "this alert is too old; answer it on the Requests page",
+	"server.requests.this-button-is-not-harbor-s": "this button is not Angler's",
+	"server.requests.turn-down": "Turn down",
+	"server.shows.find-is-at-most-200-letters": "find is at most 200 letters",
+	"server.subtitles.tab-must-be-needs-added-timing": "tab must be needs, added, timing, turned or summary",
+	"server.subtitles.that-option-is-not-in-the": "that option is not in the list",
+	"server.subtitles.the-list-of-options-is-old": "the list of options is old; open Choose subtitles again",
+	"server.subtitles.this-subtitle-s-timing-was-never": "this subtitle's timing was never changed"
 }

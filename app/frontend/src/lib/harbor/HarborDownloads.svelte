@@ -28,7 +28,7 @@
 	import HarborProblemDrawer from './HarborProblemDrawer.svelte';
 	import { spaceShort } from './home.ts';
 	import {
-		KIND_ONE, epShort, flowItems, nextWords, problemItems, rate,
+		KIND_ONE, epShort, flowItems, nextWords, problemItems, problemKeys, rate,
 		type FlowItem, type ProblemItem
 	} from './activity.ts';
 
@@ -55,7 +55,7 @@
 	const fixes = createFixes(() => load());
 	const problems = $derived(fixes.left(allProblems));
 	const kept = $derived(fixes.kept(allProblems));
-	const flow = $derived(flowItems(rows, new Set(allProblems.map((p) => p.key)), titles));
+	const flow = $derived(flowItems(rows, problemKeys(allProblems), titles));
 	const speed = $derived(rows.reduce((n, r) => n + (r.speed || 0), 0));
 	// Harbor's own first, then what other apps started, so the speed above adds up.
 	const groups = $derived(

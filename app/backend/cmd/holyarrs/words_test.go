@@ -53,8 +53,15 @@ func relName(repo, p string) string {
 	return filepath.ToSlash(absP)
 }
 
+// harborPages are names of Harbor's own pages and tabs that Ben picked for
+// the web app; the docs and the API still keep to glossary.md.
+var harborPages = regexp.MustCompile(`\b(Discover|Activity|Connections)\b`)
+
 func excepted(rel, line string) bool {
 	rel = filepath.ToSlash(rel)
+	if strings.HasPrefix(rel, "repo/app/frontend/src/") && !bannedRx.MatchString(harborPages.ReplaceAllString(line, "")) {
+		return true
+	}
 	for _, e := range wordExceptions {
 		if rel == e.file && strings.Contains(line, e.line) {
 			return true

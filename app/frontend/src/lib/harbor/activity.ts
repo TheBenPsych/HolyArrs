@@ -40,14 +40,14 @@ export function leftWords(sec: number | undefined): string {
 	return r ? `${h} h ${r} min left` : `${h} h left`;
 }
 
-/** "45.9 MB/s". */
+/** "45.9 MB/s". A MB is a million, as in the speed limits, so a limit of 10 reads as 10. */
 export function rate(bps: number | undefined): string {
 	if (!bps || bps <= 0) return '';
-	if (bps >= 1024 ** 2) {
-		const mb = bps / 1024 ** 2;
+	if (bps >= 1e6) {
+		const mb = bps / 1e6;
 		return `${mb >= 100 ? Math.round(mb) : mb.toFixed(1)} MB/s`;
 	}
-	return `${Math.max(1, Math.round(bps / 1024))} KB/s`;
+	return `${Math.max(1, Math.round(bps / 1e3))} KB/s`;
 }
 
 /** A clock time in plain words: "9 PM", "9:30 PM". */
@@ -257,15 +257,21 @@ export interface FlowItem {
 /** One key per download; the rows of another app have no number of their own. */
 const rowKey = (r: Pick<DownloadRow, 'id' | 'client_item' | 'downloader_id' | 'hash'>) => (r.client_item && r.hash ? `c${r.downloader_id}-${r.hash}` : `r${r.id}`);
 
+/** The keys of every download a problem stands for: a decision has a key of its own, but its download is in the list too. */
+export function problemKeys(problems: Pick<ProblemItem, 'key' | 'downloadId'>[]): Set<string> {
+	return new Set(problems.flatMap((p) => (p.downloadId ? [p.key, `r${p.downloadId}`] : [p.key])));
+}
+
 /** Splits the rest of the list into Coming in (downloading) and Next up (queued, checking, filing). */
-export function flowItems(rows: DownloadRow[], problemKeys: Set<string>, titles: Map<number, TitleView>): { coming: FlowItem[]; next: FlowItem[] } {
+export function flowItems(rows: DownloadRow[], problems: Set<string>, titles: Map<number, TitleView>): { coming: FlowItem[]; next: FlowItem[] } {
 	const coming: FlowItem[] = [];
 	const next: FlowItem[] = [];
 	for (const r of rows) {
 		// Another app's downloads count in the speed, so they show too; ones that already finished do not.
-		if (problemKeys.has(rowKey(r)) || (r.outside && (r.progress ?? 0) >= 1)) continue;
+		if (problems.has(rowKey(r)) || (r.outside && (r.progress ?? 0) >= 1)) continue;
 		const stage = stageOf(r);
-		if (stage === 'done' || stage === 'seeding' || stage === 'failed') continue;
+		// 'decide' waits for a person, not for a spot: it stands under Problems.
+		if (stage === 'done' || stage === 'seeding' || stage === 'failed' || stage === 'decide') continue;
 		const t = r.title_id ? titles.get(r.title_id) : undefined;
 		const kind = kindFor(r.title_id, r.kind, titles);
 		const what = episodeWords(r) || (r.kind === 'artist' ? r.album || '' : '');

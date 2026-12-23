@@ -125,10 +125,13 @@ func (s *Service) get(ctx context.Context, f Followed) GetResult {
 	for i, err := range errs {
 		if err != nil {
 			res.Failed = append(res.Failed, f.On[i].Site)
-			if res.Error == "" {
-				res.Error = err.Error()
+			if len(opts[i].Chapters) == 0 {
+				if res.Error == "" {
+					res.Error = err.Error()
+				}
+				continue
 			}
-			continue
+			// The site is silent now, but its chapters from last time still count.
 		}
 		good = append(good, opts[i])
 	}

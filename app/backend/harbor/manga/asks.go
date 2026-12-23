@@ -5,8 +5,8 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"sort"
 	"strings"
-	"time"
 )
 
 // Glowfin's manga requests (Glowfin Requests > Manga). Glowfin and Harbor
@@ -19,7 +19,8 @@ import (
 //     (got it and following, couldn't find it on any site, or trouble).
 //     Glowfin only reads it.
 //
-// Each ask is handled once. Harbor looks for it on every switched-on site
+// Each ask is handled once, unless a site or the engine was silent
+// (asks_try.go). Harbor looks for it on every switched-on site
 // under each of its names, takes the copy whose name matches, and gets it
 // exactly like pressing Get on the Manga page (official site first, one copy
 // of each chapter, new chapters four times a day after that).
@@ -46,6 +47,11 @@ type AskDone struct {
 	Note   string `json:"note,omitempty"`
 	Tries  int    `json:"tries,omitempty"`
 	At     string `json:"at"`
+	// Next is when a trouble ask is tried again (RFC 3339).
+	Next string `json:"next,omitempty"`
+	// Why is empty (no chapters yet) or silent (sites not answering), so
+	// Glowfin can say it in its own words.
+	Why string `json:"why,omitempty"`
 }
 
 func (l Librarian) asksFile() string { return filepath.Join(l.Library, ".harbor", "asks.json") }
@@ -107,24 +113,26 @@ func askNames(a Ask) []string {
 	return out
 }
 
-// pickHit is the search hit that is really this manga: its name matches one
-// of the ask's names. An official copy wins over a fan one.
-func pickHit(hits []Hit, names []string) (Hit, bool) {
+// pickHits are the search hits that are really this manga: their name matches
+// one of the ask's names. An official copy goes first, then the most sites.
+func pickHits(hits []Hit, names []string) []Hit {
 	keys := map[string]bool{}
 	for _, n := range names {
 		keys[TitleKey(n)] = true
 	}
-	var best Hit
-	ok := false
+	var out []Hit
 	for _, h := range hits {
-		if !keys[TitleKey(h.Title)] || len(h.On) == 0 {
-			continue
-		}
-		if !ok || (h.Official && !best.Official) || (h.Official == best.Official && len(h.On) > len(best.On)) {
-			best, ok = h, true
+		if keys[TitleKey(h.Title)] && len(h.On) > 0 {
+			out = append(out, h)
 		}
 	}
-	return best, ok
+	sort.SliceStable(out, func(i, j int) bool {
+		if out[i].Official != out[j].Official {
+			return out[i].Official
+		}
+		return len(out[i].On) > len(out[j].On)
+	})
+	return out
 }
 
 // searcher is the part of the engine asks need (a pretend one in tests).
@@ -161,75 +169,35 @@ func (s *Service) handleAsks(ctx context.Context, eng searcher, get func(context
 		if a.ID == "" || strings.TrimSpace(a.Title) == "" {
 			continue
 		}
-		if d, ok := done[a.ID]; ok && (d.State != "trouble" || d.Tries >= 3) {
+		if d, ok := done[a.ID]; ok && (d.State != "trouble" || d.Tries >= askTries || notYet(d.Next)) {
 			continue
 		}
 		if handled >= maxAsksPerRound || ctx.Err() != nil {
 			break
 		}
 		handled++
-		names := askNames(a)
-		d := AskDone{ID: a.ID, Tries: done[a.ID].Tries + 1, At: time.Now().UTC().Format(time.RFC3339)}
-		// Already following it (Ben pressed Get in Harbor, or asked twice)
-		if f, ok := followedAs(following, names); ok {
-			d.State, d.Shelf, d.Note = "got", f, "Angler was already getting this one"
-			done[a.ID] = d
-			continue
-		}
-		failed := 0
-		for _, n := range names {
-			c, cancel := context.WithTimeout(ctx, 2*time.Minute)
-			res, err := eng.Search(c, n, rules)
-			cancel()
-			if err != nil {
-				failed++
-				continue
-			}
-			if h, ok := pickHit(res.Hits, names); ok {
-				gc, gcancel := context.WithTimeout(context.WithoutCancel(ctx), 3*time.Minute)
-				r := get(gc, a.Title, h.On)
-				gcancel()
-				d.Shelf, d.Queued, d.Total = a.Title, r.Queued, r.Total
-				if len(h.On) > 0 {
-					d.Site = h.On[0].Site
-				}
-				if r.Error != "" && r.Total == 0 {
-					d.State, d.Note = "trouble", r.Error
-				} else {
-					d.State = "got"
-				}
-				break
-			}
-		}
-		if d.State == "" {
-			if failed == len(names) {
-				d.State, d.Note = "trouble", "The manga engine didn't answer"
-			} else {
-				d.State, d.Note = "notfound", "None of the switched-on sites has it under any of its names (MyAnimeList or AniList)"
-			}
-		}
-		done[a.ID] = d
+		done[a.ID] = tryAsk(ctx, eng, get, a, done[a.ID].Tries, rules, following)
 	}
 	if handled > 0 {
 		_ = s.Lib.saveAsksDone(done)
 	}
 }
 
-// followedAs is the shelf name of a followed title that matches one of names.
-func followedAs(list []Followed, names []string) (string, bool) {
+// followedAs is the followed title that matches one of names.
+func followedAs(list []Followed, names []string) (Followed, bool) {
 	keys := map[string]bool{}
 	for _, n := range names {
 		keys[TitleKey(n)] = true
 	}
 	for _, f := range list {
 		if keys[TitleKey(f.Title)] {
-			return f.Title, true
+			return f, true
 		}
 		for _, o := range f.On {
 			if keys[TitleKey(o.Title)] {
-				return f.Title, true
+				return f, true
 			}
 		}
 	}
-	return "", false
+	return Followed{}, false
 }

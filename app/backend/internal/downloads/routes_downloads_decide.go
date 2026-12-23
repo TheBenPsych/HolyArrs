@@ -37,8 +37,9 @@ func (a *Web) removeDownload(w http.ResponseWriter, r *http.Request) {
 		TurnDown    *bool   `json:"turn_down"`
 		SearchAgain *bool   `json:"search_again"`
 		InClient    *string `json:"in_client"`
+		StopLooking bool    `json:"stop_looking"` // Harbor: harbor_stop_looking.go
 	}
-	if !webserver.DecodeOptional(w, r, &in, `body is {"in_client": "remove" | "leave", "delete_files": bool, "turn_down": bool, "search_again": bool}, each optional (defaults in Settings > Downloaders)`) {
+	if !webserver.DecodeOptional(w, r, &in, `body is {"in_client": "remove" | "leave", "delete_files": bool, "turn_down": bool, "search_again": bool, "stop_looking": bool}, each optional (defaults in Settings > Downloaders)`) {
 		return
 	}
 	c := RemoveChoice{DeleteFiles: st.RemoveDeleteFiles, TurnDown: st.RemoveTurnDown, SearchAgain: st.RemoveSearchAgain, InClient: st.RemoveInClient}
@@ -76,6 +77,12 @@ func (a *Web) removeDownload(w http.ResponseWriter, r *http.Request) {
 		_ = database.Get(r.Context(), a.Store.Read(), "downloads", id, &d)
 		if d.ExternalID != "" {
 			a.forgetTorrents(r.Context(), d.DownloaderID, []string{d.ExternalID})
+		}
+		if in.StopLooking {
+			if err := a.stopLooking(r.Context(), d, actor(r)); err != nil {
+				webserver.Internal(w, "api", err)
+				return
+			}
 		}
 		v := DownloadViewOf(d)
 		v.Label = PhaseLabels["removed"]

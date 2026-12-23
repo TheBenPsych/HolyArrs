@@ -118,7 +118,8 @@ func (s *Service) harborAskButtons(ctx context.Context, id int64) []alerts.Actio
 
 // HarborAlertRoutes registers the alert button route.
 func (h *AskHandlers) HarborAlertRoutes(m *http.ServeMux) {
-	m.HandleFunc("POST "+HarborAlertPrefix+"{id}/{do}/{until}/{sig}", h.harborAlertAnswer)
+	// Written out (it is HarborAlertPrefix), so the route lists can read it.
+	m.HandleFunc("POST /api/v1/public/harbor/ask/{id}/{do}/{until}/{sig}", h.harborAlertAnswer)
 }
 
 func (h *AskHandlers) harborAlertAnswer(w http.ResponseWriter, r *http.Request) {

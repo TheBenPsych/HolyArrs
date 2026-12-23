@@ -8,6 +8,7 @@
 // clears the client's kept answers and never counts as an ask itself.
 import { api, askWatch } from '#lib/core/api.ts';
 import { to } from '#lib/core/paths.ts';
+import { everyWhileVisible } from './while-visible.ts';
 
 /** How late the clock may be before the page counts as frozen. */
 export const FREEZE_MS = 2000;
@@ -170,6 +171,7 @@ export function startWatchdog() {
 			void visitAsks;
 		}
 	}, TICK);
-	setInterval(() => send(), 60_000);
+	// A hidden tab keeps its counts and sends them when it is hidden and when it is back.
+	everyWhileVisible(60_000, () => send());
 	addEventListener('pagehide', () => send());
 }

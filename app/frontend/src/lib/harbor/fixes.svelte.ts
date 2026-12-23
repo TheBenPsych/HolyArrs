@@ -100,8 +100,8 @@ export function createFixes(reload: () => Promise<void>) {
 			choose(p, `Stopped looking for ${p.name}`, async () => {
 				if (p.decision) return post(`/needs-decision/${p.slotId}/decide`, { action: 'stop' });
 				if (!p.downloadId) return;
-				await post(`/downloads/${p.downloadId}/remove`, { delete_files: true, turn_down: true, search_again: false });
-				if (p.kind === 'movie' && p.titleId) await api.request(`/titles/${p.titleId}`, { method: 'PUT', body: { keep_up_to_date: false }, keepalive: true });
+				// One ask: Harbor also stops following the movie, even when this page is closed right after.
+				await post(`/downloads/${p.downloadId}/remove`, { delete_files: true, turn_down: true, search_again: false, ...(p.kind === 'movie' ? { stop_looking: true } : {}) });
 			});
 		}
 	};

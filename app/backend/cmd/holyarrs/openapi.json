@@ -7009,9 +7009,9 @@
               "addic7ed",
               "yifysubtitles",
               "tvsubtitles",
+              "animetosho",
               "soustitreseu",
               "supersubtitles",
-              "animetosho",
               "bsplayer",
               "napiprojekt",
               "napisy24",
@@ -17762,7 +17762,7 @@
     },
     "/api/v1/downloads/{id}/remove": {
       "post": {
-        "description": "Takes a Download away by hand, an active one or a finished (seeding) one on a Downloader HolyArrs may change: removed from the Downloader (with its files when delete_files), the Release turned down when turn_down, and the movie searched again when turn_down and search_again; otherwise it goes back to wanted. Missing choices come from Settings > Downloaders. On a Download already removed whose removal from the Downloader still waits (one the Downloader refused, say), it asks the Downloader again at once with delete_files as now given; client_note says if it failed again.",
+        "description": "Takes a Download away by hand, an active one or a finished (seeding) one on a Downloader HolyArrs may change: removed from the Downloader (with its files when delete_files), the Release turned down when turn_down, and the movie searched again when turn_down and search_again; otherwise it goes back to wanted. With stop_looking its movie is no longer kept up to date either. Missing choices come from Settings > Downloaders. On a Download already removed whose removal from the Downloader still waits (one the Downloader refused, say), it asks the Downloader again at once with delete_files as now given; client_note says if it failed again.",
         "operationId": "removeDownload",
         "parameters": [
           {
@@ -17783,6 +17783,9 @@
                     "type": "boolean"
                   },
                   "search_again": {
+                    "type": "boolean"
+                  },
+                  "stop_looking": {
                     "type": "boolean"
                   },
                   "turn_down": {
@@ -19250,6 +19253,1438 @@
         "x-holyarrs-part": "core",
         "x-holyarrs-permission": "settings",
         "x-holyarrs-scope": "write"
+      }
+    },
+    "/api/v1/harbor/askers": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "The answer."
+          },
+          "403": {
+            "description": "This account may not do this."
+          }
+        },
+        "summary": "Who asks for what, for the Requests page",
+        "x-holyarrs-part": "wishlist",
+        "x-holyarrs-permission": "approve",
+        "x-holyarrs-scope": "read"
+      }
+    },
+    "/api/v1/harbor/doubles": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "The answer."
+          },
+          "403": {
+            "description": "This account may not do this."
+          }
+        },
+        "summary": "Titles kept in more than one copy",
+        "x-holyarrs-part": "media",
+        "x-holyarrs-permission": "manage_library",
+        "x-holyarrs-scope": "read"
+      }
+    },
+    "/api/v1/harbor/drops": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "The answer."
+          },
+          "403": {
+            "description": "This account may not do this."
+          }
+        },
+        "summary": "What Angler files from the drop folders",
+        "x-holyarrs-part": "core",
+        "x-holyarrs-permission": "manage_library",
+        "x-holyarrs-scope": "admin"
+      }
+    },
+    "/api/v1/harbor/drops/tell": {
+      "post": {
+        "responses": {
+          "200": {
+            "description": "Done."
+          },
+          "400": {
+            "description": "The request could not be read or is not allowed."
+          },
+          "403": {
+            "description": "This account may not do this."
+          }
+        },
+        "summary": "Say what a dropped file is, so it can be filed",
+        "x-holyarrs-part": "core",
+        "x-holyarrs-permission": "settings",
+        "x-holyarrs-scope": "admin"
+      }
+    },
+    "/api/v1/harbor/finish": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "The answer."
+          },
+          "403": {
+            "description": "This account may not do this."
+          }
+        },
+        "summary": "When the downloads on the way should be ready",
+        "x-holyarrs-part": "media",
+        "x-holyarrs-permission": "signed_in",
+        "x-holyarrs-scope": "read"
+      }
+    },
+    "/api/v1/harbor/following": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "The answer."
+          },
+          "403": {
+            "description": "This account may not do this."
+          }
+        },
+        "summary": "Artists and manga being followed",
+        "x-holyarrs-part": "core",
+        "x-holyarrs-permission": "manage_library",
+        "x-holyarrs-scope": "admin"
+      }
+    },
+    "/api/v1/harbor/following/artist": {
+      "post": {
+        "responses": {
+          "200": {
+            "description": "Done."
+          },
+          "400": {
+            "description": "The request could not be read or is not allowed."
+          },
+          "403": {
+            "description": "This account may not do this."
+          }
+        },
+        "summary": "Follow or stop following an artist",
+        "x-holyarrs-part": "core",
+        "x-holyarrs-permission": "settings",
+        "x-holyarrs-scope": "admin"
+      }
+    },
+    "/api/v1/harbor/following/manga": {
+      "post": {
+        "responses": {
+          "200": {
+            "description": "Done."
+          },
+          "400": {
+            "description": "The request could not be read or is not allowed."
+          },
+          "403": {
+            "description": "This account may not do this."
+          }
+        },
+        "summary": "Stop following a manga",
+        "x-holyarrs-part": "core",
+        "x-holyarrs-permission": "settings",
+        "x-holyarrs-scope": "admin"
+      }
+    },
+    "/api/v1/harbor/following/news": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "The answer."
+          },
+          "403": {
+            "description": "This account may not do this."
+          }
+        },
+        "summary": "New albums and chapters from what is followed",
+        "x-holyarrs-part": "core",
+        "x-holyarrs-permission": "manage_library",
+        "x-holyarrs-scope": "admin"
+      }
+    },
+    "/api/v1/harbor/following/undo-album": {
+      "post": {
+        "responses": {
+          "200": {
+            "description": "Done."
+          },
+          "400": {
+            "description": "The request could not be read or is not allowed."
+          },
+          "403": {
+            "description": "This account may not do this."
+          }
+        },
+        "summary": "Take back an album Angler asked for by itself",
+        "x-holyarrs-part": "core",
+        "x-holyarrs-permission": "settings",
+        "x-holyarrs-scope": "admin"
+      }
+    },
+    "/api/v1/harbor/front": {
+      "post": {
+        "responses": {
+          "200": {
+            "description": "Done."
+          },
+          "400": {
+            "description": "The request could not be read or is not allowed."
+          },
+          "403": {
+            "description": "This account may not do this."
+          }
+        },
+        "summary": "Move the downloads of the shows being watched to the front",
+        "x-holyarrs-part": "core",
+        "x-holyarrs-permission": "owner",
+        "x-holyarrs-scope": "admin"
+      }
+    },
+    "/api/v1/harbor/home/new-seasons": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "The answer."
+          },
+          "403": {
+            "description": "This account may not do this."
+          }
+        },
+        "summary": "New seasons of shows in the library",
+        "x-holyarrs-part": "core",
+        "x-holyarrs-permission": "manage_library",
+        "x-holyarrs-scope": "admin"
+      }
+    },
+    "/api/v1/harbor/home/report": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "The answer."
+          },
+          "403": {
+            "description": "This account may not do this."
+          }
+        },
+        "summary": "The week's Tower report for the Home page",
+        "x-holyarrs-part": "core",
+        "x-holyarrs-permission": "manage_library",
+        "x-holyarrs-scope": "admin"
+      }
+    },
+    "/api/v1/harbor/home/tiles": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "The answer."
+          },
+          "403": {
+            "description": "This account may not do this."
+          }
+        },
+        "summary": "The Tower tiles picked for the Home page",
+        "x-holyarrs-part": "core",
+        "x-holyarrs-permission": "manage_library",
+        "x-holyarrs-scope": "admin"
+      },
+      "put": {
+        "responses": {
+          "200": {
+            "description": "Done."
+          },
+          "400": {
+            "description": "The request could not be read or is not allowed."
+          },
+          "403": {
+            "description": "This account may not do this."
+          }
+        },
+        "summary": "Pick the Tower tiles for the Home page",
+        "x-holyarrs-part": "core",
+        "x-holyarrs-permission": "settings",
+        "x-holyarrs-scope": "admin"
+      }
+    },
+    "/api/v1/harbor/home/tower": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "The answer."
+          },
+          "403": {
+            "description": "This account may not do this."
+          }
+        },
+        "summary": "How Tower is doing, for the Home page",
+        "x-holyarrs-part": "core",
+        "x-holyarrs-permission": "manage_library",
+        "x-holyarrs-scope": "admin"
+      }
+    },
+    "/api/v1/harbor/issues": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "The answer."
+          },
+          "403": {
+            "description": "This account may not do this."
+          }
+        },
+        "summary": "Problems Angler sees on Tower",
+        "x-holyarrs-part": "core",
+        "x-holyarrs-permission": "manage_library",
+        "x-holyarrs-scope": "admin"
+      }
+    },
+    "/api/v1/harbor/issues/hide": {
+      "post": {
+        "responses": {
+          "200": {
+            "description": "Done."
+          },
+          "400": {
+            "description": "The request could not be read or is not allowed."
+          },
+          "403": {
+            "description": "This account may not do this."
+          }
+        },
+        "summary": "Hide a problem for some days",
+        "x-holyarrs-part": "core",
+        "x-holyarrs-permission": "settings",
+        "x-holyarrs-scope": "admin"
+      }
+    },
+    "/api/v1/harbor/issues/page": {
+      "post": {
+        "responses": {
+          "204": {
+            "description": "Noted."
+          },
+          "400": {
+            "description": "The request could not be read or is not allowed."
+          },
+          "403": {
+            "description": "This account may not do this."
+          }
+        },
+        "summary": "Report a page that keeps asking or failing",
+        "x-holyarrs-part": "core",
+        "x-holyarrs-permission": "signed_in",
+        "x-holyarrs-scope": "write"
+      }
+    },
+    "/api/v1/harbor/link": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "The answer."
+          },
+          "403": {
+            "description": "This account may not do this."
+          }
+        },
+        "summary": "How each old app's address answers, and which apps Angler stands in for",
+        "x-holyarrs-part": "core",
+        "x-holyarrs-permission": "owner",
+        "x-holyarrs-scope": "admin"
+      }
+    },
+    "/api/v1/harbor/manga": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "The answer."
+          },
+          "403": {
+            "description": "This account may not do this."
+          }
+        },
+        "summary": "The manga shelf, what is followed and what was asked for",
+        "x-holyarrs-part": "core",
+        "x-holyarrs-permission": "owner",
+        "x-holyarrs-scope": "admin"
+      }
+    },
+    "/api/v1/harbor/manga/check": {
+      "post": {
+        "responses": {
+          "200": {
+            "description": "Done."
+          },
+          "400": {
+            "description": "The request could not be read or is not allowed."
+          },
+          "403": {
+            "description": "This account may not do this."
+          }
+        },
+        "summary": "Look for new chapters now",
+        "x-holyarrs-part": "core",
+        "x-holyarrs-permission": "owner",
+        "x-holyarrs-scope": "admin"
+      }
+    },
+    "/api/v1/harbor/manga/coming": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "The answer."
+          },
+          "403": {
+            "description": "This account may not do this."
+          }
+        },
+        "summary": "Manga chapters expected soon",
+        "x-holyarrs-part": "core",
+        "x-holyarrs-permission": "manage_library",
+        "x-holyarrs-scope": "admin"
+      }
+    },
+    "/api/v1/harbor/manga/cover": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "Picture."
+          },
+          "403": {
+            "description": "This account may not do this."
+          }
+        },
+        "summary": "A manga's cover from a site",
+        "x-holyarrs-part": "core",
+        "x-holyarrs-permission": "owner",
+        "x-holyarrs-scope": "admin"
+      }
+    },
+    "/api/v1/harbor/manga/follow": {
+      "delete": {
+        "responses": {
+          "200": {
+            "description": "Done."
+          },
+          "400": {
+            "description": "The request could not be read or is not allowed."
+          },
+          "403": {
+            "description": "This account may not do this."
+          }
+        },
+        "summary": "Stop following a manga",
+        "x-holyarrs-part": "core",
+        "x-holyarrs-permission": "owner",
+        "x-holyarrs-scope": "admin"
+      }
+    },
+    "/api/v1/harbor/manga/get": {
+      "post": {
+        "responses": {
+          "200": {
+            "description": "Done."
+          },
+          "400": {
+            "description": "The request could not be read or is not allowed."
+          },
+          "403": {
+            "description": "This account may not do this."
+          }
+        },
+        "summary": "Get a manga and follow it",
+        "x-holyarrs-part": "core",
+        "x-holyarrs-permission": "owner",
+        "x-holyarrs-scope": "admin"
+      }
+    },
+    "/api/v1/harbor/manga/queue": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "The answer."
+          },
+          "403": {
+            "description": "This account may not do this."
+          }
+        },
+        "summary": "Manga chapters being fetched",
+        "x-holyarrs-part": "core",
+        "x-holyarrs-permission": "owner",
+        "x-holyarrs-scope": "admin"
+      }
+    },
+    "/api/v1/harbor/manga/search": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "The answer."
+          },
+          "403": {
+            "description": "This account may not do this."
+          }
+        },
+        "summary": "Search the manga sites",
+        "x-holyarrs-part": "core",
+        "x-holyarrs-permission": "owner",
+        "x-holyarrs-scope": "admin"
+      }
+    },
+    "/api/v1/harbor/manga/series": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "The answer."
+          },
+          "403": {
+            "description": "This account may not do this."
+          }
+        },
+        "summary": "The manga on the shelf",
+        "x-holyarrs-part": "core",
+        "x-holyarrs-permission": "manage_library",
+        "x-holyarrs-scope": "admin"
+      }
+    },
+    "/api/v1/harbor/manga/shelf-cover": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "Picture."
+          },
+          "403": {
+            "description": "This account may not do this."
+          }
+        },
+        "summary": "A manga's cover from the shelf",
+        "x-holyarrs-part": "core",
+        "x-holyarrs-permission": "owner",
+        "x-holyarrs-scope": "admin"
+      }
+    },
+    "/api/v1/harbor/manga/sites": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "The answer."
+          },
+          "403": {
+            "description": "This account may not do this."
+          }
+        },
+        "summary": "The manga sites and which are on",
+        "x-holyarrs-part": "core",
+        "x-holyarrs-permission": "owner",
+        "x-holyarrs-scope": "admin"
+      },
+      "put": {
+        "responses": {
+          "200": {
+            "description": "Done."
+          },
+          "400": {
+            "description": "The request could not be read or is not allowed."
+          },
+          "403": {
+            "description": "This account may not do this."
+          }
+        },
+        "summary": "Choose which manga sites are on",
+        "x-holyarrs-part": "core",
+        "x-holyarrs-permission": "owner",
+        "x-holyarrs-scope": "admin"
+      }
+    },
+    "/api/v1/harbor/manga/tidy": {
+      "post": {
+        "responses": {
+          "200": {
+            "description": "Done."
+          },
+          "400": {
+            "description": "The request could not be read or is not allowed."
+          },
+          "403": {
+            "description": "This account may not do this."
+          }
+        },
+        "summary": "Tidy the manga shelf now",
+        "x-holyarrs-part": "core",
+        "x-holyarrs-permission": "owner",
+        "x-holyarrs-scope": "admin"
+      }
+    },
+    "/api/v1/harbor/media/{rest...}": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "The answer."
+          },
+          "403": {
+            "description": "This account may not do this."
+          }
+        },
+        "summary": "Read from Tower's media helper",
+        "x-holyarrs-part": "core",
+        "x-holyarrs-permission": "manage_library",
+        "x-holyarrs-scope": "admin"
+      },
+      "post": {
+        "responses": {
+          "200": {
+            "description": "Done."
+          },
+          "400": {
+            "description": "The request could not be read or is not allowed."
+          },
+          "403": {
+            "description": "This account may not do this."
+          }
+        },
+        "summary": "Send a change to Tower's media helper",
+        "x-holyarrs-part": "core",
+        "x-holyarrs-permission": "settings",
+        "x-holyarrs-scope": "admin"
+      }
+    },
+    "/api/v1/harbor/missing": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "The answer."
+          },
+          "403": {
+            "description": "This account may not do this."
+          }
+        },
+        "summary": "What is missing and what could be better",
+        "x-holyarrs-part": "media",
+        "x-holyarrs-permission": "manage_library",
+        "x-holyarrs-scope": "read"
+      }
+    },
+    "/api/v1/harbor/names": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "The answer."
+          },
+          "403": {
+            "description": "This account may not do this."
+          }
+        },
+        "summary": "Plain names for the titles in the library",
+        "x-holyarrs-part": "media",
+        "x-holyarrs-permission": "signed_in",
+        "x-holyarrs-scope": "read"
+      }
+    },
+    "/api/v1/harbor/practice": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "The answer."
+          },
+          "403": {
+            "description": "This account may not do this."
+          }
+        },
+        "summary": "How Angler's picks compare with the old apps'",
+        "x-holyarrs-part": "core",
+        "x-holyarrs-permission": "owner",
+        "x-holyarrs-scope": "admin"
+      }
+    },
+    "/api/v1/harbor/practice/run": {
+      "post": {
+        "responses": {
+          "202": {
+            "description": "Started."
+          },
+          "400": {
+            "description": "The request could not be read or is not allowed."
+          },
+          "403": {
+            "description": "This account may not do this."
+          }
+        },
+        "summary": "Compare Angler's picks with the old apps' newest downloads now",
+        "x-holyarrs-part": "core",
+        "x-holyarrs-permission": "owner",
+        "x-holyarrs-scope": "admin"
+      }
+    },
+    "/api/v1/harbor/shelves/glowfin": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "The answer."
+          },
+          "403": {
+            "description": "This account may not do this."
+          }
+        },
+        "summary": "A title's link in Glowfin",
+        "x-holyarrs-part": "media",
+        "x-holyarrs-permission": "manage_library",
+        "x-holyarrs-scope": "admin"
+      }
+    },
+    "/api/v1/harbor/shelves/plays": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "The answer."
+          },
+          "403": {
+            "description": "This account may not do this."
+          }
+        },
+        "summary": "How often each title was watched",
+        "x-holyarrs-part": "media",
+        "x-holyarrs-permission": "manage_library",
+        "x-holyarrs-scope": "admin"
+      }
+    },
+    "/api/v1/harbor/shrinker": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "The answer."
+          },
+          "403": {
+            "description": "This account may not do this."
+          }
+        },
+        "summary": "What the shrinker is doing and how it is set",
+        "x-holyarrs-part": "core",
+        "x-holyarrs-permission": "manage_library",
+        "x-holyarrs-scope": "admin"
+      }
+    },
+    "/api/v1/harbor/shrinker/action": {
+      "post": {
+        "responses": {
+          "200": {
+            "description": "Done."
+          },
+          "400": {
+            "description": "The request could not be read or is not allowed."
+          },
+          "403": {
+            "description": "This account may not do this."
+          }
+        },
+        "summary": "Start, stop or change what the shrinker is doing",
+        "x-holyarrs-part": "core",
+        "x-holyarrs-permission": "settings",
+        "x-holyarrs-scope": "admin"
+      }
+    },
+    "/api/v1/harbor/shrinker/settings": {
+      "put": {
+        "responses": {
+          "200": {
+            "description": "Done."
+          },
+          "400": {
+            "description": "The request could not be read or is not allowed."
+          },
+          "403": {
+            "description": "This account may not do this."
+          }
+        },
+        "summary": "Save the shrinker settings",
+        "x-holyarrs-part": "core",
+        "x-holyarrs-permission": "settings",
+        "x-holyarrs-scope": "admin"
+      }
+    },
+    "/api/v1/harbor/sizes": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "The answer."
+          },
+          "403": {
+            "description": "This account may not do this."
+          }
+        },
+        "summary": "How big movies and episodes usually are here",
+        "x-holyarrs-part": "media",
+        "x-holyarrs-permission": "signed_in",
+        "x-holyarrs-scope": "read"
+      }
+    },
+    "/api/v1/harbor/soon": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "The answer."
+          },
+          "403": {
+            "description": "This account may not do this."
+          }
+        },
+        "summary": "Movies and shows that are out soon",
+        "x-holyarrs-part": "media",
+        "x-holyarrs-permission": "signed_in",
+        "x-holyarrs-scope": "read"
+      }
+    },
+    "/api/v1/harbor/space-savers": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "The answer."
+          },
+          "403": {
+            "description": "This account may not do this."
+          }
+        },
+        "summary": "The files that would save the most room when shrunk",
+        "x-holyarrs-part": "core",
+        "x-holyarrs-permission": "manage_library",
+        "x-holyarrs-scope": "admin"
+      }
+    },
+    "/api/v1/harbor/space-savers/front": {
+      "post": {
+        "responses": {
+          "200": {
+            "description": "Done."
+          },
+          "400": {
+            "description": "The request could not be read or is not allowed."
+          },
+          "403": {
+            "description": "This account may not do this."
+          }
+        },
+        "summary": "Shrink a file next",
+        "x-holyarrs-part": "core",
+        "x-holyarrs-permission": "settings",
+        "x-holyarrs-scope": "admin"
+      }
+    },
+    "/api/v1/harbor/stats": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "The answer."
+          },
+          "403": {
+            "description": "This account may not do this."
+          }
+        },
+        "summary": "Tower numbers over time",
+        "x-holyarrs-part": "core",
+        "x-holyarrs-permission": "manage_library",
+        "x-holyarrs-scope": "admin"
+      }
+    },
+    "/api/v1/harbor/subtitles": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "The answer."
+          },
+          "403": {
+            "description": "This account may not do this."
+          }
+        },
+        "summary": "Subtitle state of the library",
+        "x-holyarrs-part": "subtitles",
+        "x-holyarrs-permission": "manage_library",
+        "x-holyarrs-scope": "read"
+      }
+    },
+    "/api/v1/harbor/subtitles/better": {
+      "post": {
+        "responses": {
+          "200": {
+            "description": "Done."
+          },
+          "400": {
+            "description": "The request could not be read or is not allowed."
+          },
+          "403": {
+            "description": "This account may not do this."
+          }
+        },
+        "summary": "Get different subtitles for a video",
+        "x-holyarrs-part": "core",
+        "x-holyarrs-permission": "owner",
+        "x-holyarrs-scope": "admin"
+      }
+    },
+    "/api/v1/harbor/subtitles/choices": {
+      "post": {
+        "responses": {
+          "200": {
+            "description": "Done."
+          },
+          "400": {
+            "description": "The request could not be read or is not allowed."
+          },
+          "403": {
+            "description": "This account may not do this."
+          }
+        },
+        "summary": "List the subtitles a video could have",
+        "x-holyarrs-part": "subtitles",
+        "x-holyarrs-permission": "manage_library",
+        "x-holyarrs-scope": "write"
+      }
+    },
+    "/api/v1/harbor/subtitles/choose": {
+      "post": {
+        "responses": {
+          "200": {
+            "description": "Done."
+          },
+          "400": {
+            "description": "The request could not be read or is not allowed."
+          },
+          "403": {
+            "description": "This account may not do this."
+          }
+        },
+        "summary": "Use one of the listed subtitles",
+        "x-holyarrs-part": "subtitles",
+        "x-holyarrs-permission": "manage_library",
+        "x-holyarrs-scope": "write"
+      }
+    },
+    "/api/v1/harbor/subtitles/preview": {
+      "post": {
+        "responses": {
+          "200": {
+            "description": "Done."
+          },
+          "400": {
+            "description": "The request could not be read or is not allowed."
+          },
+          "403": {
+            "description": "This account may not do this."
+          }
+        },
+        "summary": "Show the first lines of a listed subtitle",
+        "x-holyarrs-part": "subtitles",
+        "x-holyarrs-permission": "manage_library",
+        "x-holyarrs-scope": "write"
+      }
+    },
+    "/api/v1/harbor/subtitles/title/{id}": {
+      "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The answer."
+          },
+          "403": {
+            "description": "This account may not do this."
+          }
+        },
+        "summary": "Subtitles of one title's files",
+        "x-holyarrs-part": "subtitles",
+        "x-holyarrs-permission": "manage_library",
+        "x-holyarrs-scope": "read"
+      }
+    },
+    "/api/v1/harbor/subtitles/{id}/undo-timing": {
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done."
+          },
+          "400": {
+            "description": "The request could not be read or is not allowed."
+          },
+          "403": {
+            "description": "This account may not do this."
+          }
+        },
+        "summary": "Put the subtitle timing back as it was",
+        "x-holyarrs-part": "subtitles",
+        "x-holyarrs-permission": "manage_library",
+        "x-holyarrs-scope": "write"
+      }
+    },
+    "/api/v1/harbor/subtitles/{id}/voices": {
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done."
+          },
+          "400": {
+            "description": "The request could not be read or is not allowed."
+          },
+          "403": {
+            "description": "This account may not do this."
+          }
+        },
+        "summary": "Match a subtitle to the voices",
+        "x-holyarrs-part": "subtitles",
+        "x-holyarrs-permission": "manage_library",
+        "x-holyarrs-scope": "write"
+      }
+    },
+    "/api/v1/harbor/switch": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "The answer."
+          },
+          "403": {
+            "description": "This account may not do this."
+          }
+        },
+        "summary": "Which old apps have moved to Angler, and what is left to check",
+        "x-holyarrs-part": "core",
+        "x-holyarrs-permission": "owner",
+        "x-holyarrs-scope": "admin"
+      }
+    },
+    "/api/v1/harbor/switch/{app}/back": {
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "app",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done."
+          },
+          "400": {
+            "description": "The request could not be read or is not allowed."
+          },
+          "403": {
+            "description": "This account may not do this."
+          }
+        },
+        "summary": "Put an old app back in charge",
+        "x-holyarrs-part": "core",
+        "x-holyarrs-permission": "owner",
+        "x-holyarrs-scope": "admin"
+      }
+    },
+    "/api/v1/harbor/switch/{app}/move": {
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "app",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done."
+          },
+          "400": {
+            "description": "The request could not be read or is not allowed."
+          },
+          "403": {
+            "description": "This account may not do this."
+          }
+        },
+        "summary": "Move an old app to Angler",
+        "x-holyarrs-part": "core",
+        "x-holyarrs-permission": "owner",
+        "x-holyarrs-scope": "admin"
+      }
+    },
+    "/api/v1/harbor/switchover": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "The answer."
+          },
+          "403": {
+            "description": "This account may not do this."
+          }
+        },
+        "summary": "How ready Angler is to take over",
+        "x-holyarrs-part": "core",
+        "x-holyarrs-permission": "manage_library",
+        "x-holyarrs-scope": "admin"
+      }
+    },
+    "/api/v1/harbor/switchover/run": {
+      "post": {
+        "responses": {
+          "200": {
+            "description": "Done."
+          },
+          "400": {
+            "description": "The request could not be read or is not allowed."
+          },
+          "403": {
+            "description": "This account may not do this."
+          }
+        },
+        "summary": "Check again how ready Angler is",
+        "x-holyarrs-part": "core",
+        "x-holyarrs-permission": "settings",
+        "x-holyarrs-scope": "admin"
+      }
+    },
+    "/api/v1/harbor/title-files": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "The answer."
+          },
+          "403": {
+            "description": "This account may not do this."
+          }
+        },
+        "summary": "A title's files on disk",
+        "x-holyarrs-part": "media",
+        "x-holyarrs-permission": "signed_in",
+        "x-holyarrs-scope": "read"
+      }
+    },
+    "/api/v1/harbor/title-more": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "The answer."
+          },
+          "403": {
+            "description": "This account may not do this."
+          }
+        },
+        "summary": "A movie's file and its extras",
+        "x-holyarrs-part": "media",
+        "x-holyarrs-permission": "manage_library",
+        "x-holyarrs-scope": "read"
+      }
+    },
+    "/api/v1/harbor/tower/amp": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "The answer."
+          },
+          "403": {
+            "description": "This account may not do this."
+          }
+        },
+        "summary": "The game server panel settings",
+        "x-holyarrs-part": "core",
+        "x-holyarrs-permission": "settings",
+        "x-holyarrs-scope": "admin"
+      },
+      "put": {
+        "responses": {
+          "200": {
+            "description": "Done."
+          },
+          "400": {
+            "description": "The request could not be read or is not allowed."
+          },
+          "403": {
+            "description": "This account may not do this."
+          }
+        },
+        "summary": "Save the game server panel settings",
+        "x-holyarrs-part": "core",
+        "x-holyarrs-permission": "settings",
+        "x-holyarrs-scope": "admin"
+      }
+    },
+    "/api/v1/harbor/tower/apps/{name}/{action}": {
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "action",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done."
+          },
+          "400": {
+            "description": "The request could not be read or is not allowed."
+          },
+          "403": {
+            "description": "This account may not do this."
+          }
+        },
+        "summary": "Start, stop or restart an app on Tower",
+        "x-holyarrs-part": "core",
+        "x-holyarrs-permission": "settings",
+        "x-holyarrs-scope": "admin"
+      }
+    },
+    "/api/v1/harbor/tower/day": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "The answer."
+          },
+          "403": {
+            "description": "This account may not do this."
+          }
+        },
+        "summary": "What Tower did over the last day",
+        "x-holyarrs-part": "core",
+        "x-holyarrs-permission": "manage_library",
+        "x-holyarrs-scope": "admin"
+      }
+    },
+    "/api/v1/harbor/tower/failing": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "The answer."
+          },
+          "403": {
+            "description": "This account may not do this."
+          }
+        },
+        "summary": "Drives that are failing and what is on them",
+        "x-holyarrs-part": "core",
+        "x-holyarrs-permission": "manage_library",
+        "x-holyarrs-scope": "admin"
+      }
+    },
+    "/api/v1/harbor/tower/failing/{disk}/copy": {
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "disk",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done."
+          },
+          "400": {
+            "description": "The request could not be read or is not allowed."
+          },
+          "403": {
+            "description": "This account may not do this."
+          }
+        },
+        "summary": "Copy what is on a failing drive somewhere safe",
+        "x-holyarrs-part": "core",
+        "x-holyarrs-permission": "settings",
+        "x-holyarrs-scope": "admin"
+      }
+    },
+    "/api/v1/harbor/tower/games": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "The answer."
+          },
+          "403": {
+            "description": "This account may not do this."
+          }
+        },
+        "summary": "The game servers on Tower",
+        "x-holyarrs-part": "core",
+        "x-holyarrs-permission": "manage_library",
+        "x-holyarrs-scope": "admin"
+      }
+    },
+    "/api/v1/harbor/tower/games/{id}/{action}": {
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "action",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done."
+          },
+          "400": {
+            "description": "The request could not be read or is not allowed."
+          },
+          "403": {
+            "description": "This account may not do this."
+          }
+        },
+        "summary": "Start, stop or restart a game server",
+        "x-holyarrs-part": "core",
+        "x-holyarrs-permission": "settings",
+        "x-holyarrs-scope": "admin"
+      }
+    },
+    "/api/v1/harbor/tower/page": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "The answer."
+          },
+          "403": {
+            "description": "This account may not do this."
+          }
+        },
+        "summary": "Everything on the Tower page",
+        "x-holyarrs-part": "core",
+        "x-holyarrs-permission": "manage_library",
+        "x-holyarrs-scope": "admin"
+      }
+    },
+    "/api/v1/harbor/tower/pulse": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "The answer."
+          },
+          "403": {
+            "description": "This account may not do this."
+          }
+        },
+        "summary": "How busy Tower is right now",
+        "x-holyarrs-part": "core",
+        "x-holyarrs-permission": "manage_library",
+        "x-holyarrs-scope": "admin"
+      }
+    },
+    "/api/v1/harbor/tower/speed": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "The answer."
+          },
+          "403": {
+            "description": "This account may not do this."
+          }
+        },
+        "summary": "Past internet speed tests",
+        "x-holyarrs-part": "core",
+        "x-holyarrs-permission": "manage_library",
+        "x-holyarrs-scope": "admin"
+      }
+    },
+    "/api/v1/harbor/tower/speed/run": {
+      "post": {
+        "responses": {
+          "200": {
+            "description": "Done."
+          },
+          "400": {
+            "description": "The request could not be read or is not allowed."
+          },
+          "403": {
+            "description": "This account may not do this."
+          }
+        },
+        "summary": "Run an internet speed test now",
+        "x-holyarrs-part": "core",
+        "x-holyarrs-permission": "settings",
+        "x-holyarrs-scope": "admin"
+      }
+    },
+    "/api/v1/harbor/tower/week": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "The answer."
+          },
+          "403": {
+            "description": "This account may not do this."
+          }
+        },
+        "summary": "Tower's last seven days",
+        "x-holyarrs-part": "core",
+        "x-holyarrs-permission": "manage_library",
+        "x-holyarrs-scope": "admin"
+      }
+    },
+    "/api/v1/harbor/usual-times": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "The answer."
+          },
+          "403": {
+            "description": "This account may not do this."
+          }
+        },
+        "summary": "When each show usually arrives",
+        "x-holyarrs-part": "media",
+        "x-holyarrs-permission": "signed_in",
+        "x-holyarrs-scope": "read"
       }
     },
     "/api/v1/health": {
@@ -22477,6 +23912,22 @@
         "x-holyarrs-part": "media",
         "x-holyarrs-permission": "manage_library",
         "x-holyarrs-scope": "read"
+      }
+    },
+    "/api/v1/media-servers/watching": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "The answer."
+          },
+          "403": {
+            "description": "This account may not do this."
+          }
+        },
+        "summary": "Who is watching right now",
+        "x-holyarrs-part": "media",
+        "x-holyarrs-permission": "manage_library",
+        "x-holyarrs-scope": "admin"
       }
     },
     "/api/v1/media-servers/{id}": {
@@ -30999,6 +32450,56 @@
         "x-holyarrs-part": "core",
         "x-holyarrs-permission": "public",
         "x-holyarrs-scope": "admin"
+      }
+    },
+    "/api/v1/public/harbor/ask/{id}/{do}/{until}/{sig}": {
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "do",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "until",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "sig",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done."
+          },
+          "400": {
+            "description": "The request could not be read or is not allowed."
+          }
+        },
+        "summary": "Approve or turn down a request from a phone alert",
+        "x-holyarrs-part": "core",
+        "x-holyarrs-permission": "public",
+        "x-holyarrs-scope": "write"
       }
     },
     "/api/v1/public/languages": {

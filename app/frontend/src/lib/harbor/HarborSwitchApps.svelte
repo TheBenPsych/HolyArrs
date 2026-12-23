@@ -3,6 +3,7 @@
      apps before it have moved. The old app is stopped, not deleted, so Put
      it back starts it again. -->
 <script lang="ts">
+	import { everyWhileVisible } from './while-visible.ts';
 	import { onMount } from 'svelte';
 	import Icon, { type IconName } from '#lib/ui/Icon.svelte';
 	import { api, message } from '#lib/core/api.ts';
@@ -25,10 +26,9 @@
 	}
 	onMount(() => {
 		void load();
-		const t = setInterval(() => {
+		return everyWhileVisible(20_000, () => {
 			if (apps?.some((a) => a.state === 'moving')) void load();
-		}, 20_000);
-		return () => clearInterval(t);
+		});
 	});
 
 	async function act(app: string, what: 'move' | 'back') {

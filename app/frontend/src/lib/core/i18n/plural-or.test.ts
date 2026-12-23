@@ -35,7 +35,7 @@ it('shows English in English, and when no pack line exists at all', () => {
 it('has every plural form, so Polish and Russian never show a raw key (#2220)', () => {
 	lang.value = 'pl';
 	lang.words = start.words;
-	for (const n of [0, 1, 2, 3, 5, 22, 1.5]) expect(pluralOr(base, n, base, { n })).toBe(`Search ${n} missing`);
+	for (const n of [0, 1, 2, 3, 5, 22, 1.5]) expect(pluralOr(base, n, base, { n })).toBe(`Get ${n} missing for me`);
 	lang.value = 'ar';
-	for (const n of [0, 1, 2, 3, 11, 100]) expect(pluralOr(base, n, base, { n })).toBe(`Search ${n} missing`);
+	for (const n of [0, 1, 2, 3, 11, 100]) expect(pluralOr(base, n, base, { n })).toBe(`Get ${n} missing for me`);
 });

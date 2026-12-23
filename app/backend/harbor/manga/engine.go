@@ -254,7 +254,8 @@ type Chapter struct {
 }
 
 // Chapters has the engine read a title's chapter list from its site, then
-// returns it.
+// returns it. When the site doesn't answer, the list it had before comes back
+// together with the error.
 func (e Engine) Chapters(ctx context.Context, mangaID int) ([]Chapter, error) {
 	// The engine's name for "go and read the list" differs between
 	// versions, so try the ones it has had.
@@ -265,8 +266,15 @@ func (e Engine) Chapters(ctx context.Context, mangaID int) ([]Chapter, error) {
 	}
 	var ferr error
 	for _, q := range tries {
-		if ferr = e.do(ctx, q, map[string]any{"id": mangaID}, nil); ferr == nil {
+		err := e.do(ctx, q, map[string]any{"id": mangaID}, nil)
+		if err == nil {
+			ferr = nil
 			break
+		}
+		// The site's own trouble says more than "no such call" from a name
+		// this engine version doesn't have.
+		if ferr == nil || wrongCall(ferr) {
+			ferr = err
 		}
 	}
 	var d struct {
@@ -278,10 +286,15 @@ func (e Engine) Chapters(ctx context.Context, mangaID int) ([]Chapter, error) {
 		map[string]any{"id": mangaID}, &d); err != nil {
 		return nil, err
 	}
-	if len(d.Chapters.Nodes) == 0 && ferr != nil {
-		return nil, ferr
-	}
-	return d.Chapters.Nodes, nil
+	// The list from last time still comes back when the site didn't answer
+	// now, with the error, so the caller can name the site.
+	return d.Chapters.Nodes, ferr
+}
+
+// wrongCall says the engine refused the question itself, not the site.
+func wrongCall(err error) bool {
+	m := strings.ToLower(err.Error())
+	return strings.Contains(m, "validation") || strings.Contains(m, "undefined") || strings.Contains(m, "unknown field")
 }
 
 // Follow puts a title in the engine's own library.

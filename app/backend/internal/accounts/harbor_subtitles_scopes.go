@@ -7,7 +7,6 @@ import "github.com/HolyArrs/holyarrs/app/backend/internal/core/webserver"
 func init() {
 	for _, r := range []string{"GET /api/v1/harbor/subtitles", "GET /api/v1/harbor/subtitles/title/{id}"} {
 		RoutePerms[r] = webserver.PermManageLibrary
-		RouteScopes[r] = webserver.ScopeRead
 		ReadRoutes[r] = true
 	}
 	for _, r := range []string{

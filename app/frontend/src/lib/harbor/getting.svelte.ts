@@ -11,8 +11,9 @@ import { toasts } from '#lib/core/toasts.svelte.ts';
 import { refreshInbox } from '#lib/core/inbox.svelte.ts';
 import type { LibraryFolder, PickRulesView, TitleView } from '#lib/core/types.ts';
 import { savedDefaults, startChoices } from '#lib/mediafiles/index.ts';
-import { askBody, seasonsKept, showAddBody, type What } from './discover.ts';
+import { askBody, showAddBody, type What } from './discover.ts';
 import type { Cover, Sizes } from './finding.ts';
+import { gotLine, type MangaGot } from './manga.ts';
 import { say } from './say.svelte.ts';
 
 export interface Choice {
@@ -86,7 +87,9 @@ export function createGetting(onsent: () => void) {
 
 	async function send(c: Cover, o: Choice): Promise<'got' | 'asked'> {
 		if (c.kind === 'manga') {
-			await post('/harbor/manga/get', { title: c.name, on: c.on ?? [] });
+			const r = await post<MangaGot>('/harbor/manga/get', { title: c.name, on: c.on ?? [] });
+			if (r.error && !r.total) throw new Error(r.error);
+			if (!r.total) toasts.push(gotLine(r), 'info');
 			return 'got';
 		}
 		if (c.kind === 'book') {
@@ -95,22 +98,21 @@ export function createGetting(onsent: () => void) {
 		}
 		if (!manager) {
 			const body = c.kind === 'artist' ? { kind: 'artist', id: `mbid:${c.mbid}`, albums: [], follow: true } : askBody({ kind: c.kind, tmdb: c.tmdb ?? '', what: o.what, picked: o.picked });
+			const rest = o.also.map((id) => post('/asks', askBody({ kind: 'movie', tmdb: id, what: 'all', picked: [] })).catch(() => {}));
 			const r = await post<{ ask: { id: number; state: string } }>('/asks', body);
-			for (const id of o.also) await post('/asks', askBody({ kind: 'movie', tmdb: id, what: 'all', picked: [] })).catch(() => {});
+			await Promise.all(rest);
 			return r.ask.state === 'asked' ? 'asked' : 'got';
 		}
 		if (c.kind === 'movie') {
+			// All sent at once, so closing the page loses none. One that cannot be added does not stop the rest.
+			const rest = o.also.map((id) => addMovie(id, o).catch(() => {}));
 			ids.set(c.key, (await addMovie(c.tmdb ?? '', o)).id);
-			// One that cannot be added does not stop the rest.
-			for (const id of o.also) await addMovie(id, o).catch(() => {});
+			await Promise.all(rest);
 			return 'got';
 		}
 		if (c.kind === 'show') {
-			const t = (await post<{ title: TitleView }>('/shows', showAddBody({ id: `tmdb:${c.tmdb}`, what: o.what, folderId: Math.max(0, o.folderId), rulesId: o.rulesId, start: true }))).title;
+			const t = (await post<{ title: TitleView }>('/shows', showAddBody({ id: `tmdb:${c.tmdb}`, what: o.what, picked: o.picked, folderId: Math.max(0, o.folderId), rulesId: o.rulesId, start: true }))).title;
 			ids.set(c.key, t.id);
-			const keep = seasonsKept(o.what, o.picked);
-			for (const n of keep) await api.put(`/titles/${t.id}/seasons/${n}`, { keep_up_to_date: true });
-			if (keep.length) await post(`/titles/${t.id}/search`, {}).catch(() => {});
 			return 'got';
 		}
 		await post('/artists', { id: `mbid:${c.mbid}`, follow: true, library_folder_id: Math.max(0, o.folderId), pick_rules_id: o.rulesId, keep_up_to_date: true, albums: o.what === 'future' ? 'future' : 'all', new_albums: 'all' });

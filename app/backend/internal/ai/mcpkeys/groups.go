@@ -90,6 +90,8 @@ var overrides = map[string]Group{
 	"POST /api/v1/plugin-pages/{plugin}/play":        Plugins,
 	"POST /api/v1/asks/{id}/approve":                 Approve,
 	"POST /api/v1/asks/{id}/turn-down":               Approve,
+	"POST /api/v1/harbor/shrinker/action":           Control,
+	"PUT /api/v1/harbor/shrinker/settings":          Settings,
 	"POST /api/v1/downloaders":                       Settings, // adding a download app is setup
 	"POST /api/v1/manual-import/folders":             Admin,    // lists folders on the server's disks
 	"PUT /api/v1/downloaders/{id}":                   Settings,
@@ -123,7 +125,8 @@ var roots = []string{"metrics",
 	"calendar", "command", "config", "customformat", "delayprofile", "episode", "exclusions", "importlistexclusion",
 	"downloadclient", "indexer", "language", "languageprofile", "mediacover", "movie", "notification", "qualitydefinition", "qualityprofile",
 	"artist", "queue", "rootfolder", "series", "system", "tag", "wanted", "health", "history", "diskspace", "customfilter", "episodefile", "seasonpass",
-	"release", "blocklist", "log", "update", "moviefile",
+	"release", "blocklist", "log", "update", "moviefile", "manualimport",
+	"album", "track", "trackfile", "metadataprofile", "releaseprofile", // below /lidarr/
 }
 
 // adminPrefixes cover sign-in, people, keys and the whole app.
@@ -148,7 +151,7 @@ var settingsPrefixes = []string{
 	"/api/v1/schedules", "/api/v1/alerts", "/api/v1/ask-limits", "/api/v1/outside-lists", "/api/v1/my",
 	"/api/v1/account", "/api/v1/health/checks/run", "/api/v1/tags", "/api/v1/watch-services",
 	"/config", "/customformat", "/delayprofile", "/indexer", "/notification", "/qualitydefinition",
-	"/downloadclient", "/qualityprofile", "/rootfolder", "/tag", "/languageprofile",
+	"/downloadclient", "/qualityprofile", "/rootfolder", "/tag", "/languageprofile", "/metadataprofile", "/releaseprofile",
 }
 
 // deleteWords in a write path mean it takes something away.

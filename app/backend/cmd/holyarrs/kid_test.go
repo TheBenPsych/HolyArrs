@@ -582,7 +582,7 @@ func TestKidMoreFromIs403(t *testing.T) {
 func TestKidAsksAboveLimitAre403(t *testing.T) {
 	t.Parallel()
 	k := newKidRig(t)
-	const upTo = `{"error":"This account can ask only for titles rated up to PG."}`
+	const upTo = `{"error":"Kids can't ask in Harbor. A grown-up can ask for them."}` // Harbor: Kids ask for nothing themselves
 	// Someone else's open ask is not joined either.
 	k.ana.call("POST", "/api/v1/asks", `{"id":"tmdb:4211"}`, 201)
 	for _, body := range []string{`{"id":"tmdb:4211"}`, `{"id":"tmdb:4212"}`, `{"id":"tmdb:4204"}`, `{"id":"tmdb:4205"}`,
@@ -591,13 +591,14 @@ func TestKidAsksAboveLimitAre403(t *testing.T) {
 			t.Errorf("%s: %s", body, got)
 		}
 	}
-	if got := strings.TrimSpace(string(k.kai.call("POST", "/api/v1/asks", `{"kind":"artist","id":"mbid:5b11f4ce-a62d-471e-81fc-a69a8278c7da"}`, 403))); got != `{"error":"This account cannot ask for music, because music has no age ratings."}` {
+	if got := strings.TrimSpace(string(k.kai.call("POST", "/api/v1/asks", `{"kind":"artist","id":"mbid:5b11f4ce-a62d-471e-81fc-a69a8278c7da"}`, 403))); got != upTo {
 		t.Errorf("music: %s", got)
 	}
-	k.kai.call("POST", "/api/v1/asks", `{"id":"tmdb:4111"}`, 201)
-	k.kai.call("POST", "/api/v1/asks", `{"kind":"show","id":"tmdb:4131"}`, 201)
+	// Nor may a Kid ask for what their limit allows.
+	k.kai.call("POST", "/api/v1/asks", `{"id":"tmdb:4111"}`, 403)
+	k.kai.call("POST", "/api/v1/asks", `{"kind":"show","id":"tmdb:4131"}`, 403)
 	var n int
-	if err := k.st.Read().QueryRow("SELECT count(*) FROM ask_people WHERE user_id = ?", k.kai.id).Scan(&n); err != nil || n != 2 {
+	if err := k.st.Read().QueryRow("SELECT count(*) FROM ask_people WHERE user_id = ?", k.kai.id).Scan(&n); err != nil || n != 0 {
 		t.Fatalf("kid asks stored: %d %v", n, err)
 	}
 }

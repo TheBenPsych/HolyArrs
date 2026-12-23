@@ -14,7 +14,7 @@
 	// Retro and own themes may ask for Anton titles; the browser fetches the file only when a page uses it.
 	import '#lib/ui/anton.css';
 	import { onMount, setContext, tick, type Snippet } from 'svelte';
-	import { pageHead, watchTitles, harborSearchKey, HarborSideMenu, HarborTopStrip, HarborMoreMenu, HarborTaskbar, HarborTitleBar, HarborPageBar, barTabs, buildPlaces, isSolo, placeHere, settingsGroups, wasName, ownField, towerNow, refreshTowerNow, startWatchdog, watchVisit } from '#lib/harbor/index.ts';
+	import { pageHead, watchTitles, harborSearchKey, HarborSideMenu, HarborTopStrip, HarborMoreMenu, HarborTaskbar, HarborTitleBar, HarborPageBar, barTabs, buildPlaces, isSolo, placeHere, settingsGroups, wasName, ownField, towerNow, refreshTowerNow, startWatchdog, watchVisit, everyWhileVisible } from '#lib/harbor/index.ts';
 	import { navigating, page, updated } from '$app/state';
 	import { afterNavigate, beforeNavigate, goto, onNavigate, preloadCode } from '$app/navigation';
 	import { hideReconnecting, loaderReady, navEnded, navWatch, reconnectWatch, showReconnecting } from '#lib/core/loader.ts';
@@ -100,10 +100,10 @@
 		if (!settingsOn) return;
 		void refreshSettingsStatus();
 		const off = live.on('source', () => void refreshSettingsStatus());
-		const t = setInterval(() => void refreshSettingsStatus(), 120_000);
+		const rest = everyWhileVisible(120_000, () => void refreshSettingsStatus());
 		return () => {
 			off();
-			clearInterval(t);
+			rest();
 		};
 	});
 
@@ -173,8 +173,7 @@
 	$effect(() => {
 		if (!(session.s.state === 'signed_in' && allowed('manage_library'))) return;
 		void refreshTowerNow();
-		const t = setInterval(() => void refreshTowerNow(), 60_000);
-		return () => clearInterval(t);
+		return everyWhileVisible(60_000, () => void refreshTowerNow());
 	});
 	const brandHref = $derived(to(homeHref()));
 
@@ -364,10 +363,10 @@
 		if (!pagesFor) return;
 		const read = () => void refreshPluginPages();
 		read();
-		const t = setInterval(read, 60_000);
+		const rest = everyWhileVisible(60_000, read);
 		window.addEventListener('focus', read);
 		return () => {
-			clearInterval(t);
+			rest();
 			window.removeEventListener('focus', read);
 		};
 	});
@@ -495,8 +494,7 @@
 		void path;
 		if (session.s.state !== 'signed_in') return;
 		void refreshParts();
-		const t = setInterval(() => void refreshParts(), 60_000);
-		return () => clearInterval(t);
+		return everyWhileVisible(60_000, () => void refreshParts());
 	});
 
 	// Requests counts: asks waiting for people who approve, else unread messages. A derived flag, so the Parts answer arriving does not ask a second time.
@@ -505,8 +503,7 @@
 		void path;
 		if (!inboxOn) return;
 		void refreshInbox();
-		const t = setInterval(() => void refreshInbox(), 60_000);
-		return () => clearInterval(t);
+		return everyWhileVisible(60_000, () => void refreshInbox());
 	});
 
 	// Movies that need a decision (staff only), shown on Downloads.
@@ -516,10 +513,10 @@
 		if (!decisionsOn) return;
 		void refreshDecisions();
 		const off = live.on('slot', () => void refreshDecisions());
-		const t = setInterval(() => void refreshDecisions(), 60_000);
+		const rest = everyWhileVisible(60_000, () => void refreshDecisions());
 		return () => {
 			off();
-			clearInterval(t);
+			rest();
 		};
 	});
 

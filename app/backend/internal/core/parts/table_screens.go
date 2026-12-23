@@ -39,7 +39,16 @@ var screenOwners = map[string]Owner{
 	"/library/stats":                 Media,
 	"/library/tidy":                  Media, // Harbor
 	"/tower":                         Core,  // Harbor
-	"/books":                         Core,  // Harbor: Books place, empty for now
+	"/books":                         Core,  // Harbor
+	"/books/[id]":                    Core,  // Harbor
+	"/board":                         Core,  // Harbor
+	"/places":                        Core,  // Harbor: All pages
+	"/discover":                      Media, // Harbor
+	"/following":                     Media, // Harbor
+	"/library/manga":                 Core,  // Harbor
+	"/library/manga/series":          Core,  // Harbor
+	"/settings/changes":              Core,  // Harbor
+	"/settings/connections":          Core,  // Harbor
 	"/library/turned-down":           Media,
 	"/library/import":                Media,
 	"/library/import-files":          Media,

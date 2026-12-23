@@ -188,3 +188,37 @@ func TestSiteRules(t *testing.T) {
 		t.Fatalf("first: %v", c.IDs)
 	}
 }
+
+// A site that stops answering is named, and its chapters from last time stay.
+func TestSilentSiteIsNamed(t *testing.T) {
+	eng := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var in struct {
+			Query string `json:"query"`
+		}
+		_ = json.NewDecoder(r.Body).Decode(&in)
+		switch {
+		case strings.Contains(in.Query, "fetchMangaAndChapters(input:{mangaId"):
+			_, _ = w.Write([]byte(`{"errors":[{"message":"HTTP error 503"}]}`))
+		case strings.Contains(in.Query, "fetch"):
+			_, _ = w.Write([]byte(`{"errors":[{"message":"Validation error: unknown field"}]}`))
+		case strings.Contains(in.Query, "chapters(condition"):
+			_, _ = w.Write([]byte(`{"data":{"chapters":{"nodes":[{"id":11,"name":"Ch. 1","chapterNumber":1}]}}}`))
+		default:
+			_, _ = w.Write([]byte(`{"data":{}}`))
+		}
+	}))
+	defer eng.Close()
+	chs, err := Engine{URL: eng.URL}.Chapters(context.Background(), 1)
+	if len(chs) != 1 || err == nil || !strings.Contains(err.Error(), "503") {
+		t.Fatalf("chapters %v, error %v", chs, err)
+	}
+	s := &Service{Engine: eng.URL, Lib: Librarian{Library: t.TempDir()}}
+	res := s.Get(context.Background(), "Kagurabachi", []Found{{ID: 1, Title: "Kagurabachi", Site: "MangaFire"}})
+	if res.Total != 1 || res.Error != "" || len(res.Failed) != 1 || res.Failed[0] != "MangaFire" {
+		t.Fatalf("get %+v", res)
+	}
+	s.CheckFollowed(context.Background())
+	if l := s.Lib.loadFollowed(); len(l) != 1 || !strings.Contains(l[0].Note, "MangaFire") {
+		t.Fatalf("followed %+v", l)
+	}
+}

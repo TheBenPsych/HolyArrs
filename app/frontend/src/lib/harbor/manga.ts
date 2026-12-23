@@ -84,6 +84,7 @@ export function gotLine(g: MangaGot): string {
 	const from = Object.entries(g.by_site ?? {}).sort((a, b) => b[1] - a[1]).map(([site, n]) => `${n.toLocaleString('en-US')} from ${site}`);
 	const failed = g.failed?.length ? ` ${list(g.failed)} did not answer.` : '';
 	if (g.error) return `Found ${count(g.total, 'chapter', 'chapters')} of ${g.title} but could not start the downloads: ${g.error}`;
+	if (!g.total) return `${g.title} has no chapters out yet. Angler keeps checking.${failed}`;
 	if (!g.queued) return `${g.title}: all ${count(g.total, 'chapter', 'chapters')} are already here.${failed}`;
 	const have = g.have ? ` ${count(g.have, 'is', 'are')} already here.` : '';
 	return `Getting ${count(g.queued, 'chapter', 'chapters')} of ${g.title}: ${list(from)}.${have}${failed}`;

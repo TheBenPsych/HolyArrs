@@ -115,7 +115,7 @@ func harborOwnedNoteFor(note string) string {
 	keep := []string{}
 	for _, part := range strings.Split(note, ";") {
 		p := strings.TrimSpace(part)
-		if p == "" || strings.Contains(p, harborAgainNote) || p == harborOwnedNote || p == "already in the Library, approved by Harbor" {
+		if p == "" || strings.Contains(p, harborAgainNote) || p == harborOwnedNote || p == "already in the Library, approved by Angler" {
 			continue
 		}
 		keep = append(keep, p)

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { everyWhileVisible } from '#lib/harbor/index.ts';
 	import Embed from '../(home)/Embed.svelte';
 	import Schedules from '../schedules/+page.svelte';
 	import { t } from '#lib/core/i18n/i18n.svelte.ts';
@@ -87,10 +88,10 @@
 
 	onMount(() => {
 		void load();
-		const timer = setInterval(load, 30000);
+		const rest = everyWhileVisible(30000, load);
 		const offs = [live.on('health', load)];
 		return () => {
-			clearInterval(timer);
+			rest();
 			offs.forEach((off) => off());
 		};
 	});

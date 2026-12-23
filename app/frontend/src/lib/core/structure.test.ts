@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { LAYER, buildGraph, isCode, isTest, listFiles, zoneOf } from '../../structure-graph.ts';
 
-const MAX_CORE_FILES = 41;
+const MAX_CORE_FILES = 42; // HolyArrs's 41 and Harbor's i18n/harbor-words.ts
+// Harbor's few-line hooks into HolyArrs files: any module may use them.
+const HARBOR_HOOKS = ['lib/harbor/index.ts', 'lib/harbor/while-visible.ts'];
 const ROUTE_TEST_FOLDERS = ['routes/(home)/', 'routes/(frame)/', 'routes/settings/(home)/'];
 
 
@@ -30,7 +32,7 @@ for (const f of lib.filter(isCode)) {
 			if (!(to === 'core' || t === 'lib/ui/Icon.svelte')) edges.push(where);
 		} else if (from === 'ui') {
 			if (to !== 'core') edges.push(where);
-		} else if (to === 'core' || to === 'ui') {
+		} else if (to === 'core' || to === 'ui' || HARBOR_HOOKS.includes(t)) {
 			continue;
 		} else if (!(to in LAYER && LAYER[to] < LAYER[from] && t === `lib/${to}/index.ts`)) {
 			edges.push(where);
@@ -41,7 +43,7 @@ const pageEdges: string[] = [];
 for (const f of all.filter((x) => x.startsWith('routes/') && isCode(x))) {
 	for (const t of graph.edges.get(f) ?? []) {
 		const z = zoneOf(t);
-		if (z in LAYER && t !== `lib/${z}/index.ts`) pageEdges.push(`${f} -> ${t}`);
+		if (z in LAYER && t !== `lib/${z}/index.ts` && !HARBOR_HOOKS.includes(t)) pageEdges.push(`${f} -> ${t}`);
 	}
 }
 

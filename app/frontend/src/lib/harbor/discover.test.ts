@@ -23,7 +23,8 @@ describe('Adding', () => {
 		expect(showAddBody({ id: 'tmdb:1', what: 'all', folderId: 2, rulesId: 3, start: true })).toMatchObject({ seasons: 'all', new_seasons: 'all', search_on_add: true, library_folder_id: 2, pick_rules_id: 3 });
 		expect(showAddBody({ id: 'tmdb:1', what: 'future', folderId: 2, rulesId: 3, start: true })).toMatchObject({ seasons: 'future', new_seasons: 'all' });
 		expect(seasonsKept('pick', [3, 1, 3, 0])).toEqual([1, 3]);
-		expect(showAddBody({ id: 'tmdb:1', what: 'pick', folderId: 2, rulesId: 3, start: true })).toMatchObject({ seasons: 'none', new_seasons: 'none', search_on_add: false });
+		expect(showAddBody({ id: 'tmdb:1', what: 'pick', picked: [3, 1, 3, 0], folderId: 2, rulesId: 3, start: true })).toMatchObject({ seasons: 'none', new_seasons: 'none', season_numbers: [1, 3], search_on_add: true });
+		expect(showAddBody({ id: 'tmdb:1', what: 'all', picked: [2], folderId: 2, rulesId: 3, start: true })).not.toHaveProperty('season_numbers');
 		expect(seasonsKept('all', [1])).toEqual([]);
 	});
 	it('asks', () => {
