@@ -13,6 +13,7 @@ import type { LibraryFolder, PickRulesView, TitleView } from '#lib/core/types.ts
 import { savedDefaults, startChoices } from '#lib/mediafiles/index.ts';
 import { askBody, showAddBody, type What } from './discover.ts';
 import type { Cover, Sizes } from './finding.ts';
+import { gotLine, type MangaGot } from './manga.ts';
 import { say } from './say.svelte.ts';
 
 export interface Choice {
@@ -86,7 +87,9 @@ export function createGetting(onsent: () => void) {
 
 	async function send(c: Cover, o: Choice): Promise<'got' | 'asked'> {
 		if (c.kind === 'manga') {
-			await post('/harbor/manga/get', { title: c.name, on: c.on ?? [] });
+			const r = await post<MangaGot>('/harbor/manga/get', { title: c.name, on: c.on ?? [] });
+			if (r.error && !r.total) throw new Error(r.error);
+			if (!r.total) toasts.push(gotLine(r), 'info');
 			return 'got';
 		}
 		if (c.kind === 'book') {
