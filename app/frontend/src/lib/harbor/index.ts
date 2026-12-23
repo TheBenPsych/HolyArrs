@@ -24,6 +24,7 @@ export { default as HarborTowerPage } from './HarborTowerPage.svelte';
 export { default as HarborIssues } from './HarborIssues.svelte';
 export { default as HarborStats } from './HarborStats.svelte';
 export { startWatchdog, watchVisit } from './watchdog.ts';
+export { everyWhileVisible, untilVisible } from './while-visible.ts';
 export { default as HarborSettings } from './HarborSettings.svelte';
 export { default as HarborManga } from './HarborManga.svelte';
 export { default as HarborMangaRow } from './HarborMangaRow.svelte';

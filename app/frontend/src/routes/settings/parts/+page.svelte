@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { everyWhileVisible } from '#lib/harbor/index.ts';
 	import Words from '#lib/ui/Words.svelte';
 	import { t } from '#lib/core/i18n/i18n.svelte.ts';
 	import { serverWords } from '#lib/core/i18n/server-words.ts';
@@ -55,10 +56,10 @@
 	onMount(() => {
 		if (!allowed) return;
 		void load();
-		const timer = setInterval(load, 15000);
+		const rest = everyWhileVisible(15000, load);
 		const offs = [live.on('health', load)];
 		return () => {
-			clearInterval(timer);
+			rest();
 			offs.forEach((off) => off());
 		};
 	});

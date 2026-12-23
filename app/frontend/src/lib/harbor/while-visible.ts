@@ -18,3 +18,16 @@ export function everyWhileVisible(ms: number, run: () => void): () => void {
 		document.removeEventListener('visibilitychange', back);
 	};
 }
+
+/** Waits until somebody can see the page (at once when they can). For loops that ask again and again. */
+export function untilVisible(): Promise<void> {
+	if (typeof document === 'undefined' || document.visibilityState === 'visible') return Promise.resolve();
+	return new Promise((done) => {
+		const back = () => {
+			if (document.visibilityState !== 'visible') return;
+			document.removeEventListener('visibilitychange', back);
+			done();
+		};
+		document.addEventListener('visibilitychange', back);
+	});
+}

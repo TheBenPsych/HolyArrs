@@ -1,5 +1,6 @@
 import { api } from '#lib/core/api.ts';
 import { t } from '../core/i18n/i18n.svelte.ts';
+import { untilVisible } from '#lib/harbor/while-visible.ts';
 import { fakeIpHost } from './fake-ip.ts';
 import { nextCheckIn, outageDismiss, outageShown, outageStart, outageStep, type OutageState } from './outage.ts';
 
@@ -52,6 +53,8 @@ export function watchMetadata(): () => void {
 	let timer: ReturnType<typeof setTimeout> | undefined;
 	let stopped = false;
 	const loop = async () => {
+		await untilVisible();
+		if (stopped) return;
 		await checkMetadata(true);
 		if (!stopped) timer = setTimeout(loop, nextCheckIn(metadataOutage.s));
 	};

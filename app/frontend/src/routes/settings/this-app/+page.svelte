@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { everyWhileVisible } from '#lib/harbor/index.ts';
 	import { t } from '#lib/core/i18n/i18n.svelte.ts';
 	import { SkSettings } from '#lib/ui/sk/index.ts';
 	import SettingsCard from '#lib/ui/SettingsCard.svelte';
@@ -161,10 +162,10 @@
 		void load();
 		if (session.can('settings')) void loadUi();
 		if (session.can('settings')) void loadURLBase();
-		const timer = setInterval(load, 30000);
+		const rest = everyWhileVisible(30000, load);
 		const offs = [live.on('health', load)];
 		return () => {
-			clearInterval(timer);
+			rest();
 			offs.forEach((off) => off());
 		};
 	});

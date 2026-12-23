@@ -5,6 +5,7 @@ import { decisions } from '#lib/downloads/index.ts';
 import type { PinnedAlert } from '#lib/alerts/index.ts';
 import { goto } from '$app/navigation';
 import { api } from '#lib/core/api.ts';
+import { everyWhileVisible } from '#lib/harbor/index.ts';
 import { live } from '#lib/core/live.svelte.ts';
 import { to } from '#lib/core/paths.ts';
 import { inbox } from '#lib/core/inbox.svelte.ts';
@@ -102,7 +103,7 @@ export function startBellFeeds(canManage: boolean): () => void {
 			await readClear();
 		};
 		void readClear();
-		const clearTimer = setInterval(readClear, 5 * 60_000);
+		const restClear = everyWhileVisible(5 * 60_000, readClear);
 		let soon: ReturnType<typeof setTimeout> | undefined;
 		stops.push(
 			live.on('download', () => {
@@ -110,7 +111,7 @@ export function startBellFeeds(canManage: boolean): () => void {
 				soon = setTimeout(readClear, 5_000);
 			}),
 			() => {
-				clearInterval(clearTimer);
+				restClear();
 				clearTimeout(soon);
 			}
 		);

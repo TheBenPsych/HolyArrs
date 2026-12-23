@@ -18,6 +18,7 @@
 	import { libraryGrid } from '#lib/mediafiles/index.ts';
 	import HarborTide from './HarborTide.svelte';
 	import { createBoardData } from './board-data.svelte.ts';
+	import { everyWhileVisible } from './while-visible.ts';
 	import type { BookDate, MangaComing } from './media.ts';
 	import { bookItems, calDays, calItems, calTitle, calUnder, mangaItems, monthGrid, readCalView, stillMissing, type CalChip, type CalDay, type CalItem, type Coming, type Usual } from './when.ts';
 
@@ -41,7 +42,8 @@
 
 	let now = $state(new Date());
 	const today = $derived(ymd(now));
-	const midnight = $derived(new Date(now.getFullYear(), now.getMonth(), now.getDate()));
+	// Follows the day, not the minute: a new Date each minute would read the whole calendar again.
+	const midnight = $derived(new Date(`${today}T00:00:00`));
 
 	// ---------- What is read ----------
 	let usual = $state.raw(new Map<number, Usual>());
@@ -99,7 +101,7 @@
 
 	/** Months from this one. */
 	let shift = $state(0);
-	const month = $derived(new Date(now.getFullYear(), now.getMonth() + shift, 1));
+	const month = $derived(new Date(midnight.getFullYear(), midnight.getMonth() + shift, 1));
 	const grid = $derived(monthGrid(month));
 	const far = stretch();
 	const readFar = () => (view === 'month' ? far.read(grid[0], addDays(grid.at(-1)!, 1)) : undefined);
@@ -122,13 +124,8 @@
 		};
 		const offs = [live.on('slot', later), live.on('title', later), live.on('resync', later)];
 		// "Not here yet" and "Today" depend on the clock.
-		const tick = setInterval(() => {
-			const n = new Date();
-			const next = ymd(n) !== today;
-			now = n;
-			if (next) later();
-		}, 60_000);
-		return () => (offs.forEach((o) => o()), clearTimeout(soon), clearInterval(tick));
+		const tick = everyWhileVisible(60_000, () => (now = new Date()));
+		return () => (offs.forEach((o) => o()), clearTimeout(soon), tick());
 	});
 
 	// ---------- What is shown ----------

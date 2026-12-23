@@ -17762,7 +17762,7 @@
     },
     "/api/v1/downloads/{id}/remove": {
       "post": {
-        "description": "Takes a Download away by hand, an active one or a finished (seeding) one on a Downloader HolyArrs may change: removed from the Downloader (with its files when delete_files), the Release turned down when turn_down, and the movie searched again when turn_down and search_again; otherwise it goes back to wanted. Missing choices come from Settings > Downloaders. On a Download already removed whose removal from the Downloader still waits (one the Downloader refused, say), it asks the Downloader again at once with delete_files as now given; client_note says if it failed again.",
+        "description": "Takes a Download away by hand, an active one or a finished (seeding) one on a Downloader HolyArrs may change: removed from the Downloader (with its files when delete_files), the Release turned down when turn_down, and the movie searched again when turn_down and search_again; otherwise it goes back to wanted. With stop_looking its movie is no longer kept up to date either. Missing choices come from Settings > Downloaders. On a Download already removed whose removal from the Downloader still waits (one the Downloader refused, say), it asks the Downloader again at once with delete_files as now given; client_note says if it failed again.",
         "operationId": "removeDownload",
         "parameters": [
           {
@@ -17783,6 +17783,9 @@
                     "type": "boolean"
                   },
                   "search_again": {
+                    "type": "boolean"
+                  },
+                  "stop_looking": {
                     "type": "boolean"
                   },
                   "turn_down": {

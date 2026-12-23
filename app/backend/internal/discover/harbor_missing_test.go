@@ -1,6 +1,12 @@
 package discover
 
-import "testing"
+import (
+	"context"
+	"database/sql"
+	"testing"
+
+	"github.com/HolyArrs/holyarrs/app/backend/internal/core/database"
+)
 
 func TestHarborMissingRows(t *testing.T) {
 	rows := harborMissingRows([]harborMissingItem{
@@ -41,5 +47,51 @@ func TestHarborMissingRows(t *testing.T) {
 	}
 	if _, ok := got[5]; ok {
 		t.Fatal("a title that is here must not be listed")
+	}
+}
+
+// A full list of better copies never pushes a missing title out.
+func TestHarborMissingItemsKeepsNewTitles(t *testing.T) {
+	st, err := database.Open(t.TempDir(), database.Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = st.Close() })
+	ctx := context.Background()
+	add := func(tx *sql.Tx, id int, state string) error {
+		for _, q := range []string{
+			`INSERT INTO titles (id, created_at, created_by, updated_at, updated_by, kind, name, sort_name, source_ids, metadata_source, why_added, state, keep_up_to_date)
+				VALUES (?1, 't', '{}', 't', '{}', 'movie', 'M' || ?1, 'm', '{}', 'local', 'by_hand', 'active', 1)`,
+			`INSERT INTO items (id, created_at, created_by, updated_at, updated_by, title_id, kind, keep_up_to_date) VALUES (?1, 't', '{}', 't', '{}', ?1, 'movie', 1)`,
+			`INSERT INTO versions (id, created_at, created_by, updated_at, updated_by, title_id, label, pick_rules_id, library_folder_id, folder_name, is_main, keep_up_to_date)
+				VALUES (?1, 't', '{}', 't', '{}', ?1, 'HD', (SELECT id FROM pick_rules LIMIT 1), 1, 'M' || ?1, 1, 1)`,
+		} {
+			if _, err := tx.Exec(q, id); err != nil {
+				return err
+			}
+		}
+		_, err := tx.Exec(`INSERT INTO slots (created_at, created_by, updated_at, updated_by, item_id, version_id, state) VALUES ('t', '{}', 't', '{}', ?1, ?1, ?2)`, id, state)
+		return err
+	}
+	if err := st.Write(ctx, func(tx *sql.Tx) error {
+		if _, err := tx.Exec(`INSERT INTO library_folders (id, created_at, created_by, updated_at, updated_by, path, kind, label, health) VALUES (1, 't', '{}', 't', '{}', '/m', 'movie', 'Movies', 'ok')`); err != nil {
+			return err
+		}
+		for id := 1; id <= 5; id++ {
+			if err := add(tx, id, "better_wanted"); err != nil {
+				return err
+			}
+		}
+		return add(tx, 6, "wanted")
+	}); err != nil {
+		t.Fatal(err)
+	}
+	miss, err := harborMissingItems(ctx, st.Read(), "'wanted', 'failed'", 0)
+	if err != nil || len(miss) != 1 || miss[0].titleID != 6 {
+		t.Fatalf("missing %v %v", miss, err)
+	}
+	better, err := harborMissingItems(ctx, st.Read(), "'better_wanted'", 3)
+	if err != nil || len(better) != 3 || better[0].titleID != 5 {
+		t.Fatalf("a cut list keeps the newest titles: %v %v", better, err)
 	}
 }

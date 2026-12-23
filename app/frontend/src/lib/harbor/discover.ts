@@ -70,7 +70,7 @@ export function becauseSeeds(titles: { id: number; name: string; kind: string; a
 export type What = 'all' | 'future' | 'pick';
 
 /** The body for POST /shows (people who manage the Library add straight away). */
-export function showAddBody(o: { id: string; what: What; folderId: number; rulesId: number; start: boolean }) {
+export function showAddBody(o: { id: string; what: What; picked?: number[]; folderId: number; rulesId: number; start: boolean }) {
 	const some = o.what === 'pick';
 	return {
 		id: o.id,
@@ -79,13 +79,14 @@ export function showAddBody(o: { id: string; what: What; folderId: number; rules
 		pick_rules_id: o.rulesId,
 		keep_up_to_date: true,
 		seasons: o.what === 'future' ? 'future' : some ? 'none' : 'all',
+		// Some seasons go in the same ask, so Harbor adds, switches them on and looks in one go.
+		...(some ? { season_numbers: seasonsKept(o.what, o.picked ?? []) } : {}),
 		new_seasons: o.what === 'all' || o.what === 'future' ? 'all' : 'none',
-		// Some seasons: they are switched on one by one first, then Harbor looks.
-		search_on_add: some ? false : o.start
+		search_on_add: o.start
 	};
 }
 
-/** The seasons that are switched on one by one, for a pick of some. */
+/** The seasons of a pick of some. */
 export function seasonsKept(what: What, picked: number[]): number[] {
 	if (what === 'pick') return [...new Set(picked)].filter((n) => n > 0).sort((a, b) => a - b);
 	return [];

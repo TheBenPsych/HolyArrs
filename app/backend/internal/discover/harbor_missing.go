@@ -14,6 +14,8 @@ package discover
 // It only reads; nothing here changes anything.
 
 import (
+	"context"
+	"database/sql"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -190,9 +192,38 @@ func harborMissingRows(items []harborMissingItem) []HarborMissingRow {
 	return out
 }
 
+// harborBetterMost is how many better copies the page lists at most. What is
+// missing, special or not out yet is always listed in full: they used to
+// share one limit, and thousands of better copies pushed the newest titles
+// out of the list (issue check 2026-12-23, pick 7).
+const harborBetterMost = 20000
+
 func (h *Handlers) harborMissing(w http.ResponseWriter, r *http.Request) {
-	db := h.Store.Read()
-	rows, err := db.QueryContext(r.Context(), `SELECT t.id, i.kind, COALESCE(i.numbers, '{}'), COALESCE(i.name, ''),
+	items, err := harborMissingItems(r.Context(), h.Store.Read(), "'wanted', 'failed', 'stalled', 'not_out_yet'", 0)
+	if err != nil {
+		webserver.Internal(w, "discover", err)
+		return
+	}
+	better, err := harborMissingItems(r.Context(), h.Store.Read(), "'better_wanted'", harborBetterMost+1)
+	if err != nil {
+		webserver.Internal(w, "discover", err)
+		return
+	}
+	cut := len(better) > harborBetterMost
+	if cut {
+		better = better[:harborBetterMost]
+	}
+	webserver.WriteJSON(w, http.StatusOK, map[string]any{"rows": harborMissingRows(append(items, better...)), "better_cut": cut})
+}
+
+// harborMissingItems reads the followed slots in these states, the newest
+// titles first (most 0 = all of them).
+func harborMissingItems(ctx context.Context, db *sql.DB, states string, most int) ([]harborMissingItem, error) {
+	limit := ""
+	if most > 0 {
+		limit = fmt.Sprintf(" LIMIT %d", most)
+	}
+	rows, err := db.QueryContext(ctx, `SELECT t.id, i.kind, COALESCE(i.numbers, '{}'), COALESCE(i.name, ''),
 			COALESCE(p.name, ''), COALESCE(p.release_date, ''), COALESCE(i.air_date, ''), COALESCE(i.last_searched_at, ''),
 			s.state, COALESCE(s.last_reason, ''), COALESCE(s.next_try_at, '')
 		FROM slots s
@@ -200,15 +231,13 @@ func (h *Handlers) harborMissing(w http.ResponseWriter, r *http.Request) {
 		JOIN titles t ON t.id = i.title_id
 		JOIN versions v ON v.id = s.version_id
 		LEFT JOIN parts p ON p.id = i.part_id
-		WHERE s.state IN ('wanted', 'failed', 'stalled', 'better_wanted', 'not_out_yet')
+		WHERE s.state IN (`+states+`)
 			AND t.state != 'removed' AND t.keep_up_to_date = 1
 			AND i.keep_up_to_date = 1 AND COALESCE(s.keep_up_to_date, v.keep_up_to_date) = 1
 			AND COALESCE(p.keep_up_to_date, 1) = 1
-		ORDER BY t.id
-		LIMIT 20000`)
+		ORDER BY t.id DESC`+limit)
 	if err != nil {
-		webserver.Internal(w, "discover", err)
-		return
+		return nil, err
 	}
 	defer rows.Close()
 	items := []harborMissingItem{}
@@ -216,8 +245,7 @@ func (h *Handlers) harborMissing(w http.ResponseWriter, r *http.Request) {
 		var it harborMissingItem
 		var nums string
 		if err := rows.Scan(&it.titleID, &it.itemKind, &nums, &it.name, &it.partName, &it.partDate, &it.airDate, &it.searched, &it.state, &it.reason, &it.nextTry); err != nil {
-			webserver.Internal(w, "discover", err)
-			return
+			return nil, err
 		}
 		var n struct {
 			Season  *int `json:"season"`
@@ -228,9 +256,5 @@ func (h *Handlers) harborMissing(w http.ResponseWriter, r *http.Request) {
 		}
 		items = append(items, it)
 	}
-	if err := rows.Err(); err != nil {
-		webserver.Internal(w, "discover", err)
-		return
-	}
-	webserver.WriteJSON(w, http.StatusOK, map[string]any{"rows": harborMissingRows(items)})
+	return items, rows.Err()
 }
