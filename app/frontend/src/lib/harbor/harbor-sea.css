@@ -82,10 +82,10 @@
 	--wait-soft: color-mix(in srgb, var(--wait) 14%, var(--surface-1));
 	--ok-soft: color-mix(in srgb, var(--ok) 24%, var(--surface-1));
 	--fail-soft: color-mix(in srgb, var(--fail) 16%, var(--surface-1));
-	/* A cover that is not here yet: grey and dark (HarborTide fills it with colour). */
+	/* A cover that is not here yet: grey and dark. The bar on one that is on its way runs over any picture. */
 	--tide-dim: grayscale(0.85) brightness(0.42);
 	--tide-speed: 1s;
-	--tide-edge: rgb(0 0 0 / 18%);
+	--tide-track: rgb(12 14 17 / 78%);
 	--harbor-glow-a: transparent;
 	--harbor-glow-b: transparent;
 	--harbor-glow-c: transparent;

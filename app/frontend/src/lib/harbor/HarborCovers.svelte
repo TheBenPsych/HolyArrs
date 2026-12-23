@@ -1,6 +1,6 @@
 <!-- A line of covers on Discover (redesign 4, batch 2, Ben 2026-12-21): one row
-     that scrolls sideways, or a wrapping grid for search results. A cover fills
-     with colour while it downloads, and the words under it say where it is.
+     that scrolls sideways, or a wrapping grid for search results. A thin
+     bar fills on a cover while it downloads, and the words under it say where it is.
      Pressing one opens it right under its own line; with a mouse, a small plus
      gets it straight away with the usual choices. -->
 <script lang="ts">
@@ -94,7 +94,7 @@
 				<HarborTide src={c.art} name={c.name} progress={s.at === 'coming' ? (s.progress ?? 0) : null} dim={s.at === 'looking' || s.at === 'trouble'} width={172} />
 			</span>
 			<b>{c.name}</b>
-			<small class:glad={s.at === 'here' || s.at === 'coming' || s.at === 'looking'} class:wait={s.at === 'asked' || s.at === 'trouble'}>{s.words || under(c)}</small>
+			<small class={s.at}>{s.words || under(c)}</small>
 		</button>
 		{#if s.at === 'new' && getting.mayGet}<button type="button" class="plus" onclick={() => void getting.get(c)} aria-label="{getting.manager ? 'Get' : 'Ask for'} {c.name} now" title="{getting.manager ? 'Get it' : 'Ask for it'} now, with the usual choices"><Icon name="plus" size={20} /></button>{/if}
 	</div>
@@ -129,14 +129,12 @@
 	.on .pic { outline: 2px solid var(--accent); outline-offset: 3px; }
 	.c b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; margin-top: 9px; color: var(--text); font: 500 var(--fs-2)/1.3 var(--font-ui); overflow-wrap: anywhere; }
 	.c small { display: block; margin-top: 1px; color: var(--text-muted); font: 400 var(--fs-2)/1.35 var(--font-ui); }
-	.c small.glad { color: var(--accent-text); }
-	.c small.wait { color: var(--wait-text); }
-	.when { position: relative; display: block; margin-bottom: 10px; padding-bottom: 9px; color: var(--text-muted); font: 400 var(--fs-2)/1.3 var(--font-ui); white-space: nowrap; }
-	/* One line runs through every day, like the row on Home. */
-	.when::after { content: ''; position: absolute; bottom: 0; inset-inline: 0 calc(-1 * clamp(12px, 1.25vw, 18px)); height: 2px; background: var(--line); }
-	.cv:last-child .when::after { inset-inline-end: 0; }
+	.c small.coming { color: var(--ok-text); }
+	.c small.asked { color: var(--accent-text); }
+	.c small.trouble { color: var(--fail-text); }
+	.when { display: block; margin-bottom: 7px; color: var(--text-muted); font: 400 var(--fs-2)/1.3 var(--font-ui); white-space: nowrap; }
 	.plus { position: absolute; top: 7px; inset-inline-end: 7px; width: 38px; height: 38px; display: grid; place-items: center; padding: 0; border: 0; border-radius: var(--r-b); background: var(--surface-1); color: var(--text); opacity: 0; cursor: pointer; transition: opacity var(--speed-out); }
-	.dated .plus { top: 44px; }
+	.dated .plus { top: 32px; }
 	.cv:hover .plus, .plus:focus-visible { opacity: 1; }
 	.plus:hover { background: var(--accent-fill); color: var(--accent-ink); }
 	.plus:focus-visible { outline: none; box-shadow: var(--focus-ring); }

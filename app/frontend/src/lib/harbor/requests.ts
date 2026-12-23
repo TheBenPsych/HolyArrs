@@ -1,19 +1,20 @@
-// Harbor's Requests (redesign 4, batch 2, Ben 2026-12-21): the plain rules
-// behind the page. Each approved request is tracked like a parcel with four
-// stops, each waiting one says how big it is, how many its person asked for
-// this week and when it is out. Pure, so testable without a browser.
+// Harbor's Requests: the plain rules behind the page. Each approved request
+// is tracked like a parcel with four steps, each waiting one says how big it
+// is, how many its person asked for this week and when it is out. Pure, so
+// testable without a browser.
 import type { Ask } from '#lib/core/types.ts';
 import type { BoardCard } from './board.ts';
 import { sameDay } from './board.ts';
 import { whenHere } from './finish.ts';
 import { dayWords } from './finding.ts';
+import { ago } from './today.ts';
 import { leftShort } from './tonight.ts';
 
-export type ReqTab = 'now' | 'arrived' | 'down' | 'people';
+export type ReqTab = 'now' | 'way' | 'arrived' | 'down' | 'people';
 
 /** The tab in the address; the old page's names still work. */
 export function parseReqTab(v: string | null): ReqTab {
-	if (v === 'arrived' || v === 'down' || v === 'people') return v;
+	if (v === 'way' || v === 'arrived' || v === 'down' || v === 'people') return v;
 	return v === 'everyone' ? 'people' : 'now';
 }
 
@@ -23,12 +24,24 @@ const s = (n: number) => (n === 1 ? '' : 's');
 export function requestsTitle(waiting: number, approver: boolean): string {
 	if (!approver) return waiting ? `${waiting} request${s(waiting)} waiting for a yes` : 'Your requests';
 	if (!waiting) return 'Every request has an answer';
-	return waiting === 1 ? '1 request needs your yes' : `${waiting} requests need your yes`;
+	return waiting === 1 ? '1 needs your yes' : `${waiting} need your yes`;
 }
 
-export function underTitle(onWay: number, landedToday: number): string {
-	const bits = [onWay ? `${onWay} on the way` : 'Nothing on the way', landedToday ? `${landedToday} landed today` : ''];
-	return bits.filter(Boolean).join(', ');
+export function wayTitle(n: number): string {
+	return n ? `${n} on ${n === 1 ? 'its' : 'their'} way` : 'Nothing is on its way';
+}
+
+/** The reports page's name. */
+export function reportsTitle(open: number, manager: boolean): string {
+	if (!open) return manager ? 'No problems reported' : 'Problems you reported';
+	return `${open} reported problem${s(open)}`;
+}
+
+/** What to say when a search started from a report ends; null when its outcome is not known. */
+export function endedWords(name: string, outcome: string | undefined): { text: string; tone: 'ok' | 'info' | 'fail' } | null {
+	if (outcome === 'none') return { text: `No better copy of ${name} yet. Angler keeps looking.`, tone: 'info' };
+	if (outcome === 'failed') return { text: `The search for ${name} did not work`, tone: 'fail' };
+	return outcome ? { text: `Found another copy of ${name}`, tone: 'ok' } : null;
 }
 
 export interface Stop4 {
@@ -90,6 +103,20 @@ export function storyOf(a: Pick<Ask, 'state' | 'step' | 'problem' | 'available_a
 	if (a.state === 'turned_down') return [asked, { name: 'Turned down', sub: a.note ? `${by}: ${a.note}` : by, at: 'bad' }];
 	const [, ...stops] = track(a, card, now);
 	return [asked, { name: 'Approved', sub: a.auto_approved ? 'By itself, no yes needed' : by, at: 'done' }, ...stops.map((x) => ({ name: x.label, sub: '', at: x.at, progress: x.progress }))];
+}
+
+/** An approved request as four steps with a line under each: asked, a copy, the download, on Glowfin. */
+export function wayOf(a: Parameters<typeof track>[0] & Pick<Ask, 'asked_by' | 'asked_at'>, card: BoardCard | undefined, now: Date): StoryStop[] {
+	const [, copy, load, last] = track(a, card, now);
+	const p = load.progress;
+	const pct = load.at === 'here' && p ? `${Math.round(p * 100)}%` : '';
+	const plain = (x: Stop4, own: string) => (x.label === own ? '' : x.label);
+	return [
+		{ name: 'Asked', sub: `${a.asked_by?.name || 'Someone'}, ${ago(a.asked_at, now)}`, at: 'done' },
+		{ name: copy.at === 'done' ? 'Copy found' : 'Finding a copy', sub: copy.label === 'Looking for a copy' ? 'Asking the search sites' : plain(copy, 'Copy found'), at: copy.at },
+		{ name: load.at === 'done' ? 'Downloaded' : load.at === 'here' ? 'Downloading' : 'Download', sub: [pct, ['Downloading', 'Downloaded', 'Download'].includes(load.label) ? '' : load.label].filter(Boolean).join(', '), at: load.at, ...(p != null ? { progress: p } : {}) },
+		{ name: 'On Glowfin', sub: plain(last, 'On Glowfin'), at: last.at }
+	];
 }
 
 /** Monday, midnight, on the person's own clock: when the weekly limits start again. */

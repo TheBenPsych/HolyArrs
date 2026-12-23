@@ -114,13 +114,14 @@ export function tonight(cards: BoardCard[], now: Date, held = false): Tonight {
 	return { landed, coming, looking, onWay: moving.length, moving: held ? moving.length : moving.filter((m) => !m.paused).length };
 }
 
-/** The sentence at the top of Home. needs: null for people who neither approve nor look after the Library. */
-export function homeTitle(f: { needs: number | null; tower: boolean; cards: BoardCard[]; onWay: number; held: boolean; now: Date }): string {
+/** The sentence at the top of Home. needs: null for people who neither approve nor look after the Library. asks: how many of them are requests. */
+export function homeTitle(f: { needs: number | null; asks?: number; tower: boolean; cards: BoardCard[]; onWay: number; held: boolean; now: Date }): string {
 	const coming = f.cards.filter((c) => !c.trouble && c.lane === 'coming');
 	const at = finishAt(coming.filter((c) => !c.paused), f.now);
 	const n = f.onWay;
-	const way = f.held && n ? 'downloads are paused' : n ? (at ? `${n} more ${n === 1 ? 'lands' : 'land'} by ${whenHere(at, f.now)}` : `${n} more on the way`) : '';
+	const way = f.held && n ? 'downloads are paused' : n ? (at ? `${n} landing by ${whenHere(at, f.now)}` : `${n} on the way`) : '';
 	if (f.needs === null) return way ? `${way.charAt(0).toUpperCase()}${way.slice(1)}` : 'Nothing is on its way right now';
+	if (f.needs && f.needs === f.asks) return `${f.needs} ${f.needs === 1 ? 'needs' : 'need'} your yes, ${way || 'nothing is on its way'}`;
 	if (f.needs) return `${f.needs} ${f.needs === 1 ? 'thing needs' : 'things need'} you, ${way || 'nothing is on its way'}`;
 	if (f.tower) return `Tower needs a look, ${way || 'nothing is on its way'}`;
 	return way ? `Nothing needs you, ${way}` : 'All quiet. Nothing needs you.';

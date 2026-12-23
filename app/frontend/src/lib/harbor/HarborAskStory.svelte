@@ -32,8 +32,8 @@
 		</div>
 	</div>
 	<div class="does">
-		{#if approver && ask.state === 'asked'}<button type="button" class="hb-btn y" onclick={() => answer(true)}>Approve</button><button type="button" class="hb-btn" onclick={() => answer(false)}>No</button>
-		{:else if approver && ask.state === 'turned_down'}<button type="button" class="hb-btn y" onclick={() => answer(true)}>Approve after all</button>{/if}
+		{#if approver && ask.state === 'asked'}<button type="button" class="hb-btn y" onclick={() => answer(true)}>Yes</button><button type="button" class="hb-btn" onclick={() => answer(false)}>No</button>
+		{:else if approver && ask.state === 'turned_down'}<button type="button" class="hb-btn y" onclick={() => answer(true)}>Yes after all</button>{/if}
 		{#if page}<a class="hb-btn" href={page}>Open its page</a>{/if}
 		<a class="hb-btn q" href={to(`/requests?old=1&ask=${ask.id}`)}>More</a>
 	</div>

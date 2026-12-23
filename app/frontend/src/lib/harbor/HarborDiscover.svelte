@@ -1,16 +1,17 @@
-<!-- Harbor's Discover (redesign 4, batch 2, Ben 2026-12-21: "go with what you
-     think is best"). One page for finding anything: it replaces the old
-     Discover, Explore, New & Popular and Search. One big box takes a title or
-     what you are in the mood for; the words Harbor understood come back as
-     chips you can take off. Under it: popular now, what is out soon by day, one
-     "New on" row for the service you pick, and titles like the ones you have.
-     A title opens in place under its row (HarborTitleOpen). -->
+<!-- Angler's Find (picked by Ben): every page of the Find menu, by ?show=.
+     Search takes a title or what you are in the mood for, and the words Angler
+     understood come back as chips you can take off; the other pages are walls of
+     covers (popular, out soon by day, new on each service, like what you have),
+     whole collections, people, and sentences to start from. A title opens in
+     place under its own line (HarborTitleOpen). -->
 <script lang="ts">
 	import { onMount, untrack } from 'svelte';
 	import { page } from '$app/state';
 	import { replaceState } from '$app/navigation';
 	import Icon from '#lib/ui/Icon.svelte';
 	import HarborCovers from './HarborCovers.svelte';
+	import HarborPeople from './HarborPeople.svelte';
+	import HarborWhole from './HarborWhole.svelte';
 	import { api, message } from '#lib/core/api.ts';
 	import { to } from '#lib/core/paths.ts';
 	import type { TitleView } from '#lib/core/types.ts';
@@ -18,9 +19,10 @@
 	import type { SuggestAnswer, SuggestRow } from '#lib/discover/index.ts';
 	import { createBoardData } from './board-data.svelte.ts';
 	import type { BoardCard } from './board.ts';
-	import { becauseSeeds, DKINDS, kindLook, NEW_ON, parseDKind, type DItem, type DKind } from './discover.ts';
+	import { becauseSeeds, DKINDS, NEW_ON, parseDKind, type DItem, type DKind } from './discover.ts';
 	import { didYouMean } from './explore.ts';
 	import { coverKey, coverOf, coverOfBook, isAnime, moodOn, MOODS, soonWords, standing, tabOfCover, toggleMood, type Cover, type FoundBook } from './finding.ts';
+	import { FIND_PAGES, IDEAS, kindFor, parseShow, sectionsOf, soonGroups, takeTurns, type Section } from './find-pages.ts';
 	import { createGetting } from './getting.svelte.ts';
 	import type { MangaSearch, MangaView } from './manga.ts';
 
@@ -30,7 +32,9 @@
 	const data = createBoardData();
 	const getting = createGetting(() => void data.load());
 
-	let kind = $state<DKind>(parseDKind(page.url.searchParams.get('kind')));
+	const show = $derived(parseShow(page.url.searchParams.get('show')));
+	const about = $derived(FIND_PAGES[show]);
+	let kind = $state<DKind>(kindFor(parseShow(page.url.searchParams.get('show')), parseDKind(page.url.searchParams.get('kind'))));
 	let term = $state(page.url.searchParams.get('q') ?? '');
 	let input = $state<HTMLInputElement>();
 	let hide = $state(false);
@@ -41,7 +45,8 @@
 	let now = $state(new Date());
 
 	const words = $derived(term.trim());
-	const box = $derived(phone ? 'A title, or a mood' : 'A title, or what you are in the mood for');
+	const box = $derived(show === 'ideas' ? 'What are you in the mood for?' : phone ? 'A title, or a mood' : 'A title, or a word like space or funny');
+	const boxed = $derived(show === 'search' || show === 'ideas');
 
 	const readKept = (k: string) => {
 		try {
@@ -98,7 +103,7 @@
 			whole = new Map(ts.filter((t) => t.kind === 'movie').map((t) => [t.id, t.slots.some((s) => hasFile.has(s.state))]));
 			artists = new Map(ts.filter((t) => t.kind === 'artist').map((t) => [t.name.toLowerCase(), t.id]));
 			// Only what is really here: "Because you have" a movie that never came is odd.
-			because = becauseSeeds(ts.filter((t) => t.kind !== 'movie' || whole.get(t.id)));
+			because = becauseSeeds(ts.filter((t) => t.kind !== 'movie' || whole.get(t.id)), 8);
 		} catch {
 			// The rows work without it.
 		}
@@ -122,24 +127,8 @@
 	const answer = (askId: number, yes: boolean) => data.answerSoon(askId, yes);
 	const shown = (cs: Cover[]) => cs.filter((c) => (kind === 'all' || tabOfCover(c) === kind) && !(hide && stateOf(c).at === 'here'));
 
-	// ---------- Rows ----------
-	interface Row { id: string; title: string; path: string; dated?: boolean; services?: boolean; quiet?: boolean }
-	const plan = $derived.by<Row[]>(() => {
-		if (kind === 'manga' || kind === 'book') return [];
-		if (kind === 'music') return [{ id: 'music', title: 'Most played this week', path: '/music-trending?kind=artist&region=global' }];
-		const anime: Row = { id: 'anime', title: 'Anime this season', path: '/discover?row=harbor_anime_season&kind=show' };
-		if (kind === 'anime') return [anime];
-		const k = kind === 'all' ? '' : `&kind=${kind}`;
-		const like = because.filter((t) => kind === 'all' || t.kind === kind).map((t) => ({ id: `like-${t.id}`, title: `Because you have ${t.name}`, path: `/discover?row=similar&id=${t.id}`, quiet: true }));
-		return [
-			{ id: 'popular', title: 'Popular right now', path: `/discover?row=trending${k}` },
-			{ id: 'soon', title: 'Out soon', path: `/harbor/soon${kind === 'all' ? '' : `?kind=${kind}`}`, dated: true },
-			{ id: 'on', title: 'New on', path: `/discover?row=harbor_new_on&services=${service}&region=US${k}`, services: true },
-			...like.slice(0, 1),
-			...(kind === 'all' ? [anime] : []),
-			...like.slice(1)
-		];
-	});
+	// ---------- Walls and lines of covers ----------
+	const plan = $derived(sectionsOf(show, kind, service, because));
 	let rows = $state<Record<string, Cover[] | 'loading' | 'failed'>>({});
 	type Trend = { mbid: string; name: string };
 	const artistCover = (mbid: string, name: string, art?: string): Cover => {
@@ -153,15 +142,21 @@
 			() => (rows[path] = 'failed')
 		);
 	}
-	// Each row loads on its own, so a slow one never holds up the rest.
+	// Each list loads on its own, so a slow one never holds up the rest.
 	$effect(() => {
 		if (words) return;
-		for (const r of plan) if (untrack(() => rows[r.path]) === undefined) loadRow(r.path);
+		for (const x of plan) for (const p of x.paths) if (untrack(() => rows[p]) === undefined) loadRow(p);
 	});
-	const rowOf = (r: Row): Cover[] | 'loading' | 'failed' => {
-		const v = rows[r.path] ?? 'loading';
-		return typeof v === 'string' ? v : shown(v);
+	/** What a section shows so far; "loading" until its first list is in, "failed" when none came. */
+	const got = (x: Section): Cover[] | 'loading' | 'failed' => {
+		const lists = x.paths.map((p) => rows[p] ?? 'loading');
+		const inNow = lists.filter((l): l is Cover[] => typeof l !== 'string');
+		// The lists take turns, so all of them have to be in, or covers would jump around.
+		if (lists.includes('loading')) return 'loading';
+		if (!inNow.length) return 'failed';
+		return shown(takeTurns(inNow));
 	};
+	const again = (x: Section) => x.paths.forEach(loadRow);
 
 	// ---------- Search ----------
 	interface Chip { label: string; without: string; fixed?: boolean }
@@ -323,6 +318,18 @@
 		open = '';
 		input?.focus();
 	}
+	// The menu leads from one page of Find to another: each starts fresh, from its address.
+	let last = page.url.href;
+	$effect(() => {
+		const u = page.url;
+		untrack(() => {
+			if (u.href === last) return;
+			last = u.href;
+			kind = kindFor(show, parseDKind(u.searchParams.get('kind')));
+			term = u.searchParams.get('q') ?? '';
+			open = '';
+		});
+	});
 	function setKind(k: DKind) {
 		kind = k;
 		open = '';
@@ -350,37 +357,55 @@
 		return () => clearTimeout(wait);
 	});
 	const moods = $derived(MOODS.filter((m) => !m.only || m.only.includes(kind)));
-	const tabHref = (k: DKind) => to(k === 'all' ? '/discover' : `/discover?kind=${k}`);
+	const tabHref = (k: DKind) => {
+		const q = new URLSearchParams({ ...(show === 'search' ? {} : { show }), ...(k === 'all' ? {} : { kind: k }) }).toString();
+		return to(q ? `/discover?${q}` : '/discover');
+	};
+	const tabs = $derived(DKINDS.filter((k) => about.kinds.includes(k.id) && (k.id !== 'manga' || mangaOn) && (k.id !== 'book' || getting.manager)));
 	const shared = $derived({ phone, now, stateOf, getting, onanswer: answer });
 </script>
 
-<svelte:head><title>Discover · Angler</title></svelte:head>
+<svelte:head><title>{about.title} · Angler</title></svelte:head>
 
 <section class="hd" data-testid="harbor-discover">
-	<header class="hb-head"><h1>Discover</h1></header>
+	<header class="hb-head"><div><h1>{about.title}</h1>{#if about.sub}<p>{about.sub}</p>{/if}</div></header>
 
-	<label class="box" data-testid="discover-search">
-		<Icon name="search" size={21} />
-		<input bind:this={input} bind:value={term} oninput={type} type="text" enterkeyhint="search" placeholder={box} aria-label={box} autocomplete="off" spellcheck="false" />
-		{#if term}<button type="button" class="hb-ib" onclick={clear} aria-label="Clear"><Icon name="x" size={18} /></button>{/if}
-	</label>
+	{#if boxed}
+		<label class="box" data-testid="discover-search">
+			<Icon name="search" size={20} />
+			<input bind:this={input} bind:value={term} oninput={type} type="text" enterkeyhint="search" placeholder={box} aria-label={box} autocomplete="off" spellcheck="false" />
+			{#if term}<button type="button" class="hb-ib" onclick={clear} aria-label="Clear"><Icon name="x" size={18} /></button>{/if}
+		</label>
+	{/if}
 
-	{#if kind !== 'music' && kind !== 'manga' && kind !== 'book'}
+	{#if show === 'services'}
+		<nav class="hb-tabs services" aria-label="Streaming service">
+			{#each NEW_ON as s (s.id)}<button type="button" aria-pressed={service === s.id} onclick={() => setService(s.id)}>{s.name}</button>{/each}
+		</nav>
+	{/if}
+
+	{#if tabs.length}
+		<div class="kinds" class:plain={show === 'services'}>
+			<nav class={show === 'services' ? 'hb-seg' : 'hb-tabs'} aria-label="Kinds">
+				{#each tabs as k (k.id)}
+					<a href={tabHref(k.id)} aria-current={kind === k.id ? 'page' : undefined} onclick={(e) => { if (e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); setKind(k.id); }}>{k.label}</a>
+				{/each}
+			</nav>
+			<button type="button" class="hide" role="switch" aria-checked={hide} onclick={setHide}><i></i>Hide what I have</button>
+		</div>
+	{/if}
+
+	{#if show === 'search' && kind !== 'music' && kind !== 'manga' && kind !== 'book'}
 		<div class="moods" role="group" aria-label="In the mood for">
 			{#each moods as m (m.words)}<button type="button" aria-pressed={moodOn(term, m.words)} onclick={() => mood(m.words)}>{m.name}</button>{/each}
 		</div>
 	{/if}
 
-	<div class="kinds">
-		<nav class="hb-tabs" aria-label="Kinds">
-			{#each DKINDS.filter((k) => (k.id !== 'manga' || mangaOn) && (k.id !== 'book' || getting.manager)) as k (k.id)}
-				<a href={tabHref(k.id)} aria-current={kind === k.id ? 'page' : undefined} onclick={(e) => { if (e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); setKind(k.id); }}>{k.label}</a>
-			{/each}
-		</nav>
-		<button type="button" class="hide" role="switch" aria-checked={hide} onclick={setHide}><i></i>Hide what I have</button>
-	</div>
-
-	{#if words.length > 1}
+	{#if show === 'collections'}
+		<HarborWhole {getting} />
+	{:else if show === 'people'}
+		<HarborPeople />
+	{:else if boxed && words.length > 1}
 		<div aria-live="polite">
 			{#if chips.length}
 				<p class="read" data-testid="discover-read">Angler read that as {#each chips as c, i (c.label)}{#if c.fixed}<span class="word">{c.label}</span>{:else}<button type="button" class="word" onclick={() => { term = c.without; type(); }} aria-label="Take off {c.label}">{c.label}<Icon name="x" size={13} /></button>{/if}{i < chips.length - 1 ? ' ' : ''}{/each}</p>
@@ -398,51 +423,59 @@
 			<h2 class="hb-sect">With those words in the name</h2>
 			<HarborCovers id="named" wrap kinds={kind === 'all'} covers={others} bind:open label="Names with those words" {...shared} />
 		{/if}
+	{:else if show === 'ideas'}
+		<div class="ideas" data-testid="find-ideas">
+			{#each IDEAS as g (g.name)}
+				<section class="hb-deck">
+					<h2>{g.name}</h2>
+					{#each g.tries as t (t)}<button type="button" onclick={() => { term = t; type(); }}>{t.charAt(0).toUpperCase() + t.slice(1)}<Icon name="chevronRight" size={16} /></button>{/each}
+				</section>
+			{/each}
+		</div>
 	{:else}
-		{#each plan as r (r.id)}
-			{@const v = rowOf(r)}
-			{#if v === 'loading' || v === 'failed' || v.length || r.services}
-				<section class="line" data-testid="discover-row-{r.id}">
-					<div class="rowh">
-						<h2 class="hb-sect">{r.title}</h2>
-						{#if r.services}
-							<div class="svc" role="group" aria-label="Streaming service">
-								{#each NEW_ON as s (s.id)}<button type="button" aria-pressed={service === s.id} onclick={() => setService(s.id)}>{s.name}</button>{/each}
-							</div>
-						{/if}
-					</div>
+		{#each plan as x (x.id)}
+			{@const v = got(x)}
+			{#if v === 'loading' || v === 'failed' || v.length || !x.line}
+				<section class="sec" data-testid="discover-row-{x.id}">
+					{#if x.title}<h2 class="hb-sect">{x.title}</h2>{/if}
 					{#if v === 'loading'}
-						<div class="ghost" aria-hidden="true">{#each [1, 2, 3, 4, 5, 6, 7, 8] as i (i)}<span></span>{/each}</div>
+						<div class="ghost" class:wall={!x.line} aria-hidden="true">{#each Array(x.line ? 8 : 16) as _, i (i)}<span></span>{/each}</div>
 					{:else if v === 'failed'}
-						<p class="none">This row did not load. <button type="button" class="hb-btn" onclick={() => loadRow(r.path)}>Try again</button></p>
-					{:else if v.length}
-						<HarborCovers id={r.id} kinds={kind === 'all' && r.id !== 'anime'} covers={v} bind:open label={r.title} over={r.dated ? (c) => soonWords(c.out ?? '', now) : undefined} {...shared} />
+						<p class="none">This list did not load. <button type="button" class="hb-btn" onclick={() => again(x)}>Try again</button></p>
+					{:else if !v.length}
+						<p class="none">{hide ? 'You have everything in this list. Turn off “Hide what I have” to see it.' : show === 'services' ? `Nothing new on ${NEW_ON.find((s) => s.id === service)?.name} for this tab.` : 'Nothing in this list right now.'}</p>
+					{:else if x.dated}
+						{#each soonGroups(v, now) as g (g.name)}
+							<h2 class="hb-sect">{g.name}</h2>
+							<HarborCovers id="{x.id}-{g.name}" wrap kinds={kind === 'all'} covers={g.covers} bind:open label={g.name} over={(c) => soonWords(c.out ?? '', now)} {...shared} />
+						{/each}
 					{:else}
-						<p class="none">{hide ? 'You have everything new there.' : `Nothing new on ${NEW_ON.find((s) => s.id === service)?.name} for this tab.`}</p>
+						<HarborCovers id={x.id} wrap={!x.line} kinds={kind === 'all'} covers={v} bind:open label={x.title ?? about.title} {...shared} />
 					{/if}
 				</section>
 			{/if}
+		{:else}
+			{#if kind === 'manga'}<p class="none">Type the name of a series above. Angler asks every manga site at once, then gets every chapter it can find.</p>
+			{:else if kind === 'book'}<p class="none">Type a book or an author above. Angler gets the ebook, the audiobook, or both.</p>
+			{:else}<p class="none">Nothing to go on yet. Once there are movies or shows on Glowfin, titles like them show up here.</p>{/if}
 		{/each}
-		{#if kind === 'manga'}<p class="none">Type the name of a series above. Angler asks every manga site at once, then gets every chapter it can find.</p>{/if}
-		{#if kind === 'book'}<p class="none">Type a book or an author above. Angler gets the ebook, the audiobook, or both.</p>{/if}
-		{#if kind === 'music'}<p class="none">Looking for something else? Type an artist above.</p>{/if}
 	{/if}
 </section>
 
 <style>
 	.hd { min-width: 0; padding-bottom: 64px; font-family: var(--font-ui); }
-	.box { display: flex; align-items: center; gap: 13px; height: 58px; padding: 0 18px; border-radius: var(--r-c); background: var(--surface-1); color: var(--text-muted); cursor: text; }
+	.box { display: flex; align-items: center; gap: 13px; height: 48px; margin-bottom: 10px; padding: 0 16px; border-radius: var(--r-c); background: var(--surface-1); color: var(--text-muted); cursor: text; }
 	.box:focus-within { box-shadow: var(--focus-ring); }
-	.box input { flex: 1; min-width: 0; height: 100%; border: 0; background: none; color: var(--text); font: 400 var(--fs-4)/1.2 var(--font-ui); outline: none; }
+	.box input { flex: 1; min-width: 0; height: 100%; border: 0; background: none; color: var(--text); font: 400 var(--fs-3)/1.2 var(--font-ui); outline: none; }
 	.box input::placeholder { color: var(--text-muted); opacity: 1; }
 	.box .hb-ib { margin-inline-end: -10px; }
-	.moods, .svc { display: flex; gap: 7px; overflow-x: auto; scrollbar-width: none; }
-	.moods::-webkit-scrollbar, .svc::-webkit-scrollbar { display: none; }
-	.moods { margin-top: 14px; }
-	.moods button { flex: none; height: 38px; padding: 0 15px; border: 0; border-radius: var(--r-pill); background: var(--surface-1); color: var(--text-muted); font: 400 var(--fs-2)/1 var(--font-ui); white-space: nowrap; cursor: pointer; }
-	.moods button:hover { color: var(--text); }
-	.moods button[aria-pressed='true'] { background: var(--accent-soft); color: var(--text); }
-	.kinds { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 0 24px; margin-top: 12px; border-bottom: 1px solid var(--line); }
+	.moods { display: flex; gap: 7px; margin-bottom: 18px; overflow-x: auto; scrollbar-width: none; }
+	.moods::-webkit-scrollbar { display: none; }
+	.moods button { flex: none; height: 36px; padding: 0 13px; border: 0; border-radius: var(--r-b); background: var(--surface-1); color: var(--text); font: 400 var(--fs-2)/1 var(--font-ui); white-space: nowrap; cursor: pointer; }
+	.moods button:hover { background: var(--surface-2); }
+	.moods button[aria-pressed='true'] { background: var(--accent-fill); color: var(--accent-ink); font-weight: 500; }
+	.kinds { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 0 24px; margin-bottom: 18px; border-bottom: 1px solid var(--line); }
+	.kinds.plain { align-items: center; border: 0; }
 	.kinds .hb-tabs { border: 0; }
 	.hide { display: inline-flex; align-items: center; gap: 10px; min-height: 42px; padding: 0; border: 0; background: none; color: var(--text-muted); font: 400 var(--fs-2)/1.2 var(--font-ui); cursor: pointer; }
 	.hide:hover { color: var(--text); }
@@ -450,12 +483,18 @@
 	.hide i::after { content: ''; display: block; width: 15px; height: 15px; border-radius: 50%; background: var(--text-muted); transition: transform var(--speed-in); }
 	.hide[aria-checked='true'] i { background: var(--accent); box-shadow: none; }
 	.hide[aria-checked='true'] i::after { transform: translateX(15px); background: var(--surface-1); }
-	.rowh { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 26px 0 12px; }
-	.rowh .hb-sect { margin: 0; }
-	.svc { gap: 2px; }
-	.svc button { flex: none; height: 36px; padding: 0 12px; border: 0; border-radius: var(--r-b); background: none; color: var(--text-muted); font: 400 var(--fs-3)/1 var(--font-ui); white-space: nowrap; cursor: pointer; }
-	.svc button:hover { color: var(--text); }
-	.svc button[aria-pressed='true'] { background: var(--surface-2); color: var(--text); }
+	.services { margin-bottom: 14px; }
+	.services button { flex: none; padding: 8px 0 11px; margin-bottom: -1px; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--text-muted); font: 400 var(--fs-3)/1.2 var(--font-ui); white-space: nowrap; cursor: pointer; }
+	.services button:hover { color: var(--text); }
+	.services button[aria-pressed='true'] { border-bottom-color: var(--accent); color: var(--text); font-weight: 500; }
+	.sec > :global(.hb-sect:first-child) { margin-top: 0; }
+	.sec + .sec { margin-top: 28px; }
+	.ideas { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 12px; margin-top: 18px; }
+	.ideas h2 { margin: 0 0 6px; color: var(--text); font: 500 var(--fs-4)/1.3 var(--font-ui); letter-spacing: 0; }
+	.ideas button { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 46px; padding: 8px 0; border: 0; border-radius: 0; background: none; color: var(--text); font: 400 var(--fs-3)/1.35 var(--font-ui); text-align: start; cursor: pointer; }
+	.ideas button + button { border-top: 1px solid var(--line); }
+	.ideas button:hover { color: var(--accent-text); }
+	.ideas button :global(svg) { flex: none; color: var(--text-muted); }
 	.read { margin: 20px 0 0; color: var(--text); font: 400 var(--fs-3)/2.1 var(--font-ui); }
 	.read b { font-weight: 500; }
 	.read + .hb-sect { margin-top: 14px; }
@@ -463,21 +502,19 @@
 	button.word { cursor: pointer; }
 	button.word:hover { background: var(--surface-3); }
 	.none { max-width: 60ch; margin: 20px 0 0; color: var(--text-muted); font: 400 var(--fs-3)/1.5 var(--font-ui); }
-	.line .none { margin-top: 0; }
+	.sec .none { margin-top: 0; }
 	.none .hb-btn { margin-inline-start: 8px; }
 	.ghost { display: flex; gap: clamp(12px, 1.25vw, 18px); overflow: hidden; }
+	.ghost.wall { display: grid; grid-template-columns: repeat(auto-fill, minmax(clamp(118px, 11vw, 148px), 1fr)); }
 	.ghost span { flex: 0 0 clamp(118px, 11.6vw, 160px); aspect-ratio: 2 / 3.55; border-radius: var(--r-cover); background: linear-gradient(var(--surface-1) 84%, transparent 0); }
-	.moods button:focus-visible, .svc button:focus-visible, .word:focus-visible, .hide:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+	.moods button:focus-visible, .services button:focus-visible, .ideas button:focus-visible, .word:focus-visible, .hide:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 	@media (max-width: 767px) {
-		.box { height: 54px; padding-inline: 15px; }
+		.box { height: 50px; padding-inline: 15px; }
 		.box input { font-size: var(--fs-3); }
-		.moods, .svc { margin-inline: -16px; padding-inline: 16px; }
-		.svc { flex-basis: calc(100% + 32px); }
-		.svc button { height: 42px; }
+		.moods { margin-inline: -16px; padding-inline: 16px; }
 		.moods button { height: 42px; }
 		.kinds { border: 0; }
 		.kinds .hb-tabs { width: 100%; gap: 20px; border-bottom: 1px solid var(--line); }
-		.rowh { margin-top: 22px; }
 	}
 	@media (prefers-reduced-motion: reduce) { .hide i::after { transition: none; } }
 </style>

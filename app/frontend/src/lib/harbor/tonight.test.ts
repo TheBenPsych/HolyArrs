@@ -68,13 +68,15 @@ describe('the sentence on top', () => {
 	const base = { needs: 0, tower: false, cards: [] as BoardCard[], onWay: 0, held: false, now };
 	it('puts what needs you first, then when the rest lands', () => {
 		const cards = [card({ titleId: 1, eta: 3000 }), card({ titleId: 2, eta: 60 })];
-		expect(homeTitle({ ...base, needs: 8, cards, onWay: 2 })).toBe('8 things need you, 2 more land by 9:30 PM');
+		expect(homeTitle({ ...base, needs: 8, cards, onWay: 2 })).toBe('8 things need you, 2 landing by 9:30 PM');
+		expect(homeTitle({ ...base, needs: 3, asks: 3, cards, onWay: 2 })).toBe('3 need your yes, 2 landing by 9:30 PM');
+		expect(homeTitle({ ...base, needs: 4, asks: 3 })).toBe('4 things need you, nothing is on its way');
 		expect(homeTitle({ ...base, needs: 1 })).toBe('1 thing needs you, nothing is on its way');
 		expect(homeTitle({ ...base, tower: true, cards, onWay: 2, held: true })).toBe('Tower needs a look, downloads are paused');
 	});
 	it('is quiet when all is well, and never says "needs you" to people who cannot act', () => {
 		expect(homeTitle(base)).toBe('All quiet. Nothing needs you.');
-		expect(homeTitle({ ...base, needs: null, cards: [card({})], onWay: 1 })).toBe('1 more on the way');
+		expect(homeTitle({ ...base, needs: null, cards: [card({})], onWay: 1 })).toBe('1 on the way');
 		expect(homeTitle({ ...base, needs: null })).toBe('Nothing is on its way right now');
 	});
 });

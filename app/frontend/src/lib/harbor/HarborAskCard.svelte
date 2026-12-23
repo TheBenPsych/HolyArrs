@@ -1,8 +1,7 @@
-<!-- One request that needs your yes (redesign 4, batch 2, Ben 2026-12-21). The
-     card says what you would weigh: how big it gets, how many this person asked
-     for this week, and when it is out to watch at home. "Change it" opens the
-     same plain sentence as on Discover (quality, folder, seasons) right in the
-     card, and Approve then sends that. -->
+<!-- One request that needs your yes (picked by Ben): who asked, what you would
+     weigh (how many they asked for this week, when it is out to watch at home,
+     how big it gets), and the quality, folder and seasons to get it in. What you
+     change is sent with your yes. "No, and say why" sends the reason along. -->
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import Icon from '#lib/ui/Icon.svelte';
@@ -17,10 +16,15 @@
 	import type { Getting } from './getting.svelte.ts';
 	import { ago } from './today.ts';
 
-	let { ask, week, getting, now, approver, onanswer }: { ask: Ask; week: { text: string; near: boolean }; getting: Getting; now: Date; approver: boolean; onanswer: (yes: boolean, how?: Partial<ApproveHow>) => void } = $props();
+	let { ask, week, getting, now, approver, onanswer }: { ask: Ask; week: { text: string; near: boolean }; getting: Getting; now: Date; approver: boolean; onanswer: (yes: boolean, how?: Partial<ApproveHow>, note?: string) => void } = $props();
 
 	let details = $state<Details | null>(null);
-	let changing = $state(false);
+	/** Something was changed here: then the whole choice is sent, else Angler's usual one stands. */
+	let changed = $state(false);
+	/** One season, "all" of the asked ones, or "some" ticked below. */
+	let which = $state('all');
+	let saying = $state(false);
+	let reason = $state('');
 	let folderId = $state(0);
 	let rulesId = $state(0);
 	let picked = $state<number[]>([]);
@@ -32,14 +36,13 @@
 	/** The seasons this request is for: the ones asked, or every one. */
 	const seasons = $derived((details?.seasons ?? []).filter((s) => s.number > 0 && (!ask.seasons?.length || ask.seasons.includes(s.number))));
 	const some = $derived(seasons.length > 1 && !ask.episodes?.length && !ask.future_only);
-	const want = $derived(changing && some ? picked : seasons.map((s) => s.number));
+	const want = $derived(!some || which === 'all' ? seasons.map((s) => s.number) : which === 'some' ? picked : [Number(which)]);
 	const size = $derived(ask.episodes?.length || ask.future_only ? 0 : sizeOf(look, details, kind === 'show' ? want : 'all', getting.sizes));
-	const ruleName = $derived(rules.find((r) => r.id === rulesId)?.name);
 	const out = $derived.by(() => {
 		const day = ask.step?.kind === 'not_out' ? ask.step.out_at : undefined;
 		const d = day ?? (kind === 'movie' ? details?.dates?.digital : undefined);
-		if (d && new Date(d) > now) return `Not out to watch at home until ${dayWords(d, now)}. It waits, then comes in by itself.`;
-		return ask.step?.kind === 'not_out' ? 'Not out yet. It waits, then comes in by itself.' : '';
+		if (d && new Date(d) > now) return `Not out to watch at home until ${dayWords(d, now)}, so it would wait.`;
+		return ask.step?.kind === 'not_out' ? 'Not out yet, so it would wait.' : '';
 	});
 	/** The title's own page: in your Library, else as Discover shows it. Music has none, so it opens the request's story. */
 	const page = $derived(to(ask.title_id ? `/library/${ask.title_id}` : kind !== 'artist' && ask.tmdb_id ? detailPath(kind, ask.tmdb_id) : `/requests?ask=${ask.id}`));
@@ -54,75 +57,93 @@
 		if (kind !== 'artist' && ask.tmdb_id)
 			void api.get<Details>(`/metadata/${kind}/${ask.tmdb_id}`).then((d) => (details = d), () => {});
 	});
-	function change() {
-		changing = !changing;
-		picked = seasons.map((s) => s.number);
-	}
 	const toggle = (n: number) => (picked = picked.includes(n) ? picked.filter((x) => x !== n) : [...picked, n]);
+	function pick() {
+		changed = true;
+		if (which === 'some' && !picked.length) picked = seasons.map((s) => s.number);
+	}
 	function yes() {
-		if (!changing) return onanswer(true);
-		onanswer(true, { library_folder_id: Math.max(0, folderId), pick_rules_id: rulesId, ...(some && picked.length < seasons.length ? { seasons: [...picked].sort((a, b) => a - b) } : {}) });
+		if (!changed) return onanswer(true);
+		onanswer(true, { library_folder_id: Math.max(0, folderId), pick_rules_id: rulesId, ...(some && want.length < seasons.length ? { seasons: [...want].sort((a, b) => a - b) } : {}) });
 	}
 	const slide = $derived(gliding.keys.includes(`ask-${ask.id}`) ? `tide-ask-${ask.id}` : '');
 </script>
 
 <article class="rq" id="ask-{ask.id}" data-testid="request-card">
-	<a class="c" href={page} tabindex="-1" aria-hidden="true"><HarborTide src={ask.poster} name={ask.name} width={118} move={slide} /></a>
-	<div class="t">
-		<a class="n" href={page}>{ask.name}{#if ask.season_words || ask.album_words}{' '}<span>{ask.season_words || ask.album_words}</span>{/if}</a>
-		<small>{who} asked {ago(ask.asked_at, now)}</small>
-		<ul>
-			{#if size > 0}<li><Icon name="download" size={17} /><span>About {bytesWords(size)}{ruleName ? ` in ${ruleName}` : ''}</span></li>{/if}
-			{#if week.text}<li class:near={week.near}><Icon name="requests" size={17} /><span>{week.text}</span></li>{/if}
-			{#if out}<li><Icon name="clock" size={17} /><span>{out}</span></li>{/if}
-		</ul>
-	</div>
-	{#if changing}
-		<div class="chg">
-			<p>
-				Get it in <select aria-label="Picture quality rule" bind:value={rulesId}>{#each rules as r (r.id)}<option value={r.id}>{r.name}</option>{/each}</select>
-				{#if folderId > 0}and put it in <select aria-label="Folder" bind:value={folderId}>{#each folders as f (f.id)}<option value={f.id}>{placeName(f)}</option>{/each}</select>{/if}.
-			</p>
-			{#if some}
-				<div class="seas" role="group" aria-label="Which seasons">
-					{#each seasons as s (s.number)}<button type="button" aria-pressed={picked.includes(s.number)} onclick={() => toggle(s.number)}>Season {s.number}<small>{s.episode_count} {s.episode_count === 1 ? 'episode' : 'episodes'}</small></button>{/each}
-				</div>
-			{/if}
+	<div class="top">
+		<a class="c" href={page} tabindex="-1" aria-hidden="true"><HarborTide src={ask.poster} name={ask.name} width={60} move={slide} /></a>
+		<div class="t">
+			<a class="n" href={page}>{ask.name}{#if ask.season_words || ask.album_words}{' '}<span>{ask.season_words || ask.album_words}</span>{/if}</a>
+			<small>{who} asked {ago(ask.asked_at, now)}.{#if week.text}{' '}<span class:near={week.near}>{week.text}.</span>{/if}{#if out}{' '}{out}{/if}</small>
 		</div>
-	{/if}
+		{#if size > 0}<span class="size" title="About this much space">{bytesWords(size)}</span>{/if}
+	</div>
 	{#if approver}
 		<div class="acts">
-			<button type="button" class="hb-btn q" onclick={() => onanswer(false)} aria-label="No to {ask.name}">No</button>
-			{#if getting.manager}<button type="button" class="hb-btn" aria-expanded={changing} onclick={change}>{changing ? 'Leave as it was' : 'Change it'}</button>{/if}
-			<button type="button" class="hb-btn y" disabled={changing && some && !picked.length} onclick={yes} aria-label="Approve {ask.name}" data-testid="harbor-approve"><Icon name="check" size={17} />Approve</button>
+			{#if getting.manager && rules.length}
+				<div class="how">
+					<select aria-label="Picture quality rule" bind:value={rulesId} onchange={pick}>{#each rules as r (r.id)}<option value={r.id}>{r.name}</option>{/each}</select>
+					{#if folders.length > 1 && folderId > 0}<select aria-label="Folder" bind:value={folderId} onchange={pick}>{#each folders as f (f.id)}<option value={f.id}>{placeName(f)}</option>{/each}</select>{/if}
+					{#if some}
+						<select aria-label="Which seasons" bind:value={which} onchange={pick}>
+							<option value="all">{ask.seasons?.length ? `All ${seasons.length} seasons asked for` : 'Every season'}</option>
+							{#each seasons as s (s.number)}<option value={String(s.number)}>Only season {s.number}</option>{/each}
+							{#if seasons.length > 2}<option value="some">Pick seasons</option>{/if}
+						</select>
+					{/if}
+				</div>
+			{/if}
+			<div class="say">
+				<button type="button" class="hb-btn y" disabled={some && !want.length} onclick={yes} aria-label="Yes to {ask.name}" data-testid="harbor-approve">Yes</button>
+				<button type="button" class="hb-btn" onclick={() => onanswer(false)} aria-label="No to {ask.name}">No</button>
+				<button type="button" class="hb-btn" aria-expanded={saying} onclick={() => (saying = !saying)}>No, and say why</button>
+			</div>
 		</div>
+		{#if some && which === 'some'}
+			<div class="seas" role="group" aria-label="Which seasons">
+				{#each seasons as s (s.number)}<button type="button" aria-pressed={picked.includes(s.number)} onclick={() => toggle(s.number)}>Season {s.number}<small>{s.episode_count} {s.episode_count === 1 ? 'episode' : 'episodes'}</small></button>{/each}
+			</div>
+		{/if}
+		{#if saying}
+			<form class="why" onsubmit={(e) => { e.preventDefault(); onanswer(false, undefined, reason.trim()); }}>
+				<!-- svelte-ignore a11y_autofocus -->
+				<label class="hb-find"><input bind:value={reason} autofocus maxlength="300" placeholder="{who} sees this" aria-label="Why not" autocomplete="off" /></label>
+				<button type="submit" class="hb-btn" disabled={!reason.trim()}>Send no</button>
+			</form>
+		{/if}
 	{/if}
 </article>
 
 <style>
-	.rq { display: grid; grid-template-columns: 112px minmax(0, 1fr); align-content: start; gap: 14px 18px; padding: 16px; border-radius: var(--r-c); background: var(--surface-1); font-family: var(--font-ui); scroll-margin-top: 90px; }
+	.rq { min-width: 0; padding: 18px; border-radius: var(--r-c); background: var(--surface-1); font-family: var(--font-ui); scroll-margin-top: 90px; }
 	.rq:target { box-shadow: var(--focus-ring); }
-	.t { min-width: 0; }
-	.n { color: var(--text); font: 500 var(--fs-4)/1.25 var(--font-ui); text-decoration: none; overflow-wrap: anywhere; }
+	.top { display: flex; align-items: center; gap: 16px; }
+	.c { width: 60px; flex: none; }
+	.t { flex: 1; min-width: 0; }
+	.n { color: var(--text); font: 500 var(--fs-3)/1.3 var(--font-ui); text-decoration: none; overflow-wrap: anywhere; }
 	.n:hover { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
 	.n span { color: var(--text-muted); font-weight: 400; }
-	small { display: block; margin-top: 2px; color: var(--text-muted); font: 400 var(--fs-2)/1.35 var(--font-ui); }
-	ul { display: grid; gap: 6px; margin: 12px 0 0; padding: 0; list-style: none; }
-	li { display: flex; gap: 9px; color: var(--text); font: 400 var(--fs-2)/1.4 var(--font-ui); }
-	li :global(svg) { flex: none; margin-top: 1px; color: var(--text-muted); }
-	li.near, li.near :global(svg) { color: var(--wait-text); }
-	.chg, .acts { grid-column: 1 / -1; }
-	.acts { display: flex; gap: 6px; align-self: end; }
-	.acts .hb-btn { flex: 1; }
-	.chg p { margin: 0; color: var(--text); font: 400 var(--fs-3)/1.8 var(--font-ui); }
-	.chg select { appearance: none; field-sizing: content; max-width: 100%; padding: 0 1px; border: 0; border-bottom: 2px solid var(--accent); border-radius: 0; background: none; color: var(--text); font: 500 var(--fs-3)/1.4 var(--font-ui); cursor: pointer; }
-	.chg option { background: var(--surface-1); color: var(--text); }
+	small { display: block; margin-top: 3px; color: var(--text-muted); font: 400 var(--fs-2)/1.45 var(--font-ui); }
+	.near { color: var(--text); }
+	.size { flex: none; color: var(--text-muted); font: 400 var(--fs-2)/1.3 var(--font-ui); }
+	.acts { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; margin-top: 14px; }
+	.how, .say { display: flex; flex-wrap: wrap; gap: 8px; }
+	.say { margin-inline-start: auto; }
+	select { max-width: 100%; height: 40px; padding: 0 12px; border: 0; border-radius: var(--r-b); background: var(--surface-2); color: var(--text); font: 400 var(--fs-2)/1.2 var(--font-ui); cursor: pointer; }
+	select:hover { background: var(--surface-3); }
 	.seas { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
 	.seas button { min-height: 46px; padding: 5px 13px; border: 0; border-radius: var(--r-b); background: var(--surface-2); color: var(--text-muted); font: 400 var(--fs-2)/1.25 var(--font-ui); text-align: center; cursor: pointer; }
 	.seas small { margin: 0; font-size: var(--fs-1); }
 	.seas button[aria-pressed='true'] { background: var(--accent-soft); color: var(--text); }
-	.chg select:focus-visible, .seas button:focus-visible, .n:focus-visible { outline: none; box-shadow: var(--focus-ring); }
-	/* A tablet, one card a line: the buttons end the words' column. */
-	@media (min-width: 768px) and (max-width: 940px) { .acts { grid-column: 2; justify-content: flex-end; } .acts .hb-btn { flex: none; } }
-	@media (max-width: 767px) { .rq { grid-template-columns: 92px minmax(0, 1fr); gap: 14px; padding: 14px; } }
+	.why { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
+	.why .hb-find { width: min(460px, 100%); height: 40px; background: var(--surface-2); }
+	select:focus-visible, .seas button:focus-visible, .n:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+	@media (max-width: 767px) {
+		.rq { padding: 14px; }
+		.top { align-items: flex-start; }
+		.how, .say { width: 100%; }
+		.how select { flex: 1 1 130px; height: 44px; }
+		.say .hb-btn { flex: 1 1 auto; }
+		.why .hb-find { height: 44px; }
+	}
 </style>

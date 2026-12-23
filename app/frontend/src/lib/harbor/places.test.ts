@@ -58,7 +58,7 @@ describe('buildPlaces', () => {
 	it('shows family members only what HolyArrs lets them open', () => {
 		const ps = buildPlaces(member, { manager: false });
 		expect(ps.map((p) => p.name)).toEqual(['Home', 'Find', 'Requests', 'Downloads', 'Library']);
-		expect(names(ps, 'requests')).toEqual([['Requests', ['Waiting and on its way', 'Arrived', 'Turned down']], ['People', ['Reported problems']]]);
+		expect(names(ps, 'requests')).toEqual([['Requests', ['Waiting for a yes', 'On its way', 'Arrived', 'Turned down']], ['People', ['Reported problems']]]);
 		expect(names(ps, 'downloads')).toEqual([['Downloads', ['Right now', 'Stuck', 'Finished']], ['By date', ['Calendar']]]);
 		expect(names(ps, 'library')).toEqual([['Your library', ['Movies', 'Anime', 'Books']], ['Fix and tidy', ['Leaving soon']]]);
 	});
@@ -92,7 +92,7 @@ describe('placeHere', () => {
 			'/library': 'library/movies', '/library?kind=show&only=missing': 'library/shows', '/library?kind=manga': 'library/manga', '/library?show=missing': 'library/missing', '/library?kind=show&show=missing': 'library/missing', '/library?show=missing&tab=specials': 'library/missing', '/library?show=missing&tab=better': 'library/better',
 			'/library/stats': 'library/numbers', '/library/turned-down': 'downloads/skipped', '/library/12/albums/4': 'library/music', '/library/12': 'library/movies', '/library/manga/series': 'library/manga', '/books/3': 'library/books', '/following?show=manga': 'library/follow',
 			'/tower': 'tower/now', '/tower?tile=heat': 'tower/now', '/tower?tab=jobs': 'tower/jobs', '/tower?tab=drops': 'library/drops', '/health?tab=logs': 'tower/health', '/add-ons/themes': 'tower/addons', '/add-ons/weather/today': 'more/add-ons/weather/today',
-			'/settings': 'settings/home', '/settings/sources': 'settings/sources', '/settings/sources/4': 'settings/sources', '/account': 'settings/account', '/settings/account': 'settings/account', '/people/5': 'find/search', '/title/movie/12': 'find/search'
+			'/settings': 'settings/home', '/settings/sources': 'settings/sources', '/settings/sources/4': 'settings/sources', '/account': 'settings/account', '/settings/account': 'settings/account', '/people/5': 'find/people', '/discover?show=soon': 'find/soon', '/requests?tab=way': 'requests/way', '/title/movie/12': 'find/search'
 		};
 		expect(Object.fromEntries(Object.keys(want).map((u) => [u, at(u)]))).toEqual(want);
 	});
