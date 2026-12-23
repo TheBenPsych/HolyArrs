@@ -195,7 +195,7 @@ func TestInstalledAppNameUnderAURLBase(t *testing.T) {
 		}
 		return u.Path
 	}
-	if m.Name != "Angler" || m.Short != "Harbor" || under(m.Start) != "/holyarrs/" || under(m.Scope) != "/holyarrs/" || len(m.Icons) == 0 {
+	if m.Name != "Angler" || m.Short != "Angler" || under(m.Start) != "/holyarrs/" || under(m.Scope) != "/holyarrs/" || len(m.Icons) == 0 {
 		t.Fatalf("manifest: %+v", m)
 	}
 	for _, i := range m.Icons {
