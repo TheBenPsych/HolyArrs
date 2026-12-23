@@ -138,7 +138,7 @@ jobs:
       # lists every new page or route has to be on.
       - name: Harbor's tests in the big packages, and the lists
         run: |
-          go test -timeout 8m -run 'Harbor|StopLooking|Scope|Perm|Theme' ./app/backend/internal/...
+          go test -timeout 8m -run 'Harbor|StopLooking|Scope|Perm|Theme|NoListBrand' ./app/backend/internal/...
           go test -timeout 8m -run 'Harbor|OpenAPI|EveryRoute|BannedWords|ServerOnly|OutsideHosts|RDP|SubtitleRoutes' ./app/backend/cmd/holyarrs
 
   page-tests:

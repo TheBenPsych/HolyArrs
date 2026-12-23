@@ -1,6 +1,10 @@
 package accounts
 
-import "github.com/HolyArrs/holyarrs/app/backend/internal/core/webserver"
+import (
+	"strings"
+
+	"github.com/HolyArrs/holyarrs/app/backend/internal/core/webserver"
+)
 
 // Harbor's manga pages, the switch-over and the practice week belong to the
 // owner. They were already closed to everyone else by not being listed; this
@@ -16,5 +20,8 @@ func init() {
 		"GET /api/v1/harbor/switch", "POST /api/v1/harbor/switch/{app}/move", "POST /api/v1/harbor/switch/{app}/back",
 	} {
 		RoutePerms[r] = webserver.NeedOwner
+		if strings.HasPrefix(r, "GET ") {
+			RouteScopes[r] = webserver.ScopeAdmin
+		}
 	}
 }
