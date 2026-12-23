@@ -1,5 +1,5 @@
 #!/bin/bash
-# Harbor on Tower: the one copy-paste install.
+# Angler (called Harbor in here) on Tower: the one copy-paste install.
 #
 # Run it in the Unraid terminal (the >_ icon, top right):
 #
@@ -44,7 +44,8 @@ stop() { printf '\n  [STOP] %s\n\n  Nothing else was changed. Copy everything ab
 
 say ""
 say "=============================================="
-say " Harbor install"
+# Tower's updater only runs this file when it contains the words "Harbor install": keep them here.
+say " Angler install"
 say "=============================================="
 
 command -v docker >/dev/null 2>&1 || stop "Docker is not running on this machine. In Unraid: Settings > Docker > Enable Docker: Yes."
@@ -186,7 +187,7 @@ if [ -z "$CONFIG" ]; then
   for d in /mnt/disk[0-9]*/appdata; do [ -d "$d" ] && { CONFIG="$d/harbor"; break; }; done
 fi
 [ -n "$CONFIG" ] || stop "Could not find the appdata folder on a pool or disk (looked in /mnt/*/appdata)."
-ok "Harbor's own settings folder: $CONFIG"
+ok "Angler's own settings folder: $CONFIG"
 
 # The media folder: the same one Radarr sees as /data, so every path matches.
 MEDIA="${HARBOR_MEDIA:-}"
@@ -201,7 +202,7 @@ fi
 if [ "$MODE" = "watch" ]; then
   MEDIA_MOUNT="$MEDIA:/data:ro"
   WATCH_ONLY=1
-  ok "Media folder: $MEDIA (read-only: Harbor can look, it cannot change a file)"
+  ok "Media folder: $MEDIA (read-only: Angler can look, it cannot change a file)"
 else
   MEDIA_MOUNT="$MEDIA:/data"
   WATCH_ONLY=0
@@ -218,7 +219,7 @@ if [ -n "$FLARE_C" ]; then
   FLARE_URL="$(address_of "$FLARE_C" 8191)"
   if [ -n "$FLARE_URL" ]; then
     FLARE_ARGS="-e HARBOR_FLARESOLVERR=$FLARE_URL"
-    ok "FlareSolverr: Harbor uses $FLARE_URL for sites with a bot check"
+    ok "FlareSolverr: Angler uses $FLARE_URL for sites with a bot check"
   else
     note "FlareSolverr: found $FLARE_C but not its address"
   fi
@@ -237,9 +238,9 @@ if [ -n "$DRY" ] || mkdir -p "$MEDIA/Drop" 2>/dev/null; then
   [ -n "$DRY" ] || chown 99:100 "$MEDIA/Drop" 2>/dev/null
   DROP_ARGS="-e HARBOR_DROP_DIR=/data/Drop"
   if [ "$MODE" = watch ]; then
-    ok "Drop folder: $MEDIA/Drop (starts working when Harbor takes over)"
+    ok "Drop folder: $MEDIA/Drop (starts working when Angler takes over)"
   else
-    ok "Drop folder: $MEDIA/Drop (Harbor files what you put there every 5 minutes)"
+    ok "Drop folder: $MEDIA/Drop (Angler files what you put there every 5 minutes)"
   fi
 else
   note "Drop folder: could not make $MEDIA/Drop, so there is no drop folder"
@@ -258,9 +259,9 @@ if mkdir -p "$MANGA_DIR" 2>/dev/null; then
   ENGINE_PORT="$(docker port harbor-manga-engine 4567/tcp 2>/dev/null | sed -n 's/.*:\([0-9][0-9]*\)$/\1/p' | head -n1)"
   if [ -n "$ENGINE_PORT" ]; then
     MANGA_ARGS="$MANGA_ARGS -e HARBOR_MANGA_ENGINE=http://$HOST_IP:$ENGINE_PORT"
-    ok "Manga: Harbor tidies $MANGA_DIR and found the manga engine on port $ENGINE_PORT"
+    ok "Manga: Angler tidies $MANGA_DIR and found the manga engine on port $ENGINE_PORT"
   else
-    ok "Manga: Harbor tidies $MANGA_DIR (the manga engine is not installed yet)"
+    ok "Manga: Angler tidies $MANGA_DIR (the manga engine is not installed yet)"
   fi
 else
   note "Manga: could not make $MANGA_DIR, so the manga shelf stays off"
@@ -286,7 +287,7 @@ if [ -n "$TDARR_C" ]; then
     if [ -n "$TDARR_BACKUP" ] && [ -d "$TDARR_BACKUP" ]; then
       SHRINK_ARGS="$SHRINK_ARGS -v $TDARR_BACKUP:/tdarr-backup:ro -e HARBOR_TDARR_BACKUP=/tdarr-backup"
     fi
-    ok "Shrinker: Harbor can see Tdarr's notes in $TDARR_APP"
+    ok "Shrinker: Angler can see Tdarr's notes in $TDARR_APP"
   else
     note "Shrinker: found Tdarr ($TDARR_C) but not its folder, so the Shrinker tab stays empty"
   fi
@@ -302,7 +303,7 @@ HEALTH_ARGS=""
 TOWER_HEALTH=/mnt/user/appdata/benflix-health
 if [ -d "$TOWER_HEALTH" ]; then
   HEALTH_ARGS="-v $TOWER_HEALTH:/towerhealth:ro -e HARBOR_TOWERHEALTH_DIR=/towerhealth"
-  ok "Tower health: Harbor can read Tower's readings for Home"
+  ok "Tower health: Angler can read Tower's readings for Home"
 else
   note "Tower health: Glowfin's health readings are not on Tower yet, so Home's Tower tiles show a dash"
 fi
@@ -311,27 +312,27 @@ fi
 OLD_IMAGE="$(docker inspect -f '{{.Config.Image}}' "$NAME" 2>/dev/null)"
 if [ -n "$OLD_IMAGE" ]; then
   case "$OLD_IMAGE" in
-    ghcr.io/thebenpsych/harbor*) ok "Harbor is already installed; it will be updated and keep its settings" ;;
-    *) stop "A different container is already called '$NAME' (image $OLD_IMAGE). Harbor will not touch it." ;;
+    ghcr.io/thebenpsych/harbor*) ok "Angler is already installed; it will be updated and keep its settings" ;;
+    *) stop "A different container is already called '$NAME' (image $OLD_IMAGE). Angler will not touch it." ;;
   esac
 fi
 TAKEN="$(docker ps --format '{{.Names}} {{.Ports}}' | awk -v p=":$PORT->" -v me="$NAME" 'index($0,p) && $1!=me {print $1; exit}')"
-[ -z "$TAKEN" ] || stop "Port $PORT is already used by the container '$TAKEN'. Harbor needs a free port."
+[ -z "$TAKEN" ] || stop "Port $PORT is already used by the container '$TAKEN'. Angler needs a free port."
 
 if [ -n "$DRY" ]; then
   say ""
   say "Dry run: stopping here. Nothing was downloaded, started or changed."
-  say "Old apps Harbor would get keys for:${FOUND:- none}"
+  say "Old apps Angler would get keys for:${FOUND:- none}"
   say ""
   exit 0
 fi
 
 # ------------------------------------------------------------ install
 say ""
-say "Downloading Harbor (about 20 MB):"
+say "Downloading Angler (about 20 MB):"
 if ! docker pull "$IMAGE"; then
   docker image inspect "$IMAGE" >/dev/null 2>&1 || stop "Could not download $IMAGE. Check Tower's internet, then run this again."
-  note "download failed; using the copy of Harbor already on Tower"
+  note "download failed; using the copy of Angler already on Tower"
 fi
 
 mkdir -p "$CONFIG" || stop "Could not make the folder $CONFIG."
@@ -362,7 +363,7 @@ docker run -d \
   -l "net.unraid.docker.webui=http://[IP]:[PORT:6262]/" \
   -l "net.unraid.docker.icon=$ICON" \
   -l "harbor.mode=$MODE" \
-  "$IMAGE" >/dev/null || stop "Harbor did not start. Run:  docker logs $NAME"
+  "$IMAGE" >/dev/null || stop "Angler did not start. Run:  docker logs $NAME"
 
 wait_up() {
   local i
@@ -371,11 +372,11 @@ wait_up() {
     sleep 2
   done
   docker logs --tail 25 "$NAME" 2>&1 | sed 's/^/    /'
-  stop "Harbor started but is not answering on port $PORT yet. The lines above say why."
+  stop "Angler started but is not answering on port $PORT yet. The lines above say why."
 }
 
 say ""
-say "Waiting for Harbor to wake up:"
+say "Waiting for Angler to wake up:"
 wait_up
 
 # Hand the old apps' keys to Harbor. Harbor has to be stopped for a moment
@@ -388,29 +389,29 @@ if [ -n "$FOUND" ]; then
   chown 99:100 "$KEYFILE" 2>/dev/null
   if docker run --rm -e PUID=99 -e PGID=100 -v "$CONFIG:/config" \
        "$IMAGE" import-secrets -file "/config/.harbor-old-app-keys.yaml" >/tmp/harbor-keys.log 2>&1; then
-    ok "Harbor now holds the keys for:$FOUND"
+    ok "Angler now holds the keys for:$FOUND"
   else
     FOUND=""
-    note "Harbor could not save the old apps' keys; you can still type them on the Import page. Details:"
+    note "Angler could not save the old apps' keys; you can still type them on the Import page. Details:"
     sed 's/^/         /' /tmp/harbor-keys.log
   fi
   if command -v shred >/dev/null 2>&1; then shred -u "$KEYFILE" 2>/dev/null; fi
   rm -f "$KEYFILE" /tmp/harbor-keys.log
-  docker start "$NAME" >/dev/null || stop "Harbor did not start again. Run:  docker logs $NAME"
+  docker start "$NAME" >/dev/null || stop "Angler did not start again. Run:  docker logs $NAME"
   wait_up
 fi
-ok "Harbor is running"
+ok "Angler is running"
 
 say ""
 say "=============================================="
-say " DONE. Open Harbor in your browser:"
+say " DONE. Open Angler in your browser:"
 say ""
 say "     http://$HOST_IP:$PORT"
 say ""
 say " Old apps ready to be read:${FOUND:- none}"
 [ -z "$MISSING" ] || say " Not found (fine, can be typed in later):$MISSING"
 if [ "$MODE" = "watch" ]; then
-  say " Mode: WATCH ONLY. Harbor cannot change a media file."
+  say " Mode: WATCH ONLY. Angler cannot change a media file."
 fi
 say " The old apps were not changed."
 say "=============================================="
