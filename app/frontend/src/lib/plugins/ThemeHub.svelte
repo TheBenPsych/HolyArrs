@@ -537,13 +537,13 @@
 </div>
 
 {#snippet addBtn()}
-	<span class="cap" data-testid="themes-add"><IconButton icon="plus" label={t('accounts.theme.hub.add')} onclick={() => (addOpen = true)} /></span>
+	<span class="cap add" data-testid="themes-add">{#if vw < 768}<IconButton icon="plus" label={t('accounts.theme.hub.add')} onclick={() => (addOpen = true)} />{:else}<Button variant="primary" icon="plus" aria-label={t('accounts.theme.hub.add')} onclick={() => (addOpen = true)}>{t('plugins.add')}</Button>{/if}</span>
 {/snippet}
 
 {#snippet pageTools()}
 	<span class="cap" data-testid="themes-refresh"><IconButton icon="refresh" label={offline ? `${t('accounts.theme.hub.refresh')}: ${t('plugins.offline')}` : t('accounts.theme.hub.refresh')} class="trefresh" disabled={refreshing || offline} aria-busy={refreshing || undefined} onclick={refresh} /></span>
-	<span class="cap" data-testid="themes-filter"><Menu label={t('plugins.filter')} variant="icon" icon="sliders" items={filterItems} width={220} align="end" /></span>
-	<span class="cap" data-testid="themes-mode"><IconButton icon={modeNow.icon} label={t(modeNow.label)} onclick={nextMode} /></span>
+	<span class="cap" data-testid="themes-filter"><Menu label={t('plugins.filter')} variant={vw < 768 ? 'icon' : 'button'} text={vw < 768 ? undefined : t('plugins.filter')} icon="sliders" items={filterItems} width={220} align="end" /></span>
+	<!-- Harbor: light and dark has its own button in the top bar on wide screens -->{#if vw < 768}<span class="cap" data-testid="themes-mode"><IconButton icon={modeNow.icon} label={t(modeNow.label)} onclick={nextMode} /></span>{/if}
 	{#if updates.length && canManage}<span class="cap bextra" data-testid="themes-update-all">{#if phone}<IconButton icon="download" label={t('plugins.updateN', { n: updates.length })} disabled={!!busy || offline} onclick={updateAll} />{:else}<Button icon="download" disabled={!!busy || offline} title={offTip} onclick={updateAll}>{t('plugins.updateN', { n: updates.length })}</Button>{/if}</span>{/if}
 {/snippet}
 

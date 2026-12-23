@@ -1,7 +1,6 @@
-<!-- The everyday rules Harbor follows, written out as sentences, a tab on the
-     Tower page (redesign 4, batch 6; it was part of HarborTower.svelte).
-     Press an underlined word to change it. At the end: find a setting by the
-     name it had in the old apps. -->
+<!-- The everyday rules Harbor follows, written out as sentences.
+     Press an underlined word to change it. On top: find a setting by the name
+     it had in the old apps. -->
 <script lang="ts">
 	import './harbor-tower.css';
 	import { onMount } from 'svelte';
@@ -94,7 +93,18 @@
 </script>
 
 <section class="tw" aria-label="Rules" data-testid="harbor-rules">
-	<HarborTitle title="The rules Angler follows" sub="{canAct ? 'Press an underlined word to change it.' : 'Underlined words are the settings.'} A dashed line means that rule is off." />
+	<HarborTitle title="What Angler does by itself" sub="{canAct ? 'Press an underlined word to change it.' : 'Underlined words are the settings.'} A dashed line means that rule is off." />
+
+	<div>
+		<label class="hb-find old"><Icon name="search" size={18} /><input type="search" aria-label="Find a rule by its old name" placeholder="Its old name, like delay profile" bind:value={oldQuery} autocomplete="off" /></label>
+		{#if oldQuery.trim()}
+			{#if oldHits.length}
+				<ul class="olds">
+					{#each oldHits as o (o.old)}<li><span>{o.old} is now</span> <a href={to(o.href)}>{o.now}</a></li>{/each}
+				</ul>
+			{:else}<p class="hb-empty">Nothing by that name. Try one word, or look in <a href={to('/settings')}>Settings</a>.</p>{/if}
+		{/if}
+	</div>
 
 	{#if !rulesIn}
 		<p class="hb-empty" aria-busy="true">Reading the rules…</p>
@@ -135,18 +145,6 @@
 			{/each}
 		</div>
 	{/if}
-
-	<section>
-		<h2 class="hb-sect">Coming from the old apps?</h2>
-		<label class="hb-find old"><Icon name="search" size={18} /><input type="search" aria-label="Find a setting by its old name" placeholder="Its old name, like “delay profile”" bind:value={oldQuery} autocomplete="off" /></label>
-		{#if oldQuery.trim()}
-			{#if oldHits.length}
-				<ul class="olds">
-					{#each oldHits as o (o.old)}<li><span>{o.old} is now</span> <a href={to(o.href)}>{o.now}</a></li>{/each}
-				</ul>
-			{:else}<p class="hb-empty">Nothing by that name. Try one word, or look in <a href={to('/settings')}>Settings</a>.</p>{/if}
-		{/if}
-	</section>
 </section>
 
 <style>
@@ -168,7 +166,6 @@
 	.num input { width: 84px; }
 	.more { display: inline-block; margin-top: 8px; color: var(--text-muted); font: 400 var(--fs-2)/1.6 var(--font-ui); text-underline-offset: 3px; }
 	.more:hover { color: var(--text); }
-	.hb-sect { margin: 14px 0 12px; }
 	.old { width: min(420px, 100%); }
 	.olds { display: grid; gap: 8px; margin: 14px 0 0; padding: 0; list-style: none; font: 400 var(--fs-3)/1.4 var(--font-ui); color: var(--text-muted); }
 	.olds a, .hb-empty a { color: var(--accent-text); }

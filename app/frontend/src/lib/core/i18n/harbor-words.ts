@@ -28,6 +28,13 @@ export const HARBOR_WORDS: Record<string, string> = {
 	'health.support.heading': 'Angler is built on HolyArrs, made by one person, in the open.',
 	'health.support.p1': "From Luis, who made it: “I started HolyArrs because I was tired of running six apps to do one job. Now it's one app that finds, downloads, subtitles and files your shows and movies, and it's free for everyone who runs it.”",
 	'health.support.p2': 'Behind every install is a metadata server Luis runs and pays for each month. It fills in your posters, trailers and details in Angler too.',
+	// Health checks calls things what the menu and Settings call them.
+	'health.groups.sources': 'Search sites',
+	'health.why.sources': 'Search sites',
+	'health.groups.downloaders': 'Download apps',
+	'health.groups.metadata': 'Posters and info',
+	'health.check.noUsenetDl': 'Your search sites find Usenet downloads, but no Usenet app is set up, so none can be sent. Add one in Settings, Downloaders.',
+	'health.check.noTorrentDl': 'Your search sites find torrent downloads, but no torrent app is set up, so none can be sent. Add one in Settings, Downloaders.',
 	// Settings page names that say what the page is for (redesign 4, batch 7).
 	'core.settings.libraryFolders.about': 'Where movies, shows and music are kept',
 	'core.settings.naming.label': 'File names',

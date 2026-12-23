@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bookMatches, copyLine, gridCells, nightDots, sizeWords, toGet, type BookCopy, type BookEntry, type MangaGrid } from './media.ts';
+import { bookMatches, copyLine, gridCells, sizeWords, switchGroups, switchTitle, toGet, type BookCopy, type BookEntry, type MangaGrid, type SwitchApp } from './media.ts';
 
 const book = (over: Partial<BookEntry> = {}): BookEntry => ({ id: 'b1', name: 'Fourth Wing', author: 'Rebecca Yarros', series: 'The Empyrean', seriesIndex: 1, year: 2023, ol: 'OL1W', ebook: { id: 'b1', added: 1, size: 1 }, audiobook: null, added: 1, flag: '', ...over });
 
@@ -28,11 +28,6 @@ describe('playlists and switch-over', () => {
 		const songs = [1, 2, 3].map((id) => ({ id, title: '', artist: '', album: '', cover: '', seconds: 0, here: id === 1 }));
 		expect(toGet(songs, new Set([1, 2]))).toBe(1);
 	});
-	it('shows the last seven nights', () => {
-		const n = Array.from({ length: 9 }, (_, i) => ({ day: `${i}`, asked: '', found: i % 2, sites: 1 }));
-		expect(nightDots(n)).toHaveLength(7);
-		expect(nightDots(null)).toEqual([]);
-	});
 });
 
 describe('manga grid', () => {
@@ -57,5 +52,24 @@ describe('manga grid', () => {
 		expect(c.map((x) => x.label)).toEqual(['1', '2', '3', '4']);
 		expect(c[2].kind).toBe('missing');
 		expect(c[1].reading).toBe(true);
+	});
+});
+
+describe('moving off the old apps', () => {
+	const app = (key: string, state: string) => ({ key, name: key, state }) as unknown as SwitchApp;
+	it('puts the first app still to move on its own', () => {
+		const g = switchGroups([app('Radarr', 'harbor'), app('Sonarr', 'old'), app('Lidarr', 'old')]);
+		expect(g.next?.name).toBe('Sonarr');
+		expect(g.after.map((a) => a.name)).toEqual(['Lidarr']);
+		expect(g.moved.map((a) => a.name)).toEqual(['Radarr']);
+	});
+	it('an app in the middle of its move comes first', () => {
+		expect(switchGroups([app('Sonarr', 'old'), app('Lidarr', 'moving')]).next?.name).toBe('Lidarr');
+	});
+	it('says how far along it is', () => {
+		expect(switchTitle([app('Radarr', 'harbor'), app('Sonarr', 'old')])).toBe('1 of 2 apps moved, Sonarr is next');
+		expect(switchTitle([app('Radarr', 'old')])).toBe('No app is moved yet, Radarr is next');
+		expect(switchTitle([app('Radarr', 'moving')])).toBe('No app is moved yet, Radarr is moving now');
+		expect(switchTitle([app('Radarr', 'harbor')])).toBe('Every app is moved');
 	});
 });

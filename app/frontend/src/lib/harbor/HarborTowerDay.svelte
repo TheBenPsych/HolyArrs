@@ -9,7 +9,7 @@
 	let { schedules, now }: { schedules: ScheduleRow[]; now: number } = $props();
 
 	const line = $derived(dayLine(schedules, now));
-	const rows = $derived(labelRows(line.points.map((p) => p.x)));
+	const rows = $derived(labelRows(line.points.map((p) => p.x), line.now));
 	// Labels sit above or below the line (labelRows), so close dots do not cover each other.
 	const HOURS = [0, 6, 12, 18];
 	const word = { done: 'Ran', next: 'Runs', fail: 'Failed', now: 'Running now' } as const;

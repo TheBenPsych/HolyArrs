@@ -1,5 +1,4 @@
-<!-- Harbor's own jobs, a tab on the Tower page (redesign 4, batch 6; it was
-     part of HarborTower.svelte): how they went in one sentence, today as a
+<!-- Harbor's own jobs, on Tower: how they went in one sentence, today as a
      line from midnight to midnight, then every job with Run now. -->
 <script lang="ts">
 	import './harbor-tower.css';
@@ -84,7 +83,7 @@
 					<i class="tw-dot {j.tone}"></i>
 					<div class="g"><b>{j.name}</b>{#if j.note || j.about}<small class:bad={j.tone === 'fail'}>{j.note || j.about}</small>{/if}</div>
 					<div class="when"><span>{j.last === 'Not yet' ? 'Has not run yet' : `Ran ${j.last.toLowerCase()}`}</span><span class="nx">{j.next === 'Off' || j.running ? j.next : `Again ${j.next.toLowerCase()}`}</span></div>
-					{#if canAct && j.canRun}<button type="button" class="hb-btn q" aria-label="Run {j.name} now" onclick={() => runJob(j.kind, j.name)} disabled={running.has(j.kind)}>{running.has(j.kind) ? 'Starting…' : 'Run now'}</button>{:else}<span class="gap"></span>{/if}
+					{#if canAct && j.canRun}<button type="button" class="hb-btn" aria-label="Run {j.name} now" onclick={() => runJob(j.kind, j.name)} disabled={running.has(j.kind)}>{running.has(j.kind) ? 'Starting…' : 'Run now'}</button>{:else}<span class="gap"></span>{/if}
 				</div>
 			{:else}
 				<p class="hb-empty">No jobs to show.</p>
@@ -94,9 +93,9 @@
 </section>
 
 <style>
-	.when { display: grid; grid-template-columns: 160px 130px; gap: 12px; flex: none; color: var(--text-muted); font: 400 var(--fs-2)/1.4 var(--font-ui); }
+	.when { display: grid; grid-template-columns: 160px 160px; gap: 12px; flex: none; color: var(--text-muted); font: 400 var(--fs-2)/1.4 var(--font-ui); }
 	.nx { color: var(--text); }
-	.gap { width: 72px; flex: none; }
+	.gap { width: 86px; flex: none; }
 	@media (max-width: 860px) {
 		.hb-row { flex-wrap: wrap; row-gap: 2px; }
 		.hb-row .g { flex: 1 1 calc(100% - 140px); }

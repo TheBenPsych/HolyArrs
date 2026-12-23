@@ -9,9 +9,10 @@
 	import { api, message } from '#lib/core/api.ts';
 	import { to } from '#lib/core/paths.ts';
 	import { toasts } from '#lib/core/toasts.svelte.ts';
-	import type { SwitchApp } from './media.ts';
+	import { switchGroups, type SwitchApp } from './media.ts';
 
-	let apps = $state<SwitchApp[] | null>(null);
+	let { apps = $bindable(null) }: { apps?: SwitchApp[] | null } = $props();
+	const g = $derived(switchGroups(apps ?? []));
 	let failed = $state('');
 	let busy = $state('');
 	let asking = $state('');
@@ -50,40 +51,48 @@
 	const good = (a: SwitchApp) => (a.checks ?? []).filter((c) => c.ok);
 </script>
 
-<section class="hb-deck" data-testid="harbor-switch-apps" aria-labelledby="apps-h">
-	<div class="hb-dh">
-		<h2 id="apps-h">Move one app at a time</h2>
-		<button type="button" class="hb-btn q" onclick={() => void load(true)}><Icon name="refresh" size={17} />Check again</button>
+{#snippet head(a: SwitchApp)}
+	<div class="hb-row">
+		<span class="hb-sq"><Icon name={a.state === 'harbor' ? 'check' : (icons[a.app] ?? 'archive')} size={21} /></span>
+		<div class="g"><b>{a.name} <span>{a.job}</span></b><small class="st">{stateWords[a.state]}{a.line ? `. ${a.line}` : ''}</small></div>
+		{#if a.can_back}<button type="button" class="hb-btn" disabled={busy !== ''} onclick={() => void act(a.app, 'back')}>Put {a.name} back</button>{/if}
+		{#if a.state === 'old' && a.checks?.length && asking !== a.app && (a === g.next || a.can_move)}<button type="button" class="hb-btn" class:y={a.can_move} disabled={!a.can_move || busy !== ''} onclick={() => (asking = a.app)}>Move to Angler</button>{/if}
 	</div>
-	<p class="lead">Radarr first, then Sonarr, then the rest. An old app is stopped, not deleted, so you can always put it back.</p>
-	{#if failed}
-		<p class="hb-empty">{failed}</p>
-	{:else if !apps}
-		<p class="hb-empty">Loading…</p>
-	{:else}
-		{#each apps as a (a.app)}
+	{#if asking === a.app}
+		<div class="hb-note wait ask">
+			<Icon name="alert" size={18} />
+			<span>Angler takes over: {a.job.toLowerCase()} goes through Angler, Glowfin follows within 5 minutes, and {a.name} is stopped (not deleted).</span>
+			<div class="hb-acts">
+				<button type="button" class="hb-btn y" disabled={busy === a.app} onclick={() => void act(a.app, 'move')}>Yes, move it</button>
+				<button type="button" class="hb-btn" onclick={() => (asking = '')}>Not now</button>
+			</div>
+		</div>
+	{/if}
+{/snippet}
+
+{#snippet todo(a: SwitchApp)}
+	{#each bad(a) as c (c.name)}
+		<li class={c.must ? 'fail' : 'wait'}><Icon name={c.must ? 'x' : 'alert'} size={16} /><span><b>{c.name}.</b> {c.line} {#if c.link}<a href={to(c.link)}>Open</a>{/if}</span></li>
+	{/each}
+{/snippet}
+
+{#if failed || !apps}
+	<section class="hb-deck" data-testid="harbor-switch-apps"><p class="hb-empty">{failed || 'Loading…'}</p></section>
+{:else}
+	{#if g.next}
+		{@const a = g.next}
+		<section class="hb-deck" data-testid="harbor-switch-apps" aria-labelledby="apps-h">
+			<div class="hb-dh">
+				<h2 id="apps-h">{a.state === 'moving' ? 'Moving now' : 'Next'}</h2>
+				<p>An old app is stopped, not deleted, so you can always put it back.</p>
+				<span class="sp"></span>
+				<button type="button" class="hb-btn q" onclick={() => void load(true)}><Icon name="refresh" size={17} />Check again</button>
+			</div>
 			<div class="app {a.state}" data-testid="switch-app-{a.app}">
-				<div class="hb-row">
-					<span class="hb-sq"><Icon name={a.state === 'harbor' ? 'check' : (icons[a.app] ?? 'archive')} size={21} /></span>
-					<div class="g"><b>{a.name} <span>{a.job}</span></b><small class="st">{stateWords[a.state]}{a.line ? `. ${a.line}` : ''}</small></div>
-					{#if a.can_back}<button type="button" class="hb-btn" disabled={busy !== ''} onclick={() => void act(a.app, 'back')}>Put {a.name} back</button>{/if}
-					{#if a.state === 'old' && a.checks?.length && asking !== a.app}<button type="button" class="hb-btn" class:y={a.can_move} disabled={!a.can_move || busy !== ''} onclick={() => (asking = a.app)}>Move to Angler</button>{/if}
-				</div>
-				{#if asking === a.app}
-					<div class="hb-note wait ask">
-						<Icon name="alert" size={18} />
-						<span>Angler takes over: {a.job.toLowerCase()} goes through Angler, Glowfin follows within 5 minutes, and {a.name} is stopped (not deleted).</span>
-						<div class="hb-acts">
-							<button type="button" class="hb-btn y" disabled={busy === a.app} onclick={() => void act(a.app, 'move')}>Yes, move it</button>
-							<button type="button" class="hb-btn" onclick={() => (asking = '')}>Not now</button>
-						</div>
-					</div>
-				{/if}
+				{@render head(a)}
 				{#if a.checks?.length}
 					<ul>
-						{#each bad(a) as c (c.name)}
-							<li class={c.must ? 'fail' : 'wait'}><Icon name={c.must ? 'x' : 'alert'} size={16} /><span><b>{c.name}.</b> {c.line} {#if c.link}<a href={to(c.link)}>Open</a>{/if}</span></li>
-						{/each}
+						{@render todo(a)}
 						{#if good(a).length}
 							<li>
 								<details>
@@ -95,12 +104,30 @@
 					</ul>
 				{/if}
 			</div>
-		{/each}
+		</section>
 	{/if}
-</section>
+	{#if g.after.length}
+		<section class="hb-deck">
+			<div class="hb-dh"><h2>After that</h2></div>
+			{#each g.after as a (a.app)}
+				<div class="app {a.state}" data-testid="switch-app-{a.app}">
+					{@render head(a)}
+					{#if bad(a).length}
+						<ul><li><details><summary>{bad(a).length} {bad(a).length === 1 ? 'check' : 'checks'} to go</summary><ul class="in">{@render todo(a)}</ul></details></li></ul>
+					{/if}
+				</div>
+			{/each}
+		</section>
+	{/if}
+	{#if g.moved.length}
+		<section class="hb-deck">
+			<div class="hb-dh"><h2>Moved</h2></div>
+			{#each g.moved as a (a.app)}<div class="app {a.state}" data-testid="switch-app-{a.app}">{@render head(a)}</div>{/each}
+		</section>
+	{/if}
+{/if}
 
 <style>
-	.lead { max-width: 76ch; margin: 0 0 6px; color: var(--text-muted); font: 400 var(--fs-2)/1.45 var(--font-ui); }
 	.app + .app { border-top: 1px solid var(--line); }
 	.hb-sq { background: var(--surface-2); color: var(--text-muted); }
 	.harbor .hb-sq { background: var(--ok-soft); color: var(--ok-text); }
@@ -108,6 +135,7 @@
 	.harbor .st { color: var(--accent-text); }
 	.moving .st { color: var(--wait-text); }
 	ul { display: grid; gap: 7px; margin: 0; padding: 0 0 16px 65px; list-style: none; color: var(--text-muted); font: 400 var(--fs-2)/1.45 var(--font-ui); }
+	ul.in { padding: 8px 0 4px; }
 	li { display: flex; align-items: flex-start; gap: 9px; }
 	li > :global(svg), summary :global(svg) { flex: none; margin-top: 2px; }
 	li b { color: var(--text); font-weight: 500; }

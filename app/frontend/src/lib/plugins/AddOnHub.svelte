@@ -7,6 +7,7 @@
 	import Chip from '#lib/ui/Chip.svelte';
 	import NoMatchRow from './NoMatchRow.svelte';
 	import Icon, { type IconName } from '#lib/ui/Icon.svelte';
+	import Button from '#lib/ui/Button.svelte';
 	import IconButton from '#lib/ui/IconButton.svelte';
 	import Menu, { type MenuItem } from '#lib/ui/Menu.svelte';
 	import Sheet from '#lib/ui/Sheet.svelte';
@@ -166,13 +167,13 @@
 <svelte:window bind:innerWidth={vw} />
 
 {#snippet addBtn()}
-	{#if add}<span class="cap" data-testid="{testid}-add"><IconButton icon="plus" label={add.label} href={add.href} onclick={add.onclick} /></span>{/if}
+	{#if add}<span class="cap add" data-testid="{testid}-add">{#if vw < 768}<IconButton icon="plus" label={add.label} href={add.href} onclick={add.onclick} />{:else}<Button variant="primary" icon="plus" aria-label={add.label} href={add.href} onclick={add.onclick}>{t('plugins.add')}</Button>{/if}</span>{/if}
 {/snippet}
 
 {#snippet tools()}
 	<span class="cap" data-testid="{testid}-refresh"><IconButton icon="refresh" label={offline ? `${t('plugins.refreshList')}: ${t('plugins.offline')}` : t('plugins.refreshList')} class="hrefresh" disabled={refreshing || offline} aria-busy={refreshing || undefined} onclick={refresh} /></span>
-	{#if filterItems.length}<span class="cap" data-testid="{testid}-filter"><Menu label={t('plugins.filter')} variant="icon" icon="sliders" items={filterItems} width={220} align="end" /></span>{/if}
-	<span class="cap" data-testid="{testid}-mode"><IconButton icon={modeNow.icon} label={t(modeNow.label)} onclick={nextMode} /></span>
+	{#if filterItems.length}<span class="cap" data-testid="{testid}-filter"><Menu label={t('plugins.filter')} variant={vw < 768 ? 'icon' : 'button'} text={vw < 768 ? undefined : t('plugins.filter')} icon="sliders" items={filterItems} width={220} align="end" /></span>{/if}
+	<!-- Harbor: light and dark has its own button in the top bar on wide screens -->{#if vw < 768}<span class="cap" data-testid="{testid}-mode"><IconButton icon={modeNow.icon} label={t(modeNow.label)} onclick={nextMode} /></span>{/if}
 {/snippet}
 
 {#snippet mark(i: T, size: number)}<span class="pic" aria-hidden="true" style:--pic="{size}px">{#if art}<svg class="art" viewBox="0 0 30 20">{@html art(i.key)}</svg>{:else}{i.mark}{/if}</span>{/snippet}

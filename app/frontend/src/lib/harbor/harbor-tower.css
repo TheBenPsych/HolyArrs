@@ -22,10 +22,26 @@
 .tw-bar i:is(.warn, .wait) { background: var(--wait); }
 .tw-bar i:is(.bad, .fail) { background: var(--fail); }
 
+/* Readings as tiles you can press: the pressed one has a blue edge, and its past stands under them. */
+.tw-tiles { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
+.tw-tiles > button { display: grid; gap: 4px; min-width: 0; padding: 14px 16px; border: 0; border-radius: var(--r-c); background: var(--surface-1); color: var(--text); font: 400 var(--fs-2)/1.4 var(--font-ui); text-align: start; cursor: pointer; }
+.tw-tiles > button:hover { background: var(--surface-2); }
+.tw-tiles > [aria-pressed='true'] { box-shadow: inset 0 0 0 1.5px var(--accent); }
+.tw-tiles > button:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.tw-tiles span { color: var(--text-muted); }
+.tw-tiles b { font: 500 var(--fs-4)/1.25 var(--font-ui); overflow-wrap: anywhere; }
+.tw-tiles :is(.amber, .red) b { color: var(--fail-text); }
+@media (max-width: 1279px) { .tw-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 767px) { .tw-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } }
+
 /* Readings side by side: a name, a value and maybe a line under it. */
 .tw-read { display: grid; grid-template-columns: repeat(var(--n, 4), minmax(0, 1fr)); padding: 0; overflow: hidden; }
 .tw-read > .r { position: relative; display: flex; flex-direction: column; align-items: stretch; gap: 3px; min-width: 0; padding: 16px 18px; border: 0; background: none; color: var(--text); font: 400 var(--fs-2)/1.4 var(--font-ui); text-align: start; }
 .tw-read > .r + .r::before { content: ''; position: absolute; inset: 16px auto 16px 0; border-inline-start: 1px solid var(--line); }
+/* The same, each on its own tile. */
+.tw-read.apart { gap: 12px; overflow: visible; }
+.tw-read.apart > .r { border-radius: var(--r-c); background: var(--surface-1); }
+.tw-read.apart > .r::before { display: none; }
 .tw-read .r > span { color: var(--text-muted); }
 .tw-read .r > b { font: 500 var(--fs-4)/1.25 var(--font-ui); overflow-wrap: anywhere; }
 .tw-read .r > small { color: var(--text-muted); font: 400 var(--fs-2)/1.4 var(--font-ui); }
@@ -36,10 +52,11 @@
 }
 @media (max-width: 767px) {
 	.tw { gap: 14px; }
-	.tw .hb-dh:has(> h2 + .hb-btn.q:last-child) { flex-wrap: nowrap; }
+	.tw .hb-dh:has(> h2 + .hb-btn.q:last-child), .tw .hb-dh:has(> .sp) { flex-wrap: nowrap; }
 	.tw .hb-dh:has(> h2 + .hb-btn.q:last-child) h2 { flex: 1; min-width: 0; }
 	.tw-read { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 	.tw-read > .r { padding: 13px 16px; }
 	.tw-read > .r:nth-child(odd)::before { display: none; }
-	.tw-read > .r:nth-child(n + 3) { border-top: 1px solid var(--line); }
+	.tw-read:not(.apart) > .r:nth-child(n + 3) { border-top: 1px solid var(--line); }
+	.tw-read.apart { gap: 10px; }
 }

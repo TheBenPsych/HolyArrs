@@ -28,6 +28,7 @@ export { default as HarborShrinker } from './HarborShrinker.svelte';
 export { default as HarborTitle } from './HarborTitle.svelte';
 export { default as HarborTowerPage } from './HarborTowerPage.svelte';
 export { default as HarborIssues } from './HarborIssues.svelte';
+export { default as HarborWatching } from './HarborWatching.svelte';
 export { default as HarborStats } from './HarborStats.svelte';
 export { startWatchdog, watchVisit } from './watchdog.ts';
 export { everyWhileVisible, untilVisible } from './while-visible.ts';

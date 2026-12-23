@@ -1,4 +1,4 @@
-<!-- Harbor: Tower > Shrinker (redrawn in redesign 4, batch 6). How the
+<!-- Harbor: Tower > Shrinker . How the
      night-time video shrinker on Tower is doing in one sentence, what to look
      at with its button, the last 7 nights, last night's files with Put back,
      and the settings as rows. Harbor only leaves notes in Tdarr's folder;
@@ -144,7 +144,7 @@
 			<section class="hb-deck">
 				<div class="hb-dh"><h2>Your whole library</h2><p>episodes {goalWords(view.settings.episode_min_mb, view.settings.episode_max_mb)}, movies {goalWords(view.settings.movie_min_mb, view.settings.movie_max_mb)}</p></div>
 				<div class="goal" role="img" aria-label="{gbar.shrunk}% shrunk, {gbar.fine}% already fine, {gbar.todo}% still to do"><i class="done" style:width="{gbar.shrunk}%"></i><i class="fine" style:width="{gbar.fine}%"></i></div>
-				<p class="key"><span><i class="done"></i>{view.goal.shrunk.toLocaleString('en-US')} shrunk</span><span><i class="fine"></i>{view.goal.already_fine.toLocaleString('en-US')} already fine or skipped</span><span><i></i>{view.goal.to_do.toLocaleString('en-US')} still to do</span></p>
+				<p class="key"><span><i class="done"></i>{view.goal.shrunk.toLocaleString('en-US')} shrunk</span><span><i class="fine"></i>{view.goal.already_fine.toLocaleString('en-US')} already fine or skipped</span><span><i class="todo"></i>{view.goal.to_do.toLocaleString('en-US')} still to do</span></p>
 				{#if view.goal.above}
 					<details>
 						<summary>{view.goal.above.toLocaleString('en-US')} {view.goal.above === 1 ? 'file is' : 'files are'} kept bigger on purpose, so they still look good</summary>
@@ -166,7 +166,7 @@
 					<div class="cut" title="Done at {f.at.slice(11)}"><span class="tw-bar"><i style:width="{Math.max(3, Math.min(100, (f.after_gb / (f.before_gb || 1)) * 100))}%"></i></span><small>{sizeWord(f.before_gb)} to {sizeWord(f.after_gb)}</small></div>
 					<div class="end">
 						{#if f.put_back_asked}<small>Putting it back…</small>
-						{:else if f.can_put_back && canAct}<button type="button" class="hb-btn q" aria-label="Put back {f.name}" onclick={() => act('put:' + f.path, { action: 'putback', path: f.path }, 'Putting the original back. It stays as it is from now on.')} disabled={!!busy}>Put back</button>
+						{:else if f.can_put_back && canAct}<button type="button" class="hb-btn" aria-label="Put back {f.name}" onclick={() => act('put:' + f.path, { action: 'putback', path: f.path }, 'Putting the original back. It stays as it is from now on.')} disabled={!!busy}>Put back</button>
 						{:else if !f.can_put_back}<small>Original gone</small>{/if}
 					</div>
 				</div>
@@ -177,7 +177,7 @@
 
 		{#if edit}
 			<section class="hb-deck sets">
-				<div class="hb-dh"><h2>Settings</h2><p>{view.settings_pending ? 'New settings on their way to Tower' : 'Tower puts changes in within a few minutes'}</p></div>
+				<div class="hb-dh"><h2>How it works</h2><p>{view.settings_pending ? 'New settings on their way to Tower' : 'Tower puts changes in within a few minutes'}</p></div>
 				{#snippet hoursC()}
 					<select bind:value={edit!.night_start} disabled={!canAct} aria-label="Start">{#each hours as h (h)}<option value={h}>{hourWord(h)}</option>{/each}</select><span>to</span><select bind:value={edit!.night_end} disabled={!canAct} aria-label="End">{#each hours as h (h)}<option value={h}>{hourWord(h)}</option>{/each}</select>
 				{/snippet}
@@ -254,13 +254,12 @@
 	.fine { background: color-mix(in srgb, var(--ok) 45%, var(--surface-3)); }
 	.key { display: flex; flex-wrap: wrap; gap: 6px 20px; margin: 12px 0 0; color: var(--text-muted); font: 400 var(--fs-2)/1.4 var(--font-ui); }
 	.key i { display: inline-block; width: 10px; height: 10px; margin-inline-end: 8px; border-radius: var(--r-s); }
-	.key i:not([class]) { background: var(--surface-3); }
+	.key .todo { background: var(--surface-3); }
 	details { margin-top: 14px; }
 	summary { width: fit-content; padding: 6px 0; color: var(--text-muted); font: 400 var(--fs-2)/1.4 var(--font-ui); cursor: pointer; }
 	summary:hover { color: var(--text); }
 	.cut { width: 190px; flex: none; }
 	.end { display: flex; justify-content: flex-end; width: 104px; flex: none; }
-	.end .hb-btn { margin-inline-end: -15px; }
 	.ctl { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px 10px; max-width: 60%; color: var(--text-muted); font: 400 var(--fs-2)/1.3 var(--font-ui); }
 	.ctl :global(:is(select, input[type='number'])) { min-height: 42px; padding: 0 12px; border: 0; border-radius: var(--r-b); background: var(--surface-2); color: var(--text); font: 400 var(--fs-3)/1.2 var(--font-ui); }
 	.ctl :global(select) { max-width: 100%; text-overflow: ellipsis; }

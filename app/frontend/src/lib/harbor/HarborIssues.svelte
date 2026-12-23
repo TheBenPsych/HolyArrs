@@ -1,9 +1,8 @@
-<!-- Harbor's Issues tab on the Tower page (Ben said yes to all 8 pieces on
-     2026-12-17; redrawn in redesign 4, batch 6): everything that keeps going
+<!-- Harbor's Issues tab on the Tower page that shows everything that keeps going
      wrong in one list, worst first. The same problem is one row with how
      often it happened and a strip of the last 24 hours. Rows go quiet by
      themselves after a calm day ("Fixed in an update" when a new Harbor came
-     in between). Copy fix list puts every open issue on the clipboard, ready
+     in between). Copy the fix list puts every open issue on the clipboard, ready
      to paste to Claude. -->
 <script lang="ts">
 	import { onMount } from 'svelte';
@@ -70,7 +69,7 @@
 	<HarborTitle title={data ? issuesTitle(data) : 'Issues'} sub="Angler watches its log, every outside site and every page, and writes down what keeps happening.">
 		{#snippet actions()}
 			{#if copied}<span class="copied" role="status">{copied}</span>{/if}
-			<button type="button" class="hb-btn y" disabled={!data || !data.open} onclick={copy}><Icon name="copy" size={17} />Copy fix list</button>
+			<button type="button" class="hb-btn y" disabled={!data || !data.open} onclick={copy}><Icon name="copy" size={17} />Copy the fix list</button>
 		{/snippet}
 	</HarborTitle>
 
@@ -86,9 +85,9 @@
 		<button type="button" class="hb-btn again" onclick={() => void load()}>Try again</button>
 	{:else if data}
 		{#if chips.length > 1}
-			<div class="hb-seg pick" role="group" aria-label="Show">
+			<div class="hb-tabs" role="group" aria-label="Show">
 				{#each chips as c (c.chip)}
-					<button type="button" aria-pressed={chip === c.chip} onclick={() => (chip = c.chip)}>{CHIP_WORDS[c.chip]} {c.n}</button>
+					<button type="button" aria-pressed={chip === c.chip} onclick={() => (chip = c.chip)}>{CHIP_WORDS[c.chip]}<span class="n">{c.n}</span></button>
 				{/each}
 			</div>
 		{/if}
@@ -127,7 +126,7 @@
 
 <style>
 	.copied { color: var(--accent-text); font-size: var(--fs-2); }
-	.pick { justify-self: start; align-self: flex-start; max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+	.n { margin-inline-start: 7px; color: var(--text-muted); font-size: var(--fs-2); font-weight: 400; }
 	.again { align-self: flex-start; }
 	.manual p { margin: 0 0 10px; color: var(--text-muted); font-size: var(--fs-2); }
 	.manual textarea { width: 100%; padding: 12px 14px; border: 0; border-radius: var(--r-b); background: var(--surface-2); color: var(--text); font: 400 var(--fs-2)/1.5 var(--font-ui); }
