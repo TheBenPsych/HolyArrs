@@ -99,16 +99,88 @@ jobs:
         with:
           go-version-file: go.mod
 
-      # The same two Go checks HolyArrs runs in its own build workflow.
-      # HolyArrs does not run its full test suite in CI (it takes about 13
-      # minutes, needs the web app built first, and is run by its maintainer
-      # before a release), so neither does Harbor. Tests for Harbor's own
-      # code are added here as that code is written.
+      # The same two Go checks HolyArrs runs in its own build workflow. The
+      # tests run in their own jobs below.
       - name: Build
         run: go build -trimpath -o /dev/null ./app/backend/cmd/holyarrs
 
       - name: Vet
         run: go vet ./...
+
+  go-tests:
+    name: Go tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Set up Go
+        uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version-file: go.mod
+
+      # Everything of Harbor's own, and the quick packages it leans on.
+      - name: Harbor and the packages it uses
+        run: >-
+          go test -timeout 8m
+          ./app/backend/harbor/...
+          ./app/backend/internal/core/parts/...
+          ./app/backend/internal/ai/... ./app/backend/internal/discover/...
+
+      # HolyArrs's full suite takes far longer than a pull request should wait
+      # (downloads, library, importer, accounts and the whole-app tests are
+      # close to ten minutes each). From those, only Harbor's own tests and the
+      # lists every new page or route has to be on.
+      - name: Harbor's tests in the big packages, and the lists
+        run: |
+          go test -timeout 8m -run 'Harbor|StopLooking|Scope|Perm|Theme' ./app/backend/internal/...
+          go test -timeout 8m -run 'Harbor|OpenAPI|EveryRoute|BannedWords|ServerOnly|OutsideHosts|RDP|SubtitleRoutes' ./app/backend/cmd/holyarrs
+
+  page-tests:
+    name: Page tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: app/frontend
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Set up Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: app/frontend/package-lock.json
+
+      - name: Install
+        run: npm ci --ignore-scripts --no-audit --no-fund
+
+      - name: Page tests
+        run: npx svelte-kit sync && npx vitest run --reporter=dot
+
+      # These open the built app the way a browser would.
+      - name: Build the web app
+        run: npm run build
+
+      - name: Set up Go
+        uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version-file: go.mod
+
+      - name: The server gives the built pages
+        run: go test ./internal/core/webserver/
+        working-directory: app/backend
 
   look-check:
     name: Harbor look check

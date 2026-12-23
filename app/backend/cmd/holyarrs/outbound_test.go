@@ -66,6 +66,9 @@ func TestServerOnlySourcesHaveNoClient(t *testing.T) {
 			ast.Inspect(f, func(n ast.Node) bool {
 				if lit, ok := n.(*ast.BasicLit); ok && lit.Kind == token.STRING {
 					v, _ := strconv.Unquote(lit.Value)
+					if strings.HasPrefix(v, "media-src ") {
+						return true // Harbor: what the browser may play (30-second song previews), not a client of ours
+					}
 					for _, h := range serverOnlyHosts {
 						if strings.Contains(strings.ToLower(v), h) {
 							found = append(found, path+": "+v)

@@ -5,7 +5,7 @@ import { decisions } from '#lib/downloads/index.ts';
 import type { PinnedAlert } from '#lib/alerts/index.ts';
 import { goto } from '$app/navigation';
 import { api } from '#lib/core/api.ts';
-import { everyWhileVisible } from '#lib/harbor/index.ts';
+import { everyWhileVisible } from '#lib/harbor/while-visible.ts';
 import { live } from '#lib/core/live.svelte.ts';
 import { to } from '#lib/core/paths.ts';
 import { inbox } from '#lib/core/inbox.svelte.ts';

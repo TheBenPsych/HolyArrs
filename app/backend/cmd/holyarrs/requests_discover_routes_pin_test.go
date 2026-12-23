@@ -185,7 +185,7 @@ var rdpReads = []rdpCall{
 	{"GET /api/v1/asked-by?tmdb_id=693134&kind=movie", 200, 200, "titles", "titles"},
 	{"GET /api/v1/calendar", 200, 200, "dates from library_empty my_follows people titles to", "dates from library_empty my_follows people titles to"},
 	{"GET /api/v1/discover", 400, 400, "error", "error"},
-	{"GET /api/v1/search?q=dune", 200, 200, "more query titles", "more query titles"},
+	{"GET /api/v1/search?q=dune", 200, 200, "chips more query titles", "chips more query titles"},
 	{"GET /api/v1/search/suggest?q=du", 200, 200, "completions items q", "completions items q"},
 	{"GET /api/v1/explore/head", 200, 200, "building head hero seeds tail_cap tail_rows taste type", "building head hero seeds tail_cap tail_rows taste type"},
 	{"GET /api/v1/explore/title-stats", 200, 403, "days layers templates", "error"},
