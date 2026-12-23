@@ -1,10 +1,16 @@
+<!-- Harbor: Reported problems in Angler's look. HolyArrs's own page stays at ?old=1. -->
 <script lang="ts">
+	import { page } from '$app/state';
 	import { t } from '#lib/core/i18n/i18n.svelte.ts';
+	import { HarborReports } from '#lib/harbor/index.ts';
 	import { ReportsList } from '#lib/requests/index.ts';
-
-	// Reports: the owner and admins see and answer every report; everyone else sees the ones they made. The list carries its own toolbar (name, tabs, the way back to Requests), like Requests does.
+	const old = $derived(page.url.searchParams.get('old') === '1');
 </script>
 
-<svelte:head><title>{t('requests.reports.pageTitle')}</title></svelte:head>
+<svelte:head>{#if old}<title>{t('requests.reports.pageTitle')}</title>{:else}<title>Reported problems · Angler</title>{/if}</svelte:head>
 
-<ReportsList />
+{#if old}
+	<ReportsList />
+{:else}
+	<HarborReports />
+{/if}

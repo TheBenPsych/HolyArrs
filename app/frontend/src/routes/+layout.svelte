@@ -154,6 +154,7 @@
 			issues: towerNow.answer?.alerts.filter((a) => a.kind === 'harbor').length ?? 0,
 			moving: activeDownloads.count,
 			stuck: decisions.count,
+			reports: inbox.reports,
 			settings: settingsGroups(openSettings(settingsPages, session.can).filter((x) => !offPartName(partsNow.answer, x.href))),
 			flagged: (href) => settingsOn && !!settingsNow.answer && pageState(settingsNow.answer, href).state === 'attention',
 			was: wasName

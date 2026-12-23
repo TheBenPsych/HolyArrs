@@ -149,21 +149,22 @@ export function createBoardData() {
 
 	/**
 	 * answerSoon shows the answer at once and offers Undo (and "Say why" for a
-	 * no). It is only sent when the Undo runs out, so an Undo costs nothing.
+	 * no, unless the reason came with it). It is only sent when the Undo runs
+	 * out, so an Undo costs nothing.
 	 */
-	function answerSoon(ids: number | number[], yes: boolean, how?: Partial<ApproveHow>) {
+	function answerSoon(ids: number | number[], yes: boolean, how?: Partial<ApproveHow>, note = '') {
 		const list = Array.isArray(ids) ? ids : [ids];
 		if (!list.length) return;
 		const names = list.map(nameOf);
 		void glide(() => mark(list, yes), list.map((id) => `ask-${id}`));
 		say({
 			text: list.length > 1 ? `${yes ? 'Approved' : 'Turned down'} ${list.length} requests` : `${yes ? 'Approved' : 'Turned down'} ${names[0]}`,
-			why: !yes,
+			why: !yes && !note,
 			undo: () => void glide(() => mark(list, null), list.map((id) => `ask-${id}`)),
 			commit: async (reason) => {
 				await Promise.all(
 					list.map((id, i) =>
-						send(id, yes, reason, how).then(
+						send(id, yes, reason || note, how).then(
 							() => void sent.add(id),
 							(e) => refused(id, names[i], e)
 						)

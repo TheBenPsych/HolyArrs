@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Ask } from '#lib/core/types.ts';
 import type { BoardCard } from './board.ts';
-import { parseReqTab, requestsTitle, stepLimit, storyOf, track, underTitle, usedWords, weekNote, weekStart } from './requests.ts';
+import { parseReqTab, requestsTitle, stepLimit, storyOf, track, usedWords, wayOf, wayTitle, weekNote, weekStart } from './requests.ts';
 
 const now = new Date('2026-12-23T18:00:00'); // a Wednesday
 const ask = (o: Partial<Ask>): Ask => ({ id: 1, kind: 'movie', tmdb_id: '1', name: 'x', state: 'approved', state_label: '', asked_by: { id: 2, name: 'Sam' }, asked_at: '2026-12-22T10:00:00', people: [], auto_approved: false, mine: false, ...o }) as Ask;
@@ -9,16 +9,18 @@ const card = (o: Partial<BoardCard>): BoardCard => ({ key: 'ask-1', lane: 'looki
 
 describe('Requests page', () => {
 	it('its name says how things are', () => {
-		expect(requestsTitle(3, true)).toBe('3 requests need your yes');
-		expect(requestsTitle(1, true)).toBe('1 request needs your yes');
+		expect(requestsTitle(3, true)).toBe('3 need your yes');
+		expect(requestsTitle(1, true)).toBe('1 needs your yes');
 		expect(requestsTitle(0, true)).toBe('Every request has an answer');
 		expect(requestsTitle(2, false)).toBe('2 requests waiting for a yes');
-		expect(underTitle(5, 2)).toBe('5 on the way, 2 landed today');
-		expect(underTitle(0, 0)).toBe('Nothing on the way');
+		expect(wayTitle(5)).toBe('5 on their way');
+		expect(wayTitle(1)).toBe('1 on its way');
+		expect(wayTitle(0)).toBe('Nothing is on its way');
 	});
 	it('old tab names still open the right one', () => {
 		expect(parseReqTab('everyone')).toBe('people');
-		expect(parseReqTab('way')).toBe('now');
+		expect(parseReqTab('way')).toBe('way');
+		expect(parseReqTab('waiting')).toBe('now');
 		expect(parseReqTab(null)).toBe('now');
 	});
 	it('tracks a request like a parcel', () => {
@@ -31,6 +33,17 @@ describe('Requests page', () => {
 		expect(track(ask({}), card({ trouble: 'Only fakes found' }), now)[1]).toEqual({ label: 'Only fakes found', at: 'bad' });
 		expect(track(ask({ state: 'available', available_at: '2026-12-23T16:10:00' }), undefined, now)[3].label).toBe('Here at 4:10 PM');
 		expect(track(ask({ step: { kind: 'not_out', out_at: '2027-01-12T00:00:00' } }), card({ notOut: true }), now)[1].label).toBe('Out Jan 12');
+	});
+	it('says the same as four steps with a line under each', () => {
+		const a = ask({ asked_by: { id: 2, name: 'Sam' }, asked_at: '2026-12-23T16:00:00' });
+		expect(wayOf(a, card({ lane: 'coming', eta: 3240, progress: 0.4 }), now)).toEqual([
+			{ name: 'Asked', sub: 'Sam, 2 hours ago', at: 'done' },
+			{ name: 'Copy found', sub: '', at: 'done' },
+			{ name: 'Downloading', sub: '40%, 54 min left', at: 'here', progress: 0.4 },
+			{ name: 'On Glowfin', sub: 'Here by 6:55 PM', at: 'todo' }
+		]);
+		expect(wayOf(a, card({ trouble: 'Only fakes found' }), now)[1]).toEqual({ name: 'Finding a copy', sub: 'Only fakes found', at: 'bad' });
+		expect(wayOf(a, card({ lane: 'inspection' }), now)[3]).toEqual({ name: 'On Glowfin', sub: 'Being put away', at: 'here' });
 	});
 	it('counts the week from Monday', () => {
 		expect(weekStart(now).getDate()).toBe(21);

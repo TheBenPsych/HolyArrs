@@ -75,6 +75,8 @@ export interface PlacesInput {
 	moving?: number;
 	/** Downloads that wait for a decision. */
 	stuck?: number;
+	/** Reported problems nobody has fixed yet. */
+	reports?: number;
 	/** The Settings pages this person may open, in their groups. */
 	settings?: ReturnType<typeof settingsGroups<{ href: string; label: string; about: string }>>;
 	/** A Settings page with something to put right. */
@@ -112,13 +114,27 @@ const PLACES: { id: Exclude<PlaceId, 'settings'>; name: string; icon: string; li
 	},
 	{
 		id: 'find', name: 'Find', icon: 'search', line: 'Something new to watch, hear or read',
-		groups: [['', [['find/search', 'Search', '/discover', 'A title or a mood, popular now, out soon, and what is new on each service', on('/explore')]]]]
+		groups: [
+			['Look around', [
+				['find/search', 'Search', '/discover', 'A title or a mood, like funny or under 2 hours. Movies, shows, anime, music, books and manga', on('/explore')],
+				['find/popular', 'Popular now', '/discover?show=popular', 'What people are watching this week, by kind', on('/explore')],
+				['find/soon', 'Out soon', '/discover?show=soon', 'Day by day. Get one now and it comes in when it is out', on('/explore')],
+				['find/services', 'New on each service', '/discover?show=services', 'Netflix, Disney+, Max, Prime Video and Apple TV+', on('/explore')],
+				['find/like', 'More like yours', '/discover?show=like', 'Picked from what you already have', on('/explore')]
+			]],
+			['Go deeper', [
+				['find/collections', 'Whole collections', '/discover?show=collections', 'Get the rest of a movie series in one press', on('/explore')],
+				['find/people', 'Actors and directors', '/discover?show=people', 'Everything someone made, and what you miss', on('/explore')],
+				['find/ideas', 'Ask for ideas', '/discover?show=ideas', 'Say it in your own words, like a funny movie from the 90s', on('/explore')]
+			]]
+		]
 	},
 	{
 		id: 'requests', name: 'Requests', icon: 'requests', line: 'What people asked for',
 		groups: [
 			['Requests', [
-				['requests/now', 'Waiting and on its way', '/requests', 'Who asked for what, your yes or no, and where each one is now', on('/requests')],
+				['requests/now', 'Needs your yes', '/requests', 'Who asked for what. Say yes or no, change the quality, or say why not', on('/requests')],
+				['requests/way', 'On its way', '/requests?tab=way', 'Where each request is now: finding a copy, downloading or on Glowfin', on('/requests')],
 				['requests/arrived', 'Arrived', '/requests?tab=arrived', 'What landed and who it was for', on('/requests')],
 				['requests/down', 'Turned down', '/requests?tab=down', 'With the reason. Say yes after all', on('/requests')]
 			]],
@@ -216,7 +232,10 @@ export function buildPlaces(sections: HarborSection[], opts: PlacesInput): Place
 	}));
 	const page = (id: string) => places.flatMap((p) => p.groups.flatMap((g) => g.pages)).find((x) => x.id === id);
 	const mark = (id: string, more: Partial<PlacePage>) => Object.assign(page(id) ?? {}, more);
-	if (waiting) mark('requests/now', { count: waiting, asks: true });
+	// For people who only ask, the count is news about their own requests.
+	if (!ctx.approver) mark('requests/now', { name: 'Waiting for a yes', what: 'What you asked for that nobody has answered yet' });
+	if (waiting) mark(ctx.approver ? 'requests/now' : 'requests/arrived', { count: waiting, asks: true });
+	if (opts.reports) mark('requests/reports', { count: opts.reports });
 	if (opts.moving) mark('downloads/now', { count: opts.moving });
 	if (opts.stuck) mark('downloads/stuck', { count: opts.stuck, bad: true });
 	if (opts.issues) mark('tower/issues', { count: opts.issues, bad: true });
@@ -265,7 +284,8 @@ const ownPage = (r: RowId) => (r === 'discover' ? 'find/search' : `library/${r}`
 /** The page a deeper address belongs to, for addresses no menu page starts with. */
 function parentOf(path: string, search: Pick<URLSearchParams, 'get'>): string | null {
 	const under = (p: string) => path === p || path.startsWith(p + '/');
-	if (['/explore', '/popular', '/search', '/ai', '/people', '/title'].some(under)) return 'find/search';
+	if (under('/people')) return 'find/people';
+	if (['/explore', '/popular', '/search', '/ai', '/title'].some(under)) return 'find/search';
 	if (under('/board')) return 'requests/now';
 	if (under('/music') || /^\/library\/\d+\/albums\//.test(path)) return 'library/music';
 	if (path === '/library') return ({ show: 'library/shows', anime: 'library/anime', artist: 'library/music', manga: 'library/manga' } as Record<string, string>)[search.get('kind') ?? ''] ?? 'library/movies';

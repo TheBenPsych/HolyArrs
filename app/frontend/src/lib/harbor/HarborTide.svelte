@@ -1,10 +1,9 @@
-<!-- Harbor's cover (redesign 4, R3, picked by Ben 2026-12-21). A title that is
-     here shows its cover in full colour. One that is on its way starts grey and
-     dark, and fills with colour from the bottom as it downloads, with a white
-     waterline on top; this replaces the progress bars. One that Harbor is still
-     looking for, or that is stuck, stays grey. The size comes from the box it
-     sits in (2 by 3, or square for music). `still` leaves the waterline out:
-     then the colour only says how much of a show is here (batch 4). -->
+<!-- Angler's cover. A title that is here, or on its way, shows its cover in
+     full colour; one that is on its way has a thin sage bar along its foot that
+     fills as it downloads. One that Angler is still looking for, or that is
+     stuck, is grey. The size comes from the box it sits in (2 by 3, or square
+     for music). `still` is for how much of a show is here (the Library): the
+     cover itself fills with colour from the bottom, without a bar. -->
 <script lang="ts">
 	import { sized } from '#lib/core/tmdb-image.ts';
 
@@ -44,13 +43,13 @@
 	const pic = $derived(src && src !== broken ? sized(src, 'poster', width * 2) : '');
 </script>
 
-<span class="tide" class:square class:dim={dim || p != null} style:--p={p ?? undefined} style:view-transition-name={move || undefined} role={p != null ? 'img' : undefined} aria-label={p != null ? `${Math.round(p)}% here` : undefined}>
+<span class="tide" class:square class:dim={still ? dim || p != null : dim && p == null} style:--p={p ?? undefined} style:view-transition-name={move || undefined} role={p != null ? 'img' : undefined} aria-label={p != null ? `${Math.round(p)}% here` : undefined}>
 	{#if pic}
 		<img class="lo" src={pic} alt="" loading="lazy" decoding="async" onerror={() => { broken = src ?? ''; onbroken?.(); }} />
-		{#if p != null}<img class="hi" src={pic} alt="" loading="lazy" decoding="async" />{/if}
+		{#if p != null && still}<img class="hi" src={pic} alt="" loading="lazy" decoding="async" />{/if}
 	{:else}
 		<b class="lo" aria-hidden="true">{name.slice(0, 1)}</b>
-		{#if p != null}<b class="hi" aria-hidden="true">{name.slice(0, 1)}</b>{/if}
+		{#if p != null && still}<b class="hi" aria-hidden="true">{name.slice(0, 1)}</b>{/if}
 	{/if}
 	{#if p != null && !still}<i></i>{/if}
 </span>
@@ -62,6 +61,7 @@
 	b { display: grid; place-items: center; background: var(--accent-soft); color: var(--accent-text); font: 500 var(--fs-5)/1 var(--font-ui); }
 	.dim .lo { filter: var(--tide-dim); }
 	.hi { clip-path: inset(calc(100% - var(--p) * 1%) 0 0 0); transition: clip-path var(--tide-speed) linear; }
-	i { position: absolute; inset-inline: 0; bottom: calc(var(--p) * 1%); height: 2px; background: white; box-shadow: 0 0 0 1px var(--tide-edge); transition: bottom var(--tide-speed) linear; }
-	@media (prefers-reduced-motion: reduce) { .hi, i { transition: none; } }
+	i { position: absolute; inset: auto 0 0; height: 5px; background: var(--tide-track); }
+	i::after { content: ''; display: block; width: calc(var(--p) * 1%); height: 100%; background: var(--ok-on-art); transition: width var(--tide-speed) linear; }
+	@media (prefers-reduced-motion: reduce) { .hi, i::after { transition: none; } }
 </style>

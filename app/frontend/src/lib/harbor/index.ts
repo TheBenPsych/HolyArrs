@@ -45,6 +45,7 @@ export { default as HarborTitleStory } from './HarborTitleStory.svelte';
 export { isAnime as isAnimeTitle } from './shelves.ts';
 export { default as HarborDiscover } from './HarborDiscover.svelte';
 export { default as HarborRequests } from './HarborRequests.svelte';
+export { default as HarborReports } from './HarborReports.svelte';
 export { default as HarborSubtitles } from './HarborSubtitles.svelte';
 export { default as HarborSubsTab } from './HarborSubsTab.svelte';
 export { default as HarborDownloads } from './HarborDownloads.svelte';
