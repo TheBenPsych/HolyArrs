@@ -45,6 +45,10 @@ var (
 	afterNumbers = regexp.MustCompile(`^[\s._\-–~]*(?:(?:e|ep|episodes?)[\s._]*)?(\d{1,3})(?:\s*(?:[-–~]|to)\s*(?:e|ep)?\s*(\d{1,3})|\s+(\d{1,3}))?(?:\b|$)`)
 )
 
+// maxShowWords is the most words a show's name before a season's name may
+// have; a show name is a few words.
+const maxShowWords = 8
+
 // namedSeason is a "<show name> <season name>" found in a Release name: where
 // the season name starts and ends in it, and which show and season it is.
 type namedSeason struct {
@@ -61,11 +65,18 @@ type namedSeason struct {
 // and a stray "S01E01" after the name is the name's season. A name that
 // already matches a show as it stands is left alone.
 func ParseForLibrary(name string, h releasename.Hints, lib []TitleRef) releasename.Result {
-	p := releasename.Parse(name, h)
 	if !h.Show || h.Music || !slices.ContainsFunc(lib, func(t TitleRef) bool { return len(t.SeasonNames) > 0 }) {
-		return p
+		return releasename.Parse(name, h)
 	}
-	if MatchTitle(p, lib).Title != nil {
+	return parseForLibrary(name, h, func(p releasename.Result) Match { return MatchTitle(p, lib) }, lib)
+}
+
+// parseForLibrary is ParseForLibrary for a library that has named seasons:
+// match finds the Title a parse names, and lib holds at least the shows whose
+// name starts the Release name.
+func parseForLibrary(name string, h releasename.Hints, match func(releasename.Result) Match, lib []TitleRef) releasename.Result {
+	p := releasename.Parse(name, h)
+	if match(p).Title != nil {
 		return p
 	}
 	ns, ok := findNamedSeason(name, lib)
@@ -73,11 +84,22 @@ func ParseForLibrary(name string, h releasename.Hints, lib []TitleRef) releasena
 		return p
 	}
 	read := releasename.Parse(seasonNameRewritten(name, ns), h)
-	if m := MatchTitle(read, lib); !read.IsShow() || m.Title == nil || m.Title.ID != ns.title.ID {
+	if m := match(read); !read.IsShow() || m.Title == nil || m.Title.ID != ns.title.ID {
 		return p
 	}
 	read.Original = name
 	return read
+}
+
+// withoutLeadingGroups drops the group tags before a Release name.
+func withoutLeadingGroups(name string) string {
+	for {
+		g := leadingGroup.FindString(name)
+		if g == "" {
+			return name
+		}
+		name = name[len(g):]
+	}
 }
 
 // findNamedSeason looks for a show's name followed straight away by one of
@@ -85,14 +107,7 @@ func ParseForLibrary(name string, h releasename.Hints, lib []TitleRef) releasena
 // skipped). Other words between them, or a season name elsewhere in the name,
 // do not count. The longest season name wins.
 func findNamedSeason(name string, lib []TitleRef) (namedSeason, bool) {
-	skip := 0
-	for {
-		g := leadingGroup.FindString(name[skip:])
-		if g == "" {
-			break
-		}
-		skip += len(g)
-	}
+	skip := len(name) - len(withoutLeadingGroups(name))
 	spans := nameWords.FindAllStringIndex(name[skip:], -1)
 	var best namedSeason
 	bestWords := 0
@@ -101,7 +116,7 @@ func findNamedSeason(name string, lib []TitleRef) (namedSeason, bool) {
 		if t.Kind != "show" || len(t.SeasonNames) == 0 {
 			continue
 		}
-		for k := 1; k < len(spans) && k <= 8; k++ { // a show name is a few words
+		for k := 1; k < len(spans) && k <= maxShowWords; k++ {
 			if !nameMatch(t, releasename.CleanName(name[skip:skip+spans[k][0]])) {
 				continue
 			}

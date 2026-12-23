@@ -210,31 +210,7 @@ func MatchTitle(p releasename.Result, lib []TitleRef) Match {
 	if p.IsMusic() {
 		return matchArtist(p, lib)
 	}
-	name := releasename.CleanName(p.Title.Value)
-	// "Local title / Original title" (RuTracker): either side may be the name.
-	var sides []string
-	if strings.Contains(p.Title.Value, " / ") {
-		for _, part := range strings.Split(p.Title.Value, " / ") {
-			if c := releasename.CleanName(part); c != "" {
-				sides = append(sides, c)
-			}
-		}
-	}
-	// The title with its kana spelled out is a second name to try.
-	if p.KanaTitle != "" {
-		sides = append(sides, releasename.CleanName(p.KanaTitle))
-	}
-	if w := releasename.AmpReading(name); w != "" {
-		sides = append(sides, w)
-	}
-	// "[Group] Title (2005)": an anime movie name puts its group first. The
-	// parse keeps that bracket in the title, as a title may be bracketed
-	// itself ("[REC]"), so the name without the group is a second name to try.
-	if g := releasename.CleanName(p.Group.Value); g != "" {
-		if rest, ok := strings.CutPrefix(name, g+" "); ok {
-			sides = append(sides, rest)
-		}
-	}
+	name, sides := titleSides(p)
 	var cands []*TitleRef
 	for i := range lib {
 		t := &lib[i]
@@ -293,6 +269,35 @@ func MatchTitle(p releasename.Result, lib []TitleRef) Match {
 		}
 	}
 	return Match{Conf: releasename.Unknown, Detail: fmt.Sprintf("no Title called %q matches year %d", p.Title.Value, p.Year.Value)}
+}
+
+// titleSides are the clean name a parse gives and the other names it may mean.
+func titleSides(p releasename.Result) (name string, sides []string) {
+	name = releasename.CleanName(p.Title.Value)
+	// "Local title / Original title" (RuTracker): either side may be the name.
+	if strings.Contains(p.Title.Value, " / ") {
+		for _, part := range strings.Split(p.Title.Value, " / ") {
+			if c := releasename.CleanName(part); c != "" {
+				sides = append(sides, c)
+			}
+		}
+	}
+	// The title with its kana spelled out is a second name to try.
+	if p.KanaTitle != "" {
+		sides = append(sides, releasename.CleanName(p.KanaTitle))
+	}
+	if w := releasename.AmpReading(name); w != "" {
+		sides = append(sides, w)
+	}
+	// "[Group] Title (2005)": an anime movie name puts its group first. The
+	// parse keeps that bracket in the title, as a title may be bracketed
+	// itself ("[REC]"), so the name without the group is a second name to try.
+	if g := releasename.CleanName(p.Group.Value); g != "" {
+		if rest, ok := strings.CutPrefix(name, g+" "); ok {
+			sides = append(sides, rest)
+		}
+	}
+	return name, sides
 }
 
 // nameMatch says whether a clean release name is one of the Title's names,

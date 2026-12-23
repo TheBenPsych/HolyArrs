@@ -72,7 +72,7 @@ func TestApostropheTitlesSearchThenAccept(t *testing.T) {
 			if q := textQuery(Query{Title: r.title, Year: r.year}); q == "" {
 				t.Fatal("empty search text")
 			}
-			m := matchFeedItem(Item{Title: r.release}, lib, true, true)
+			m := matchFeedItem(Item{Title: r.release}, mediafiles.NewLibrary(lib), true, true)
 			if r.want == 0 {
 				if m.Title != nil {
 					t.Fatalf("want no single title, got %d (%s)", m.Title.ID, m.Detail)

@@ -119,7 +119,7 @@ func (s *Searcher) CheckName(ctx context.Context, in nameCheckIn) (out NameCheck
 	hasShow := slices.ContainsFunc(refs, func(r mediafiles.TitleRef) bool { return r.Kind == "show" })
 	hasArtist := slices.ContainsFunc(refs, func(r mediafiles.TitleRef) bool { return r.Kind == "artist" })
 	item := Item{Title: in.Name, Size: in.Size}
-	m := matchFeedItem(item, refs, hasShow, hasArtist)
+	m := matchFeedItem(item, mediafiles.NewLibrary(refs), hasShow, hasArtist)
 
 	var ti *mediafiles.Title
 	if m.Title != nil {

@@ -93,24 +93,35 @@ func (r reading) names(t *TitleRef) bool {
 			known[w] = true
 		}
 	}
-	var b strings.Builder
 	dropped := false
-	for i, k := range r.kept {
+	name := r.without(func(i int) bool {
+		w := strings.Fields(r.kept[i])
+		if len(w) == 0 || slices.ContainsFunc(w, func(x string) bool { return !known[x] }) {
+			return false
+		}
+		dropped = true
+		return true
+	})
+	if !dropped {
+		return false
+	}
+	words := titleWords(name)
+	return len(words) > 0 && nameMatch(t, strings.Join(words, " "))
+}
+
+// without is the name with the kept parts that drop picks left out.
+func (r reading) without(drop func(i int) bool) string {
+	var b strings.Builder
+	for i := range r.kept {
 		b.WriteString(r.src[2*i])
-		w := strings.Fields(k)
-		if len(w) > 0 && !slices.ContainsFunc(w, func(x string) bool { return !known[x] }) {
-			dropped = true
+		if drop(i) {
 			b.WriteByte(' ')
 			continue
 		}
 		b.WriteString(" " + r.src[2*i+1] + " ")
 	}
-	if !dropped {
-		return false
-	}
 	b.WriteString(r.src[len(r.src)-1])
-	words := titleWords(b.String())
-	return len(words) > 0 && nameMatch(t, strings.Join(words, " "))
+	return b.String()
 }
 
 // afterGroup says a bracket follows another bracket or a subtitle word, where
