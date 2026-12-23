@@ -174,6 +174,35 @@ export function calDays(items: CalItem[], from: string, to: string, now: Date): 
 	});
 }
 
+export interface CalWeek {
+	key: string;
+	/** "In the next 7 days", "The week after", "January 6 to 12". */
+	name: string;
+	/** All seven days, the empty ones too. */
+	days: (CalDay & { short: string })[];
+	/** How many things come out in it. */
+	count: number;
+}
+
+/** Whole weeks counted from today, not from a Monday: the first column is always today. back = weeks before it. */
+export function calWeeks(items: CalItem[], back: number, on: number, now: Date): CalWeek[] {
+	const at = (n: number) => new Date(now.getFullYear(), now.getMonth(), now.getDate() + n);
+	const month = (d: Date) => d.toLocaleDateString('en-US', { month: 'long', day: 'numeric' });
+	return Array.from({ length: back + on }, (_, i) => {
+		const w = i - back;
+		const have = new Map(calDays(items, ymd(at(w * 7)), ymd(at(w * 7 + 7)), now).map((d) => [d.key, d]));
+		const days = Array.from({ length: 7 }, (_, n) => {
+			const d = at(w * 7 + n);
+			const key = ymd(d);
+			const short = key === ymd(now) ? 'Today' : `${d.toLocaleDateString('en-US', { weekday: 'short' })} ${d.getDate()}`;
+			return { ...(have.get(key) ?? { key, name: '', date: '', items: [] }), short };
+		});
+		const [a, b] = [at(w * 7), at(w * 7 + 6)];
+		const name = w === 0 ? 'In the next 7 days' : w === 1 ? 'The week after' : w === -1 ? 'The last 7 days' : `${month(a)} to ${a.getMonth() === b.getMonth() ? b.getDate() : month(b)}`;
+		return { key: days[0].key, name, days, count: days.reduce((n, d) => n + d.items.length, 0) };
+	});
+}
+
 /** What came out in the days before today and is still not here. */
 export const stillMissing = (items: CalItem[], now: Date): CalItem[] => items.filter((i) => i.tone === 'late' && i.missing.length && i.day < ymd(now)).sort((a, b) => b.at - a.at);
 

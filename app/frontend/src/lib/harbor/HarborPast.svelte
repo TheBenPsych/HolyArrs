@@ -17,11 +17,13 @@
 	import { BIN_DAYS, clockWords, heldForEvent, historyLine, type HistoryLine } from './activity.ts';
 	import { pastDays, type PastItem } from './past.ts';
 
-	let { kinds, find = '', empty }: {
+	let { kinds, find = '', other = false, empty }: {
 		/** The event kinds to list. */
 		kinds: string[];
 		/** What was typed in the find box; it looks through everything, not only what is on the page. */
 		find?: string;
+		/** A visible way to a different copy on each line that arrived (Finished). */
+		other?: boolean;
 		/** Shown when there is nothing: a bold line and a sentence. */
 		empty: [string, string];
 	} = $props();
@@ -116,7 +118,7 @@
 		if (!n.delete(k)) n.add(k);
 		open = n;
 	}
-	const menu = (i: PastItem): MenuItem[] => (i.titleId ? [{ label: 'Open its page', icon: 'arrowUpRight', href: to(`/library/${i.titleId}`) }, { label: 'Its whole story', icon: 'list', href: to(`/downloads/history?old=1&title=${i.titleId}`) }] : []);
+	const menu = (i: PastItem): MenuItem[] => (i.titleId ? [{ label: 'Open its page', icon: 'arrowUpRight', href: to(`/library/${i.titleId}`) }, ...(other && manager ? [{ label: 'Choose another copy', icon: 'refresh' as const, href: to(`/library/${i.titleId}?tab=library`) }] : []), { label: 'Its whole story', icon: 'list', href: to(`/downloads/history?old=1&title=${i.titleId}`) }] : []);
 	const time = (l: { at: string }) => clockWords(new Date(l.at));
 	const ICON: Record<HistoryLine['tone'], 'check' | 'x' | 'clock'> = { ok: 'check', info: 'check', ask: 'check', fail: 'x', idle: 'clock' };
 </script>
@@ -143,6 +145,7 @@
 							<div class="g"><b>{i.head}</b>{#if i.sub}<small>{i.sub}</small>{/if}</div>
 							<div class="hb-acts">
 								{#if i.lines.length > 1}<button type="button" class="hb-btn q" aria-expanded={on} onclick={() => toggle(i.key)}>{on ? 'Fold' : `Show all ${i.lines.length}`}</button>{/if}
+								{#if other && manager && i.titleId && i.lines[0].what !== 'file_replaced'}<a class="hb-btn q wide" href={to(`/library/${i.titleId}?tab=library`)}>Choose another copy</a>{/if}
 								{#if i.undo && manager}<button type="button" class="hb-btn" disabled={busy(i)} onclick={() => void undo(i)}><Icon name="replay" size={16} />{busy(i) ? 'Putting back…' : i.lines.length > 1 ? 'Put them back' : 'Put it back'}</button>{/if}
 							</div>
 							<div class="side"><time datetime={i.at}>{time(i)}</time>{#if menu(i).length}<Menu label="More for this line" items={menu(i)} width={200} />{/if}</div>
@@ -162,10 +165,10 @@
 
 <style>
 	.past { display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px; font-family: var(--font-ui); }
-	.day { display: grid; grid-template-columns: 158px minmax(0, 1fr); gap: 10px 22px; align-items: start; }
-	header { position: sticky; top: 20px; padding-top: 14px; }
+	.day { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+	header { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 10px; }
 	h2 { margin: 0; color: var(--text); font: 500 var(--fs-3)/1.35 var(--font-ui); }
-	header p { margin: 3px 0 0; color: var(--text-muted); font: 400 var(--fs-2)/1.4 var(--font-ui); }
+	header p { margin: 0; color: var(--text-muted); font: 400 var(--fs-2)/1.4 var(--font-ui); }
 	.hb-deck { padding-block: 6px; }
 	.hb-row .c { width: 44px; }
 	.hb-row b { font-weight: 400; }
@@ -181,18 +184,15 @@
 	.all span { min-width: 0; overflow-wrap: anywhere; }
 	.all small { margin-inline-start: 10px; color: var(--text-muted); font: inherit; }
 	.end { display: grid; place-items: center; margin: 0; }
-	@media (max-width: 1100px) {
-		.day { grid-template-columns: minmax(0, 1fr); }
-		header { position: static; display: flex; align-items: baseline; gap: 10px; padding: 0; }
-		header p { margin: 0; }
-	}
 	@media (max-width: 767px) {
 		.hb-row { flex-wrap: wrap; align-items: flex-start; gap: 6px 13px; }
 		.hb-row .g { flex: 1 1 calc(100% - 135px); }
 		.side { flex-direction: column; align-items: flex-end; gap: 0; width: 64px; }
 		.side time { min-width: 0; }
 		.hb-acts { order: 3; width: 100%; padding-inline-start: 57px; }
-		.hb-acts:empty { display: none; }
+		/* On a phone it is in the three dots. */
+		.wide { display: none; }
+		.hb-acts:not(:has(> :not(.wide))) { display: none; }
 		.hb-acts .hb-btn.q { margin-inline-start: -15px; }
 		.all { margin-inline-start: 0; }
 		.all small { display: block; margin: 0; }

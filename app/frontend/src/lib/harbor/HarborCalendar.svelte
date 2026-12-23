@@ -1,9 +1,9 @@
-<!-- Harbor's Calendar (redesign 4, batch 3, Ben 2026-12-21). Its name says what
-     comes out today. Days (the way it opens, computer and phone): what is still
-     missing from last week, today with big covers, then each day that has
-     something. Month: a page of the month with small covers; a day opens under
-     its week. A cover is grey while Harbor still needs it and fills with colour
-     as it downloads. HolyArrs's own Calendar stays at ?old=1. -->
+<!-- Angler's Calendar. Its name says what comes out today. Days (the way it
+     opens): a week side by side, today first, and on a phone the same days one
+     under the other. Month: a page of the month with small covers; a day opens
+     under its week. "Out but still missing" lists what came out last week and
+     is not here. A cover is grey while Angler still needs it. HolyArrs's own
+     Calendar stays at ?old=1. -->
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
@@ -20,7 +20,7 @@
 	import { createBoardData } from './board-data.svelte.ts';
 	import { everyWhileVisible } from './while-visible.ts';
 	import type { BookDate, MangaComing } from './media.ts';
-	import { bookItems, calDays, calItems, calTitle, calUnder, mangaItems, monthGrid, readCalView, stillMissing, type CalChip, type CalDay, type CalItem, type Coming, type Usual } from './when.ts';
+	import { bookItems, calDays, calItems, calTitle, calUnder, calWeeks, mangaItems, monthGrid, readCalView, stillMissing, type CalChip, type CalDay, type CalItem, type Coming, type Usual } from './when.ts';
 
 	const KINDS: { id: CalChip; label: string }[] = [
 		{ id: 'all', label: 'Everything' },
@@ -32,11 +32,15 @@
 		{ id: 'manga', label: 'Manga' }
 	];
 	const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-	/** How far "Show two more weeks" and "Earlier days" go: half a year on, three months back. */
+	/** Covers a day shows side by side before the rest is only words. */
+	const COVERS = 3;
+	/** How far "Show two more weeks" and "A week earlier" go: half a year on, three months back. */
 	const MOST = { on: 13, back: 12 };
 
 	const params = $derived(page.url.searchParams);
 	const view = $derived(readCalView(params.get('view')));
+	/** Only what is out and still not here. */
+	const gaps = $derived(params.get('only') === 'missing');
 	const kind = $derived<CalChip>(KINDS.find((k) => k.id === params.get('only'))?.id ?? 'all');
 	const manager = $derived(session.can('manage_library'));
 
@@ -130,14 +134,15 @@
 
 	// ---------- What is shown ----------
 	const itemsOf = (es: CalendarEntry[], books: BookDate[], from: Date, end: Date): CalItem[] =>
-		[...calItems(es, { titles, usual, coming, now }), ...bookItems(books), ...mangaItems(manga)].filter((i) => i.day >= ymd(from) && i.day < ymd(end) && (kind === 'all' || i.chip === kind));
-	const items = $derived(itemsOf(near.entries, near.books, nearRange.from, nearRange.end));
-	const days = $derived(calDays(items, ymd(addDays(midnight, -7 * back)), ymd(nearRange.end), now));
-	const missing = $derived(stillMissing(items, now).filter((i) => i.day >= ymd(addDays(midnight, -7))));
-	const what = $derived(kind === 'all' ? 'Nothing' : `No ${kind}`);
+		[...calItems(es, { titles, usual, coming, now }), ...bookItems(books), ...mangaItems(manga)].filter((i) => i.day >= ymd(from) && i.day < ymd(end));
+	const ofKind = (l: CalItem[]) => (kind === 'all' ? l : l.filter((i) => i.chip === kind));
+	const everything = $derived(itemsOf(near.entries, near.books, nearRange.from, nearRange.end));
+	const items = $derived(ofKind(everything));
+	const weeks = $derived(calWeeks(items, back, on * 2, now));
+	const missing = $derived(stillMissing(everything, now).filter((i) => i.day >= ymd(addDays(midnight, -7))));
 
-	const monthDays = $derived(view === 'month' ? new Map(calDays(itemsOf(far.entries, far.books, grid[0], addDays(grid.at(-1)!, 1)), ymd(grid[0]), ymd(addDays(grid.at(-1)!, 1)), now).map((d) => [d.key, d])) : new Map<string, CalDay>());
-	const weeks = $derived(Array.from({ length: grid.length / 7 }, (_, i) => grid.slice(i * 7, i * 7 + 7)));
+	const monthDays = $derived(view === 'month' ? new Map(calDays(ofKind(itemsOf(far.entries, far.books, grid[0], addDays(grid.at(-1)!, 1))), ymd(grid[0]), ymd(addDays(grid.at(-1)!, 1)), now).map((d) => [d.key, d])) : new Map<string, CalDay>());
+	const rows = $derived(Array.from({ length: grid.length / 7 }, (_, i) => grid.slice(i * 7, i * 7 + 7)));
 	let picked = $state(ymd(new Date()));
 	const monthName = (d: Date) => d.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
 	function go(n: number) {
@@ -178,10 +183,10 @@
 	{#if i.when}<span class="when {i.tone}">{#if i.tone === 'here'}<Icon name="check" size={14} />{/if}{i.when}</span>{/if}
 {/snippet}
 
-{#snippet big(i: CalItem)}
-	<a class="big" href={to(i.href)} data-testid="harbor-cal-card">
-		<HarborTide src={i.poster} name={i.name} width={140} dim={i.tone === 'late'} progress={i.tone === 'coming' ? (i.progress ?? 0) : null} />
-		<b>{i.name}</b><small>{i.what}</small>{@render when(i)}
+{#snippet card(i: CalItem, slim: boolean)}
+	<a class="it" class:slim href={to(i.href)} data-testid="harbor-cal-card">
+		<span class="c"><HarborTide src={i.poster} name={i.name} width={150} dim={i.tone === 'late'} progress={i.tone === 'coming' ? (i.progress ?? 0) : null} /></span>
+		<span class="g"><b>{i.name}</b><small>{i.what}</small>{@render when(i)}</span>
 	</a>
 {/snippet}
 
@@ -196,54 +201,55 @@
 
 <section class="hc" data-testid="harbor-calendar">
 	<header class="hb-head">
-		<div><h1>{near.loaded ? calTitle(items, now) : 'Calendar'}</h1><p>{near.loaded ? calUnder(items, now) : 'What comes out, and when it is here'}</p></div>
-		<nav class="hb-seg" aria-label="How to show it">
-			<a href={href('view', null)} aria-current={view === 'days' ? 'page' : undefined} data-sveltekit-noscroll>Days</a>
-			<a href={href('view', 'month')} aria-current={view === 'month' ? 'page' : undefined} data-sveltekit-noscroll>Month</a>
-		</nav>
+		<div><h1>{!near.loaded ? 'Calendar' : gaps ? (missing.length === 1 ? '1 is out but still missing' : `${missing.length || 'None'} are out but still missing`) : calTitle(items, now)}</h1><p>{!near.loaded ? 'What comes out, and when it is here' : gaps ? 'What came out in the last week and is not here' : calUnder(items, now)}</p></div>
+		{#if !gaps}
+			<nav class="hb-seg" aria-label="How to show it">
+				<a href={href('view', null)} aria-current={view === 'days' ? 'page' : undefined} data-sveltekit-noscroll>Days</a>
+				<a href={href('view', 'month')} aria-current={view === 'month' ? 'page' : undefined} data-sveltekit-noscroll>Month</a>
+			</nav>
+		{/if}
 	</header>
 
-	<nav class="hb-tabs" aria-label="Show">
-		{#each KINDS as k (k.id)}<a href={href('only', k.id === 'all' ? null : k.id)} aria-current={kind === k.id ? 'page' : undefined} data-sveltekit-noscroll>{k.label}</a>{/each}
+	<nav class="hb-chips" aria-label="Show">
+		{#each KINDS as k (k.id)}<a href={href('only', k.id === 'all' ? null : k.id)} aria-current={!gaps && kind === k.id ? 'page' : undefined} data-sveltekit-noscroll>{k.label}</a>
+		{#if k.id === 'all'}<a href={href('only', 'missing')} aria-current={gaps ? 'page' : undefined} data-sveltekit-noscroll>Out but still missing{#if missing.length}<em class="bad">{missing.length}</em>{/if}</a>{/if}{/each}
 	</nav>
 
-	{#if view === 'days'}
+	{#if gaps || view === 'days'}
 		{#if near.failed && !near.loaded}
 			<div class="hb-empty"><b>Angler could not read the calendar</b>{near.failed} <button type="button" class="hb-btn" onclick={() => void readNear()}>Try again</button></div>
 		{:else if !near.loaded}
 			<div class="hb-empty">Reading…</div>
+		{:else if gaps}
+			{#if missing.length}
+				<div class="hb-deck" data-testid="harbor-cal-missing">
+					<div class="hb-dh"><h2>Last 7 days</h2>{#if manager && left.length > 1}<button type="button" class="hb-btn" onclick={() => void look(left)}><Icon name="search" size={16} />{left.length === 2 ? 'Look for both' : `Look for all ${left.length}`}</button>{/if}</div>
+					{#each missing as i (i.key)}
+						<div class="hb-row">
+							<a class="c" href={to(i.href)} tabindex="-1" aria-hidden="true"><HarborTide src={i.poster} name={i.name} width={50} dim /></a>
+							<div class="g"><a href={to(i.href)}><b>{i.name} <span>{i.what}</span></b></a><small>{i.when}, came out {new Date(`${i.day}T12:00:00`).toLocaleDateString('en-US', { weekday: 'long' })}</small></div>
+							{#if manager}<button type="button" class="hb-btn" disabled={looking.has(i.key)} onclick={() => void look([i])}>{looking.has(i.key) ? 'Looking now' : 'Look again'}</button>{/if}
+						</div>
+					{/each}
+				</div>
+			{:else}<div class="hb-empty"><b>Nothing is missing</b>Everything that came out in the last week is here.</div>{/if}
+			{#if manager}<p class="old">For older gaps, <a href={to('/library?show=missing')}>open Missing</a>.</p>{/if}
 		{:else}
 			<div class="list" aria-busy={near.busy}>
-				{#if missing.length}
-					<section class="day" aria-labelledby="cal-missing">
-						<header>
-							<h2 id="cal-missing">Still missing</h2>
-							<p>From the last week</p>
-						</header>
-						<div class="hb-deck" data-testid="harbor-cal-missing">
-							{#each missing as i (i.key)}
-								<div class="hb-row">
-									<a class="c" href={to(i.href)} tabindex="-1" aria-hidden="true"><HarborTide src={i.poster} name={i.name} width={44} dim /></a>
-									<div class="g"><a href={to(i.href)}><b>{i.name} <span>{i.what}</span></b></a><small>{i.when}, came out {new Date(`${i.day}T12:00:00`).toLocaleDateString('en-US', { weekday: 'long' })}</small></div>
-									{#if manager}<button type="button" class="hb-btn" disabled={looking.has(i.key)} onclick={() => void look([i])}>{looking.has(i.key) ? 'Looking now' : 'Look again'}</button>{/if}
-								</div>
-							{/each}
-							{#if manager && left.length > 1}<div class="hb-row all"><button type="button" class="hb-btn" onclick={() => void look(left)}><Icon name="search" size={16} />Look for all {left.length}</button></div>{/if}
-						</div>
-					</section>
-				{/if}
-
-				{#if back < MOST.back}<p class="earlier"><button type="button" class="hb-btn q" disabled={near.busy} onclick={() => back++}><Icon name="chevronUp" size={16} />{back ? 'A week earlier' : 'Earlier days'}</button></p>{/if}
-
-				{#each days as d (d.key)}
-					<section class="day" class:today={d.key === today} aria-labelledby="cal-{d.key}">
-						<header><h2 id="cal-{d.key}">{d.name}</h2><p>{d.date}</p></header>
-						{#if !d.items.length}
-							<div class="hb-deck none">{what} today.</div>
-						{:else if d.key === today}
-							<div class="hb-deck bigs">{#each d.items as i (i.key)}{@render big(i)}{/each}</div>
+				{#if back < MOST.back}<p class="earlier"><button type="button" class="hb-btn q" disabled={near.busy} onclick={() => back++}><Icon name="chevronUp" size={16} />A week earlier</button></p>{/if}
+				{#each weeks as w (w.key)}
+					<section class:empty={!w.count} aria-labelledby="cal-{w.key}">
+						<h2 id="cal-{w.key}">{w.name}</h2>
+						{#if !w.count}<p class="none">{kind === 'all' ? 'Nothing comes out.' : `No ${kind} come out.`}</p>
 						{:else}
-							<div class="hb-deck smalls">{#each d.items as i (i.key)}{@render small(i)}{/each}</div>
+							<div class="wk">
+								{#each w.days as d (d.key)}
+									<section class="dy" class:today={d.key === today} class:bare={!d.items.length} aria-label={d.name ? `${d.name}, ${d.date}` : d.short}>
+										<h3>{d.short}</h3>
+										{#each d.items as i, n (i.key)}{@render card(i, n >= COVERS)}{:else}<p>Nothing</p>{/each}
+									</section>
+								{/each}
+							</div>
 						{/if}
 					</section>
 				{/each}
@@ -262,7 +268,7 @@
 		{#if far.failed}<div class="hb-empty"><b>Angler could not read this month</b>{far.failed} <button type="button" class="hb-btn" onclick={() => void readFar()}>Try again</button></div>{/if}
 		<div class="month" aria-busy={far.busy}>
 			<div class="week names" aria-hidden="true">{#each WEEKDAYS as w (w)}<span>{w}</span>{/each}</div>
-			{#each weeks as w (ymd(w[0]))}
+			{#each rows as w (ymd(w[0]))}
 				<div class="week" class:quiet={!w.some((d) => monthDays.get(ymd(d))?.items.length)}>
 					{#each w as d (ymd(d))}
 						{@const k = ymd(d)}
@@ -294,36 +300,40 @@
 
 <style>
 	.hc { min-width: 0; padding-bottom: 64px; font-family: var(--font-ui); color: var(--text); }
-	.hb-tabs { margin-bottom: 22px; }
+	.hb-chips { margin-bottom: 20px; }
 
-	/* Days on the left, what comes out on the right, as on History. */
-	.list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px; }
-	.day { display: grid; grid-template-columns: 158px minmax(0, 1fr); gap: 10px 22px; align-items: start; }
-	.day > header { position: sticky; top: 20px; padding-top: 14px; }
-	.day h2 { margin: 0; color: var(--text); font: 500 var(--fs-3)/1.35 var(--font-ui); }
-	.day.today h2 { color: var(--accent-text); font-size: var(--fs-4); }
-	.day header p { margin: 3px 0 0; color: var(--text-muted); font: 400 var(--fs-2)/1.4 var(--font-ui); }
-	.none { color: var(--text-muted); font: 400 var(--fs-3)/1.4 var(--font-ui); }
-	.earlier { margin: -8px 0 -14px; padding-inline-start: 165px; }
+	/* A week side by side: today first, with a blue edge. */
+	.list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; }
+	.list > section > h2 { margin: 0 0 10px; color: var(--text); font: 500 var(--fs-4)/1.3 var(--font-ui); }
+	.none { margin: 0; color: var(--text-muted); font: 400 var(--fs-2)/1.4 var(--font-ui); }
+	.wk { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; }
+	.dy { display: flex; flex-direction: column; gap: 14px; min-width: 0; padding: 11px 11px 14px; border-radius: var(--r-c); background: var(--surface-1); }
+	.dy.today { box-shadow: inset 0 0 0 1.5px var(--accent); }
+	h3 { margin: 0; color: var(--text); font: 500 var(--fs-3)/1.3 var(--font-ui); }
+	.today h3 { color: var(--accent-text); }
+	.dy > p { margin: 0; color: var(--text-muted); font: 400 var(--fs-2)/1.4 var(--font-ui); }
+	.it { display: block; min-width: 0; color: inherit; text-decoration: none; border-radius: var(--r-cover); }
+	.it .c { display: block; margin-bottom: 7px; }
+	.it.slim { padding-top: 10px; border-top: 1px solid var(--line); border-radius: 0; }
+	.it.slim .c { display: none; }
+	.it b { font-size: var(--fs-2); }
+	.it:hover b { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+	.it:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+	.earlier { margin: -8px 0 -14px -15px; }
 	.end { display: grid; place-items: center; margin: 0; }
-	.hb-row .c { width: 44px; }
-	.hb-row.all { justify-content: flex-end; }
 
 	b { display: block; color: var(--text); font: 500 var(--fs-3)/1.3 var(--font-ui); overflow-wrap: anywhere; }
 	small { display: block; margin-top: 1px; color: var(--text-muted); font: 400 var(--fs-2)/1.4 var(--font-ui); }
 	.when { display: flex; align-items: center; gap: 5px; margin-top: 2px; color: var(--text-muted); font: 400 var(--fs-2)/1.4 var(--font-ui); }
-	.when.here, .when.coming { color: var(--accent-text); }
-	.when.late { color: var(--wait-text); }
+	.when.here, .when.coming { color: var(--ok-text); }
+	.when.late { color: var(--fail-text); }
 
-	.bigs { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 20px 18px; }
-	.big { min-width: 0; max-width: 170px; color: inherit; text-decoration: none; border-radius: var(--r-cover); }
-	.big b { margin-top: 10px; }
 	.smalls { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 16px 24px; }
 	.small { display: flex; align-items: center; gap: 13px; min-width: 0; color: inherit; text-decoration: none; border-radius: var(--r-cover); }
 	.small .c { width: 52px; flex: none; }
 	.small .g { min-width: 0; }
-	.big:hover b, .small:hover b { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
-	.big:focus-visible, .small:focus-visible, .cell:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+	.small:hover b { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+	.small:focus-visible, .cell:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 
 	.mhead { display: flex; align-items: center; gap: 4px; min-height: 42px; margin-bottom: 10px; }
 	.mhead .hb-ib:last-child { margin-inline-end: -11px; }
@@ -348,14 +358,17 @@
 	.old { margin: 26px 0 0; color: var(--text-muted); font: 400 var(--fs-2)/1.4 var(--font-ui); }
 	.old a { color: var(--accent-text); }
 
-	@media (max-width: 1100px) {
-		.day { grid-template-columns: minmax(0, 1fr); }
-		.day > header { position: static; display: flex; align-items: baseline; gap: 10px; padding: 0; }
-		.day header p { margin: 0; }
-		.earlier { padding: 0; margin: -10px 0 -10px -15px; }
+	/* Too narrow for seven days side by side: one day under the other, the empty ones left out. */
+	@media (max-width: 1000px) {
+		.wk { grid-template-columns: minmax(0, 1fr); }
+		.dy.bare:not(.today) { display: none; }
+		.dy { padding: 14px 16px; }
+		.it, .it.slim { display: flex; align-items: center; gap: 13px; padding: 0; border: 0; }
+		.it .c, .it.slim .c { display: block; width: 52px; flex: none; margin: 0; }
+		.it .g { min-width: 0; }
+		.it b { font-size: var(--fs-3); }
 	}
 	@media (max-width: 767px) {
-		.bigs { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px 12px; }
 		.smalls { grid-template-columns: minmax(0, 1fr); gap: 14px; }
 		.week, .month { gap: 4px; }
 		.names span { padding: 0; text-align: center; }

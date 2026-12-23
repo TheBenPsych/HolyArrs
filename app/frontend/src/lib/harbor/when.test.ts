@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { CalendarEntry, TitleView } from '#lib/core/types.ts';
-import { calDays, calItems, calTitle, calUnder, monthGrid, stillMissing, type Coming, type Usual } from './when.ts';
+import { calDays, calItems, calTitle, calUnder, calWeeks, monthGrid, stillMissing, type Coming, type Usual } from './when.ts';
 
 const now = new Date(2026, 11, 21, 18, 0); // a Monday
 const at = (d: number, h = 20) => new Date(2026, 11, d, h).toISOString();
@@ -44,6 +44,11 @@ describe('Calendar', () => {
 	it('lists today even when it is empty, and skips other empty days', () => {
 		const d = calDays(calItems([ep(1, 24), ep(2, 22)], with_()), '2026-12-21', '2027-01-04', now);
 		expect(d.map((x) => [x.name, x.date, x.items.length])).toEqual([['Today', 'Monday, Dec 21', 0], ['Tomorrow', 'Tuesday, Dec 22', 1], ['Thursday', 'December 24', 1]]);
+	});
+	it('counts weeks from today, with every day in them', () => {
+		const w = calWeeks(calItems([ep(1, 21), ep(2, 22), ep(3, 29)], with_()), 1, 3, now);
+		expect(w.map((x) => [x.name, x.count])).toEqual([['The last 7 days', 0], ['In the next 7 days', 2], ['The week after', 1], ['January 4 to 10', 0]]);
+		expect(w[1].days.map((d) => `${d.short}:${d.items.length}`)).toEqual(['Today:1', 'Tue 22:1', 'Wed 23:0', 'Thu 24:0', 'Fri 25:0', 'Sat 26:0', 'Sun 27:0']);
 	});
 	it('shows whole weeks of a month', () => {
 		expect(monthGrid(new Date(2026, 11, 1))).toHaveLength(35);
