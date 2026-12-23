@@ -213,7 +213,7 @@
 
 <div class="status" class:jobs={tab === 'jobs'} data-testid="status-page">
 	<!-- Harbor -->
-	<HarborTitle title={said.title || t('health.page.header')} sub={said.sub || 'Every app and site Harbor is linked to, and its own checks.'}>
+	<HarborTitle title={said.title || t('health.page.header')} sub={said.sub || 'Every app and site Angler is linked to, and its own checks.'}>
 		{#snippet actions()}{#if canAct && input}<button type="button" class="hb-btn" disabled={busy('all')} aria-busy={busy('all')} onclick={checkAll} data-testid="status-check-all">{t('health.page.checkAgain')}</button>{/if}{/snippet}
 	</HarborTitle>
 

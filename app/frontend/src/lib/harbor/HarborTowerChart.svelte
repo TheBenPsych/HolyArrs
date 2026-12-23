@@ -48,11 +48,11 @@
 		<button type="button" class="hb-ib" aria-label="Close" onclick={onclose}><Icon name="x" size={18} /></button>
 	</div>
 	{#if failed}
-		<p class="hb-empty">Harbor could not read {spanWord}: {failed}</p>
+		<p class="hb-empty">Angler could not read {spanWord}: {failed}</p>
 	{:else if !answer}
 		<div class="wait" aria-busy="true"></div>
 	{:else if !path.line}
-		<p class="hb-empty"><b>Nothing noted for {spanWord} yet</b>{tile === 'watching' || tile === 'space' ? 'Harbor writes this down every 5 minutes from now on.' : "Tower's readings are not shared with Harbor yet."}</p>
+		<p class="hb-empty"><b>Nothing noted for {spanWord} yet</b>{tile === 'watching' || tile === 'space' ? 'Angler writes this down every 5 minutes from now on.' : "Tower's readings are not shared with Angler yet."}</p>
 	{:else}
 		<div class="two" class:alone={!answer.notes.length}>
 			<div class="plot">
@@ -86,8 +86,8 @@
 	.two.alone { grid-template-columns: minmax(0, 1fr); }
 	.box { position: relative; }
 	svg { display: block; width: 100%; height: 180px; }
-	.ar { fill: var(--accent-soft); }
-	.ln { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; }
+	.ar { fill: var(--ok-soft); }
+	.ln { fill: none; stroke: var(--ok); stroke-width: 2; stroke-linejoin: round; }
 	.lim { stroke: var(--fail); stroke-dasharray: 5 5; stroke-width: 1.5; }
 	.limw { position: absolute; inset-inline-end: 0; margin: 0; transform: translateY(-120%); color: var(--fail-text); font: 400 var(--fs-2)/1.2 var(--font-ui); pointer-events: none; }
 	.axis { display: flex; justify-content: space-between; margin-top: 8px; color: var(--text-muted); font: 400 var(--fs-2)/1.2 var(--font-ui); }

@@ -24,7 +24,7 @@ export function changeViews(events: EventRecord[]): ChangeView[] {
 		const before = d.before && typeof d.before === 'object' ? (d.before as Record<string, unknown>) : null;
 		const newest = !!path && !seen.has(path);
 		if (path) seen.add(path);
-		return { id: e.ID, at: e.At, who: e.actor_name || 'Harbor', path, changes, before, undo: newest && !!before && e.Kind === 'settings_changed' };
+		return { id: e.ID, at: e.At, who: e.actor_name || 'Angler', path, changes, before, undo: newest && !!before && e.Kind === 'settings_changed' };
 	});
 }
 

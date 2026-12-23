@@ -55,20 +55,7 @@
 		mq.addEventListener('change', sync);
 		return () => mq.removeEventListener('change', sync);
 	});
-	// Ctrl K and / go to this page's own search box.
-	onMount(() => {
-		const key = (e: KeyboardEvent) => {
-			const typing = e.target instanceof HTMLElement && (e.target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName));
-			if (((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') || (e.key === '/' && !typing)) {
-				const box = document.getElementById('harbor-settings-find');
-				if (!box) return;
-				e.preventDefault();
-				box.focus();
-			}
-		};
-		window.addEventListener('keydown', key);
-		return () => window.removeEventListener('keydown', key);
-	});
+
 	onMount(() => {
 		if (!session.can('settings') && !session.can('users')) return;
 		api.get<EventPage>(`/events?kind=${CHANGE_KINDS}&limit=6`).then(
@@ -169,7 +156,7 @@
 	.page:focus-visible, .pg button:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 	.page b, .pg b { display: block; font: 500 var(--fs-3)/1.35 var(--font-ui); }
 	.page small, .pg small { display: block; color: var(--text-muted); font: 400 var(--fs-2)/1.4 var(--font-ui); }
-	.page small.unset { color: var(--wait-text); }
+	.page small.unset { color: var(--text-faint); }
 	.dot { display: inline-block; width: 7px; height: 7px; margin-inline-start: 8px; border-radius: var(--r-pill); background: var(--wait); vertical-align: middle; }
 	.line { font: 400 var(--fs-3)/1.4 var(--font-ui); }
 	.line time { flex: none; color: var(--text-muted); font-size: var(--fs-2); }

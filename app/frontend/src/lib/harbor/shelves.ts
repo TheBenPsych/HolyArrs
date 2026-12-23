@@ -112,10 +112,10 @@ export function titleStory(t: TitleView): TitleStory {
 		const next = sh.next_air_date ? `Next episode ${short(sh.next_air_date)}.` : '';
 		if (gb(t.size_bytes)) facts.unshift(gb(t.size_bytes));
 		if ((sh.downloading ?? 0) > 0) return { tone: 'moving', sentence: `${plural(sh.downloading ?? 0, 'episode')} coming in now. ${sh.in_library} of ${aired} aired episodes are on Glowfin.`, facts };
-		if ((sh.failed ?? 0) > 0) return { tone: 'bad', sentence: `${plural(sh.failed ?? 0, 'episode')} failed to download. Harbor will look for another copy.`, facts };
+		if ((sh.failed ?? 0) > 0) return { tone: 'bad', sentence: `${plural(sh.failed ?? 0, 'episode')} failed to download. Angler will look for another copy.`, facts };
 		if (aired <= 0) return { tone: 'quiet', sentence: `Nothing has aired yet. ${next}`.trim(), facts };
 		if (missing === 0 && sh.in_library >= aired) return { tone: 'landed', sentence: `All ${plural(aired, 'aired episode')} are on Glowfin. ${next}`.trim(), facts };
-		if (!t.keep_up_to_date) return { tone: 'quiet', sentence: `${sh.in_library} of ${aired} aired episodes are on Glowfin. Harbor is not following this show.`, facts };
+		if (!t.keep_up_to_date) return { tone: 'quiet', sentence: `${sh.in_library} of ${aired} aired episodes are on Glowfin. Angler is not following this show.`, facts };
 		return { tone: 'need', sentence: `${sh.in_library} of ${aired} aired episodes are on Glowfin, ${plural(missing, 'episode')} missing. ${next}`.trim(), facts };
 	}
 	if (t.kind === 'artist' && t.artist) {
@@ -123,11 +123,11 @@ export function titleStory(t: TitleView): TitleStory {
 		const have = `${a.in_library.toLocaleString('en-US')} of ${plural(a.tracks, 'song')} are on Glowfin`;
 		if (gb(t.size_bytes)) facts.unshift(gb(t.size_bytes));
 		if (a.next_release) facts.unshift(`next album ${short(a.next_release)}`);
-		if (!a.tracks) return { tone: 'quiet', sentence: 'Harbor is still reading their list of albums.', facts };
+		if (!a.tracks) return { tone: 'quiet', sentence: 'Angler is still reading their list of albums.', facts };
 		if ((a.downloading ?? 0) > 0) return { tone: 'moving', sentence: `${plural(a.downloading ?? 0, 'song')} coming in now. ${have}.`, facts };
 		if (a.in_library >= a.tracks) return { tone: 'landed', sentence: `All ${plural(a.tracks, 'song')} from ${plural(a.included, 'album')} are on Glowfin.`, facts };
-		if (a.in_library === 0) return { tone: t.keep_up_to_date ? 'need' : 'quiet', sentence: t.keep_up_to_date ? `No songs on Glowfin yet. Harbor is looking for ${plural(a.tracks, 'song')}.` : 'No songs on Glowfin, and Harbor is not following this artist.', facts };
-		return { tone: t.keep_up_to_date ? 'need' : 'quiet', sentence: `${have}${t.keep_up_to_date && a.missing ? `, ${a.missing.toLocaleString('en-US')} missing` : ''}.${t.keep_up_to_date ? '' : ' Harbor is not following this artist.'}`, facts };
+		if (a.in_library === 0) return { tone: t.keep_up_to_date ? 'need' : 'quiet', sentence: t.keep_up_to_date ? `No songs on Glowfin yet. Angler is looking for ${plural(a.tracks, 'song')}.` : 'No songs on Glowfin, and Angler is not following this artist.', facts };
+		return { tone: t.keep_up_to_date ? 'need' : 'quiet', sentence: `${have}${t.keep_up_to_date && a.missing ? `, ${a.missing.toLocaleString('en-US')} missing` : ''}.${t.keep_up_to_date ? '' : ' Angler is not following this artist.'}`, facts };
 	}
 	const states = t.slots.map((s) => s.state);
 	const dl = t.slots.find((s) => s.download?.active);
@@ -136,16 +136,16 @@ export function titleStory(t: TitleView): TitleStory {
 	if (size) facts.unshift(size);
 	if (res) facts.unshift(res);
 	if (dl?.download) return { tone: 'moving', sentence: `Coming in now, ${Math.floor(Math.min(1, Math.max(0, dl.download.progress)) * 100)}% done.`, facts };
-	if (states.some((s) => s === 'importing' || s === 'waiting_to_import')) return { tone: 'moving', sentence: 'Downloaded. Harbor is checking it and filing it.', facts };
-	if (states.includes('better_wanted')) return { tone: 'landed', sentence: 'On Glowfin. Harbor is watching for a better copy.', facts };
+	if (states.some((s) => s === 'importing' || s === 'waiting_to_import')) return { tone: 'moving', sentence: 'Downloaded. Angler is checking it and filing it.', facts };
+	if (states.includes('better_wanted')) return { tone: 'landed', sentence: 'On Glowfin. Angler is watching for a better copy.', facts };
 	if (states.includes('in_library')) return { tone: 'landed', sentence: 'On Glowfin.', facts };
-	if (states.includes('failed')) return { tone: 'bad', sentence: 'The download failed. Harbor will look for another copy.', facts };
+	if (states.includes('failed')) return { tone: 'bad', sentence: 'The download failed. Angler will look for another copy.', facts };
 	if (states.includes('not_out_yet')) {
 		const when = short(t.digital_date ?? t.physical_date);
 		return { tone: 'quiet', sentence: when ? `Not out to buy or stream until ${when}. It comes in by itself then.` : 'Not out yet. It comes in by itself when it is.', facts };
 	}
-	if (!t.keep_up_to_date) return { tone: 'quiet', sentence: 'Not on Glowfin, and Harbor is not looking for it.', facts };
-	return { tone: 'need', sentence: 'Not on Glowfin yet. Harbor is looking for a good copy.', facts };
+	if (!t.keep_up_to_date) return { tone: 'quiet', sentence: 'Not on Glowfin, and Angler is not looking for it.', facts };
+	return { tone: 'need', sentence: 'Not on Glowfin yet. Angler is looking for a good copy.', facts };
 }
 
 /** One Tidy suggestion: a count, what it means, and where to go to sort it out. */
@@ -200,11 +200,11 @@ export function tidyItems(i: TidyInput): TidyItem[] {
 	const gapMovies = i.titles.filter((t) => t.kind === 'movie' && hasGap(t)).length;
 	const posters = i.titles.filter(noPoster).length;
 	const lowq = lowQuality(i.titles).length;
-	if (betterMovies) out.push({ key: 'better-movies', count: betterMovies, unit: betterMovies === 1 ? 'movie' : 'movies', what: 'Waiting for a better copy', why: 'Files below your quality rule, like an old 720p where a good 1080p is out. Harbor upgrades them as copies appear.', action: 'See them', href: '/library?kind=movie&show=better' });
+	if (betterMovies) out.push({ key: 'better-movies', count: betterMovies, unit: betterMovies === 1 ? 'movie' : 'movies', what: 'Waiting for a better copy', why: 'Files below your quality rule, like an old 720p where a good 1080p is out. Angler upgrades them as copies appear.', action: 'See them', href: '/library?kind=movie&show=better' });
 	if (betterShows) out.push({ key: 'better-shows', count: betterShows, unit: betterShows === 1 ? 'show' : 'shows', what: 'Episodes waiting for a better copy', why: 'Some episodes are below the show’s quality rule.', action: 'See them', href: '/library?kind=show&show=better' });
 	if (gapShows) out.push({ key: 'gap-shows', count: gapShows, unit: gapShows === 1 ? 'show' : 'shows', what: 'Episodes missing', why: 'Aired episodes of shows you follow that are not on Glowfin yet.', action: 'See them', href: '/library?kind=show&show=missing' });
 	if (gapMovies) out.push({ key: 'gap-movies', count: gapMovies, unit: gapMovies === 1 ? 'movie' : 'movies', what: 'Asked for but not here yet', why: 'Movies on the shelf with no file yet.', action: 'See them', href: '/library?kind=movie&show=missing' });
-	if (lowq) out.push({ key: 'low-quality', count: lowq, unit: lowq === 1 ? 'movie' : 'movies', what: 'Only in DVD quality or worse', why: 'Best-loved first. Harbor can look for a better copy, up to 1080p.', action: 'See the list', href: '#low-quality' });
+	if (lowq) out.push({ key: 'low-quality', count: lowq, unit: lowq === 1 ? 'movie' : 'movies', what: 'Only in DVD quality or worse', why: 'Best-loved first. Angler can look for a better copy, up to 1080p.', action: 'See the list', href: '#low-quality' });
 	if (posters) out.push({ key: 'posters', count: posters, unit: posters === 1 ? 'title' : 'titles', what: 'Missing poster', why: 'Open one and pick its match again, or refresh its details.', action: 'Fix one at a time', href: '#posters' });
 	if (i.missingSubs) out.push({ key: 'subs', count: i.missingSubs, unit: i.missingSubs === 1 ? 'file' : 'files', what: 'Missing subtitles', why: 'Files without the subtitle languages you asked for.', action: 'Find subtitles', href: '/library/missing-subtitles' });
 	if (i.binned) out.push({ key: 'bin', count: i.binned, unit: i.binned === 1 ? 'file' : 'files', what: 'Waiting in the bin', why: 'Removed files are kept for a while so you can undo.', action: 'Look or undo', href: '/library/deleted' });

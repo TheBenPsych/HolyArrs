@@ -42,6 +42,7 @@ var screenOwners = map[string]Owner{
 	"/books":                         Core,  // Harbor
 	"/books/[id]":                    Core,  // Harbor
 	"/board":                         Core,  // Harbor
+	"/places":                        Core,  // Harbor: All pages
 	"/discover":                      Media, // Harbor
 	"/following":                     Media, // Harbor
 	"/library/manga":                 Core,  // Harbor

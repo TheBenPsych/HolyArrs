@@ -146,7 +146,7 @@ func (s *Service) Routes(m *http.ServeMux) {
 func (s *Service) engineRoutes(m *http.ServeMux) {
 	off := func(w http.ResponseWriter) bool {
 		if s == nil || s.Engine == "" {
-			writeJSON2(w, http.StatusServiceUnavailable, map[string]string{"error": "The manga engine is not connected to Harbor yet."})
+			writeJSON2(w, http.StatusServiceUnavailable, map[string]string{"error": "The manga engine is not connected to Angler yet."})
 			return true
 		}
 		return false
@@ -205,7 +205,7 @@ func (s *Service) engineRoutes(m *http.ServeMux) {
 		defer cancel()
 		res, ok := s.Check(ctx, in.Title)
 		if !ok {
-			writeJSON2(w, http.StatusNotFound, map[string]string{"error": "Harbor is not keeping up with that title."})
+			writeJSON2(w, http.StatusNotFound, map[string]string{"error": "Angler is not keeping up with that title."})
 			return
 		}
 		writeJSON2(w, http.StatusOK, res)
@@ -221,7 +221,7 @@ func (s *Service) engineRoutes(m *http.ServeMux) {
 			return
 		}
 		if !ok {
-			writeJSON2(w, http.StatusNotFound, map[string]string{"error": "Harbor is not keeping up with that title."})
+			writeJSON2(w, http.StatusNotFound, map[string]string{"error": "Angler is not keeping up with that title."})
 			return
 		}
 		writeView(w, s.view())
@@ -243,7 +243,7 @@ func (s *Service) engineRoutes(m *http.ServeMux) {
 		}
 		var in SiteRules
 		if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<20)).Decode(&in); err != nil {
-			writeJSON2(w, http.StatusBadRequest, map[string]string{"error": "Harbor could not read those rules."})
+			writeJSON2(w, http.StatusBadRequest, map[string]string{"error": "Angler could not read those rules."})
 			return
 		}
 		s.fmu.Lock()

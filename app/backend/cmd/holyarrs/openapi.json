@@ -19297,7 +19297,7 @@
             "description": "This account may not do this."
           }
         },
-        "summary": "What Harbor files from the drop folders",
+        "summary": "What Angler files from the drop folders",
         "x-holyarrs-part": "core",
         "x-holyarrs-permission": "manage_library",
         "x-holyarrs-scope": "admin"
@@ -19421,7 +19421,7 @@
             "description": "This account may not do this."
           }
         },
-        "summary": "Take back an album Harbor asked for by itself",
+        "summary": "Take back an album Angler asked for by itself",
         "x-holyarrs-part": "core",
         "x-holyarrs-permission": "settings",
         "x-holyarrs-scope": "admin"
@@ -19537,7 +19537,7 @@
             "description": "This account may not do this."
           }
         },
-        "summary": "Problems Harbor sees on Tower",
+        "summary": "Problems Angler sees on Tower",
         "x-holyarrs-part": "core",
         "x-holyarrs-permission": "manage_library",
         "x-holyarrs-scope": "admin"
@@ -19591,7 +19591,7 @@
             "description": "This account may not do this."
           }
         },
-        "summary": "How each old app's address answers, and which apps Harbor stands in for",
+        "summary": "How each old app's address answers, and which apps Angler stands in for",
         "x-holyarrs-part": "core",
         "x-holyarrs-permission": "owner",
         "x-holyarrs-scope": "admin"
@@ -19893,7 +19893,7 @@
             "description": "This account may not do this."
           }
         },
-        "summary": "How Harbor's picks compare with the old apps'",
+        "summary": "How Angler's picks compare with the old apps'",
         "x-holyarrs-part": "core",
         "x-holyarrs-permission": "owner",
         "x-holyarrs-scope": "admin"
@@ -19912,7 +19912,7 @@
             "description": "This account may not do this."
           }
         },
-        "summary": "Compare Harbor's picks with the old apps' newest downloads now",
+        "summary": "Compare Angler's picks with the old apps' newest downloads now",
         "x-holyarrs-part": "core",
         "x-holyarrs-permission": "owner",
         "x-holyarrs-scope": "admin"
@@ -20273,7 +20273,7 @@
             "description": "This account may not do this."
           }
         },
-        "summary": "Which old apps have moved to Harbor, and what is left to check",
+        "summary": "Which old apps have moved to Angler, and what is left to check",
         "x-holyarrs-part": "core",
         "x-holyarrs-permission": "owner",
         "x-holyarrs-scope": "admin"
@@ -20331,7 +20331,7 @@
             "description": "This account may not do this."
           }
         },
-        "summary": "Move an old app to Harbor",
+        "summary": "Move an old app to Angler",
         "x-holyarrs-part": "core",
         "x-holyarrs-permission": "owner",
         "x-holyarrs-scope": "admin"
@@ -20347,7 +20347,7 @@
             "description": "This account may not do this."
           }
         },
-        "summary": "How ready Harbor is to take over",
+        "summary": "How ready Angler is to take over",
         "x-holyarrs-part": "core",
         "x-holyarrs-permission": "manage_library",
         "x-holyarrs-scope": "admin"
@@ -20366,7 +20366,7 @@
             "description": "This account may not do this."
           }
         },
-        "summary": "Check again how ready Harbor is",
+        "summary": "Check again how ready Angler is",
         "x-holyarrs-part": "core",
         "x-holyarrs-permission": "settings",
         "x-holyarrs-scope": "admin"

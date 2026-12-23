@@ -105,12 +105,12 @@ func (s *Service) cleanupChecks(ctx context.Context) []SwitchCheck {
 	out := []SwitchCheck{}
 	for _, app := range []string{"radarr", "sonarr"} {
 		_, done := st.Apps[app]
-		out = append(out, SwitchCheck{Name: appName(app) + " moved to Harbor", OK: done, Must: true,
-			Line: map[bool]string{true: "Harbor sends its downloads now, so Harbor clears its own stuck ones.", false: "Cleanuparr still clears " + appName(app) + "'s stuck downloads until it moves."}[done]})
+		out = append(out, SwitchCheck{Name: appName(app) + " moved to Angler", OK: done, Must: true,
+			Line: map[bool]string{true: "Angler sends its downloads now, so Angler clears its own stuck ones.", false: "Cleanuparr still clears " + appName(app) + "'s stuck downloads until it moves."}[done]})
 	}
 	v, _ := database.Setting(ctx, s.Store.Read(), "links", downloads.SettingDeadMetadata)
 	n, _ := strconv.ParseFloat(v, 64)
-	out = append(out, SwitchCheck{Name: "Harbor's stuck-download rules", OK: true,
-		Line: map[bool]string{true: "The stall rule and the dead-or-crawling rule are on.", false: "The stall rule is on. The faster rule for dead or crawling torrents (30 minutes stuck, or under 20 KB/s for 6 hours) comes on as soon as Harbor sends downloads itself."}[n > 0]})
+	out = append(out, SwitchCheck{Name: "Angler's stuck-download rules", OK: true,
+		Line: map[bool]string{true: "The stall rule and the dead-or-crawling rule are on.", false: "The stall rule is on. The faster rule for dead or crawling torrents (30 minutes stuck, or under 20 KB/s for 6 hours) comes on as soon as Angler sends downloads itself."}[n > 0]})
 	return out
 }

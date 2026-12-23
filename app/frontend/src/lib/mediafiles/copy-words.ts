@@ -36,12 +36,12 @@ export function copyTone(r: Pick<ReleaseView, 'outcome' | 'passed' | 'state'>): 
 
 /** copyWhy is the one plain line under a copy. */
 export function copyWhy(r: Pick<ReleaseView, 'outcome' | 'passed' | 'state' | 'reasons'>): string {
-	if (r.state === 'turned_down') return 'You turned this one down, so Harbor never picks it.';
+	if (r.state === 'turned_down') return 'You turned this one down, so Angler never picks it.';
 	const keys = keyReasons(r.reasons);
 	const fail = keys.find((x) => x.effect === 'fail');
 	const tone = copyTone(r);
 	if (tone === 'no') return fail ? sentence(fail.text) : 'Your quality rule skips this one.';
-	if (tone === 'best') return 'Matches your rule. Harbor would pick this one.';
+	if (tone === 'best') return 'Matches your rule. Angler would pick this one.';
 	const hold = keys.find((x) => x.effect === 'hold');
 	if (hold) return sentence(hold.text);
 	const warn = keys.find((x) => x.effect === 'warn');

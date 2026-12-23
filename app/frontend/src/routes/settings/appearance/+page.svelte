@@ -140,7 +140,7 @@
 <PageHeader title={t('settings.appearance.title')} />
 
 <!-- Harbor -->
-<SettingsCard id="harbor-look" title="Harbor's look" description="Saved in this browser."><HarborLooks /></SettingsCard>
+<SettingsCard id="harbor-look" title="Angler's look" description="Saved in this browser."><HarborLooks /></SettingsCard>
 
 <SettingsCard id="theme-card" title={t('accounts.theme.themesTitle')} description={t('accounts.theme.themesDesc')} icon="appearance">
 	<div id="theme" tabindex="-1"><ThemePicker /></div>

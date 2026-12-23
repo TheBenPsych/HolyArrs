@@ -23,7 +23,7 @@ import (
 )
 
 // ArrivalMark ends every reason this check gives, so Home can find them.
-const ArrivalMark = "Harbor is finding another copy."
+const ArrivalMark = "Angler is finding another copy."
 
 // Way off: under 55% of the runtime it should have, or over twice as long.
 const (

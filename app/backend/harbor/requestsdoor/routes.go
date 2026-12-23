@@ -113,14 +113,14 @@ func (d *Door) route(q *req) {
 		}
 		writeJSON(q.w, 200, []any{})
 	default:
-		fail(q, http.StatusNotFound, "Harbor's Requests door doesn't know "+m+" "+p)
+		fail(q, http.StatusNotFound, "Angler's Requests door doesn't know "+m+" "+p)
 	}
 }
 
 // tmdb reads TMDB as camel-cased JSON, answering 404/502 itself on failure.
 func (d *Door) tmdb(q *req, path string, v url.Values) (map[string]any, map[string]any, bool) {
 	if d.TMDB == nil {
-		fail(q, http.StatusServiceUnavailable, "Harbor can't look titles up right now")
+		fail(q, http.StatusServiceUnavailable, "Angler can't look titles up right now")
 		return nil, nil, false
 	}
 	if v == nil {
@@ -134,7 +134,7 @@ func (d *Door) tmdb(q *req, path string, v url.Values) (map[string]any, map[stri
 		if errors.Is(err, metadata.ErrNotFound) {
 			fail(q, http.StatusNotFound, "Not found")
 		} else {
-			fail(q, http.StatusBadGateway, "Harbor couldn't reach TMDB: "+err.Error())
+			fail(q, http.StatusBadGateway, "Angler couldn't reach TMDB: "+err.Error())
 		}
 		return nil, nil, false
 	}
@@ -202,7 +202,7 @@ func (d *Door) search(q *req) {
 	// (and the plugin between) kept the empty answer and showed no results
 	// for a real show ("the voice", 2026-12-14).
 	if !answered {
-		msg := "Harbor couldn't reach TMDB"
+		msg := "Angler couldn't reach TMDB"
 		if lastErr != nil {
 			msg += ": " + lastErr.Error()
 		}

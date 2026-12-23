@@ -374,7 +374,7 @@ func buildShrink(d shrinkDirs, now time.Time) shrinkView {
 	v := shrinkView{Tone: toneIdle, Tiles: []ShrinkTile{}, Things: []ShrinkThing{}, Files: []ShrinkFile{}, Nights: []ShrinkNight{}, Notes: []string{}, AskedFixes: []string{}}
 	var setup shrinkSetup
 	if !readJSONFile(filepath.Join(d.app, "benflix-setup.json"), &setup) {
-		v.Why = "Harbor can't see the shrinker yet. Run Harbor's install command again on Tower, so Harbor gets Tdarr's folder."
+		v.Why = "Angler can't see the shrinker yet. Run Angler's install command again on Tower, so Angler gets Tdarr's folder."
 		v.Headline = "Not linked to the shrinker yet"
 		v.Line = v.Why
 		return v
@@ -731,13 +731,13 @@ var shrinkMu sync.Mutex
 func writeHarborFile(d shrinkDirs, name, body string, appendTo bool) error {
 	dir := filepath.Join(d.app, "harbor")
 	if _, err := os.Stat(dir); err != nil {
-		return errors.New("Tower's helper hasn't made Harbor's folder yet. Run the shrinker's setup command again on Tower.")
+		return errors.New("Tower's helper hasn't made Angler's folder yet. Run the shrinker's setup command again on Tower.")
 	}
 	path := filepath.Join(dir, name)
 	if appendTo {
 		f, err := os.OpenFile(path, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o664)
 		if err != nil {
-			return errors.New("Harbor can't write to Tdarr's folder.")
+			return errors.New("Angler can't write to Tdarr's folder.")
 		}
 		defer f.Close()
 		_, err = f.WriteString(body)
@@ -745,7 +745,7 @@ func writeHarborFile(d shrinkDirs, name, body string, appendTo bool) error {
 	}
 	tmp := path + ".tmp"
 	if err := os.WriteFile(tmp, []byte(body), 0o664); err != nil {
-		return errors.New("Harbor can't write to Tdarr's folder.")
+		return errors.New("Angler can't write to Tdarr's folder.")
 	}
 	return os.Rename(tmp, path)
 }

@@ -12,7 +12,7 @@ describe('issues', () => {
 	});
 	it('writes a fix list of open issues only', () => {
 		const t = fixList({ issues: [{ ...base, lines: ['Log line: boom'] }, { ...base, state: 'fixed' }], open: 1, version: '1.2', at: '' }, new Date(2026, 11, 17, 16, 32));
-		expect(t).toContain('Harbor 1.2');
+		expect(t).toContain('Angler 1.2');
 		expect(t).toContain('1. T: 180 times today.');
 		expect(t).toContain('Log line: boom');
 		expect(t.match(/^\d\./gm)?.length).toBe(1);

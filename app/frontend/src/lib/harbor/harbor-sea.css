@@ -1,11 +1,10 @@
-/* Harbor Calm, the tide look (redesign 4, batch 1, picked by Ben 2026-12-21):
-   deep harbor green-black at night, pale sea mist by day, and only three
-   signal colours: water (on its way, or fine), lamp (needs you) and flare
-   (something is wrong). Covers bring every other colour. Few boxes and lines.
-   No glows, no glass, no gradients. Lexend for everything (Glowfin's font).
-   Loaded last in app.css, with HolyArrs's own variable names, so every page
-   picks it up without its own file changing. Dark is the default: only a
-   person who picks Light in their account menu gets the light paper. */
+/* Angler's look, "Blue and sage" (picked by Ben): soft neutral grays, and only
+   three signal colours. Blue is what you press and where you are; sage is what
+   moves or is fine by itself; coral is something that needs a look. Covers
+   bring every other colour. No glows, no glass, no gradients. Lexend for
+   everything (Glowfin's font). Loaded last in app.css, with HolyArrs's own
+   variable names, so every page picks it up without its own file changing.
+   Dark is the default: only a person who picks Light gets the light pages. */
 @import '@fontsource-variable/lexend/wght.css';
 
 :root {
@@ -33,19 +32,19 @@
 	--fs-4: 20px; /* card and section titles */
 	--fs-5: 24px; /* big numbers */
 	--fs-6: clamp(26px, 2.5vw, 34px); /* page names */
-	--r-s: 6px;   /* small: badges, tiny buttons, tiny covers */
-	--r-cover: 9px; /* covers */
-	--r-b: 11px;  /* buttons, fields, menu rows */
-	--r-c: 18px;  /* cards, panels, drawers */
+	--r-s: 5px;   /* small: badges, tiny buttons, tiny covers */
+	--r-cover: 6px; /* covers */
+	--r-b: 8px;   /* buttons, fields, menu rows */
+	--r-c: 10px;  /* cards, panels, drawers */
 	--r-pill: 999px; /* chips and dots only */
 	--speed-out: 120ms; --speed-in: 180ms; --speed-slow: 260ms;
 
 	/* Calm shapes: plain rounded corners, no pills. */
 	--r-btn: var(--r-b); --r-card: var(--r-c); --r-panel: var(--r-c); --r-modal: var(--r-c);
 
-	/* The grouped side menu (lib/harbor/HarborSideMenu.svelte); no top bar. */
-	--sidebar-expanded: 232px;
-	--sidebar-collapsed: 72px;
+	/* The slim bar (96) and the second menu beside it (232), lib/harbor/HarborSideMenu.svelte; no top bar. */
+	--sidebar-expanded: 328px;
+	--sidebar-collapsed: 96px;
 	--topbar: 0px;
 
 	/* Places and kinds have no colour of their own any more: the covers bring the
@@ -74,9 +73,14 @@
 	--harbor-amber: var(--wait);
 	--harbor-red: var(--fail);
 	--harbor-grad: var(--accent-fill);
+	/* The same signals where they sit on a cover, and as HolyArrs's filled marks. */
+	--ok-on-art: #8fcaa8; --info-on-art: #79aef8; --wait-on-art: #f08a80; --fail-on-art: #f08a80;
+	--mark-have: #2f7a55; --mark-dl: #2563b8; --mark-ask: #f08a80; --mark-no: #b3261e;
+	--warn-text: var(--wait-text);
 
-	/* Quiet fills behind the lamp and the flare. */
+	/* Quiet fills behind what needs a look. */
 	--wait-soft: color-mix(in srgb, var(--wait) 14%, var(--surface-1));
+	--ok-soft: color-mix(in srgb, var(--ok) 24%, var(--surface-1));
 	--fail-soft: color-mix(in srgb, var(--fail) 16%, var(--surface-1));
 	/* A cover that is not here yet: grey and dark (HarborTide fills it with colour). */
 	--tide-dim: grayscale(0.85) brightness(0.42);
@@ -90,75 +94,77 @@
 /* Dark (the default, and "System"). */
 :root, :root[data-theme='dark'], [data-theme='dark'] {
 	color-scheme: dark;
-	--bg: #141c20;
-	--sidebar-bg: #141c20;
-	--sidebar-solid: #141c20;
-	--surface-1: #1c262b;
-	--surface-2: #2a373e;
-	--surface-3: #33424a;
-	--line: #2e3c43;
-	--line-strong: #40525a;
-	--text: #eff4f2;
-	--text-muted: #b4c1c0;
-	--text-faint: #92a1a0;
-	--accent: #7fd0c4;
-	--accent-soft: #1f4c4b;
-	--accent-text: #8fdacf;
-	--accent-fill: #dcefe9;
-	--accent-fill-hover: #f2fbf8;
-	--accent-ink: #10231f;
-	--on-signal: #10231f; /* words on a solid signal colour */
-	--ok: #7fd0c4; --wait: #f4bf6c; --fail: #f59483; --info: #7fd0c4;
-	--ok-text: #8fdacf; --wait-text: #f4bf6c; --fail-text: #f59483; --info-text: #8fdacf;
-	--ok-fill: #7fd0c4;
-	--ok-fill-hover: #9ce0d5;
-	--scrim: rgb(6 12 14 / 60%);
-	--seg-thumb: #40525a;
-	--harbor-glass: #2a373e;
-	--harbor-glass-2: #33424a;
-	--harbor-edge: #2e3c43;
-	--harbor-chip-on: #eff4f2;
-	--harbor-chip-on-text: #141c20;
+	--bg: #1a1c1f;
+	--sidebar-bg: #141618;
+	--sidebar-solid: #141618;
+	--surface-1: #25282c;
+	--surface-2: #363a40;
+	--surface-3: #43484f;
+	--line: #3d4148;
+	--line-soft: #2c2f34;
+	--line-strong: #5a606a;
+	--text: #f3f4f5;
+	--text-muted: #b4b9c1;
+	--text-faint: #9aa0a9;
+	--accent: #79aef8;
+	--accent-soft: #263a55;
+	--accent-text: #93bdf9;
+	--accent-fill: #79aef8;
+	--accent-fill-hover: #97c0fa;
+	--accent-ink: #0a1c36;
+	--on-signal: #0c2417; /* words on a solid signal colour */
+	--ok: #8fcaa8; --wait: #f08a80; --fail: #f08a80; --info: #79aef8;
+	--ok-text: #8fcaa8; --wait-text: #f3a097; --fail-text: #f3a097; --info-text: #93bdf9;
+	--ok-fill: #8fcaa8;
+	--ok-fill-hover: #a7d6bb;
+	--scrim: rgb(8 9 11 / 60%);
+	--seg-thumb: #5a606a;
+	--harbor-glass: #363a40;
+	--harbor-glass-2: #43484f;
+	--harbor-edge: #3d4148;
+	--harbor-chip-on: #f3f4f5;
+	--harbor-chip-on-text: #1a1c1f;
 	--shadow-card: 0 1px 2px rgb(0 0 0 / 30%);
 	--shadow-lift: 0 8px 24px rgb(0 0 0 / 40%);
-	--text-on-red: #10231f;
+	--text-on-red: #0a1c36;
 }
 
 /* Light, only when picked. */
 :root[data-theme='light'], [data-theme='light'] {
 	color-scheme: light;
-	--bg: #e4ebe9;
-	--sidebar-bg: #e4ebe9;
-	--sidebar-solid: #e4ebe9;
-	--surface-1: #fbfdfc;
-	--surface-2: #edf3f1;
-	--surface-3: #dde7e4;
-	--line: #cfdbd8;
-	--line-strong: #b0c1bd;
-	--text: #132220;
-	--text-muted: #4a5c59;
-	--text-faint: #586a67;
-	--accent: #17736b;
-	--accent-soft: #c5e4de;
-	--accent-text: #14665f;
-	--accent-fill: #17423d;
-	--accent-fill-hover: #205a53;
+	--bg: #f1f2f4;
+	--sidebar-bg: #e6e8eb;
+	--sidebar-solid: #e6e8eb;
+	--surface-1: #ffffff;
+	--surface-2: #e1e4e8;
+	--surface-3: #d3d7dc;
+	--line: #c9cdd3;
+	--line-soft: #dadde1;
+	--line-strong: #a4aab3;
+	--text: #1b1e22;
+	--text-muted: #565c65;
+	--text-faint: #626871;
+	--accent: #2160b8;
+	--accent-soft: #d5e3f6;
+	--accent-text: #1d56a6;
+	--accent-fill: #2160b8;
+	--accent-fill-hover: #1a4f99;
 	--accent-ink: #ffffff;
 	--on-signal: #ffffff;
-	--ok: #17736b; --wait: #8a5200; --fail: #b23a26; --info: #17736b;
-	--ok-text: #14665f; --wait-text: #7d4a00; --fail-text: #a33320; --info-text: #14665f;
-	--ok-fill: #17736b;
-	--ok-fill-hover: #14665f;
-	--seg-thumb: #fbfdfc;
-	--harbor-glass: #fbfdfc;
-	--harbor-glass-2: #edf3f1;
-	--harbor-edge: #cfdbd8;
-	--harbor-chip-on: #132220;
-	--harbor-chip-on-text: #fbfdfc;
+	--ok: #2c7350; --wait: #b3362a; --fail: #b3362a; --info: #2160b8;
+	--ok-text: #276848; --wait-text: #a33025; --fail-text: #a33025; --info-text: #1d56a6;
+	--ok-fill: #2c7350;
+	--ok-fill-hover: #235d41;
+	--seg-thumb: #ffffff;
+	--harbor-glass: #ffffff;
+	--harbor-glass-2: #e1e4e8;
+	--harbor-edge: #c9cdd3;
+	--harbor-chip-on: #1b1e22;
+	--harbor-chip-on-text: #ffffff;
 	--shadow-card: 0 1px 2px rgb(12 20 32 / 6%);
 	--shadow-lift: 0 8px 24px rgb(12 20 32 / 12%);
 	--text-on-red: #ffffff;
-	--scrim: rgb(19 34 32 / 40%);
+	--scrim: rgb(27 30 34 / 40%);
 	--tide-dim: grayscale(0.8) opacity(0.34);
 }
 

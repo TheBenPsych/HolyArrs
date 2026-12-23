@@ -1,12 +1,12 @@
 // Harbor's one search (build list part 3, Ben's Yes "one search for
-// everything"): the glass panel that opens from the search pill in the top
-// menu or from Ctrl K anywhere. Search and Settings keep HolyArrs's own
-// field, because their pages are built around it.
+// everything"): the panel that opens from the box on top of every page
+// or from Ctrl K anywhere. Search keeps HolyArrs's own field, because the page
+// is built around it.
 
 export const harborSearch = $state({ open: false, term: '' });
 
 /** Pages that keep their own search field. */
-export const ownField = (path: string): boolean => path === '/search' || path.startsWith('/search/') || path === '/settings' || path.startsWith('/settings/');
+export const ownField = (path: string): boolean => path === '/search' || path.startsWith('/search/');
 
 export function openSearch(term = '') {
 	if (!harborSearch.open) harborSearch.term = term;

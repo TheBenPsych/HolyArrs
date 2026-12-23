@@ -11,7 +11,7 @@
 	import Icon from '#lib/ui/Icon.svelte';
 	import HarborTide from './HarborTide.svelte';
 	import { pageHead } from './page-head.svelte.ts';
-	import type { RowId } from './sidemenu.ts';
+	import type { RowId } from './places.ts';
 
 	let {
 		name,
@@ -63,7 +63,7 @@
 		onbroken?: () => void;
 	} = $props();
 
-	// The side menu lights the row this page belongs to, and the thin bar on top leaves the way back to this page.
+	// The menu lights the page this one belongs to, and the thin bar on top leaves the way back to this page.
 	$effect(() => {
 		const r = row;
 		untrack(() => (pageHead.own = r));

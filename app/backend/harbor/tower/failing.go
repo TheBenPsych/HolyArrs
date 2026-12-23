@@ -102,7 +102,7 @@ func (s *Service) failingNow(r *http.Request) []FailingDisk {
 			// the last night it was there (fixer 15).
 			if m := s.readDriveMap(); len(m.Disks[v.Name]) > 0 {
 				folders, listed = m.Disks[v.Name], true
-				d.Note = strings.TrimSpace(d.Note + " What was on it comes from Harbor's nightly note of " + m.Day + ".")
+				d.Note = strings.TrimSpace(d.Note + " What was on it comes from Angler's nightly note of " + m.Day + ".")
 			}
 		}
 		d.Listed, d.Folders = listed, len(folders)
@@ -150,7 +150,7 @@ func (s *Service) copyDisk(w http.ResponseWriter, r *http.Request) {
 	}
 	tf, ok := readTowerFile(s.HealthDir)
 	if !ok {
-		webserver.Fail(w, http.StatusServiceUnavailable, "Harbor can't see Tower's drives yet. Run Glowfin's setup command on Tower once, then try again.")
+		webserver.Fail(w, http.StatusServiceUnavailable, "Angler can't see Tower's drives yet. Run Glowfin's setup command on Tower once, then try again.")
 		return
 	}
 	found := false
@@ -163,7 +163,7 @@ func (s *Service) copyDisk(w http.ResponseWriter, r *http.Request) {
 	}
 	dir := s.askFolder()
 	if dir == "" || os.MkdirAll(dir, 0o755) != nil {
-		webserver.Fail(w, http.StatusInternalServerError, "Harbor could not write the ask for Tower.")
+		webserver.Fail(w, http.StatusInternalServerError, "Angler could not write the ask for Tower.")
 		return
 	}
 	who, _ := webserver.From(r.Context())
@@ -181,7 +181,7 @@ func (s *Service) failingAlerts(tf *towerFile) []Alert {
 	var out []Alert
 	on := readOnDisks(s.HealthDir)
 	for _, v := range failingDisks(tf.Drives) {
-		text := "Copy what is on it to another disk now. If it dies, Harbor can get it all again."
+		text := "Copy what is on it to another disk now. If it dies, Angler can get it all again."
 		if n := len(on[v.Name]); n > 0 {
 			text = fmt.Sprintf("%d %s on it. %s", n, plural(n, "folder is", "folders are"), text)
 		}

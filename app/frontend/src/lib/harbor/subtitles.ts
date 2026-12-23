@@ -180,7 +180,7 @@ export function sourceWords(f: TabFile, now = Date.now()): string {
 	if (mine.length) {
 		const s = mine[0];
 		const sync = syncWords(s.sync);
-		parts.push([s.site ? `From ${s.site}` : 'Added by Harbor', sync].filter(Boolean).join(', '));
+		parts.push([s.site ? `From ${s.site}` : 'Added by Angler', sync].filter(Boolean).join(', '));
 	} else if (f.subtitles.some((s) => s.place === 'built_in')) parts.push('Inside the video');
 	else if (f.subtitles.length) parts.push('Next to the video');
 	if (f.missing.length) {
@@ -313,13 +313,13 @@ export function subtitleNeeds(s: Stats | null): { key: string; title: string; te
 		out.push({
 			key: 'subs-today',
 			title: s.arrived_today === 1 ? 'Something that came in today has no subtitles yet' : `${s.arrived_today} things that came in today have no subtitles yet`,
-			text: s.watch_only ? 'Harbor is only watching for now; Bazarr is still getting them' : `Harbor keeps looking every ${s.look_hours} hours, or pick some yourself`
+			text: s.watch_only ? 'Angler is only watching for now; Bazarr is still getting them' : `Angler keeps looking every ${s.look_hours} hours, or pick some yourself`
 		});
 	if (s.reported > 0)
 		out.push({
 			key: 'subs-reported',
 			title: s.reported === 1 ? 'Someone said subtitles are wrong in Glowfin' : `${s.reported} subtitle problems were reported in Glowfin`,
-			text: 'Out of step or wrong words; see what Harbor did about it'
+			text: 'Out of step or wrong words; see what Angler did about it'
 		});
 	return out;
 }

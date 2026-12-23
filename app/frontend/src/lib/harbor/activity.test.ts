@@ -56,7 +56,7 @@ describe('harbor activity', () => {
 describe('downloads another app started', () => {
 	const row = (o: Partial<DownloadRow>) => ({ id: -1, name: 'x', title: 'Arcane', phase: 'downloading', state: 'downloading', progress: 0.4, size: 100, speed: 5, version: '', can_act: true, updated_at: '', ...o }) as DownloadRow;
 	it('says which app it was', () => {
-		expect(startedBy(row({}))).toBe('Harbor');
+		expect(startedBy(row({}))).toBe('Angler');
 		expect(startedBy(row({ outside: true, category: 'tv-sonarr' }))).toBe('Sonarr');
 		expect(startedBy(row({ outside: true, tags: ['radarr'] }))).toBe('Radarr');
 		expect(startedBy(row({ outside: true }))).toBe('another app');
@@ -68,7 +68,7 @@ describe('downloads another app started', () => {
 			row({ id: 5 })
 		];
 		const { coming } = flowItems(rows, new Set(), new Map());
-		expect(coming.map((f) => [f.key, f.by])).toEqual([['c3-aa', 'Sonarr'], ['r5', 'Harbor']]);
+		expect(coming.map((f) => [f.key, f.by])).toEqual([['c3-aa', 'Sonarr'], ['r5', 'Angler']]);
 		expect(coming[0].outside).toEqual({ downloader: 3, hash: 'aa' });
 	});
 });

@@ -75,31 +75,31 @@ func movedLine(app string) string {
 	name := container(app)
 	switch state := containerState(name); {
 	case name != "" && state == "running":
-		return "Harbor does this now, but " + appName(app) + " is running, so Harbor is stopping it. That takes a few minutes. If it comes back each time Tower restarts, turn off Autostart for it on Unraid's Docker page."
+		return "Angler does this now, but " + appName(app) + " is running, so Angler is stopping it. That takes a few minutes. If it comes back each time Tower restarts, turn off Autostart for it on Unraid's Docker page."
 	case name == "" || state == "":
-		return "Harbor does this now. Harbor can't see " + appName(app) + " on Tower right now, so it can't say whether it is stopped."
+		return "Angler does this now. Angler can't see " + appName(app) + " on Tower right now, so it can't say whether it is stopped."
 	}
-	return "Harbor does this now. " + appName(app) + " is stopped, not deleted: Put it back starts it again."
+	return "Angler does this now. " + appName(app) + " is stopped, not deleted: Put it back starts it again."
 }
 
 // everythingIn is the check that every title of the old app is in Harbor.
 func everythingIn(app string, list []map[string]any, listErr error, missing []string, haveErr error) SwitchCheck {
-	c := SwitchCheck{Name: "Everything from " + appName(app) + " is in Harbor", Must: true, Link: "/settings/move"}
+	c := SwitchCheck{Name: "Everything from " + appName(app) + " is in Angler", Must: true, Link: "/settings/move"}
 	switch {
 	case listErr != nil:
-		c.Line = appName(app) + " didn't answer, so Harbor can't tell yet. Check that it is running, then open this page again."
+		c.Line = appName(app) + " didn't answer, so Angler can't tell yet. Check that it is running, then open this page again."
 	case haveErr != nil:
-		c.Line = "Harbor couldn't read its own list just now. Open this page again in a minute."
+		c.Line = "Angler couldn't read its own list just now. Open this page again in a minute."
 	case len(missing) > 0:
 		show, more := missing, ""
 		if len(show) > 8 {
 			show, more = show[:8], fmt.Sprintf(" and %d more", len(missing)-8)
 		}
-		c.Line = fmt.Sprintf("%s in %s but not in Harbor yet: %s%s. On Settings › Import from other apps, press Edit on %s to read it again, then go to Choose and Import to bring them over.",
+		c.Line = fmt.Sprintf("%s in %s but not in Angler yet: %s%s. On Settings › Import from other apps, press Edit on %s to read it again, then go to Choose and Import to bring them over.",
 			plural(len(missing), "is", "are"), appName(app), strings.Join(show, ", "), more, appName(app))
 	default:
 		c.OK = true
-		c.Line = fmt.Sprintf("Every one of %s's %d is in Harbor.", appName(app), len(list))
+		c.Line = fmt.Sprintf("Every one of %s's %d is in Angler.", appName(app), len(list))
 	}
 	return c
 }
@@ -124,10 +124,10 @@ func drainNote(app string, left int, answered, running bool, waited time.Duratio
 		return ""
 	}
 	if !answered {
-		return fmt.Sprintf("Harbor does this now. %s isn't saying whether it still has downloads on the way, so Harbor asks again in a few minutes before stopping it (it waits up to %d hours).",
+		return fmt.Sprintf("Angler does this now. %s isn't saying whether it still has downloads on the way, so Angler asks again in a few minutes before stopping it (it waits up to %d hours).",
 			appName(app), int(drainMax.Hours()))
 	}
-	return fmt.Sprintf("Harbor does this now. %s is finishing %s it had already started, then it stops (Harbor waits up to %d hours).",
+	return fmt.Sprintf("Angler does this now. %s is finishing %s it had already started, then it stops (Angler waits up to %d hours).",
 		appName(app), plural(left, "download", "downloads"), int(drainMax.Hours()))
 }
 

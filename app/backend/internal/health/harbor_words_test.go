@@ -13,7 +13,7 @@ func TestHarborWords(t *testing.T) {
 	}
 	harborNamed = true
 	harborWords(rs)
-	if rs[0].Message != "Source X: Harbor could not reach it. Harbor tries again on its own." {
+	if rs[0].Message != "Source X: Angler could not reach it. Angler tries again on its own." {
 		t.Fatalf("got %q", rs[0].Message)
 	}
 }

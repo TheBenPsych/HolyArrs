@@ -59,9 +59,9 @@
 		busy = new Set([...busy, k]);
 		try {
 			await api.post('/subtitles/search', { file_id: r.file_id });
-			toasts.push(`Harbor is looking for subtitles for ${r.title} ${epCode(r)}.`, 'info');
+			toasts.push(`Angler is looking for subtitles for ${r.title} ${epCode(r)}.`, 'info');
 		} catch (e) {
-			toasts.push('Harbor could not start looking.', 'fail', { body: message(e) });
+			toasts.push('Angler could not start looking.', 'fail', { body: message(e) });
 		} finally {
 			const n = new Set(busy);
 			n.delete(k);
@@ -72,9 +72,9 @@
 		gettingAll = true;
 		try {
 			const r = await api.post<{ queued: number }>('/subtitles/missing/search', {});
-			toasts.push(`Harbor is looking for subtitles for ${r.queued.toLocaleString('en-US')} ${r.queued === 1 ? 'video' : 'videos'}.`, 'info');
+			toasts.push(`Angler is looking for subtitles for ${r.queued.toLocaleString('en-US')} ${r.queued === 1 ? 'video' : 'videos'}.`, 'info');
 		} catch (e) {
-			toasts.push('Harbor could not start looking.', 'fail', { body: message(e) });
+			toasts.push('Angler could not start looking.', 'fail', { body: message(e) });
 		} finally {
 			gettingAll = false;
 		}
@@ -86,15 +86,15 @@
 			? [
 					`${percent(s1.have_english, s1.files)} of ${s1.files.toLocaleString('en-US')} videos have English`,
 					s1.timing_month ? `${s1.timing_month.toLocaleString('en-US')} timings fixed this month${s1.timing_self ? `, ${s1.timing_self === s1.timing_month ? 'all' : s1.timing_self.toLocaleString('en-US')} by itself` : ''}` : '',
-					`Harbor looks again every ${s1.look_hours === 1 ? 'hour' : `${s1.look_hours} hours`}`
+					`Angler looks again every ${s1.look_hours === 1 ? 'hour' : `${s1.look_hours} hours`}`
 				].filter(Boolean).join('. ') + '.'
 			: 'What every video has, and what it still needs'
 	);
 	const EMPTY: Record<PageTab, [string, string]> = {
 		needs: ['Nothing needs subtitles', 'Every video has the ones it wants.'],
-		added: ['Nothing added yet', 'Subtitles Harbor finds show up here, newest first.'],
-		timing: ['No timing fixed yet', 'When lines come too early or too late, Harbor moves them and says so here.'],
-		turned: ['Nothing turned down', 'Subtitles you remove are kept here, so Harbor never fetches them again.']
+		added: ['Nothing added yet', 'Subtitles Angler finds show up here, newest first.'],
+		timing: ['No timing fixed yet', 'When lines come too early or too late, Angler moves them and says so here.'],
+		turned: ['Nothing turned down', 'Subtitles you remove are kept here, so Angler never fetches them again.']
 	};
 
 	let chooseOpen = $state(false);
@@ -118,7 +118,7 @@
 	}
 </script>
 
-<svelte:head><title>Subtitles · Harbor</title></svelte:head>
+<svelte:head><title>Subtitles · Angler</title></svelte:head>
 
 <section class="sp" data-testid="harbor-subtitles">
 	<header class="hb-head">
@@ -134,9 +134,9 @@
 	{#if stats}
 		<div class="notes">
 			{#each stats.broken_sites ?? [] as b (b.id)}<p class="hb-note bad" role="alert" data-testid="harbor-subs-broken-site"><Icon name="alert" size={17} /><span><b>{b.name}</b> {b.words}</span><a href={to('/settings/subtitles')}>Fix it</a></p>{/each}
-			{#if stats.watch_only}<p class="hb-note"><Icon name="eye" size={17} /><span>Harbor is only watching your media folder for now. These lists are real, but Harbor saves and fixes nothing until the switch-over. Bazarr still does that.</span></p>{/if}
-			{#if !stats.listens}<p class="hb-note"><Icon name="sound" size={17} /><span>This Harbor cannot listen to the audio yet, so timing is not checked by itself. It comes with the next Harbor update.</span></p>{/if}
-			{#if !stats.translates}<p class="hb-note"><Icon name="translate" size={17} /><span>To translate when there is no English, Harbor needs a translator. <a href={to('/settings/subtitles')}>Add one in Subtitle settings</a></span></p>{/if}
+			{#if stats.watch_only}<p class="hb-note"><Icon name="eye" size={17} /><span>Angler is only watching your media folder for now. These lists are real, but Angler saves and fixes nothing until the switch-over. Bazarr still does that.</span></p>{/if}
+			{#if !stats.listens}<p class="hb-note"><Icon name="sound" size={17} /><span>This Angler cannot listen to the audio yet, so timing is not checked by itself. It comes with the next Angler update.</span></p>{/if}
+			{#if !stats.translates}<p class="hb-note"><Icon name="translate" size={17} /><span>To translate when there is no English, Angler needs a translator. <a href={to('/settings/subtitles')}>Add one in Subtitle settings</a></span></p>{/if}
 		</div>
 	{/if}
 
@@ -145,7 +145,7 @@
 	</nav>
 
 	{#if failed && !rows.length}
-		<div class="hb-empty"><b>Harbor could not load this list</b>{failed} <button type="button" class="hb-btn" onclick={() => void load(tab)}>Try again</button></div>
+		<div class="hb-empty"><b>Angler could not load this list</b>{failed} <button type="button" class="hb-btn" onclick={() => void load(tab)}>Try again</button></div>
 	{:else if loaded && !rows.length}
 		<div class="hb-empty"><b>{EMPTY[tab][0]}</b>{EMPTY[tab][1]}</div>
 	{:else if rows.length}

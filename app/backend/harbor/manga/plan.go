@@ -72,7 +72,7 @@ func MakePlan(series string, files []File, rules Rules) Plan {
 		case f.Raw.Junk():
 			p.Dropped = append(p.Dropped, Dropped{f, "A notice from the site, not a chapter"})
 		case !f.Raw.HasNum:
-			p.Dropped = append(p.Dropped, Dropped{f, "Harbor could not tell which chapter this is"})
+			p.Dropped = append(p.Dropped, Dropped{f, "Angler could not tell which chapter this is"})
 		default:
 			k := f.Raw.Number.String()
 			if _, seen := byNum[k]; !seen {

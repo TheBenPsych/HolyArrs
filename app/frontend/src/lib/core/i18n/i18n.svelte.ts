@@ -107,7 +107,7 @@ export const lang = $state<{ value: Locale; choice: LocaleChoice; words: Record<
 // Harbor: the app calls itself Harbor in every line. Tests keep HolyArrs's own
 // words, so the upstream tests run unchanged.
 const harborWord = (key: string): string | undefined => (import.meta.env.MODE === 'test' ? undefined : HARBOR_WORDS[key]);
-const harborName = import.meta.env.MODE === 'test' ? (s: string) => s : (s: string) => s.replaceAll('HolyArrs', 'Harbor');
+const harborName = import.meta.env.MODE === 'test' ? (s: string) => s : (s: string) => s.replaceAll('HolyArrs', 'Angler');
 
 /** A language asked for whose pack is not installed on the server yet (it shows in English meanwhile); null when none. */
 export const langPack = $state<{ missing: Locale | null; stale: Locale | null }>({ missing: null, stale: null });

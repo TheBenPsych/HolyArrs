@@ -120,8 +120,8 @@ func TestTwoSitesOneSeries(t *testing.T) {
 
 func TestDropFolder(t *testing.T) {
 	lib := t.TempDir()
-	drop := filepath.Join(lib, DropName, "Quiet Harbor")
-	writeCBZ(t, filepath.Join(drop, "Quiet Harbor v01 (2020) (Digital).cbz"), 100)
+	drop := filepath.Join(lib, DropName, "Quiet Angler")
+	writeCBZ(t, filepath.Join(drop, "Quiet Angler v01 (2020) (Digital).cbz"), 100)
 	writeCBZ(t, filepath.Join(drop, "Quiet_Harbor_v02.cbz"), 100)
 	l := Librarian{Library: lib, RawRoot: filepath.Join(lib, "engine-trial"), Rules: DefaultRules()}
 	reps, err := l.TidyAll()
@@ -132,8 +132,8 @@ func TestDropFolder(t *testing.T) {
 	if r.Volumes != 2 || r.Chapters != 0 || r.Error != "" || len(r.Sources) != 1 || r.Sources[0] != OwnedSource {
 		t.Fatalf("report %+v", r)
 	}
-	for _, n := range []string{"Quiet Harbor - Volume 01.cbz", "Quiet Harbor - Volume 02.cbz", "series.json"} {
-		if _, err := os.Stat(filepath.Join(lib, "Quiet Harbor", n)); err != nil {
+	for _, n := range []string{"Quiet Angler - Volume 01.cbz", "Quiet Angler - Volume 02.cbz", "series.json"} {
+		if _, err := os.Stat(filepath.Join(lib, "Quiet Angler", n)); err != nil {
 			t.Fatalf("missing %s: %v", n, err)
 		}
 	}
@@ -141,7 +141,7 @@ func TestDropFolder(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(drop, "Quiet_Harbor_v02.cbz")); err != nil {
 		t.Fatal(err)
 	}
-	sf := readSeries(filepath.Join(lib, "Quiet Harbor", "series.json"))
+	sf := readSeries(filepath.Join(lib, "Quiet Angler", "series.json"))
 	if len(sf.Volumes) != 2 || len(sf.Chapters) != 0 || sf.Volumes[1].Number != 2 {
 		t.Fatalf("series.json %+v", sf)
 	}

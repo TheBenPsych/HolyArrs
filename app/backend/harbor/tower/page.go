@@ -213,7 +213,7 @@ type AppView struct {
 
 var niceNames = map[string]string{
 	"jellyfin": "Jellyfin", "qbittorrent": "qBittorrent", "binhex-qbittorrentvpn": "qBittorrent", "benflix-games": "Glowfin helper",
-	"harbor": "Harbor", "tdarr": "Tdarr", "binhex-sonarr": "Sonarr", "binhex-radarr": "Radarr", "sonarr": "Sonarr", "radarr": "Radarr",
+	"harbor": "Angler", "tdarr": "Tdarr", "binhex-sonarr": "Sonarr", "binhex-radarr": "Radarr", "sonarr": "Sonarr", "radarr": "Radarr",
 	"prowlarr": "Prowlarr", "bazarr": "Bazarr", "lidarr": "Lidarr", "seerr": "Seerr", "jellyseerr": "Seerr", "romm": "Games library (RomM)",
 	"mariadb": "Games database", "slskd": "slskd (Soulseek)", "flaresolverr": "Bot-check helper (FlareSolverr)", "scrutiny": "Scrutiny (drive health)",
 	"nginx-proxy-manager": "Remote access (NGINX)", "nginxproxymanager": "Remote access (NGINX)", "tailscale": "Tailscale", "trailarr": "Trailarr",

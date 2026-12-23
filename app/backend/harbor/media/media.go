@@ -112,7 +112,7 @@ func (s *Service) key() string {
 }
 
 // errNoHelper says the helper can't be reached, in plain words.
-var errNoHelper = errors.New("Harbor can't reach Glowfin's helper on Tower yet. It links up by itself within the hour after both have updated")
+var errNoHelper = errors.New("Angler can't reach Glowfin's helper on Tower yet. It links up by itself within the hour after both have updated")
 
 // call asks the helper. path starts after /api/harbor-media/.
 func (s *Service) call(ctx context.Context, method, path string, body io.Reader) (*http.Response, error) {

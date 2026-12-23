@@ -14,7 +14,7 @@
 	// Retro and own themes may ask for Anton titles; the browser fetches the file only when a page uses it.
 	import '#lib/ui/anton.css';
 	import { onMount, setContext, tick, type Snippet } from 'svelte';
-	import { pageHead, watchTitles, harborSearchKey, HarborSideMenu, HarborMoreMenu, HarborTaskbar, HarborTitleBar, HarborPageBar, harborSideMenu, sideHere, sideTabs, ownField, towerNow, refreshTowerNow, startWatchdog, watchVisit, everyWhileVisible } from '#lib/harbor/index.ts';
+	import { pageHead, watchTitles, harborSearchKey, HarborSideMenu, HarborTopStrip, HarborMoreMenu, HarborTaskbar, HarborTitleBar, HarborPageBar, barTabs, buildPlaces, isSolo, placeHere, settingsGroups, wasName, ownField, towerNow, refreshTowerNow, startWatchdog, watchVisit, everyWhileVisible } from '#lib/harbor/index.ts';
 	import { navigating, page, updated } from '$app/state';
 	import { afterNavigate, beforeNavigate, goto, onNavigate, preloadCode } from '$app/navigation';
 	import { hideReconnecting, loaderReady, navEnded, navWatch, reconnectWatch, showReconnecting } from '#lib/core/loader.ts';
@@ -30,7 +30,7 @@
 	import { live } from '#lib/core/live.svelte.ts';
 	import { dlPush, decisions, refreshDecisions, activeDownloads, refreshActiveDownloads, resetActiveDownloads, dlTop } from '#lib/downloads/index.ts';
 	import { alertsPanel, toasts } from '#lib/core/toasts.svelte.ts';
-	import { sections as settingsPages } from '#lib/core/settings.ts';
+	import { sections as settingsPages, visible as openSettings } from '#lib/core/settings.ts';
 	import { decisionPins, feedPins, startBellFeeds } from './(frame)/bell-feeds.svelte.ts';
 	import { inbox, refreshInbox } from '#lib/core/inbox.svelte.ts';
 	import { partsNow, refreshParts, offPartName } from '#lib/mediafiles/index.ts';
@@ -142,18 +142,33 @@
 			pages: pagesNow.list
 		})
 	);
-	// Harbor: the grouped side menu (redesign 3). Tower's dot: red when something is wrong, green when fine.
+	// Harbor: the two menus. Tower's dot shows when something on Tower needs a look.
 	const towerDot = $derived<'red' | 'amber' | 'green' | undefined>(
 		!towerNow.answer ? undefined : towerNow.answer.alerts.some((a) => a.level === 'red') ? 'red' : towerNow.answer.alerts.length ? 'amber' : 'green'
 	);
-	const sideMenu = $derived(harborSideMenu(rawSections, { manager: allowed('manage_library'), towerDot, issues: towerNow.answer?.alerts.filter((a) => a.kind === 'harbor').length ?? 0 }));
-	// A page that has its own place in the side menu never shows a back arrow.
-	const menuPage = $derived(
-		[...sideMenu.groups.flatMap((g) => g.rows), ...sideMenu.bottom].some((r) => r.tabs.some((t) => t.href.split('?')[0] === path))
+	const places = $derived(
+		buildPlaces(rawSections, {
+			manager: allowed('manage_library'),
+			approver: allowed('approve'),
+			towerDot,
+			issues: towerNow.answer?.alerts.filter((a) => a.kind === 'harbor').length ?? 0,
+			moving: activeDownloads.count,
+			stuck: decisions.count,
+			settings: settingsGroups(openSettings(settingsPages, session.can).filter((x) => !offPartName(partsNow.answer, x.href))),
+			flagged: (href) => settingsOn && !!settingsNow.answer && pageState(settingsNow.answer, href).state === 'attention',
+			was: wasName
+		})
 	);
 	const path = $derived(appPath(page.url.pathname));
-	// Harbor: the side-menu row and page tab for this page.
-	const sideNow = $derived(sideHere(sideMenu, path, (page.shallow?.url ?? page.url).searchParams, pageHead.own));
+	// Harbor: the place and the page of the menu this address belongs to.
+	const everything = $derived(path === '/places');
+	const sideNow = $derived(everything ? { place: null, page: null } : placeHere(places, path, (page.shallow?.url ?? page.url).searchParams, pageHead.own));
+	$effect.pre(() => {
+		pageHead.places = places;
+		pageHead.link = link;
+	});
+	// A page that has its own line in the menu never shows a back arrow.
+	const menuPage = $derived(sideNow.page?.href.split('?')[0] === path);
 	// Tower's state for the dot and Home, every minute, for people who manage the Library.
 	$effect(() => {
 		if (!(session.s.state === 'signed_in' && allowed('manage_library'))) return;
@@ -193,38 +208,17 @@
 	}
 	let pref = $state<SidebarPref>(readSidebarPref(storage()));
 	let mode = $state<ShellMode>(typeof window === 'undefined' ? 'desktop' : shellMode(window.innerWidth));
-	let overlayOpen = $state(false);
-	let sidebarToggle = $state<HTMLElement>();
-	let topToggle = $state<HTMLElement>();
-	// Harbor (redesign 3, part 6, Ben's pick): on tablets, up to a landscape iPad, the side menu shows icons only.
-	const HARBOR_ICONS_BELOW = 1280;
-	let roomy = $state(typeof window === 'undefined' || window.innerWidth >= HARBOR_ICONS_BELOW);
-	const collapsed = $derived(mode === 'desktop' ? pref === 'collapsed' || !roomy : mode === 'tablet' ? !overlayOpen : false);
-	const overlay = $derived(mode === 'tablet' && overlayOpen);
+	/** The second menu stands beside the page: a wide window, a place with more than one page, and not folded away. */
+	const beside = $derived(mode === 'desktop' && pref !== 'collapsed' && !isSolo(sideNow.place));
+	// Harbor: folded means the slim bar only; the page's strip then opens the second menu.
+	const collapsed = $derived(!beside);
 
-	async function closeOverlay(returnFocus = true) {
-		if (!overlayOpen) return;
-		overlayOpen = false;
-		if (returnFocus) {
-			await tick();
-			(topToggle ?? sidebarToggle)?.focus();
-		}
-	}
-	async function toggleSidebar() {
-		if (mode === 'tablet') {
-			if (overlayOpen) return closeOverlay();
-			overlayOpen = true;
-			await tick();
-			sidebarToggle?.focus();
-			return;
-		}
+	function toggleSidebar() {
 		if (mode !== 'desktop') return;
-		const wasCollapsed = pref === 'collapsed';
-		pref = wasCollapsed ? 'expanded' : 'collapsed';
+		pref = pref === 'collapsed' ? 'expanded' : 'collapsed';
 		writeSidebarPref(storage(), pref);
-		await tick();
-		(wasCollapsed ? sidebarToggle : (topToggle ?? sidebarToggle))?.focus();
 	}
+
 
 	onMount(trackInputModality);
 	onMount(watchTitles); // Harbor: name in the browser tab
@@ -264,24 +258,22 @@
 	onMount(() => {
 		void session.load();
 		readLibraryResumeLinks();
-		const mq = [matchMedia('(min-width: 768px)'), matchMedia('(min-width: 1120px)'), matchMedia(`(min-width: ${HARBOR_ICONS_BELOW}px)`)];
+		const mq = [matchMedia('(min-width: 768px)'), matchMedia('(min-width: 1120px)')];
 		const sync = () => {
 			mode = shellMode(window.innerWidth);
-			roomy = window.innerWidth >= HARBOR_ICONS_BELOW;
-			if (mode !== 'tablet') overlayOpen = false;
 		};
 		mq.forEach((m) => m.addEventListener('change', sync));
 		return () => mq.forEach((m) => m.removeEventListener('change', sync));
 	});
 
-	// ⌘\ or Ctrl+\ toggles the sidebar; ⌘K, Ctrl+K and / open the Search page; Escape closes the overlay.
+	// ⌘\ or Ctrl+\ toggles the sidebar; ⌘K, Ctrl+K and / open the Search page.
 	const mac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
 	const searchKey = mac ? '⌘K' : 'Ctrl K';
 	// Downloads has no top bar: its own toolbar carries the sidebar button and a plain search.
 	$effect(() => {
 		dlTop.collapsed = false; // Harbor: no sidebar to show, the top menu is always there.
 		dlTop.searchKey = searchKey;
-		dlTop.toggle = () => void toggleSidebar();
+		dlTop.toggle = () => toggleSidebar();
 	});
 	const typingIn = (t: EventTarget | null) => t instanceof HTMLElement && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
 	function keys(e: KeyboardEvent) {
@@ -289,7 +281,7 @@
 		const mod = mac ? e.metaKey : e.ctrlKey;
 		if (mod && e.key === '\\') {
 			e.preventDefault();
-			void toggleSidebar();
+			toggleSidebar();
 		} else if ((mod && (e.key === 'k' || e.key === 'K')) || (e.key === '/' && !e.ctrlKey && !e.metaKey && !e.altKey && !typingIn(e.target))) {
 			// Ctrl+K and / focus the one search field (the top bar; on phones the Search page's) and open Search.
 			e.preventDefault();
@@ -301,8 +293,6 @@
 			if (pluginScope.on && path.startsWith('/add-ons') && shown) return;
 			// A key press means a keyboard is there: when no field showed yet (phones), focus the Search page's field once it opens, so typed words are not lost.
 			if (!path.startsWith('/search')) void goto(to(shown && searchField.term.trim() ? `/search?q=${encodeURIComponent(searchField.term.trim())}` : '/search'), { reset: !shown }).then(() => { if (!shown) void tick().then(() => focusField()); });
-		} else if (e.key === 'Escape' && overlayOpen) {
-			void closeOverlay();
 		}
 	}
 
@@ -342,17 +332,15 @@
 		navEnded();
 		readLibraryResumeLinks();
 		moreOpen = false;
-		void closeOverlay(false);
 	});
 
 	let moreOpen = $state(false);
 	const manager = $derived(allowed('manage'));
-	// What lights the red dot, from one list: the phone Manage tab counts everything, the Settings row only its own items. Tapping the dot shows the same lines.
+	// What lights the red dot, from one list: the phone More sheet counts everything. Tapping the dot shows the same lines.
 	const settingsItems = $derived(settingsOn ? (settingsNow.answer?.items ?? []) : []);
 	const tabReasons = $derived(dotReasons({ settings: settingsItems, decisions: decisions.count, waiting: inbox.waiting, unseen: toasts.unseen(), manager }));
-	const settingsReasons = $derived(dotReasons({ settings: settingsItems, decisions: 0, waiting: 0, unseen: 0, manager: true }));
-	// Harbor: the phone tab bar: Home, Discover, Requests, Downloads and More (the Library and the rest).
-	const tabs = $derived<Tab[]>(sideTabs(sideMenu, sideNow.row?.id ?? null).map((x) => ({ label: x.label, icon: x.icon as IconName, current: x.current, badge: x.badge, dot: x.dot, ...(x.href ? { href: link(x.href) } : { onclick: () => (moreOpen = true) }) })));
+	// Harbor: the phone bar: Home, Find, Downloads, Library and More (the rest).
+	const tabs = $derived<Tab[]>(barTabs(places, sideNow.place?.id ?? null, everything).map((x) => ({ label: x.label, icon: x.icon as IconName, current: x.current, badge: x.badge, dot: x.dot, ...(x.place ? { href: link(x.place.groups[0].pages[0].href) } : { onclick: () => (moreOpen = true) }) })));
 
 	const roleWord = $derived(({ owner: t('frame.layout.owner'), admin: t('frame.layout.admin'), member: t('frame.layout.member') } as Record<string, string>)[session.s.role] ?? t('frame.layout.member'));
 	// The display name from My account when set; else an id-like account name (preview-..., e2e-...) reads as "You".
@@ -407,14 +395,13 @@
 		{ label: t('frame.layout.dark'), checked: theme.choice === 'dark' && skin.value === 'sea', onselect: () => setTheme('dark') },
 		{ label: t('frame.layout.system'), checked: theme.choice === 'system' && skin.value === 'sea', onselect: () => setTheme('system') },
 		{ kind: 'separator' },
-		// Harbor's themes (Ben 2026-12-01): two retro desktop looks beside Harbor Calm.
+		// Harbor's themes (Ben 2026-12-01): two retro desktop looks beside its own.
 		{ kind: 'heading', label: 'Theme' },
-		{ label: 'Harbor Calm', checked: skin.value === 'sea', onselect: () => setSkin('sea') },
+		{ label: 'Angler', checked: skin.value === 'sea', onselect: () => setSkin('sea') },
 		{ label: 'Harbor 95', checked: skin.value === 'retro', onselect: () => setSkin('retro') },
 		{ label: 'Harbor Glass', checked: skin.value === 'glass', onselect: () => setSkin('glass') },
-		{ kind: 'separator' },
-		{ kind: 'heading', label: t('frame.layout.theme') },
-		...recentMenu,
+		// HolyArrs's own themes only when you have used one, so the menu has one Theme heading.
+		...(recentMenu.length > 1 ? [{ kind: 'separator' } as MenuItem, { kind: 'heading', label: 'Used lately' } as MenuItem, ...recentMenu] : []),
 		{ label: t('frame.layout.allThemes'), icon: 'appearance', href: to('/settings/appearance#theme') },
 		{ kind: 'separator' },
 		{ label: t('frame.layout.switch'), icon: 'user', onselect: () => void switchAccount() },
@@ -426,7 +413,7 @@
 		{ value: 'system', label: t('frame.layout.system') }
 	]);
 	const skinOptions: { value: Skin; label: string }[] = [
-		{ value: 'sea', label: 'Calm' },
+		{ value: 'sea', label: 'Angler' },
 		{ value: 'retro', label: '95' },
 		{ value: 'glass', label: 'Glass' }
 	];
@@ -493,7 +480,7 @@
 	});
 
 	const shellVisible = $derived(!bare && ready && !firstRunWelcome && !(session.s.setupOpen && path !== '/login') && !toOpening);
-	const topHidden = true; // Harbor: no top bar (HarborSideMenu and HarborPageBar take its place)
+	const topHidden = true; // Harbor: no top bar (HarborSideMenu and HarborTopStrip take its place)
 	const topbarState = $derived(resolveTopbarState({ shellVisible, topHidden, pageTopbarActive: pageTopbar.active, barHidden: topBar.hidden }));
 	$effect(() => {
 		document.documentElement.dataset.topbar = topbarState;
@@ -586,6 +573,9 @@
 		}
 	}
 
+	/** Pages that fill the whole window beside the menu, edge to edge. */
+	const bleed = $derived((path === '/downloads' && page.url.searchParams.has('old')) || (path.startsWith('/downloads/') && path !== '/downloads/history' && path !== '/downloads/groups') || /^\/add-ons\/[^/]+\/[^/]+$/.test(path));
+	const pageName = $derived(everything ? 'All pages' : (sideNow.page?.name ?? sideNow.place?.name ?? 'Angler'));
 	const detail = $derived(path.split('/').filter(Boolean).length >= 2 && !/^\/add-ons\/[^/]+$/.test(path)); // Themes, Languages and Indexers are tabs of Add-ons, so their top bar matches Plugins.
 </script>
 
@@ -594,24 +584,15 @@
 <!-- An admin's custom CSS: its own stylesheet, loaded last and only when one is set. -->
 <svelte:head>{#if session.s.customCss}<link rel="stylesheet" data-custom-css href={to('/api/v1/theme/custom.css')} />{/if}</svelte:head>
 
-{#snippet dotPanel(close: () => void)}<DotList reasons={settingsReasons} {link} lead onpick={() => { close(); void closeOverlay(false); }} />{/snippet}
-
 {#snippet account()}
-	<Menu label={t('frame.layout.accountMenu', { name: shownName, role: roleWord })} items={accountItems} variant="row" align="start" placement="above" width={240}>
-		{#snippet trigger()}
-			<!-- Folded, the name stays in place and fades as the menu narrows over it; the picture never moves. -->
-			<span class="who" class:only={collapsed} data-glide>
-				<Avatar name={shownName} src={session.s.avatar} size={36} />
-				<span class="who-text" aria-hidden={collapsed}><span class="who-name">{shownName}</span><span class="who-role">{roleWord}</span></span>
-				<span class="who-chev" aria-hidden="true"><Icon name="chevronUpDown" size={15} /></span>
-			</span>
-		{/snippet}
-	</Menu>
-	<!-- Recent alerts: a bell beside your name, with how many arrived since you last looked. -->
-	<button type="button" class="alerts-bell" class:only={collapsed} data-glide data-alerts-open aria-label={unseenAlerts ? t('frame.layout.alertsNew', { n: unseenAlerts }) : t('frame.layout.alerts')} aria-expanded={alertsPanel.open} onclick={() => (alertsPanel.open = !alertsPanel.open)}>
-		<Icon name="bell" size={18} />
+	<!-- Recent alerts: a bell beside you, with how many arrived since you last looked. -->
+	<button type="button" class="alerts-bell" data-alerts-open aria-label={unseenAlerts ? t('frame.layout.alertsNew', { n: unseenAlerts }) : t('frame.layout.alerts')} aria-expanded={alertsPanel.open} onclick={() => (alertsPanel.open = !alertsPanel.open)}>
+		<Icon name="bell" size={20} />
 		{#if unseenAlerts}<span class="alerts-count" class:bad={hasFailAlert}>{unseenAlerts > 9 ? '9+' : unseenAlerts}</span>{/if}
 	</button>
+	<span class="you"><Menu label={t('frame.layout.accountMenu', { name: shownName, role: roleWord })} items={accountItems} variant="row" align="end" placement="below" width={240}>
+		{#snippet trigger()}<Avatar name={shownName} src={session.s.avatar} size={36} />{/snippet}
+	</Menu></span>
 {/snippet}
 
 {#if session.s.safeMode}
@@ -638,15 +619,16 @@
 	<a class="skip" href="#main">{t('frame.layout.skip')}</a>
 	<!-- Background behind every page: plain by default, or this Library's posters (Settings > Appearance). Settings home draws its own. -->
 	{#if backdrop.value === 'posters' && path !== '/settings' && !minimalLook()}<PosterWall />{/if}
-	<AppShell {collapsed} {overlay} {topbarState} onscrim={() => closeOverlay()}>
+	<AppShell {collapsed} {topbarState}>
 		{#snippet sidebar()}
-			<!-- Harbor: the grouped side menu replaces the sidebar and the top bar (lib/harbor/HarborSideMenu). -->
-			<HarborSideMenu menu={sideMenu} here={sideNow.row?.id ?? null} {link} {brandHref} {searchKey} {collapsed} {account} night={theme.value === 'dark'} onlook={skin.value === 'sea' ? () => setTheme(theme.value === 'dark' ? 'light' : 'dark') : undefined} />
+			<!-- Harbor: the slim bar and the second menu replace the sidebar and the top bar (lib/harbor/HarborSideMenu). -->
+			<HarborSideMenu {places} here={sideNow.place?.id ?? null} pageId={sideNow.page?.id ?? null} {link} {brandHref} {everything} pages={beside} />
 		{/snippet}
-		{#snippet tabbar()}<TabBar items={tabs} />{#if skin.value !== 'sea'}<HarborTaskbar menu={sideMenu} here={sideNow.row?.id ?? null} {link} title={sideNow.row?.label ?? 'Harbor'} />{/if}{/snippet}
-		<main id="main" tabindex="-1" class:bleed={(path === '/downloads' && page.url.searchParams.has('old')) || (path.startsWith('/downloads/') && path !== '/downloads/history' && path !== '/downloads/groups') || /^\/add-ons\/[^/]+\/[^/]+$/.test(path)}>
-			{#if skin.value !== 'sea'}<HarborTitleBar title={sideNow.row?.label ?? 'Harbor'} />{/if}
-			<HarborPageBar row={sideNow.row} tab={sideNow.tab} {link} {searchKey} keepField={ownField(path) && !path.startsWith('/settings')} back={detail && !menuPage && !path.startsWith('/settings')} />
+		{#snippet tabbar()}<TabBar items={tabs} />{#if skin.value !== 'sea'}<HarborTaskbar {places} here={sideNow.place?.id ?? null} {link} title={pageName} />{/if}{/snippet}
+		<main id="main" tabindex="-1" class:bleed>
+			{#if skin.value !== 'sea'}<HarborTitleBar title={pageName} />{/if}
+			{#if !bleed}<HarborTopStrip place={sideNow.place} page={sideNow.page} {link} {searchKey} {account} {beside} night={theme.value === 'dark'} onlook={skin.value === 'sea' ? () => setTheme(theme.value === 'dark' ? 'light' : 'dark') : undefined} />{/if}
+			<HarborPageBar {searchKey} keepField={ownField(path) && !path.startsWith('/settings')} back={detail && !menuPage && !path.startsWith('/settings')} />
 			{#if offHere}
 				<section class="part-off" role="status" data-testid="part-off"><h1>{t('frame.layout.partOff')}</h1><p>{t(offHere.includes(' and ') ? 'frame.layout.partsAreOff' : 'frame.layout.partIsOff', { parts: offHere })}</p><p class="muted">{t('frame.layout.partOffHint')}</p></section>
 			{:else}{@render children()}{/if}
@@ -658,8 +640,8 @@
 		{#if moreOpen}
 		<nav class="more" aria-label={t('frame.layout.allPlaces')}>
 			{#if tabReasons.length}<div class="more-sec"><DotList reasons={tabReasons} {link} card onpick={() => (moreOpen = false)} onalerts={() => (alertsPanel.open = true)} /></div>{/if}
-			<!-- Harbor: the phone More menu (redesign 3, part 6): grouped cards like the side menu. -->
-			<HarborMoreMenu menu={sideMenu} here={sideNow.row?.id ?? null} {link} towerProblems={towerNow.answer?.alerts.length ?? 0} onpick={() => (moreOpen = false)} />
+			<!-- Harbor: Requests, Tower and Settings as tiles, then every page. -->
+			<HarborMoreMenu {places} pageId={sideNow.page?.id ?? null} {link} onpick={() => (moreOpen = false)} />
 			<div class="more-sec">
 				<ul><li><SidebarItem href="#alerts" label={t('frame.layout.alerts')} icon="bell" current={false} badge={unseenAlerts} badgeLabel={t('frame.layout.newWord')} onclick={(e) => { e.preventDefault(); moreOpen = false; alertsPanel.open = true; }} /></li></ul>
 			</div>
@@ -695,27 +677,12 @@
 	main.bleed { padding: 0; }
 	.part-off { max-width: 40rem; margin: var(--s-8) auto; padding: var(--s-6); border: 1px solid var(--line); border-radius: var(--r-card); }
 	.part-off p { margin-top: var(--s-3); }
-	/* The picture never shrinks or clips (mid-fold the row can be narrower than it); the name and the chevron shrink to nothing instead. */
-	.who { display: flex; align-items: center; gap: 10px; width: 100%; min-width: 0; color: var(--text-muted); }
-	.who > :global(*) { flex: none; }
-	.who-chev { flex: 0 1 auto; min-width: 0; overflow: hidden; }
-	.who-text { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; text-align: start; }
-	.who-text, .who-chev { display: flex; transition: opacity var(--label-dur, var(--dur-fast)) var(--ease-out) var(--label-delay, 0ms); }
-	.who.only .who-text, .who.only .who-chev { opacity: 0; }
-	.who-name { color: var(--text); font: var(--t-subhead); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-	.who-role { font: var(--t-footnote); color: var(--text-muted); }
-	:global(.ui-sidebar .foot) { display: flex; align-items: center; gap: 4px; }
-	:global(.ui-sidebar .foot .ui-pop) { display: flex; flex: 1; min-width: 0; }
-	/* Collapsed menu: the bell sits under the picture. */
-	/* The picture stays at the left edge (centred in the folded rail) and the bell glides under it (data-glide, Sidebar). */
-	/* Folded: the bell sits under the picture. Keyed on the folded sidebar, not :has(.alerts-bell.only): that :has() made each fold
-	   restyle the whole page twice (about 28ms each on Settings) as the bell and the picture changed class. */
-	:global(.ui-sidebar.collapsed .foot) { flex-direction: column; align-items: stretch; }
-	.alerts-bell.only { align-self: flex-start; margin-inline-start: calc((var(--sidebar-collapsed) - 20px - 34px) / 2); }
-	.alerts-bell { position: relative; flex: none; width: 34px; height: 34px; display: grid; place-items: center; border-radius: var(--r-btn); color: var(--text-muted); }
+	.you { display: grid; }
+	.you :global(.ui-pop > button) { min-height: 42px; padding: 3px; border-radius: 50%; }
+	.alerts-bell { position: relative; flex: none; width: 42px; height: 42px; display: grid; place-items: center; border-radius: var(--r-btn); color: var(--text-muted); }
 	.alerts-bell:hover, .alerts-bell[aria-expanded='true'] { color: var(--text); background: var(--surface-2); }
 	.alerts-bell:focus-visible { outline: none; box-shadow: var(--focus-ring); }
-	.alerts-count { position: absolute; top: 2px; right: 0; min-width: 16px; height: 16px; padding: 0 4px; border-radius: calc(8px * var(--radius-scale, 1)); display: grid; place-items: center; font: 700 10px/1 var(--font-ui); font-variant-numeric: tabular-nums; color: var(--bg); background: var(--text-muted); box-shadow: 0 0 0 2px var(--sidebar-solid, var(--bg)); }
+	.alerts-count { position: absolute; top: 5px; right: 4px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: calc(8px * var(--radius-scale, 1)); display: grid; place-items: center; font: 700 10px/1 var(--font-ui); font-variant-numeric: tabular-nums; color: var(--bg); background: var(--text-muted); box-shadow: 0 0 0 2px var(--sidebar-solid, var(--bg)); }
 	.alerts-count.bad { background: var(--fail, #d70015); }
 	.more { display: flex; flex-direction: column; gap: 16px; }
 	.more h3 { padding: 0 12px 4px; color: var(--text-muted); font: 600 12px/1.3 var(--font-ui); }

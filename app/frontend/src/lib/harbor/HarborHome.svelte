@@ -110,10 +110,10 @@
 		const rules = pr?.pick_rules ?? [];
 		const phone = (al?.alerts ?? []).some((a) => a.enabled && a.moments.includes('health' as never));
 		steps = [
-			{ done: servers.length > 0, name: 'Sign in with Jellyfin', line: servers.length ? `Linked to ${servers.length === 1 ? 'your media server' : `${servers.length} media servers`}` : 'Link Jellyfin so Harbor knows what is already watched', href: '/settings/media-servers', button: 'Set up' },
-			{ done: folders > 0, name: 'Media folders', line: folders ? `${folders} ${folders === 1 ? 'folder' : 'folders'} found` : 'Tell Harbor where Movies, Shows and Music live', href: '/settings/library-folders', button: 'Set up' },
+			{ done: servers.length > 0, name: 'Sign in with Jellyfin', line: servers.length ? `Linked to ${servers.length === 1 ? 'your media server' : `${servers.length} media servers`}` : 'Link Jellyfin so Angler knows what is already watched', href: '/settings/media-servers', button: 'Set up' },
+			{ done: folders > 0, name: 'Media folders', line: folders ? `${folders} ${folders === 1 ? 'folder' : 'folders'} found` : 'Tell Angler where Movies, Shows and Music live', href: '/settings/library-folders', button: 'Set up' },
 			{ done: titles > 0, name: 'Bring over Sonarr, Radarr, Seerr...', line: titles ? `${titles.toLocaleString()} titles brought over` : 'Read the old apps so nothing has to be typed again', href: '/settings/move', button: 'Start' },
-			{ done: dls.length > 0, name: 'Download app', line: dls.length ? `${dls.map((d) => d.name).join(', ')} connected` : 'Connect qBittorrent so Harbor can download', href: '/settings/downloaders', button: 'Set up' },
+			{ done: dls.length > 0, name: 'Download app', line: dls.length ? `${dls.map((d) => d.name).join(', ')} connected` : 'Connect qBittorrent so Angler can download', href: '/settings/downloaders', button: 'Set up' },
 			{ done: !!started.rulesChecked, name: 'Quality rules', line: rules.length ? `Check the ${rules.length} ${rules.length === 1 ? 'rule' : 'rules'} that came over` : 'Pick what a good copy looks like', href: '/settings/pick-rules', button: 'Check' },
 			{ done: phone, name: 'Phone alerts', line: phone ? 'Tower problems reach your phone' : 'Install ntfy, then add it in Alerts with Health ticked', href: '/settings/alerts', button: 'Set up' }
 		];
@@ -264,7 +264,7 @@
 		try {
 			await api.put(`/titles/${s.title_id}/seasons/${s.season}`, { keep_up_to_date: false });
 			seasons = seasons.filter((x) => seasonKey(x) !== k);
-			toasts.push(`Harbor stopped getting ${s.name} season ${s.season}`, 'ok', {
+			toasts.push(`Angler stopped getting ${s.name} season ${s.season}`, 'ok', {
 				action: { label: 'Get it after all', run: () => void api.put(`/titles/${s.title_id}/seasons/${s.season}`, { keep_up_to_date: true }).then(() => loadSeasons()) }
 			});
 		} catch (e) {
@@ -316,7 +316,7 @@
 	</header>
 
 	{#if data.failed && !data.cards.length}
-		<div class="hb-empty"><b>Harbor could not read what is going on</b>{data.failed} <button type="button" class="hb-btn" onclick={() => void data.load()}>Try again</button></div>
+		<div class="hb-empty"><b>Angler could not read what is going on</b>{data.failed} <button type="button" class="hb-btn" onclick={() => void data.load()}>Try again</button></div>
 	{:else if stops}
 		<!-- The row scrolls sideways, so the keyboard has to reach it. -->
 		<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
@@ -415,12 +415,12 @@
 
 			{#if newSeasons.length}
 				<section class="hb-deck" data-testid="home-new-seasons">
-					<div class="hb-dh"><h2>New seasons Harbor added</h2><button type="button" class="hb-btn q" onclick={seasonsOk}>Got it</button></div>
+					<div class="hb-dh"><h2>New seasons Angler added</h2><button type="button" class="hb-btn q" onclick={seasonsOk}>Got it</button></div>
 					{#each newSeasons.slice(0, 6) as ns (seasonKey(ns))}
 						<div class="hb-row small">
 							<a href={to(`/library/${ns.title_id}`)} class="c" tabindex="-1" aria-hidden="true"><HarborTide src={ns.art} name={ns.name} width={36} /></a>
 							<a href={to(`/library/${ns.title_id}`)} class="g"><b>{ns.name}</b><small>{newSeasonWords(ns, now)}</small></a>
-							<button type="button" class="hb-btn q" disabled={undoing.has(seasonKey(ns))} onclick={() => undoSeason(ns)} title="Harbor stops getting this season">Undo</button>
+							<button type="button" class="hb-btn q" disabled={undoing.has(seasonKey(ns))} onclick={() => undoSeason(ns)} title="Angler stops getting this season">Undo</button>
 						</div>
 					{/each}
 					{#if newSeasons.length > 6}<p class="hb-empty">And {newSeasons.length - 6} more. Each show's page has its seasons.</p>{/if}
@@ -456,7 +456,7 @@
 							</a>
 						{/each}
 					</div>
-					{#if !tower && towerNow.loaded}<p class="hb-empty">Tower's readings are not shared with Harbor yet.</p>{/if}
+					{#if !tower && towerNow.loaded}<p class="hb-empty">Tower's readings are not shared with Angler yet.</p>{/if}
 					{#if session.can('settings')}<a class="choose" href={to('/settings/appearance#home-tiles')}>Choose what shows here</a>{/if}
 				</section>
 			{/if}
@@ -519,7 +519,7 @@
 	.when { display: flex; align-items: center; gap: 8px; height: 26px; margin-bottom: 10px; font: 500 var(--fs-2)/1 var(--font-ui); white-space: nowrap; color: var(--text-muted); }
 	.when::after { content: ''; flex: 1; height: 2px; margin-inline-end: calc(8px - var(--gap)); background: var(--line); }
 	.stop:last-child .when::after { margin-inline-end: 0; }
-	.done .when::after { background: var(--accent-soft); }
+	.done .when::after { background: var(--ok-soft); }
 	.come .when { color: var(--accent-text); }
 	.wait .when::after { background: repeating-linear-gradient(90deg, var(--line) 0 5px, transparent 5px 11px); }
 	.stop b { display: block; margin-top: 10px; font: 500 var(--fs-3)/1.3 var(--font-ui); overflow-wrap: anywhere; }
@@ -538,7 +538,7 @@
 	a.hb-row:hover b { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
 	.rest-row { justify-self: start; margin: 4px 0 8px -15px; }
 	.num { width: 34px; height: 34px; flex: none; display: grid; place-items: center; border-radius: 50%; background: var(--surface-2); color: var(--text-muted); font: 500 var(--fs-2)/1 var(--font-ui); }
-	.did .num { background: var(--accent-soft); color: var(--accent-text); }
+	.did .num { background: var(--ok-soft); color: var(--ok-text); }
 
 	.rep { list-style: none; display: grid; gap: 8px; margin: 0; padding: 0 0 4px; color: var(--text-muted); font-size: var(--fs-2); }
 	.rep b { color: var(--text); font-weight: 500; }
@@ -550,7 +550,7 @@
 	.day[aria-pressed='true'] { background: var(--accent-soft); color: var(--text); }
 	.day:focus-visible, .gauges a:focus-visible, .choose:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 	.pips { display: flex; justify-content: center; gap: 3px; height: 6px; margin-top: 5px; }
-	.pips i { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+	.pips i { width: 6px; height: 6px; border-radius: 50%; background: var(--ok); }
 	.out { min-height: 118px; margin-top: 8px; }
 
 	.gauges { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 18px 14px; }
@@ -559,7 +559,7 @@
 	.gauges span { color: var(--text-muted); font-size: var(--fs-1); }
 	.gauges b { display: block; font: 500 var(--fs-3)/1.4 var(--font-ui); white-space: nowrap; }
 	.gauges i { display: block; height: 4px; margin-top: 6px; overflow: hidden; border-radius: var(--r-pill); background: var(--line); }
-	.gauges i::after { content: ''; display: block; width: var(--v); height: 100%; border-radius: var(--r-pill); background: var(--accent); }
+	.gauges i::after { content: ''; display: block; width: var(--v); height: 100%; border-radius: var(--r-pill); background: var(--ok); }
 	.gauges .amber b { color: var(--wait-text); }
 	.gauges .amber i::after { background: var(--wait); }
 	.gauges .red b { color: var(--fail-text); }

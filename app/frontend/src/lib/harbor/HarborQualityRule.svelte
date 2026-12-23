@@ -54,7 +54,7 @@
 				</select>
 			</label>
 		{/if}
-		<p class="note muted">{upgrades ? `When a better copy arrives, the old one goes to the recycle bin for ${holding} ${holding === 1 ? 'day' : 'days'}.` : 'The first good copy stays; Harbor does not look for better ones.'}{!music && !fourKOn(body) ? ' 4K is off in this rule.' : ''}</p>
+		<p class="note muted">{upgrades ? `When a better copy arrives, the old one goes to the recycle bin for ${holding} ${holding === 1 ? 'day' : 'days'}.` : 'The first good copy stays; Angler does not look for better ones.'}{!music && !fourKOn(body) ? ' 4K is off in this rule.' : ''}</p>
 	</section>
 
 	<section class="qcard">

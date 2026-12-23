@@ -61,9 +61,9 @@ func TestMovedAppStaysStopped(t *testing.T) {
 	towerSays(t, dir, map[string]string{"radarr": "running", "sonarr": "running"})
 	s.keepStopped()
 	if !asked(s, "stop", "radarr") || asked(s, "stop", "sonarr") {
-		t.Fatal("Radarr runs again, so Harbor must stop it, and only it")
+		t.Fatal("Radarr runs again, so Angler must stop it, and only it")
 	}
-	if l := movedLine("radarr"); !strings.Contains(l, "is running, so Harbor is stopping it") {
+	if l := movedLine("radarr"); !strings.Contains(l, "is running, so Angler is stopping it") {
 		t.Fatal(l)
 	}
 
@@ -94,7 +94,7 @@ func TestEverythingInNeedsAnAnswer(t *testing.T) {
 	list := []map[string]any{{"title": "Ghosts"}}
 	for name, c := range map[string]SwitchCheck{
 		"the old app is silent": everythingIn("sonarr", nil, no, nil, nil),
-		"Harbor's list failed":  everythingIn("sonarr", list, nil, nil, no),
+		"Angler's list failed":  everythingIn("sonarr", list, nil, nil, no),
 		"one is missing":        everythingIn("sonarr", list, nil, []string{"Ghosts"}, nil),
 	} {
 		if c.OK || !c.Must || c.Line == "" {
@@ -185,7 +185,7 @@ func TestSeerrOldSettingsSurviveARetry(t *testing.T) {
 		t.Fatal(err)
 	}
 	if strOf(servers["0"]["baseUrl"]) != "/sonarr" || strOf(servers["1"]["baseUrl"]) != "/sonarr" {
-		t.Fatalf("both should point at Harbor: %v", servers)
+		t.Fatalf("both should point at Angler: %v", servers)
 	}
 	kept := s.savedSeerr("sonarr")
 	if len(kept) != 2 || strOf(kept[0]["apiKey"]) != "old-a" || strOf(kept[1]["apiKey"]) != "old-b" {

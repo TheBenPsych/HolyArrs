@@ -236,7 +236,7 @@
 <Sheet bind:open title={check ? t('discover.titleOwned.checkReleases') : t('mediafiles.releaseSheet.choose')} description={scope ? `${name} · ${scope.label}` : name} size="lg" steady>
 	<div class="rs" data-testid="release-sheet">
 		{@render head?.()}
-		{#if !check}<p class="rs-intro">Harbor already picks the best copy by itself. Use this only to choose by hand.{total ? ` Found ${total} ${total === 1 ? 'copy' : 'copies'}${siteCount ? ` on ${siteCount} ${siteCount === 1 ? 'site' : 'sites'}` : ''}.` : ''}</p>{/if}
+		{#if !check}<p class="rs-intro">Angler already picks the best copy by itself. Use this only to choose by hand.{total ? ` Found ${total} ${total === 1 ? 'copy' : 'copies'}${siteCount ? ` on ${siteCount} ${siteCount === 1 ? 'site' : 'sites'}` : ''}.` : ''}</p>{/if}
 		<div class="rs-bar">
 			<div class="rs-chips" role="group" aria-label={t('mediafiles.releaseSheet.sortLabel')} data-testid="release-sort">
 				{#each CHIPS as c (c.k)}<button type="button" class:on={sortBy === c.k} aria-pressed={sortBy === c.k} onclick={() => setSort(c.k)}>{c.label}</button>{/each}

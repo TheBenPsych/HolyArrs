@@ -170,7 +170,7 @@ func TestInstalledAppNameUnderAURLBase(t *testing.T) {
 		return w
 	}
 	page := get("/holyarrs/").Body.String()
-	for _, want := range []string{`href="/holyarrs/brand/harbor-app.json"`, `name="apple-mobile-web-app-title" content="Harbor"`} {
+	for _, want := range []string{`href="/holyarrs/brand/harbor-app.json"`, `name="apple-mobile-web-app-title" content="Angler"`} {
 		if !strings.Contains(page, want) {
 			t.Errorf("page is missing %s", want)
 		}
@@ -195,7 +195,7 @@ func TestInstalledAppNameUnderAURLBase(t *testing.T) {
 		}
 		return u.Path
 	}
-	if m.Name != "Harbor" || m.Short != "Harbor" || under(m.Start) != "/holyarrs/" || under(m.Scope) != "/holyarrs/" || len(m.Icons) == 0 {
+	if m.Name != "Angler" || m.Short != "Angler" || under(m.Start) != "/holyarrs/" || under(m.Scope) != "/holyarrs/" || len(m.Icons) == 0 {
 		t.Fatalf("manifest: %+v", m)
 	}
 	for _, i := range m.Icons {

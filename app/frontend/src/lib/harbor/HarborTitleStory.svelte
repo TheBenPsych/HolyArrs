@@ -55,7 +55,7 @@
 	const lines = $derived(fileLines(files, title.kind));
 	const head = $derived(fileHeadline(files, title.kind));
 	const look = $derived(more ? lookingLine(more.looking) : null);
-	const from = $derived(more ? [more.group, more.origin === 'adopted' ? 'was already in the folder' : more.origin === 'imported' ? 'got by Harbor' : ''].filter(Boolean).join(', ') : '');
+	const from = $derived(more ? [more.group, more.origin === 'adopted' ? 'was already in the folder' : more.origin === 'imported' ? 'got by Angler' : ''].filter(Boolean).join(', ') : '');
 </script>
 
 <section class="hst" class:one={!lines.length}>
@@ -92,10 +92,10 @@
 	li::before { content: ''; position: absolute; top: 3px; left: 0; z-index: 1; width: 12px; height: 12px; border-radius: 50%; background: var(--surface-3); }
 	li::after { content: ''; position: absolute; top: 8px; left: 12px; right: 0; height: 2px; background: var(--line); }
 	li:last-child::after { display: none; }
-	li.done::before { background: var(--accent); }
-	li.done:has(+ .done)::after { background: var(--accent); }
-	li.done:has(+ .here)::after { background: linear-gradient(to right, var(--accent) 50%, var(--line) 0); }
-	li.here::before { background: var(--accent); box-shadow: 0 0 0 4px var(--accent-soft); }
+	li.done::before { background: var(--ok); }
+	li.done:has(+ .done)::after { background: var(--ok); }
+	li.done:has(+ .here)::after { background: linear-gradient(to right, var(--ok) 50%, var(--line) 0); }
+	li.here::before { background: var(--ok); box-shadow: 0 0 0 4px var(--ok-soft); }
 	li b { display: block; color: var(--text); font: 500 var(--fs-2)/1.35 var(--font-ui); }
 	li:not(.done, .here) b { color: var(--text-muted); font-weight: 400; }
 	li small { display: block; margin-top: 2px; font: 400 var(--fs-2)/1.35 var(--font-ui); }

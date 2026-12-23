@@ -11,7 +11,7 @@
 <script lang="ts">
 	import HarborEmpty from './HarborEmpty.svelte';
 	import HarborTide from './HarborTide.svelte';
-	import { onMount, tick, untrack } from 'svelte';
+	import { onMount, tick } from 'svelte';
 	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
 	import Icon from '#lib/ui/Icon.svelte';
@@ -26,7 +26,6 @@
 	import type { MangaView } from './manga.ts';
 	import HarborSongs from './HarborSongs.svelte';
 	import HarborPlaylist from './HarborPlaylist.svelte';
-	import { pageHead } from './page-head.svelte.ts';
 	import { gb, matchesWords, onShelfOf, readShelf, shelvesFor, type ShelfId } from './shelves.ts';
 	import {
 		ADD_WORD, FIND_WORD, KIND_NAME, LETTERS, LIB_SORT_NAME, chipCounts, chipName, chipsFor, coverWords, hereWords, letterStarts, libTitle, loadView, nextWords,
@@ -88,12 +87,6 @@
 	let spaceOpen = $state(false);
 	const chips = $derived(chipsFor(kind).filter((c) => c === 'all' || counts[c] > 0 || chip === c));
 
-	// This page draws its own tabs, so the thin bar on top does not repeat them; the row's other pages (Stats, Tidy) stand at their end.
-	$effect(() => {
-		untrack(() => (pageHead.heads += 1));
-		return () => untrack(() => (pageHead.heads -= 1));
-	});
-	const others = $derived((pageHead.row?.tabs ?? []).filter((x) => !x.href.startsWith('/library?')).map((x) => ({ label: x.label, href: pageHead.link(x.href) })));
 	const starts = $derived(sort === 'name' ? letterStarts(shown) : new Map<string, number>());
 
 	const mangaShelf = $derived((manga?.series ?? []).filter((s) => s.chapters > 0 || (s.volumes ?? 0) > 0));
@@ -176,7 +169,6 @@
 	}
 	const sortItems = $derived<MenuItem[]>((Object.keys(LIB_SORT_NAME) as LibSort[]).map((s) => ({ label: LIB_SORT_NAME[s], checked: s === sort, onselect: () => goto(href({ order: s === 'added' ? null : s }), { reset: false }) })));
 	const moreItems = $derived<MenuItem[]>([
-		...others.map((o) => ({ label: o.label, href: o.href })),
 		...(kind === 'manga' ? [] : [{ label: 'More filters', sub: 'Saved filters, kept, asked by, collections', href: href({ list: '1', only: null, order: null }) }])
 	]);
 	// A phone has room for one button: which ones to show, their order, then the other pages.
@@ -239,8 +231,8 @@
 			.map((r) => ({ label: r.name, onselect: () => bulk('Quality rule', (id) => api.put(`/titles/${id}`, { pick_rules_id: r.id }), `${things} now use ${r.name}.`) }));
 	});
 	const followItems = $derived<MenuItem[]>([
-		{ label: 'Follow', icon: 'check', onselect: () => bulk('Follow', (id) => api.put(`/titles/${id}`, { keep_up_to_date: true }), `Harbor now follows ${things}.`) },
-		{ label: 'Stop following', icon: 'x', onselect: () => bulk('Stop following', (id) => api.put(`/titles/${id}`, { keep_up_to_date: false }), `Harbor stopped following ${things}.`) }
+		{ label: 'Follow', icon: 'check', onselect: () => bulk('Follow', (id) => api.put(`/titles/${id}`, { keep_up_to_date: true }), `Angler now follows ${things}.`) },
+		{ label: 'Stop following', icon: 'x', onselect: () => bulk('Stop following', (id) => api.put(`/titles/${id}`, { keep_up_to_date: false }), `Angler stopped following ${things}.`) }
 	]);
 	const moveItems = $derived.by<MenuItem[]>(() => {
 		const ks = new Set(pickedTitles.map((t) => (t.kind === 'artist' ? 'music' : t.kind)));
@@ -250,12 +242,12 @@
 		return list.length > 1 ? list.map((f) => ({ label: f.label || f.path, sub: f.path, onselect: () => bulk('Move', (id) => api.post(`/titles/${id}/move`, { library_folder_id: f.id, apply: true }), `Moving ${things} to ${f.label || f.path}.`) })) : [{ label: 'There is only one folder for these', disabled: true }];
 	});
 	function lookForMissing() {
-		void bulk('Look for missing', (id) => api.post(`/titles/${id}/search`, {}), `Harbor is looking for what is missing in ${things}.`, false);
+		void bulk('Look for missing', (id) => api.post(`/titles/${id}/search`, {}), `Angler is looking for what is missing in ${things}.`, false);
 	}
 	async function remove() {
 		if (!confirmRemove) return void (confirmRemove = true);
 		confirmRemove = false;
-		await bulk('Remove', (id) => api.post(`/titles/${id}/delete`, deleteBody({}, false, false, true)), `Removed ${things} from Harbor. The files stay on Tower.`);
+		await bulk('Remove', (id) => api.post(`/titles/${id}/delete`, deleteBody({}, false, false, true)), `Removed ${things} from Angler. The files stay on Tower.`);
 		picked = new Set();
 	}
 </script>
@@ -277,7 +269,7 @@
 		<div>
 			<h1>{title}</h1>
 			{#if kind !== 'manga' && loaded && kindBytes}
-				<p class="sizes"><span>{gb(kindBytes)}{#if space.length > 1}{' '}of the {gb(allBytes)} in Harbor{/if}</span>{#if space.length > 1}<button type="button" class="ask" aria-expanded={spaceOpen} onclick={() => (spaceOpen = !spaceOpen)} data-testid="harbor-space-open">{spaceOpen ? 'Hide' : 'Space by kind'}</button>{/if}</p>
+				<p class="sizes"><span>{gb(kindBytes)}{#if space.length > 1}{' '}of the {gb(allBytes)} in Angler{/if}</span>{#if space.length > 1}<button type="button" class="ask" aria-expanded={spaceOpen} onclick={() => (spaceOpen = !spaceOpen)} data-testid="harbor-space-open">{spaceOpen ? 'Hide' : 'Space by kind'}</button>{/if}</p>
 			{:else if kind === 'manga'}<p>Every chapter and volume on Tower</p>{/if}
 		</div>
 		<div class="tools">
@@ -303,19 +295,13 @@
 		</div>
 	{/if}
 
-	{#if kinds.length > 1}
-		<nav class="hb-tabs only-phone" aria-label="Library kinds">
-			{#each kinds as k (k)}<a href={to(`/library?kind=${k}`)} aria-current={k === kind ? 'page' : undefined}>{KIND_NAME[k]}</a>{/each}
-		</nav>
-	{/if}
-	{#if kind !== 'manga' || others.length}
+	{#if kind !== 'manga'}
 		<nav class="hb-tabs only-pc" aria-label="Show only">
-			{#each kind === 'manga' ? [] : chips as c (c)}
+			{#each chips as c (c)}
 				<a href={href({ only: c === 'all' ? null : c })} aria-current={chip === c ? 'page' : undefined} data-sveltekit-noscroll data-testid="harbor-chip-{c}">{chipName(c)}{#if c !== 'all'}<span class="n" class:wait={c === 'missing'}>{counts[c].toLocaleString('en-US')}</span>{/if}</a>
 			{/each}
 			<span class="rest">
-				{#each others as o (o.href)}<a href={o.href}>{o.label}</a>{/each}
-				{#if kind !== 'manga'}<a href={href({ list: '1', only: null, order: null })} title="HolyArrs's full list: saved filters, kept, asked by, collections">More filters</a>{/if}
+				<a href={href({ list: '1', only: null, order: null })} title="The full list: saved filters, kept, asked by, collections">More filters</a>
 			</span>
 		</nav>
 	{/if}
@@ -329,7 +315,7 @@
 	{/if}
 
 	{#if failed && !titles.length}
-		<div class="hb-empty"><b>Harbor could not load the Library</b>{failed} <button type="button" class="hb-btn" onclick={() => ((loaded = false), void load())}>Try again</button></div>
+		<div class="hb-empty"><b>Angler could not load the Library</b>{failed} <button type="button" class="hb-btn" onclick={() => ((loaded = false), void load())}>Try again</button></div>
 	{:else if kind === 'manga'}
 		{#if manga && !mangaShown.length}
 			<div class="hb-empty"><b>{q ? `No manga matches “${q}”` : 'No manga yet'}</b>{q ? 'Try fewer letters, or press Add manga to look on every site.' : 'Press Add manga to find a series.'}</div>
@@ -401,10 +387,9 @@
 	.only-phone { display: none !important; }
 	.tools { display: flex; align-items: center; gap: 8px; }
 	.tools .hb-btn { min-height: 42px; }
-	.hb-head { flex-wrap: nowrap; }
-	.hb-head > div:first-child { flex: 1 0 auto; max-width: 50%; }
+	.hb-head > div:first-child { flex: 1 0 auto; max-width: 100%; }
 	.tools { flex: 0 1 auto; min-width: 0; justify-content: flex-end; }
-	.hb-find { flex: 0 1 250px; width: auto; min-width: 168px; }
+	.hb-find { flex: 0 1 200px; width: auto; min-width: 168px; }
 	.hb-seg button { width: 42px; padding: 0; }
 	.sizes { display: flex; flex-wrap: wrap; gap: 2px 10px; }
 	.ask { padding: 0; border: 0; border-bottom: 1px solid var(--line-strong); border-radius: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
@@ -413,7 +398,7 @@
 	.space { display: grid; gap: 2px; max-width: 640px; margin: -4px 0 20px; padding-block: 12px; }
 	.space a { display: grid; grid-template-columns: 76px minmax(0, 1fr) 72px; align-items: center; gap: 14px; min-height: 34px; color: var(--text-muted); font: 400 var(--fs-2)/1.2 var(--font-ui); text-decoration: none; border-radius: var(--r-s); }
 	.space a:hover { color: var(--text); }
-	.space i { width: var(--w); height: 8px; border-radius: var(--r-s); background: var(--accent); opacity: 0.75; }
+	.space i { width: var(--w); height: 8px; border-radius: var(--r-s); background: var(--ok); opacity: 0.75; }
 	.space a:hover i { opacity: 1; }
 	.space b { color: var(--text); font-weight: 400; text-align: end; font-variant-numeric: tabular-nums; }
 

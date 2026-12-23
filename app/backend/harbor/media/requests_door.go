@@ -50,20 +50,20 @@ func (s *Service) seerrChecks(ctx context.Context, link map[string]linkTestApp) 
 	out := []SwitchCheck{}
 	for _, app := range []string{"radarr", "sonarr"} {
 		_, done := st.Apps[app]
-		out = append(out, SwitchCheck{Name: appName(app) + " moved to Harbor", OK: done, Must: true,
-			Line: map[bool]string{true: "Harbor gets these itself, so requests can go straight to it.", false: "Requests keep going through Seerr until " + appName(app) + " has moved."}[done]})
+		out = append(out, SwitchCheck{Name: appName(app) + " moved to Angler", OK: done, Must: true,
+			Line: map[bool]string{true: "Angler gets these itself, so requests can go straight to it.", false: "Requests keep going through Seerr until " + appName(app) + " has moved."}[done]})
 	}
-	c := SwitchCheck{Name: "Harbor can look titles up for Requests", Must: true}
+	c := SwitchCheck{Name: "Angler can look titles up for Requests", Must: true}
 	switch {
 	case DoorCheck == nil:
-		c.Line = "Harbor's Requests door isn't running."
+		c.Line = "Angler's Requests door isn't running."
 	case s.doorKey() == "":
-		c.Line = "Harbor hasn't made the Requests door's key yet. It does when it starts."
+		c.Line = "Angler hasn't made the Requests door's key yet. It does when it starts."
 	default:
 		if err := DoorCheck(ctx); err != nil {
-			c.Line = "Harbor couldn't reach TMDB just now: " + err.Error()
+			c.Line = "Angler couldn't reach TMDB just now: " + err.Error()
 		} else {
-			c.OK, c.Line = true, "Browsing, search and title pages in Glowfin's Requests will come from Harbor."
+			c.OK, c.Line = true, "Browsing, search and title pages in Glowfin's Requests will come from Angler."
 		}
 	}
 	out = append(out, c)
@@ -71,7 +71,7 @@ func (s *Service) seerrChecks(ctx context.Context, link map[string]linkTestApp) 
 	if a, ok := link["seerr"]; ok {
 		g.OK, g.Line = a.OK, a.Note
 		if g.Line == "" {
-			g.Line = map[bool]string{true: "Glowfin's helper reached Harbor's Requests door and found everyone's profile.", false: "Glowfin's helper couldn't use Harbor's Requests door yet."}[a.OK]
+			g.Line = map[bool]string{true: "Glowfin's helper reached Angler's Requests door and found everyone's profile.", false: "Glowfin's helper couldn't use Angler's Requests door yet."}[a.OK]
 		}
 	}
 	out = append(out, g)
@@ -84,8 +84,8 @@ func (s *Service) seerrChecks(ctx context.Context, link map[string]linkTestApp) 
 		if s.oldGet(ctx, base, key, "/api/v1/request/count", url.Values{}, &n) == nil {
 			have := s.count(ctx, "SELECT count(*) FROM asks WHERE kind IN ('movie', 'show') AND state IN ('asked', 'approved')")
 			open := n.Pending + n.Processing
-			c := SwitchCheck{Name: "Open requests are in Harbor", OK: have >= open, Link: "/settings/move",
-				Line: "Seerr has " + plural(open, "open request", "open requests") + ", Harbor has " + strconv.Itoa(have) + "."}
+			c := SwitchCheck{Name: "Open requests are in Angler", OK: have >= open, Link: "/settings/move",
+				Line: "Seerr has " + plural(open, "open request", "open requests") + ", Angler has " + strconv.Itoa(have) + "."}
 			if have < open {
 				c.Line += " On Settings › Import from other apps, press Edit on Seerr to read it again, then go to Choose and Import, so nobody's request is left behind."
 			}
@@ -93,7 +93,7 @@ func (s *Service) seerrChecks(ctx context.Context, link map[string]linkTestApp) 
 		}
 	}
 	out = append(out, SwitchCheck{Name: "What changes", OK: true,
-		Line: "Requests on the TV, phone and browser ask Harbor. You still approve every request. Seerr stops but isn't deleted: Put it back starts it again and points Glowfin back."})
+		Line: "Requests on the TV, phone and browser ask Angler. You still approve every request. Seerr stops but isn't deleted: Put it back starts it again and points Glowfin back."})
 	return out
 }
 
@@ -107,7 +107,7 @@ func (s *Service) seerrMove(ctx context.Context, p pendingSwitch) {
 	})
 	if err := s.requestsFollow(ctx); err != nil {
 		p.Step = "glowfin"
-		p.Note = "Waiting for Glowfin to point its Requests at Harbor: " + err.Error() + ". Harbor asks again in 10 minutes; Seerr keeps running until then."
+		p.Note = "Waiting for Glowfin to point its Requests at Angler: " + err.Error() + ". Angler asks again in 10 minutes; Seerr keeps running until then."
 		s.setPending("seerr", &p)
 		return
 	}

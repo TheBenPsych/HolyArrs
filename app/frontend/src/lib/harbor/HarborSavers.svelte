@@ -36,7 +36,7 @@
 			s.asked = true;
 			toasts.push(`${s.name}: ${r.files === 1 ? 'its file goes' : `${r.files} files go`} to the front of the shrink line.`, 'info');
 		} catch (e) {
-			toasts.push(e instanceof Error ? e.message : 'Harbor could not ask the shrinker.', 'fail');
+			toasts.push(e instanceof Error ? e.message : 'Angler could not ask the shrinker.', 'fail');
 		} finally {
 			busy[s.title_id] = false;
 		}
@@ -56,7 +56,7 @@
 					{:else if s.asked}
 						<span class="ok">First in line</span>
 					{:else}
-						<button class="hb-btn" type="button" disabled={busy[s.title_id] || !shrinker} title={shrinker ? undefined : "Harbor can't reach the shrinker yet"} onclick={() => first(s)}>{busy[s.title_id] ? 'Asking…' : 'Shrink first'}</button>
+						<button class="hb-btn" type="button" disabled={busy[s.title_id] || !shrinker} title={shrinker ? undefined : "Angler can't reach the shrinker yet"} onclick={() => first(s)}>{busy[s.title_id] ? 'Asking…' : 'Shrink first'}</button>
 					{/if}
 				</div>
 			{/each}
@@ -68,7 +68,7 @@
 {#if doubles.length}
 	<section class="sv" id="doubles" data-testid="harbor-doubles">
 		<h2 class="hb-sect">Doubles<small>{doubles.length}{spare ? `, ${gb(spare)} spare` : ''}</small></h2>
-		<p class="why">The same movie or episode held twice. Open the title, keep the copy you want and remove the other. Harbor never removes these by itself.</p>
+		<p class="why">The same movie or episode held twice. Open the title, keep the copy you want and remove the other. Angler never removes these by itself.</p>
 		<div class="hb-deck">
 			{#each doubles as d (`${d.kind}:${d.title_id}:${d.what}`)}
 				<div class="hb-row">

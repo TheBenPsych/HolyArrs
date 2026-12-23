@@ -162,22 +162,22 @@ func (s *Service) Cards(ctx context.Context) []Card {
 		c := Card{Kind: k, Name: kindNames[k], Nights: st.Nights[k]}
 		switch k {
 		case "movies":
-			c.By, c.Old = "Harbor", false
+			c.By, c.Old = "Angler", false
 			if watch || !s.InChargeOfKind("movie") { // N4: the app that really does it today
 				c.By, c.Old = "Radarr (old)", true
 			}
 		case "shows", "anime":
-			c.By, c.Old = "Harbor", false
+			c.By, c.Old = "Angler", false
 			if watch || !s.InChargeOfKind("show") { // N4: the app that really does it today
 				c.By, c.Old = "Sonarr (old)", true
 			}
 		case "albums":
-			c.By, c.Old = "Harbor", false
+			c.By, c.Old = "Angler", false
 			if watch || !s.InChargeOfKind("artist") { // N4: the app that really does it today
 				c.By, c.Old = "Lidarr (old)", true
 			}
 		case "manga":
-			c.By = "Harbor"
+			c.By = "Angler"
 			if s.MangaDir == "" {
 				c.By = "Nobody yet"
 			}
@@ -284,7 +284,7 @@ func (s *Service) askOne(ctx context.Context, kind string, p pretend, day string
 		return n
 	}
 	if len(srcs) == 0 {
-		n.Note = "no sites switched on in Harbor"
+		n.Note = "no sites switched on in Angler"
 		return n
 	}
 	for _, src := range srcs {
@@ -405,9 +405,9 @@ func (s *Service) switchover(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	sort.Strings(old)
-	note := "Every kind is ready to move to Harbor."
+	note := "Every kind is ready to move to Angler."
 	if len(old) > 0 {
-		note = "Don't turn " + joinAnd(old) + " off yet. Each kind moves to Harbor first; the old app can go once its card is green for a week."
+		note = "Don't turn " + joinAnd(old) + " off yet. Each kind moves to Angler first; the old app can go once its card is green for a week."
 	}
 	writeJSON(w, http.StatusOK, switchView{Cards: cards, Ran: ran, Watch: watchOnly(), Note: note})
 }

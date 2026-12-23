@@ -129,12 +129,12 @@
 				</div>
 			{/if}
 			{#if c.kind === 'manga'}
-				<p class="say">Harbor gets every chapter it can find, and new ones when they come out.</p>
+				<p class="say">Angler gets every chapter it can find, and new ones when they come out.</p>
 			{:else if c.kind === 'book'}
-				<p class="say">Harbor gets <select aria-label="To read or to listen to" bind:value={format}><option value="both">the ebook and the audiobook</option><option value="ebook">only the ebook</option><option value="audiobook">only the audiobook</option></select> and puts {format === 'both' ? 'them' : 'it'} with your books on Glowfin.</p>
+				<p class="say">Angler gets <select aria-label="To read or to listen to" bind:value={format}><option value="both">the ebook and the audiobook</option><option value="ebook">only the ebook</option><option value="audiobook">only the audiobook</option></select> and puts {format === 'both' ? 'them' : 'it'} with your books on Glowfin.</p>
 			{:else if getting.manager}
 				<p class="say">
-					Harbor gets {#if c.kind === 'artist'}<select aria-label="Which albums" value={onlyNew ? 'new' : 'all'} onchange={(e) => (onlyNew = e.currentTarget.value === 'new')}><option value="all">every album</option><option value="new">only new albums</option></select>{:else}it{/if}
+					Angler gets {#if c.kind === 'artist'}<select aria-label="Which albums" value={onlyNew ? 'new' : 'all'} onchange={(e) => (onlyNew = e.currentTarget.value === 'new')}><option value="all">every album</option><option value="new">only new albums</option></select>{:else}it{/if}
 					in <select aria-label="Picture quality rule" bind:value={rulesId}>{#each rules as r (r.id)}<option value={r.id}>{r.name}</option>{/each}</select>
 					and puts it in {#if folderId === -1 || !folders.length}your {c.kind === 'artist' ? 'music' : c.kind === 'show' ? 'shows' : 'movies'} folder{:else}<select aria-label="Folder" bind:value={folderId}>{#each folders as f (f.id)}<option value={f.id}>{placeName(f)}</option>{/each}</select>{/if}.
 					{#if c.kind === 'show'}{seasonsLine(numbers, picked)}{/if}
@@ -153,7 +153,7 @@
 				{:else if at.at === 'coming'}{at.words}{lands ? `, here by ${whenHere(lands, now)}` : ''}.
 				{:else if at.at === 'trouble'}{at.card?.trouble}
 				{:else if at.at === 'asked'}{at.card?.who ? `${at.card.who} asked ${ago(at.card.at, now)}.` : `${at.words}.`} {waits ?? ''}
-				{:else}{waits ?? `${at.words}.${at.card?.nextLook ? ` Harbor looks again at ${clock(new Date(at.card.nextLook))}.` : ''}`}{/if}
+				{:else}{waits ?? `${at.words}.${at.card?.nextLook ? ` Angler looks again at ${clock(new Date(at.card.nextLook))}.` : ''}`}{/if}
 			</p>
 		{/if}
 

@@ -17,22 +17,21 @@
 	import { toasts } from '#lib/core/toasts.svelte.ts';
 	import type { Ask } from '#lib/core/types.ts';
 	import { suggestHref, subline, type SuggestAnswer, type SuggestRow } from '#lib/discover/index.ts';
-	import { ask, askStory, bestMatch, EXAMPLES, JUMPS } from './ask-bar.ts';
-	import { didYouMean, foundTag, jumpsFor, norm, splitFound } from './explore.ts';
+	import { ask, askStory, bestMatch, EXAMPLES } from './ask-bar.ts';
+	import { didYouMean, foundTag, norm, splitFound } from './explore.ts';
 	import { getKey, getting, gotten, harborGet, mayGet } from './get.svelte.ts';
 	import { hitLine, type MangaSearch, type MangaView } from './manga.ts';
 	import { closeSearch, harborSearch } from './search.svelte.ts';
 	import { openInGlowfin } from './glowfin.ts';
+	import { findPages, pagesOf, type Place } from './places.ts';
 
-	/** Shown before anything is typed. */
-	const PLACES: { label: string; href: string; icon: IconName }[] = [
-		{ label: 'Discover', href: '/discover', icon: 'compass' },
-		{ label: 'Requests', href: '/requests', icon: 'requests' },
-		{ label: 'Downloads', href: '/downloads', icon: 'download' },
-		{ label: 'Calendar', href: '/calendar', icon: 'calendar' },
-		{ label: 'Library', href: '/library', icon: 'library' },
-		{ label: 'Tower', href: '/tower', icon: 'shield' }
-	];
+	let {
+		places = []
+	}: {
+		/** Every page this person may open. The places show before anything is typed; the pages are found by name, by the old apps' name for them, or by what is on them. */
+		places?: Place[];
+	} = $props();
+	const first = (p: Place) => to(pagesOf([p])[0].href);
 	let dialog = $state<HTMLDialogElement>();
 	let input = $state<HTMLInputElement>();
 	let answer = $state<SuggestAnswer | null>(null);
@@ -125,7 +124,7 @@
 		(asks ? Promise.resolve(asks) : api.get<{ asks: Ask[] }>('/asks').then((r) => (asks = r.asks ?? [])))
 			.then((list) => {
 				const a = bestMatch(list, q);
-				story = a ? { name: a.name, says: askStory(a), href: to(`/requests?ask=${a.id}`) } : { name: `No request for “${q}” yet`, says: 'Nobody has asked for it, so Harbor is not looking for it.', href: '' };
+				story = a ? { name: a.name, says: askStory(a), href: to(`/requests?ask=${a.id}`) } : { name: `No request for “${q}” yet`, says: 'Nobody has asked for it, so Angler is not looking for it.', href: '' };
 			})
 			.catch(() => {});
 	});
@@ -168,7 +167,7 @@
 		closeSearch();
 		try {
 			await api.post(`/titles/${id}/search`, {});
-			toasts.push(`Harbor is looking for everything ${name} is missing`, 'info');
+			toasts.push(`Angler is looking for everything ${name} is missing`, 'info');
 		} catch (e) {
 			toasts.push(`Could not start looking for ${name}`, 'fail', { body: e instanceof Error ? e.message : String(e) });
 		}
@@ -215,7 +214,7 @@
 			const q = norm(cmd.q);
 			const hits = towerApps.filter((a) => norm(a.nice).includes(q) || norm(a.name).includes(q)).slice(0, 4);
 			if (!hits.length) return [{ key: 'cmd', group: 'Answers', name: `No Tower app called “${cmd.q}”`, sub: 'The Tower page lists every app.', icon: 'info', act: { label: 'Open Tower', run: () => go(to('/tower#apps')) } }];
-			return hits.map((a) => ({ key: `cmd-${a.name}`, group: 'Answers', name: `${a.running ? 'Restart' : 'Start'} ${a.nice}`, sub: a.self ? 'Harbor itself; it is back in a few seconds' : a.running ? 'Running now' : 'Stopped now', icon: 'refresh', act: { label: a.running ? 'Restart' : 'Start', go: true, run: () => void restartApp(a.name, a.nice, !a.running) } }));
+			return hits.map((a) => ({ key: `cmd-${a.name}`, group: 'Answers', name: `${a.running ? 'Restart' : 'Start'} ${a.nice}`, sub: a.self ? 'Angler itself; it is back in a few seconds' : a.running ? 'Running now' : 'Stopped now', icon: 'refresh', act: { label: a.running ? 'Restart' : 'Start', go: true, run: () => void restartApp(a.name, a.nice, !a.running) } }));
 		}
 		if (cmd.kind === 'missing') {
 			if (!manager) return [{ key: 'cmd', group: 'Answers', name: 'Only people who look after the Library can do that', sub: '', icon: 'info' }];
@@ -253,10 +252,12 @@
 			const href = to(`/discover?kind=manga&q=${encodeURIComponent(h.title)}`);
 			out.push({ key: `manga-${h.key}`, group: 'Manga', name: h.title, sub: `${hitLine(h)}${h.official ? ' Official release.' : ''}`, art: h.cover ? to(h.cover) : undefined, href, act: { label: 'Open', run: () => go(href) } });
 		}
-		for (const j of jumpsFor(words, JUMPS)) {
-			const href = to(j.href);
-			out.push({ key: `set-${j.href}`, group: j.href.startsWith('/settings') ? 'Settings' : 'Places', name: j.label.replace(/^Settings › /, ''), sub: j.href.startsWith('/settings') ? 'A setting' : 'A place in Harbor', icon: j.href.startsWith('/settings') ? 'settings' : 'compass', href, act: { label: j.href.startsWith('/settings') ? 'Open setting' : 'Open', run: () => go(href) } });
+		for (const f of findPages(places, words)) {
+			const href = to(f.page.href);
+			const where = [f.place.name, f.group && f.group !== f.place.name ? f.group : ''].filter(Boolean).join(', ');
+			out.push({ key: `page-${f.page.id}`, group: f.place.id === 'settings' ? 'Settings' : 'Pages', name: f.page.name, sub: f.by === 'was' ? `${where}. Was ${f.page.was}` : where, icon: f.place.icon, href, act: { label: 'Open', run: () => go(href) } });
 		}
+
 		return out;
 	});
 	const groups = $derived(lines.reduce<{ name: string; lines: (Line & { i: number })[] }[]>((acc, l, i) => {
@@ -292,7 +293,7 @@
 	<div class="hs-panel">
 		<div class="hs-field">
 			<Icon name="search" size={22} />
-			<input bind:this={input} type="search" bind:value={harborSearch.term} onkeydown={keyed} placeholder="Find a title, open a page or ask Harbor something" autocomplete="off" spellcheck="false" enterkeyhint="search" aria-label="Search everything" aria-controls="hs-list" aria-activedescendant={lines.length ? `hs-${active}` : undefined} data-testid="harbor-search-box" />
+			<input bind:this={input} type="search" bind:value={harborSearch.term} onkeydown={keyed} placeholder="Find a title, open a page or ask Angler something" autocomplete="off" spellcheck="false" enterkeyhint="search" aria-label="Search everything" aria-controls="hs-list" aria-activedescendant={lines.length ? `hs-${active}` : undefined} data-testid="harbor-search-box" />
 			<button type="button" class="hs-esc" onclick={closeSearch} aria-label="Close search"><kbd>Esc</kbd></button>
 		</div>
 		<div class="hs-body" id="hs-list" role="listbox" aria-label="Results">
@@ -301,7 +302,7 @@
 			{/if}
 			{#if !words && !cmd}
 				<div class="hs-places">
-					{#each PLACES as x (x.href)}<a href={to(x.href)} onclick={closeSearch}><Icon name={x.icon} size={19} />{x.label}</a>{/each}
+					{#each places as x (x.id)}<a href={first(x)} onclick={closeSearch}><Icon name={x.icon as IconName} size={19} />{x.name}</a>{/each}<a href={to('/places')} onclick={closeSearch}><Icon name="grid" size={19} />All pages</a>
 				</div>
 				<span class="hs-lbl">Things you can ask</span>
 				{#each EXAMPLES as x (x.text)}

@@ -34,7 +34,7 @@ func tryAsk(ctx context.Context, eng searcher, get func(context.Context, string,
 	// without a single chapter so far is looked for again.
 	if f, ok := followedAs(following, names); ok {
 		if f.Total > 0 {
-			d.State, d.Shelf, d.Note = "got", f.Title, "Harbor was already getting this one"
+			d.State, d.Shelf, d.Note = "got", f.Title, "Angler was already getting this one"
 			return d
 		}
 		title = f.Title
@@ -89,12 +89,12 @@ func tryAsk(ctx context.Context, eng searcher, get func(context.Context, string,
 		return later(askAgain, "silent", trouble)
 	case empty != "":
 		d.Tries = min(d.Tries, askTries-1)
-		return later(emptyNext, "empty", empty+" has it, but no chapters are out there yet. Harbor keeps checking")
+		return later(emptyNext, "empty", empty+" has it, but no chapters are out there yet. Angler keeps checking")
 	case !answered:
 		d.Tries = min(d.Tries, askTries-1)
-		return later(askAgain, "silent", "None of the manga sites answered. Harbor tries again in an hour")
+		return later(askAgain, "silent", "None of the manga sites answered. Angler tries again in an hour")
 	case len(quiet) > 0 && d.Tries < askTries:
-		return later(askAgain, "silent", "Not on the sites that answered. "+strings.Join(quiet, ", ")+" didn't answer, so Harbor asks again in an hour")
+		return later(askAgain, "silent", "Not on the sites that answered. "+strings.Join(quiet, ", ")+" didn't answer, so Angler asks again in an hour")
 	}
 	d.State, d.Note = "notfound", "None of the switched-on sites has it under any of its names (MyAnimeList or AniList)"
 	if len(quiet) > 0 {

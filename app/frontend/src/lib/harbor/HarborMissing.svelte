@@ -7,10 +7,9 @@
      missing-episode pages of the old apps. -->
 <script lang="ts">
 	import HarborTide from './HarborTide.svelte';
-	import { onMount, untrack } from 'svelte';
+	import { onMount } from 'svelte';
 	import { page } from '$app/state';
 	import Icon from '#lib/ui/Icon.svelte';
-	import { pageHead } from './page-head.svelte.ts';
 	import Menu, { type MenuItem } from '#lib/ui/Menu.svelte';
 	import { api, message } from '#lib/core/api.ts';
 	import { to } from '#lib/core/paths.ts';
@@ -76,7 +75,7 @@
 		// Manga volumes or chapters with gaps count as missing too.
 		for (const s of manga?.series ?? []) {
 			if (!s.gaps?.length) continue;
-			out.push({ key: `manga-${s.series}`, tab: 'missing', id: 0, kind: 'manga', name: s.series, what: `${s.gaps.length} ${s.gaps.length === 1 ? 'gap' : 'gaps'}`, when: '', look: 'Harbor fills gaps from a second site', href: to(`/library/manga?q=${encodeURIComponent(s.series)}`), manga: true });
+			out.push({ key: `manga-${s.series}`, tab: 'missing', id: 0, kind: 'manga', name: s.series, what: `${s.gaps.length} ${s.gaps.length === 1 ? 'gap' : 'gaps'}`, when: '', look: 'Angler fills gaps from a second site', href: to(`/library/manga?q=${encodeURIComponent(s.series)}`), manga: true });
 		}
 		return out;
 	});
@@ -86,20 +85,16 @@
 	);
 	const inTab = $derived(lines.filter((l) => tabOf(l) === tab));
 	const kindsHere = $derived((['movie', 'show', 'anime', 'artist', 'manga'] as ShelfId[]).filter((k) => inTab.some((l) => l.kind === k)));
-	const TABS: MissingTab[] = ['missing', 'specials', 'better', 'waiting'];
+	// Could be better has its own line in the menu.
+	const TABS: MissingTab[] = ['missing', 'specials', 'waiting'];
 	const UNDER: Record<MissingTab, string> = {
-		missing: 'Harbor keeps looking by itself, every few hours',
-		specials: 'Harbor hunts story specials by itself, there is nothing you need to do',
+		missing: 'Angler keeps looking by itself, every few hours',
+		specials: 'Angler hunts story specials by itself, there is nothing you need to do',
 		better: 'These are here, but below what their quality rule asks for',
 		waiting: 'Each one comes in by itself once it is out'
 	};
 	const lower = (x: string) => x.charAt(0).toLowerCase() + x.slice(1);
 	const facts = (l: Line) => (l.what ? [l.what, lower(l.when)].filter(Boolean).join(', ') : l.when);
-	// This page draws its own tabs.
-	$effect(() => {
-		untrack(() => (pageHead.heads += 1));
-		return () => untrack(() => (pageHead.heads -= 1));
-	});
 	const shown = $derived(inTab.filter((l) => kind === 'all' || l.kind === kind));
 
 	async function load() {
@@ -146,9 +141,9 @@
 		looking = new Set([...looking, l.id]);
 		try {
 			await api.post(`/titles/${l.id}/search`, {});
-			toasts.push(`Harbor is looking for ${l.name} now.`, 'info');
+			toasts.push(`Angler is looking for ${l.name} now.`, 'info');
 		} catch (e) {
-			toasts.push(`Harbor could not start looking for ${l.name}.`, 'fail', { body: message(e) });
+			toasts.push(`Angler could not start looking for ${l.name}.`, 'fail', { body: message(e) });
 		} finally {
 			const n = new Set(looking);
 			n.delete(l.id);
@@ -160,9 +155,9 @@
 		lookingAll = true;
 		try {
 			await api.post(tab === 'better' ? '/search/better' : '/search/missing', undefined);
-			toasts.push(tab === 'better' ? 'Harbor is looking for better copies of everything here.' : 'Harbor is looking for everything that is missing.', 'info');
+			toasts.push(tab === 'better' ? 'Angler is looking for better copies of everything here.' : 'Angler is looking for everything that is missing.', 'info');
 		} catch (e) {
-			toasts.push('Harbor could not start looking.', 'fail', { body: message(e) });
+			toasts.push('Angler could not start looking.', 'fail', { body: message(e) });
 		} finally {
 			lookingAll = false;
 		}
@@ -178,7 +173,7 @@
 	async function stopFollowing(l: Line) {
 		try {
 			await api.put(`/titles/${l.id}`, { keep_up_to_date: false });
-			toasts.push(`Harbor stopped following ${l.name}. It leaves the Missing list.`, 'ok');
+			toasts.push(`Angler stopped following ${l.name}. It leaves the Missing list.`, 'ok');
 			await load();
 		} catch (e) {
 			toasts.push('That did not work.', 'fail', { body: message(e) });
@@ -188,17 +183,17 @@
 
 <section class="hm" data-testid="harbor-missing">
 	<header class="hb-head">
-		<div><h1>{loaded && !failed ? missingTitle(tab, inTab.length, betterCut) : 'Missing'}</h1><p data-testid="harbor-missing-under">{tab === 'better' && betterCut ? 'The list is too long to show whole, so these are the newest titles. Harbor still looks for all of them' : UNDER[tab]}</p></div>
+		<div><h1>{loaded && !failed ? missingTitle(tab, inTab.length, betterCut) : 'Missing'}</h1><p data-testid="harbor-missing-under">{tab === 'better' && betterCut ? 'The list is too long to show whole, so these are the newest titles. Angler still looks for all of them' : UNDER[tab]}</p></div>
 		{#if tab !== 'waiting' && inTab.length}
 			<button type="button" class="hb-btn y" disabled={lookingAll} onclick={() => void lookAll()} data-testid="harbor-look-all"><Icon name="search" size={17} />{lookingAll ? 'Starting…' : 'Look for all now'}</button>
 		{/if}
 	</header>
 
-	<nav class="hb-tabs" aria-label="Missing lists">
+	{#if tab !== 'better'}<nav class="hb-tabs" aria-label="Missing lists">
 		{#each TABS as x (x)}
 			<a href={href({ tab: x === 'missing' ? null : x, only: null, kind: null })} aria-current={tab === x ? 'page' : undefined} data-testid="harbor-missing-tab-{x}">{MISSING_TAB_NAME[x]}{#if loaded && tabCounts[x]}<span class="n">{tabCounts[x].toLocaleString('en-US')}</span>{/if}</a>
 		{/each}
-	</nav>
+	</nav>{/if}
 
 	{#if kindsHere.length > 1}
 		<nav class="hb-seg kinds" aria-label="Kind">
@@ -208,9 +203,9 @@
 	{/if}
 
 	{#if failed && !rows.length}
-		<div class="hb-empty"><b>Harbor could not load this list</b>{failed} <button type="button" class="hb-btn" onclick={() => ((loaded = false), void load())}>Try again</button></div>
+		<div class="hb-empty"><b>Angler could not load this list</b>{failed} <button type="button" class="hb-btn" onclick={() => ((loaded = false), void load())}>Try again</button></div>
 	{:else if loaded && !shown.length}
-		<div class="hb-empty"><b>{tab === 'missing' ? 'Everything Harbor follows is here' : tab === 'specials' ? 'Every special Harbor follows is here' : tab === 'better' ? 'Every copy meets its quality rule' : 'Nothing to wait for'}</b>{tab === 'waiting' ? 'Follow a show or ask for a movie that is not out yet, and it shows up here.' : ''}</div>
+		<div class="hb-empty"><b>{tab === 'missing' ? 'Everything Angler follows is here' : tab === 'specials' ? 'Every special Angler follows is here' : tab === 'better' ? 'Every copy meets its quality rule' : 'Nothing to wait for'}</b>{tab === 'waiting' ? 'Follow a show or ask for a movie that is not out yet, and it shows up here.' : ''}</div>
 	{:else if shown.length}
 		<div class="hb-deck" role="list" aria-label={MISSING_TAB_NAME[tab]}>
 			{#each shown.slice(0, limit) as l (l.key)}

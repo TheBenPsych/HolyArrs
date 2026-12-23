@@ -264,7 +264,7 @@ func musicQuality(name, codec string, bitrate float64) map[string]any {
 // needLibrary answers 503 when the Library is not wired in.
 func (h *handler) needLibrary(w http.ResponseWriter) bool {
 	if h.Library == nil {
-		message(w, http.StatusServiceUnavailable, "Harbor's music Library is not ready yet")
+		message(w, http.StatusServiceUnavailable, "Angler's music Library is not ready yet")
 		return false
 	}
 	return true
@@ -605,7 +605,7 @@ func musicLookupError(w http.ResponseWriter, err error) {
 	case errors.Is(err, library.ErrSearchFilling), errors.Is(err, metadata.ErrMusicBusy):
 		message(w, http.StatusServiceUnavailable, "the music list is busy, try again in a minute")
 	case errors.Is(err, library.ErrNoMusicSource):
-		message(w, http.StatusServiceUnavailable, "Harbor has no music list (MusicBrainz) set up")
+		message(w, http.StatusServiceUnavailable, "Angler has no music list (MusicBrainz) set up")
 	default:
 		internalError(w, err)
 	}
@@ -698,7 +698,7 @@ func (h *handler) addOptionsOf(ctx context.Context, in artistIn) (library.Artist
 	if in.RootFolderPath != "" {
 		id, ok := h.folderByPath(ctx, in.RootFolderPath, 0)
 		if !ok {
-			return o, &failure{PropertyName: "RootFolderPath", ErrorMessage: "that is not one of Harbor's music folders", AttemptedValue: in.RootFolderPath}
+			return o, &failure{PropertyName: "RootFolderPath", ErrorMessage: "that is not one of Angler's music folders", AttemptedValue: in.RootFolderPath}
 		}
 		o.LibraryFolderID = id
 	}
@@ -760,15 +760,15 @@ func (h *handler) addArtistLidarr(w http.ResponseWriter, r *http.Request) {
 func (h *handler) addError(w http.ResponseWriter, err error) {
 	switch {
 	case errors.Is(err, library.ErrArtistNeverAdd):
-		refuse(w, failure{PropertyName: "ForeignArtistId", ErrorMessage: "this artist is on Harbor's never-add list"})
+		refuse(w, failure{PropertyName: "ForeignArtistId", ErrorMessage: "this artist is on Angler's never-add list"})
 	case errors.Is(err, metadata.ErrArtistNotFound), errors.Is(err, library.ErrBadArtistID):
 		refuse(w, failure{PropertyName: "ForeignArtistId", ErrorMessage: "the music list (MusicBrainz) doesn't know this artist"})
 	case errors.Is(err, library.ErrNoMusicFolder):
-		refuse(w, failure{PropertyName: "RootFolderPath", ErrorMessage: "Harbor has no music folder yet"})
+		refuse(w, failure{PropertyName: "RootFolderPath", ErrorMessage: "Angler has no music folder yet"})
 	default:
 		var fe *library.FolderError
 		if errors.As(err, &fe) {
-			refuse(w, failure{PropertyName: "RootFolderPath", ErrorMessage: "Harbor's music folder can't be used right now"})
+			refuse(w, failure{PropertyName: "RootFolderPath", ErrorMessage: "Angler's music folder can't be used right now"})
 			return
 		}
 		musicLookupError(w, err)
@@ -1541,7 +1541,7 @@ func (h *handler) saveMusicProfile(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if len(ps) == 0 {
-		message(w, http.StatusConflict, "Harbor has no music Pick rules")
+		message(w, http.StatusConflict, "Angler has no music Pick rules")
 		return
 	}
 	target := ps[0]
@@ -1763,7 +1763,7 @@ func (h *handler) addRootFolder(w http.ResponseWriter, r *http.Request) {
 	}
 	id, ok := h.folderByPath(r.Context(), in.Path, 0)
 	if !ok || id == 0 {
-		refuse(w, failure{PropertyName: "Path", ErrorMessage: "Harbor's music folders are set in Harbor's Settings › Library folders", AttemptedValue: in.Path})
+		refuse(w, failure{PropertyName: "Path", ErrorMessage: "Angler's music folders are set in Angler's Settings › Library folders", AttemptedValue: in.Path})
 		return
 	}
 	var f mediafiles.LibraryFolder

@@ -27,7 +27,7 @@ import (
 // never starts a search or a download: the title is already in the Library.
 
 // harborOwnedNote is the note left on a request settled this way.
-const harborOwnedNote = "already in the Library, approved by Harbor"
+const harborOwnedNote = "already in the Library, approved by Angler"
 
 // harborAgainNote is the note an import leaves on an old request it could
 // not tie to a title; it is dropped once the request is settled.
@@ -115,7 +115,7 @@ func harborOwnedNoteFor(note string) string {
 	keep := []string{}
 	for _, part := range strings.Split(note, ";") {
 		p := strings.TrimSpace(part)
-		if p == "" || strings.Contains(p, harborAgainNote) || p == harborOwnedNote {
+		if p == "" || strings.Contains(p, harborAgainNote) || p == harborOwnedNote || p == "already in the Library, approved by Angler" {
 			continue
 		}
 		keep = append(keep, p)

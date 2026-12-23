@@ -38,7 +38,7 @@ export async function harborGet(kind: 'movie' | 'show', tmdb: string, name: stri
 		}
 		gotten.set(key, { ask: state });
 		if (state === 'approved') toasts.push(`Getting ${name}`, 'ok', { body: 'It follows your quality rules (1080p at most). Watch it on Home.' });
-		else if (r.joined) toasts.push(`${name} was already asked for`, 'ok', { body: 'Harbor is on it.' });
+		else if (r.joined) toasts.push(`${name} was already asked for`, 'ok', { body: 'Angler is on it.' });
 		else toasts.push(`Asked for ${name}`, 'ok', { body: 'It waits for a yes on Requests.' });
 		void refreshInbox();
 	} catch (err) {

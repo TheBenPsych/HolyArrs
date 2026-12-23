@@ -62,7 +62,7 @@ export function jobLines(schedules: ScheduleRow[], now: number): JobLine[] {
 			last: ago(s.last_job_ended || s.last_run, now),
 			next: off ? 'Off' : running ? 'Running now' : inWords(s.next_run, now),
 			tone: off ? 'idle' : failed ? 'fail' : 'ok',
-			note: failed ? s.last_job_error || 'The last run failed' : !s.enabled ? 'Switched off' : s.state === 'part_off' ? 'Its part of Harbor is switched off' : s.state === 'safe_mode' ? 'Waiting while Harbor is in safe mode' : '',
+			note: failed ? s.last_job_error || 'The last run failed' : !s.enabled ? 'Switched off' : s.state === 'part_off' ? 'Its part of Angler is switched off' : s.state === 'safe_mode' ? 'Waiting while Angler is in safe mode' : '',
 			running,
 			canRun: !off && !running,
 			at: running ? -1 : off ? Infinity : Number.isNaN(next) ? Number.MAX_SAFE_INTEGER : next
@@ -175,7 +175,7 @@ export function ruleBlocks(i: RulesInput): RuleBlock[] {
 		const wants = i.subtitles.languages ?? [];
 		const parts: RulePart[] = wants.length
 			? ['Find subtitles in ', ...list(wants.map((w): RulePart[] => [{ word: name(w.language) + (w.forced ? ' (signs only)' : ''), href: '/settings/subtitles' }])), '.']
-			: [{ word: 'No subtitle languages', off: true, href: '/settings/subtitles' }, ' are chosen yet, so Harbor is not looking for any.'];
+			: [{ word: 'No subtitle languages', off: true, href: '/settings/subtitles' }, ' are chosen yet, so Angler is not looking for any.'];
 		if (wants.length) parts.push(' ', { word: i.subtitles.better ? `Keep looking for ${days(i.subtitles.better_days)}` : 'Stop looking', off: !i.subtitles.better, href: '/settings/subtitles' }, ' for a better match once one is found.');
 		blocks.push({ id: 'subtitles', title: 'Subtitles', parts, more: '/settings/subtitles' });
 	}

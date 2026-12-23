@@ -176,7 +176,7 @@ func (s *Service) takeReport(ctx context.Context, r glowfinReport) {
 	e := &domain.Event{Actor: domain.System, Kind: EventReported, GroupKey: "glowfin-report:" + r.ID}
 	fileID, found := s.fileByPath(ctx, r.Path)
 	if !found {
-		e.Summary = who + " said the " + LanguageName(lang) + " subtitles of " + nonEmpty(r.Name, "a video") + " are " + problemWords[r.Problem] + " in Glowfin, but Harbor could not find that video"
+		e.Summary = who + " said the " + LanguageName(lang) + " subtitles of " + nonEmpty(r.Name, "a video") + " are " + problemWords[r.Problem] + " in Glowfin, but Angler could not find that video"
 		e.Data = data
 		s.event(ctx, e)
 		return
@@ -207,7 +207,7 @@ func nonEmpty(s, d string) string {
 // another app left beside the video, else a text track inside the video.
 func (s *Service) actOnReport(ctx context.Context, fc *fileCtx, lang, problem string) string {
 	if fc.look {
-		return "Harbor is only watching for now, so Glowfin's own fixer handles it."
+		return "Angler is only watching for now, so Glowfin's own fixer handles it."
 	}
 	var mine, other *Subtitle
 	if rows, err := database.Select[Subtitle](ctx, s.Store.Read(), "subtitles",
@@ -243,16 +243,16 @@ func (s *Service) actOnReport(ctx context.Context, fc *fileCtx, lang, problem st
 	switch {
 	case problem == "out_of_step" && mine != nil && listens:
 		timing(map[string]any{"path": *mine.RelativePath}, *mine.RelativePath)
-		return "Harbor is lining it up with the voices again."
+		return "Angler is lining it up with the voices again."
 	case problem == "out_of_step" && other != nil && listens:
 		timing(map[string]any{"path": *other.RelativePath, "any": true}, *other.RelativePath)
-		return "Harbor is lining it up with the voices. The file as it was is kept for 7 days."
+		return "Angler is lining it up with the voices. The file as it was is kept for 7 days."
 	case problem == "out_of_step" && inside != nil && listens:
 		timing(map[string]any{"track": *inside.TrackIndex, "language": inside.Language}, "track:"+itoa(int64(*inside.TrackIndex)))
-		return "Harbor is lining up the subtitles inside the video with the voices and will save the fixed copy beside it."
+		return "Angler is lining up the subtitles inside the video with the voices and will save the fixed copy beside it."
 	case problem == "wrong" && mine != nil && mine.SiteName != nil:
 		if err := s.TurnDown(ctx, mine.ID, "Glowfin: wrong words", domain.System); err == nil {
-			return "Harbor turned that one down and is finding another."
+			return "Angler turned that one down and is finding another."
 		}
 	case problem == "wrong" && (mine != nil || other != nil || inside != nil):
 		params := map[string]any{"replace_language": lang}
@@ -265,10 +265,10 @@ func (s *Service) actOnReport(ctx context.Context, fc *fileCtx, lang, problem st
 		if s.Enqueue != nil {
 			_ = s.Enqueue(ctx, KindSearch, &domain.Subject{Type: "file", ID: fc.file.ID}, params, KindSearch+":"+itoa(fc.file.ID)+":replace")
 		}
-		return "Harbor is finding a different one to use instead."
+		return "Angler is finding a different one to use instead."
 	}
 	_ = s.Queue(ctx, fc.file.ID, nil)
-	return "Harbor is looking for other subtitles."
+	return "Angler is looking for other subtitles."
 }
 
 // reportEvent is a report as read back from History.
@@ -338,7 +338,7 @@ func (s *Service) reportRows(ctx context.Context) []HarborSubRow {
 				continue
 			}
 		} else {
-			x.Title = nonEmpty(str("name"), "A video Harbor could not find")
+			x.Title = nonEmpty(str("name"), "A video Angler could not find")
 		}
 		out = append(out, x)
 	}

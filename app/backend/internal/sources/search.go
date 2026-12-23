@@ -304,7 +304,7 @@ func (s *Searcher) Handle(ctx context.Context, r *jobs.Run) error {
 		show = true
 	}
 	if !show && !inChargeOf(c.ti.Kind) {
-		r.SetResult(map[string]any{"skipped": oldAppFor(c.ti.Kind) + " still gets these until it is switched over to Harbor"})
+		r.SetResult(map[string]any{"skipped": oldAppFor(c.ti.Kind) + " still gets these until it is switched over to Angler"})
 		return nil
 	}
 	// A look-only Library folder never takes a download: only a search that lists Releases runs for it.

@@ -59,7 +59,7 @@
 	const speed = $derived(rows.reduce((n, r) => n + (r.speed || 0), 0));
 	// Harbor's own first, then what other apps started, so the speed above adds up.
 	const groups = $derived(
-		[...new Set(['Harbor', ...flow.coming.map((f) => f.by)])].map((by) => ({ by, items: flow.coming.filter((f) => f.by === by).sort((a, b) => Number(a.paused) - Number(b.paused) || (a.eta || Infinity) - (b.eta || Infinity)) }))
+		[...new Set(['Angler', ...flow.coming.map((f) => f.by)])].map((by) => ({ by, items: flow.coming.filter((f) => f.by === by).sort((a, b) => Number(a.paused) - Number(b.paused) || (a.eta || Infinity) - (b.eta || Infinity)) }))
 	);
 	const moving = $derived(flow.coming.filter((f) => !f.paused));
 	const doneAt = $derived(finishAt(moving.map((f) => ({ size: f.size, progress: f.progress, speed: f.bps, eta: f.eta })), now));
@@ -71,9 +71,9 @@
 	const vpn = $derived.by<{ words: string; tone: '' | 'good' | 'bad'; why: string }>(() => {
 		if (down.length) return { words: 'Not answering', tone: 'bad', why: `${down.map((c) => c.name).join(', ')} is not answering, so nothing downloads.` };
 		const seen = ip?.downloaders.filter((d) => d.ips.length) ?? [];
-		if (seen.some((d) => d.same) && ip?.own_state === 'ok') return { words: 'Not hiding your address', tone: 'bad', why: 'Downloads go out with the same internet address as Harbor.' };
+		if (seen.some((d) => d.same) && ip?.own_state === 'ok') return { words: 'Not hiding your address', tone: 'bad', why: 'Downloads go out with the same internet address as Angler.' };
 		if (seen.length && ip?.own_state === 'ok') return { words: 'Working', tone: 'good', why: 'Downloads go out with a different internet address than yours.' };
-		return { words: loaded ? "Can't tell" : '–', tone: '', why: 'Harbor could not compare the two internet addresses. The check is in Settings, under Downloaders.' };
+		return { words: loaded ? "Can't tell" : '–', tone: '', why: 'Angler could not compare the two internet addresses. The check is in Settings, under Downloaders.' };
 	});
 	async function checkVpn() {
 		if (session.can('settings')) ip = await api.get<IpCheck>('/settings/ip-check').catch(() => null);
@@ -119,7 +119,7 @@
 	async function allowAgain(r: ReleaseView) {
 		try {
 			await api.del(`/turned-down/${r.id}`);
-			toasts.push('Harbor may pick that copy again.', 'ok');
+			toasts.push('Angler may pick that copy again.', 'ok');
 			await loadSkipped();
 		} catch (e) {
 			toasts.push('That did not work.', 'fail', { body: message(e) });
@@ -152,13 +152,6 @@
 		const ticks = [everyWhileVisible(15_000, () => void load()), everyWhileVisible(60_000, () => void readClients()), everyWhileVisible(300_000, () => void checkVpn())];
 		return () => ([...offs, ...ticks].forEach((o) => o()), clearTimeout(soon));
 	});
-
-	function href(show: Tab): string {
-		const u = new URL(page.url.href);
-		if (show === 'now') u.searchParams.delete('show');
-		else u.searchParams.set('show', show);
-		return u.pathname + u.search;
-	}
 
 	// ---------- Actions ----------
 	let busy = $state(new Set<string>());
@@ -206,7 +199,7 @@
 	function flowMenu(f: FlowItem): MenuItem[] {
 		return [
 			{ label: 'Do this first', icon: 'arrowUpRight', onselect: () => first(f) },
-			...(f.outside ? [] : [{ label: 'Get another copy', icon: 'refresh' as const, onselect: () => void act(f.key, () => api.post(`/downloads/${f.id}/mark-failed`), `Harbor is getting another copy of ${f.name}.`) }]),
+			...(f.outside ? [] : [{ label: 'Get another copy', icon: 'refresh' as const, onselect: () => void act(f.key, () => api.post(`/downloads/${f.id}/mark-failed`), `Angler is getting another copy of ${f.name}.`) }]),
 			...(f.titleId ? [{ label: 'Open its page', icon: 'arrowUpRight' as const, href: to(`/library/${f.titleId}`) }] : []),
 			{ label: 'All the details (old page)', icon: 'list', href: to(`/downloads?old=1`) }
 		];
@@ -247,7 +240,7 @@
 		if (!n) return flow.next.length ? 'Nothing is downloading. A few are waiting their turn.' : 'Nothing is on the way';
 		return doneAt && !down.length ? `${n} on the way, all here by about ${whenHere(doneAt, now)}` : `${n} on the way`;
 	});
-	const TABS: { id: Tab; label: string }[] = [{ id: 'now', label: 'Now' }, { id: 'problems', label: 'Problems' }, { id: 'finished', label: 'Finished' }, { id: 'skipped', label: 'Skipped copies' }];
+	const HEAD: Record<Tab, string> = { now: 'Downloads', problems: 'Stuck', finished: 'Finished', skipped: 'Copies turned down' };
 	const big = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 	const pageOf = (id: number) => (id ? to(`/library/${id}`) : undefined);
 </script>
@@ -296,12 +289,12 @@
 	</div>
 {/snippet}
 
-<svelte:head><title>Downloads · Harbor</title></svelte:head>
+<svelte:head><title>Downloads · Angler</title></svelte:head>
 
 <section class="hd" data-testid="harbor-downloads">
 	<header>
 		<div>
-			<h1>Downloads</h1>
+			<h1>{HEAD[tab]}</h1>
 			<p>{says}</p>
 		</div>
 		{#if manager}
@@ -318,26 +311,22 @@
 		{#if manager && freeBytes != null}<div><span>Space left</span><b>{spaceShort(freeBytes)}</b></div>{/if}
 	</div>
 
-	<nav class="hb-tabs" aria-label="Downloads">
-		{#each TABS as x (x.id)}<a href={href(x.id)} aria-current={tab === x.id ? 'page' : undefined}>{x.label}{#if x.id === 'problems' && problems.length}<em>{problems.length}</em>{/if}</a>{/each}
-	</nav>
-
 	{#if failed && !rows.length}
-		<div class="hb-empty"><b>Harbor could not read the downloads</b>{failed} <button type="button" class="hb-btn" onclick={() => void load()}>Try again</button></div>
+		<div class="hb-empty"><b>Angler could not read the downloads</b>{failed} <button type="button" class="hb-btn" onclick={() => void load()}>Try again</button></div>
 	{:else if tab === 'now' || tab === 'problems'}
 		{#if problems.length}
-			<h2 class="hb-sect">Stuck<small>Harbor needs a decision</small></h2>
+			<h2 class="hb-sect">Stuck<small>Angler needs a decision</small></h2>
 			<div class="cards">{#each problems as p (p.key)}{@render stuck(p)}{/each}</div>
 		{:else if tab === 'problems' && loaded}
-			<div class="hb-empty"><b>No problems</b>Anything Harbor cannot sort out by itself shows up here.</div>
+			<div class="hb-empty"><b>No problems</b>Anything Angler cannot sort out by itself shows up here.</div>
 		{/if}
 
 		{#if tab === 'now'}
 			{#each groups as g (g.by)}
-				<h2 class="hb-sect">{g.by === 'Harbor' ? 'Coming in' : `Started by ${g.by}`}{#if g.by !== 'Harbor'}<small>Harbor watches these too</small>{/if}</h2>
+				<h2 class="hb-sect">{g.by === 'Angler' ? 'Coming in' : `Started by ${g.by}`}{#if g.by !== 'Angler'}<small>Angler watches these too</small>{/if}</h2>
 				<section class="hb-deck">
 					{#each g.items as f (f.key)}{@render moves(f)}{:else}
-						<div class="hb-empty">{#if loaded}<b>Harbor is not downloading anything</b>Approve a request and it starts here.{:else}Reading the downloads…{/if}</div>
+						<div class="hb-empty">{#if loaded}<b>Angler is not downloading anything</b>Approve a request and it starts here.{:else}Reading the downloads…{/if}</div>
 					{/each}
 				</section>
 			{/each}
@@ -370,11 +359,11 @@
 	{:else if tab === 'finished'}
 		<div class="past"><HarborPast kinds={['import_done', 'import_partly_done', 'file_replaced']} empty={['Nothing arrived yet', 'New files show up here as they land.']} /></div>
 	{:else}
-		<h2 class="hb-sect">Copies Harbor will not use again</h2>
+		<h2 class="hb-sect">Copies Angler will not use again</h2>
 		{#if skipped === null}
 			<p class="hb-empty">Reading…</p>
 		{:else if !skipped.list.length}
-			<div class="hb-empty"><b>No skipped copies</b>A copy Harbor turned down, or one you blocked, is listed here.</div>
+			<div class="hb-empty"><b>No skipped copies</b>A copy Angler turned down, or one you blocked, is listed here.</div>
 		{:else}
 			<section class="hb-deck">
 				{#each skipped.list as r (r.id)}

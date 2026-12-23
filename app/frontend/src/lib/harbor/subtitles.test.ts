@@ -5,8 +5,8 @@ import type { SubtitleRow } from '#lib/subtitles/index.ts';
 const sub = (o: Partial<SubtitleRow>): SubtitleRow => ({ ID: 1, file_id: 1, language: 'en', forced: false, hearing_impaired: false, place: 'built_in', score_parts: [], origin: 'found', state: 'present', tries: 0, sync: {}, ...o });
 const ep = (n: number, subs: SubtitleRow[], missing: SubtitleRow[] = []): TabFile => ({ file_id: n, item_id: n, season: 1, episode: n, name: `Ep ${n}`, wants: [{ language: 'en', hearing_impaired: 'normal', forced: false }], subtitles: subs, missing });
 
-describe('Harbor subtitles', () => {
-	it('colours marks: inside the video, Harbor added, missing', () => {
+describe('Angler subtitles', () => {
+	it('colours marks: inside the video, Angler added, missing', () => {
 		expect(chipKind(sub({}))).toBe('inside');
 		expect(chipKind(sub({ place: 'beside', origin: 'found' }))).toBe('inside');
 		expect(chipKind(sub({ place: 'beside', origin: 'fetched' }))).toBe('harbor');

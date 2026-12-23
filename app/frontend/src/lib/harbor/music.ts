@@ -18,14 +18,14 @@ const soon = (a: Album, now: number) => (a.not_out_yet > 0 && a.in_library === 0
 /** Where an album stands, in one sentence. */
 export function albumSay(a: Album, now = Date.now()): Say {
 	const have = `${a.in_library} of ${plural(a.tracks, 'song')}`;
-	if (!a.included) return { tone: 'quiet', sentence: a.in_library ? `${have} are on Glowfin. Harbor leaves the rest of this album out.` : 'Harbor leaves this album out.' };
+	if (!a.included) return { tone: 'quiet', sentence: a.in_library ? `${have} are on Glowfin. Angler leaves the rest of this album out.` : 'Angler leaves this album out.' };
 	if (a.state === 'downloading') return { tone: 'moving', sentence: a.in_library ? `Coming in now. ${have} are on Glowfin.` : 'Coming in now.' };
 	if (soon(a, now)) return { tone: 'quiet', sentence: a.release_date && Date.parse(a.release_date) > now ? `It comes out ${day(a.release_date)}, and comes in by itself then.` : 'Not out yet. It comes in by itself when it is.' };
-	if (!a.tracks) return { tone: 'quiet', sentence: 'Harbor does not have the list of songs yet.' };
-	if (a.in_library >= a.tracks) return { tone: 'landed', sentence: `All ${plural(a.tracks, 'song')} are on Glowfin.${a.better_wanted ? ' Harbor is watching for a better copy.' : ''}`.replace('All 1 song are', 'The song is') };
-	if (a.state === 'failed') return { tone: 'bad', sentence: 'The last download failed. Harbor will look for another copy.' };
-	const rest = a.keep_up_to_date ? '' : ' Harbor is not looking for the rest.';
-	if (!a.in_library) return { tone: a.keep_up_to_date ? 'need' : 'quiet', sentence: a.keep_up_to_date ? 'Not on Glowfin yet. Harbor is looking for a good copy.' : 'Not on Glowfin, and Harbor is not looking for it.' };
+	if (!a.tracks) return { tone: 'quiet', sentence: 'Angler does not have the list of songs yet.' };
+	if (a.in_library >= a.tracks) return { tone: 'landed', sentence: `All ${plural(a.tracks, 'song')} are on Glowfin.${a.better_wanted ? ' Angler is watching for a better copy.' : ''}`.replace('All 1 song are', 'The song is') };
+	if (a.state === 'failed') return { tone: 'bad', sentence: 'The last download failed. Angler will look for another copy.' };
+	const rest = a.keep_up_to_date ? '' : ' Angler is not looking for the rest.';
+	if (!a.in_library) return { tone: a.keep_up_to_date ? 'need' : 'quiet', sentence: a.keep_up_to_date ? 'Not on Glowfin yet. Angler is looking for a good copy.' : 'Not on Glowfin, and Angler is not looking for it.' };
 	return { tone: a.keep_up_to_date ? 'need' : 'quiet', sentence: `${have} are on Glowfin${a.missing ? `, ${a.missing} missing` : ''}.${rest}` };
 }
 

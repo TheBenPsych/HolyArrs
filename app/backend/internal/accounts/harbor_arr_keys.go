@@ -53,7 +53,7 @@ func HarborArrKey(ctx context.Context, s *database.Store, configDir, side string
 	}
 	var owner int64
 	if err := s.Read().QueryRowContext(ctx, "SELECT id FROM users WHERE role = 'owner' AND state = 'active' ORDER BY id LIMIT 1").Scan(&owner); err != nil {
-		return "", errors.New("Harbor has no owner yet")
+		return "", errors.New("Angler has no owner yet")
 	}
 	b := make([]byte, 16)
 	if _, err := rand.Read(b); err != nil {

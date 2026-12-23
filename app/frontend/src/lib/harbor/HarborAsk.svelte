@@ -97,7 +97,7 @@
 				const a = bestMatch(list, c.q);
 				plan = a
 					? { says: a.name, detail: story(a), enter: 'open its request', run: () => goto(to(`/requests?ask=${a.id}`)) }
-					: { says: `No request for “${c.q}” yet`, detail: 'Nobody has asked for it, so Harbor is not looking for it.', enter: 'search for it', run: () => goto(to(`/discover?q=${encodeURIComponent(c.q)}`)) };
+					: { says: `No request for “${c.q}” yet`, detail: 'Nobody has asked for it, so Angler is not looking for it.', enter: 'search for it', run: () => goto(to(`/discover?q=${encodeURIComponent(c.q)}`)) };
 			} catch {
 				// Keep the plain search plan.
 			}

@@ -174,11 +174,11 @@
 		</div>
 	{/each}
 
-	{#if failed}<p class="hb-note wait"><Icon name="alert" size={18} /><span>Harbor could not read the Tower page: {failed}</span></p>{/if}
+	{#if failed}<p class="hb-note wait"><Icon name="alert" size={18} /><span>Angler could not read the Tower page: {failed}</span></p>{/if}
 	{#if data && !data.linked}
-		<p class="hb-note"><Icon name="info" size={18} /><span><b>Tower's readings are not shared with Harbor yet.</b> Run Glowfin's setup command on Tower once, then run Harbor's install command again. The page fills in after that.</span></p>
+		<p class="hb-note"><Icon name="info" size={18} /><span><b>Tower's readings are not shared with Angler yet.</b> Run Glowfin's setup command on Tower once, then run Angler's install command again. The page fills in after that.</span></p>
 	{:else if data && !data.tower_file}
-		<p class="hb-note"><Icon name="info" size={18} /><span><b>Drives and apps show up within the hour.</b> Tower picks up the newest Glowfin helper by itself, and then hands Harbor its drives, apps and jobs.</span></p>
+		<p class="hb-note"><Icon name="info" size={18} /><span><b>Drives and apps show up within the hour.</b> Tower picks up the newest Glowfin helper by itself, and then hands Angler its drives, apps and jobs.</span></p>
 	{/if}
 
 	<div class="hb-deck tw-read reads" style:--n="6" style:--o6={under(6)} style:--o3={under(3)} style:--o2={under(2)} data-testid="tower-tiles">
@@ -238,7 +238,7 @@
 				{#if backup}
 					<div class="hb-row">
 						<i class="tw-dot {backup.tone}"></i>
-						<div class="g"><b>Harbor's backup</b><small class:bad={backup.tone === 'fail'}>{backup.note || (backup.last ? `Went fine, ${backup.last.toLowerCase()}` : 'Not run yet')}</small></div>
+						<div class="g"><b>Angler's backup</b><small class:bad={backup.tone === 'fail'}>{backup.note || (backup.last ? `Went fine, ${backup.last.toLowerCase()}` : 'Not run yet')}</small></div>
 						<span class="nx">{backup.next}</span>
 					</div>
 				{/if}
@@ -275,9 +275,9 @@
 				{#if !games}
 					<p class="hb-empty">Asking AMP…</p>
 				{:else if !games.set_up}
-					<p class="hb-empty">Game servers run in AMP. Give Harbor its own AMP account and they show up here with their players and a Start or Stop button.</p>
+					<p class="hb-empty">Game servers run in AMP. Give Angler its own AMP account and they show up here with their players and a Start or Stop button.</p>
 				{:else if games.problem}
-					<p class="hb-empty">Harbor could not read AMP: {games.problem}. <a href={to('/settings/connections#amp')}>Check Harbor's AMP sign-in</a>.</p>
+					<p class="hb-empty">Angler could not read AMP: {games.problem}. <a href={to('/settings/connections#amp')}>Check Angler's AMP sign-in</a>.</p>
 				{:else}
 					{#each games.games as g (g.id)}
 						{@const act = g.running ? 'stop' : 'start'}
@@ -300,8 +300,8 @@
 	.reads .r:hover, .reads .r.on { background: var(--surface-2); }
 	.reads .r:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 	.reads svg { display: block; width: 100%; height: 30px; margin-top: 8px; }
-	.ln { fill: none; stroke: var(--accent); stroke-width: 1.75; stroke-linejoin: round; }
-	.ar { fill: var(--accent-soft); }
+	.ln { fill: none; stroke: var(--ok); stroke-width: 1.75; stroke-linejoin: round; }
+	.ar { fill: var(--ok-soft); }
 	.amber .ln { stroke: var(--wait); }
 	.amber .ar { fill: var(--wait-soft); }
 	.red .ln { stroke: var(--fail); }

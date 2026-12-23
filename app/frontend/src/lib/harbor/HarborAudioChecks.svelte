@@ -58,7 +58,7 @@
 			<p class="hm-note">Looking through the audiobooks…</p>
 		{:else}
 			<div class="hm-tools">
-				<span class="hm-grow hm-note">Harbor checks every night and fixes what it safely can. Anything it isn't sure about waits here.</span>
+				<span class="hm-grow hm-note">Angler checks every night and fixes what it safely can. Anything it isn't sure about waits here.</span>
 				<button type="button" class="hb-btn" disabled={!!busy} onclick={() => void post('/harbor/media/audio-checks/run', {}, 'Checked every audiobook.')}><Icon name="refresh" size={15} />Check now</button>
 			</div>
 
@@ -92,7 +92,7 @@
 			{/if}
 
 			<h3>Favourite narrators</h3>
-			<p class="hm-note">Optional. When there's a choice of audiobook copies, Harbor picks one read by these first.</p>
+			<p class="hm-note">Optional. When there's a choice of audiobook copies, Angler picks one read by these first.</p>
 			<div class="hm-tools">
 				<input class="hm-input hm-grow" bind:value={narrators} placeholder="For example: Ray Porter, Kate Reading" aria-label="Favourite narrators" />
 				<button type="button" class="hb-btn" disabled={!!busy} onclick={() => void post('/harbor/media/narrators', { narrators: narrators.split(',').map((n) => n.trim()).filter(Boolean) }, 'Saved.')}>Save</button>

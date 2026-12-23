@@ -248,5 +248,5 @@ func (s *Service) undoAlbum(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusInternalServerError, "Couldn't undo that album.")
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]string{"words": "Undone: Harbor won't get that album."})
+	writeJSON(w, http.StatusOK, map[string]string{"words": "Undone: Angler won't get that album."})
 }

@@ -35,12 +35,12 @@
 	.small, .key { margin: 0; color: var(--text-muted); font: 400 var(--fs-2)/1.5 var(--font-ui); }
 	ul { display: flex; flex-wrap: wrap; gap: 5px; margin: 10px 0 6px; padding: 0; list-style: none; }
 	li { display: grid; place-items: center; min-width: 32px; height: 28px; padding: 0 6px; border-radius: var(--r-s); background: var(--surface-2); color: var(--text-muted); font: 500 var(--fs-2)/1 var(--font-ui); }
-	.complete { background: var(--accent-soft); color: var(--accent-text); }
+	.complete { background: var(--ok-soft); color: var(--ok-text); }
 	.gaps { background: var(--wait-soft); color: var(--wait-text); }
 	.skipped { opacity: 0.6; }
 	.key { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
 	i { width: 10px; height: 10px; border-radius: var(--r-s); background: var(--surface-3); }
 	i:not(:first-child) { margin-inline-start: 9px; }
-	i.complete { background: var(--accent); }
+	i.complete { background: var(--ok); }
 	i.gaps { background: var(--wait); }
 </style>

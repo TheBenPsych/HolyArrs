@@ -1,17 +1,13 @@
-// Harbor finish pass (Ben 2026-12-15, H2): one page frame.
-// HarborPageBar (drawn by the layout on every page) shares the side-menu row's
-// page links here; a page that draws HarborTitle shows them as one row of
-// tabs under its name, and the bar above stops drawing them.
-import type { RowId, SideRow } from './sidemenu.ts';
+// What the layout and the page on screen tell each other: the layout shares the
+// menus' list and how to make a link; a page that draws HarborTitle also draws
+// its own top-bar buttons, so the bar above it leaves them out.
+import type { Place, RowId } from './places.ts';
 
 export const pageHead = $state({
-	row: null as SideRow | null,
-	tab: null as string | null,
+	places: [] as Place[],
 	link: ((href: string) => href) as (href: string) => string,
-	/** How many page tops are on the page now. */
-	heads: 0,
-	/** How many of them are a HarborTitle, which also draws the page's own top-bar buttons. */
+	/** How many HarborTitles are on the page now. */
 	titles: 0,
-	/** A title's own page (HarborTitleTop) draws its own way back, and says which side-menu row it belongs to. */
+	/** A title's own page (HarborTop) draws its own way back, and says which page of the menu it belongs to. */
 	own: null as RowId | null
 });

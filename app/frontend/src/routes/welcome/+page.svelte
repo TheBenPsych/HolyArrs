@@ -394,7 +394,7 @@
 <div class="welcome" class:over-art={firstRun} data-theme={firstRun ? theme.value : undefined}>
 	<!-- First run keeps the sign-in look: the same moving backdrop behind one glass panel. -->
 	<div class="sheet" class:glass={firstRun} class:light={theme.value === 'light'} data-signin-panel={firstRun ? '' : undefined} bind:this={sheetEl} use:trailButtons>
-	<div class="brand"><img src={to(mark)} alt={firstRun ? 'Harbor' : ''} width={firstRun ? 28 : 32} height={firstRun ? 28 : 32} />{#if !firstRun}<span>Harbor</span>{/if}</div>
+	<div class="brand"><img src={to(mark)} alt={firstRun ? 'Angler' : ''} width={firstRun ? 28 : 32} height={firstRun ? 28 : 32} />{#if !firstRun}<span>Angler</span>{/if}</div>
 	{#if firstRun && step !== 'done' && session.can('users') && (step !== 'parts' || !bring.importing || sourcesStep.moveStep === 'read' || sourcesStep.moveStep === 'choose')}
 		<span class="corner"><IconButton icon="chevronLeft" variant="glass" label={t('welcome.back')} onclick={back} disabled={busy} /></span>
 	{/if}

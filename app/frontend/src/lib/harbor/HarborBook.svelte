@@ -96,7 +96,7 @@
 
 <div class="one" data-testid="harbor-book">
 	{#if failed}
-		<div class="hb-empty"><b>Harbor could not open this book</b>{failed}<p><a class="hb-btn" href={to('/books')}>All books</a></p></div>
+		<div class="hb-empty"><b>Angler could not open this book</b>{failed}<p><a class="hb-btn" href={to('/books')}>All books</a></p></div>
 	{:else if !book || !say}
 		<p class="hb-empty" aria-busy="true">Opening the book…</p>
 	{:else}
@@ -146,7 +146,7 @@
 		{:else if !copyList}
 			<p class="hm-note">Asking every book site. This takes a few seconds.</p>
 		{:else if !copyList.length}
-			<p class="hm-note">No copies found on any site right now. Harbor keeps looking.</p>
+			<p class="hm-note">No copies found on any site right now. Angler keeps looking.</p>
 		{:else}
 			<div class="hm-list">
 				{#each copyList as c, i (c.guid)}

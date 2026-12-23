@@ -29,7 +29,7 @@ describe('manga shelf words', () => {
 		expect(searchLine({ hits: [], sites: 3, failed: ['Broken'] })).toBe('Asked 3 sites. 1 did not answer: Broken.');
 		expect(gotLine({ title: 'X', queued: 90, have: 5, total: 95, by_site: { MangaFire: 80, 'MANGA Plus': 10 }, failed: [] })).toBe('Getting 90 chapters of X: 80 from MangaFire and 10 from MANGA Plus. 5 are already here.');
 		expect(gotLine({ title: 'X', queued: 0, have: 95, total: 95, by_site: {}, failed: [] })).toBe('X: all 95 chapters are already here.');
-		expect(gotLine({ title: 'X', queued: 0, have: 0, total: 0, by_site: {}, failed: ['MangaDex'] })).toBe('X has no chapters out yet. Harbor keeps checking. MangaDex did not answer.');
+		expect(gotLine({ title: 'X', queued: 0, have: 0, total: 0, by_site: {}, failed: ['MangaDex'] })).toBe('X has no chapters out yet. Angler keeps checking. MangaDex did not answer.');
 		expect(queueLine({ going: true, left: 9, stuck: 0, now: [{ title: 'X', chapter: 'Ch. 2', state: 'DOWNLOADING', progress: 0.5 }] })).toBe('9 chapters in line. Now: X, Ch. 2. About 3 minutes left.');
 		expect(queueLine({ going: true, left: 0, stuck: 0, now: [] })).toBe('');
 	});

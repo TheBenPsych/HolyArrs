@@ -72,7 +72,7 @@ export function episodeWords(r: Pick<DownloadRow, 'episodes' | 'pack'>): string 
 
 /** Which app started a download: Harbor itself, or another one, read from the label that app puts on it. */
 export function startedBy(r: Pick<DownloadRow, 'outside' | 'category' | 'tags'>): string {
-	if (!r.outside) return 'Harbor';
+	if (!r.outside) return 'Angler';
 	const mark = [r.category ?? '', ...(r.tags ?? [])].join(' ').toLowerCase();
 	for (const app of ['Sonarr', 'Radarr', 'Lidarr', 'Readarr', 'Chaptarr', 'Glowfin']) if (mark.includes(app.toLowerCase())) return app;
 	// The names those apps use when nobody changed them.
@@ -146,7 +146,7 @@ export function rowReason(r: DownloadRow, now = Date.now()): string | null {
 		return h >= 2 ? ` for ${h} hours` : '';
 	})();
 	if (stage === 'failed') {
-		if (r.phase === 'import_refused') return r.refused_why ? `The file was turned away: ${r.refused_why}` : 'The file was turned away when Harbor checked it';
+		if (r.phase === 'import_refused') return r.refused_why ? `The file was turned away: ${r.refused_why}` : 'The file was turned away when Angler checked it';
 		return r.text ? `The download failed: ${r.text.replace(/\.$/, '')}` : 'The download failed';
 	}
 	if (stage === 'decide') return 'It needs a decision before it can come in';
@@ -416,8 +416,8 @@ export function nextWords(retryAt: string | undefined, now = new Date()): string
 /** The Wait choice's line. */
 export function waitWords(retryAt: string | undefined, now = new Date()): string {
 	const at = retryAt ? Date.parse(retryAt) : NaN;
-	if (Number.isFinite(at) && at > now.getTime()) return `Harbor tries again at ${clockWords(new Date(at))} by itself. Usually fixes itself.`;
-	return 'Harbor keeps trying by itself. Usually fixes itself.';
+	if (Number.isFinite(at) && at > now.getTime()) return `Angler tries again at ${clockWords(new Date(at))} by itself. Usually fixes itself.`;
+	return 'Angler keeps trying by itself. Usually fixes itself.';
 }
 
 // ---------- History ----------
@@ -508,7 +508,7 @@ export function historyLine(e: EventRecord, titles: Map<number, TitleView>, now 
 		}
 		case 'download_failed':
 		case 'download_vanished':
-			return { ...base, head: `The download of ${full} failed`, sub: join(why.replace(/\.$/, ''), 'Harbor looks for another copy'), icon: 'x', tone: 'fail', undo: false };
+			return { ...base, head: `The download of ${full} failed`, sub: join(why.replace(/\.$/, ''), 'Angler looks for another copy'), icon: 'x', tone: 'fail', undo: false };
 		case 'import_failed':
 		case 'import_rejected':
 			return { ...base, head: `A copy of ${full} was turned away`, sub: join(why.replace(/\.$/, ''), release), icon: 'x', tone: e.Kind === 'import_failed' ? 'fail' : 'idle', undo: false };
@@ -532,7 +532,7 @@ export function historyLine(e: EventRecord, titles: Map<number, TitleView>, now 
 			return { ...base, head: `${verb} for ${full}`, sub: site ? `From ${site}` : '', icon: 'subtitle', tone: 'idle', undo: false };
 		}
 		case 'title_removed':
-			return { ...base, head: `Removed ${name}${d.delete_files === true ? ' from the disk' : ' from Harbor'}`, sub: join(who ? (who === 'you' ? 'You did this' : `${who} did this`) : '', size && `${size} freed`, undo && inBin, d.delete_files !== true && 'the files stay'), icon: 'folder', tone: 'idle', undo };
+			return { ...base, head: `Removed ${name}${d.delete_files === true ? ' from the disk' : ' from Angler'}`, sub: join(who ? (who === 'you' ? 'You did this' : `${who} did this`) : '', size && `${size} freed`, undo && inBin, d.delete_files !== true && 'the files stay'), icon: 'folder', tone: 'idle', undo };
 		case 'episodes_removed':
 		case 'movie_file_removed':
 		case 'file_held':

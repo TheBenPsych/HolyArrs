@@ -8,7 +8,7 @@
 <script lang="ts">
 	import { onMount, untrack } from 'svelte';
 	import { page } from '$app/state';
-	import { goto, replaceState } from '$app/navigation';
+	import { goto } from '$app/navigation';
 	import Icon from '#lib/ui/Icon.svelte';
 	import { api } from '#lib/core/api.ts';
 	import { to } from '#lib/core/paths.ts';
@@ -34,8 +34,15 @@
 	const fixes = createFixes(() => data.load());
 	const approver = $derived(data.approver);
 
-	let tab = $state<ReqTab>(parseReqTab(page.url.searchParams.get('tab')));
+	const told = $derived(data.asks.find((a) => String(a.id) === page.url.searchParams.get('ask')));
+	/** The list in the address; a link to one request opens the list it is on. */
+	const tab = $derived<ReqTab>(told ? (told.state === 'available' ? 'arrived' : told.state === 'turned_down' ? 'down' : 'now') : parseReqTab(page.url.searchParams.get('tab')));
 	let limit = $state(40);
+	// The menu opens the other lists: each starts at its top.
+	$effect(() => {
+		void tab;
+		limit = 40;
+	});
 	let titles = $state.raw(new Map<number, TitleView>());
 	let open = $state<ProblemItem | null>(null);
 
@@ -88,23 +95,12 @@
 	const problemOf = (a: Ask) => (a.title_id ? problems.find((p) => p.titleId === a.title_id) : undefined);
 
 	const who = (a: Ask) => a.asked_by?.name || 'Someone';
-	const TABS = $derived<{ id: ReqTab; name: string; n?: number }[]>([
-		{ id: 'now', name: 'Now', n: approver ? waiting.length : 0 },
-		{ id: 'arrived', name: 'Arrived' },
-		{ id: 'down', name: 'Turned down' },
-		...(approver ? [{ id: 'people' as const, name: 'People' }] : [])
-	]);
+	const HEAD: Partial<Record<ReqTab, string>> = { arrived: 'Arrived', down: 'Turned down', people: 'Who can ask' };
 	const tabHref = (t: ReqTab) => to(t === 'now' ? '/requests' : `/requests?tab=${t}`);
-	function setTab(t: ReqTab) {
-		tab = t;
-		limit = 40;
-		replaceState(tabHref(t), page.state);
-	}
 	// ---------- One request's story, from its address ----------
-	const told = $derived(data.asks.find((a) => String(a.id) === page.url.searchParams.get('ask')));
 	let shut = $state(0);
 	$effect(() => {
-		if (told) untrack(() => ((shut = 0), (tab = told.state === 'available' ? 'arrived' : told.state === 'turned_down' ? 'down' : 'now')));
+		if (told) untrack(() => (shut = 0));
 	});
 	function closeStory() {
 		shut = told?.id ?? 0;
@@ -115,29 +111,23 @@
 	const titleHref = (a: Ask) => (a.title_id ? to(`/library/${a.title_id}`) : story(a));
 </script>
 
-<svelte:head><title>Requests · Harbor</title></svelte:head>
+<svelte:head><title>Requests · Angler</title></svelte:head>
 
 {#snippet name(a: Ask)}{a.name}{#if a.season_words || a.album_words}{' '}<span>{a.season_words || a.album_words}</span>{/if}{/snippet}
 
 <section class="hr" data-testid="harbor-requests">
 	<header class="hb-head">
 		<div>
-			<h1>{data.loaded ? requestsTitle(waiting.length, approver) : 'Requests'}</h1>
-			{#if data.loaded}<p>{underTitle(way.length, today.length)}</p>{/if}
+			<h1>{data.loaded ? (HEAD[tab] ?? requestsTitle(waiting.length, approver)) : 'Requests'}</h1>
+			{#if data.loaded && tab === 'now'}<p>{underTitle(way.length, today.length)}</p>{/if}
 		</div>
 		{#if approver && tab === 'now' && waiting.length > 1}<button type="button" class="hb-btn" onclick={() => data.answerSoon(waiting.map((a) => a.id), true)} data-testid="harbor-approve-all"><Icon name="check" size={17} />Approve all {waiting.length}</button>{/if}
 	</header>
 
-	<nav class="hb-tabs" aria-label="Requests">
-		{#each TABS as t (t.id)}
-			<a href={tabHref(t.id)} aria-current={tab === t.id ? 'page' : undefined} onclick={(e) => { if (e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); setTab(t.id); }}>{t.name}{#if t.n}<em>{t.n}</em>{/if}</a>
-		{/each}
-	</nav>
-
 	{#if tab === 'people' && approver}
 		<div class="below"><HarborAskers /></div>
 	{:else if data.failed && !data.loaded}
-		<div class="hb-empty"><b>Harbor could not read the requests</b>{data.failed} <button type="button" class="hb-btn" onclick={() => void data.load()}>Try again</button></div>
+		<div class="hb-empty"><b>Angler could not read the requests</b>{data.failed} <button type="button" class="hb-btn" onclick={() => void data.load()}>Try again</button></div>
 	{:else if !data.loaded}
 		<p class="hb-empty">Reading the requests…</p>
 	{:else if tab === 'now'}
@@ -219,10 +209,10 @@
 	li::before { content: ''; position: absolute; top: 3px; left: 0; z-index: 1; width: 12px; height: 12px; border-radius: 50%; background: var(--surface-3); }
 	li::after { content: ''; position: absolute; top: 8px; left: 12px; right: 0; height: 2px; background: var(--line); }
 	li:last-child::after { display: none; }
-	li.done::before, li.done::after { background: var(--accent); }
+	li.done::before, li.done::after { background: var(--ok); }
 	li.here { color: var(--text); }
-	li.here::before { background: var(--accent); box-shadow: 0 0 0 4px var(--accent-soft); }
-	li.here::after { background: linear-gradient(to right, var(--accent) var(--p, 0%), var(--line) 0); }
+	li.here::before { background: var(--ok); box-shadow: 0 0 0 4px var(--ok-soft); }
+	li.here::after { background: linear-gradient(to right, var(--ok) var(--p, 0%), var(--line) 0); }
 	li.bad { color: var(--fail-text); }
 	li.bad::before { background: var(--fail); box-shadow: 0 0 0 4px var(--fail-soft); }
 	.more { margin-top: 14px; }

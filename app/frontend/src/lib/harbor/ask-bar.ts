@@ -101,5 +101,5 @@ export function askStory(a: Ask): string {
 	if (placed.lane === 'coming') return `It is downloading now. ${who}`;
 	if (placed.lane === 'inspection') return 'It is downloaded and being checked and filed.';
 	const next = a.step?.next_search ? ` Next try ${clock(new Date(a.step.next_search))}.` : '';
-	return `${placed.trouble ?? `Harbor is still looking: ${placed.line.replace(/\.$/, '')}.`}${next}`;
+	return `${placed.trouble ?? `Angler is still looking: ${placed.line.replace(/\.$/, '')}.`}${next}`;
 }

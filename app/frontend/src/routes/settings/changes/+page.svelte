@@ -94,7 +94,7 @@
 		if (!f) return;
 		const v = readSettingsFile(await f.text());
 		if (!v) {
-			toasts.push('That is not a Harbor settings file', 'fail');
+			toasts.push('That is not an Angler settings file', 'fail');
 			return;
 		}
 		loaded = v;
@@ -167,7 +167,7 @@
 	{#if canEdit}
 		<section class="hb-deck file" aria-labelledby="file-h" data-testid="settings-file">
 			<div class="hb-dh"><h2 id="file-h">All settings as one file</h2></div>
-			<p>One file with every Harbor setting and quality rule, to put back after a reinstall. Keys and passwords are not in it; you type those again. For everything (titles, history, users too) use <a href={to('/settings/backups')}>Backups</a>.</p>
+			<p>One file with every Angler setting and quality rule, to put back after a reinstall. Keys and passwords are not in it; you type those again. For everything (titles, history, users too) use <a href={to('/settings/backups')}>Backups</a>.</p>
 			<div class="hb-acts">
 				<button type="button" class="hb-btn y" disabled={saving} onclick={saveFile}><Icon name="download" size={17} />{saving ? 'Saving…' : 'Save settings file'}</button>
 				<button type="button" class="hb-btn" onclick={() => fileInput?.click()}><Icon name="upload" size={17} />Put back from a file</button>

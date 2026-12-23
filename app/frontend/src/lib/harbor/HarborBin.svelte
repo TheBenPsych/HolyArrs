@@ -96,11 +96,11 @@
 
 <div class="bin" data-testid="harbor-bin">
 	{#if failed && !files.length}
-		<div class="hb-empty"><b>Harbor could not read the recycle bin</b>{failed} <button type="button" class="hb-btn" onclick={() => void load()}>Try again</button></div>
+		<div class="hb-empty"><b>Angler could not read the recycle bin</b>{failed} <button type="button" class="hb-btn" onclick={() => void load()}>Try again</button></div>
 	{:else if !loaded}
 		<div class="hb-empty">Reading…</div>
 	{:else if !groups.length}
-		<div class="hb-empty"><b>{find.trim() || only ? 'Nothing here for that' : 'The recycle bin is empty'}</b>{#if only}<a href={to('/downloads/history?only=bin')}>Show the whole bin</a>{:else}Files you remove, and old copies Harbor swapped for better ones, wait here before they go for good.{/if}</div>
+		<div class="hb-empty"><b>{find.trim() || only ? 'Nothing here for that' : 'The recycle bin is empty'}</b>{#if only}<a href={to('/downloads/history?only=bin')}>Show the whole bin</a>{:else}Files you remove, and old copies Angler swapped for better ones, wait here before they go for good.{/if}</div>
 	{:else}
 		<div class="top">
 			<p>{count(shown.length)}, {sizeShort(size)}. {keepDays ? `Each one stays ${keepDays} ${keepDays === 1 ? 'day' : 'days'}, then it is gone for good.` : keepDays === 0 ? 'They stay until you empty the bin.' : ''} {#if session.can('settings')}<a href={to('/settings/naming#holding-days')}>Change how long</a>{/if}{#if only}{' '}<a href={to('/downloads/history?only=bin')}>Show the whole bin</a>{/if}</p>

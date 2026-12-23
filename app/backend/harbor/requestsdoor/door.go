@@ -143,7 +143,7 @@ func (d *Door) serve(w http.ResponseWriter, r *http.Request) {
 	}
 	who, err := d.Caller(q.ctx, q.asked)
 	if err != nil {
-		writeJSON(w, 403, map[string]any{"message": "That person can't use Harbor"})
+		writeJSON(w, 403, map[string]any{"message": "That person can't use Angler"})
 		return
 	}
 	q.who = who
@@ -202,7 +202,7 @@ func harborError(b []byte, or string) string {
 
 func publicSettings() map[string]any {
 	return map[string]any{
-		"initialized": true, "applicationTitle": "Harbor", "applicationUrl": "", "hideAvailable": false,
+		"initialized": true, "applicationTitle": "Angler", "applicationUrl": "", "hideAvailable": false,
 		"localLogin": false, "mediaServerLogin": true, "movie4kEnabled": false, "series4kEnabled": false,
 		"discoverRegion": "", "streamingRegion": "US", "originalLanguage": "", "mediaServerType": 2,
 		"partialRequestsEnabled": true, "enableSpecialEpisodes": true, "cacheImages": false,

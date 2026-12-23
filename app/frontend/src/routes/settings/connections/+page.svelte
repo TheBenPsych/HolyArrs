@@ -93,9 +93,9 @@
 		try {
 			amp = await api.put<typeof amp>('/harbor/tower/amp', forget ? { url: '' } : { url: amp.url, username: amp.username, password: amp.password });
 			games = await api.get<GamesAnswer>('/harbor/tower/games').catch(() => null);
-			if (forget) toasts.push('Harbor forgot AMP', 'ok');
+			if (forget) toasts.push('Angler forgot AMP', 'ok');
 			else if (games?.problem) toasts.push('Saved, but AMP said no', 'fail', { body: games.problem });
-			else toasts.push(`Harbor can see ${games?.games.length ?? 0} game ${games?.games.length === 1 ? 'server' : 'servers'}`, 'ok');
+			else toasts.push(`Angler can see ${games?.games.length ?? 0} game ${games?.games.length === 1 ? 'server' : 'servers'}`, 'ok');
 		} catch (e) {
 			toasts.push('AMP sign-in was not saved', 'fail', { body: message(e) });
 		} finally {
@@ -128,11 +128,11 @@
 			<h2 id="amp-h">Game servers (AMP)</h2>
 			{#if games?.set_up}<span class="how-it-is {games.problem ? 'amber' : 'ok'}">{games.problem ? 'Not signing in' : `${games.games.length} ${games.games.length === 1 ? 'server' : 'servers'}`}</span>{/if}
 		</div>
-		<p>Harbor signs in to AMP with its own account. Then Minecraft, Palworld, Valheim and the rest show on the Tower page with who is playing and a Start or Stop button. It never changes anything else in AMP.</p>
+		<p>Angler signs in to AMP with its own account. Then Minecraft, Palworld, Valheim and the rest show on the Tower page with who is playing and a Start or Stop button. It never changes anything else in AMP.</p>
 		{#if canEdit}
 			<form onsubmit={(e) => { e.preventDefault(); void saveAMP(); }}>
 				<label>AMP address<input type="url" placeholder="http://192.168.1.105:8080" bind:value={amp.url} autocomplete="off" required /></label>
-				<label>Harbor's AMP user name<input placeholder="harbor" bind:value={amp.username} autocomplete="off" required /></label>
+				<label>Angler's AMP user name<input placeholder="harbor" bind:value={amp.username} autocomplete="off" required /></label>
 				<label>Password<input type="password" bind:value={amp.password} autocomplete="new-password" placeholder={amp.set_up ? 'Saved' : ''} /></label>
 				<div class="hb-acts">
 					<button type="submit" class="hb-btn y" disabled={ampBusy}>{ampBusy ? 'Checking…' : 'Save and check'}</button>
@@ -141,7 +141,7 @@
 			</form>
 			{#if games?.problem}<p class="warn">{games.problem}</p>{/if}
 			<details>
-				<summary>How to make Harbor's AMP account</summary>
+				<summary>How to make Angler's AMP account</summary>
 				<ol>
 					<li>Open AMP in your browser (usually <b>http://192.168.1.105:8080</b>, the page with your game servers).</li>
 					<li>Go to <b>Configuration › User Management</b> and press <b>Create User</b>. Name it <b>harbor</b> and give it a password.</li>

@@ -62,7 +62,7 @@ export function createGetting(onsent: () => void) {
 				trouble = '';
 			} catch (e) {
 				reading = undefined;
-				trouble = `Harbor could not read your folders: ${message(e)}`;
+				trouble = `Angler could not read your folders: ${message(e)}`;
 			}
 		})();
 		return reading;

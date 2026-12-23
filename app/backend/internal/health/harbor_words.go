@@ -18,6 +18,6 @@ func harborWords(rs []Result) {
 		return
 	}
 	for i := range rs {
-		rs[i].Message = strings.ReplaceAll(rs[i].Message, "HolyArrs", "Harbor")
+		rs[i].Message = strings.ReplaceAll(rs[i].Message, "HolyArrs", "Angler")
 	}
 }

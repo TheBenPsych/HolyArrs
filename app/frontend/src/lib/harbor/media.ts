@@ -154,10 +154,10 @@ export type PracticeView = { scores: Record<string, PracticeScore>; rows: Practi
 
 export const practiceWords: Record<PracticeResult, string> = {
 	same: 'Same',
-	better: 'Harbor better',
-	worse: 'Harbor worse',
-	nothing: 'Harbor found nothing',
-	notthere: 'Not in Harbor yet',
+	better: 'Angler better',
+	worse: 'Angler worse',
+	nothing: 'Angler found nothing',
+	notthere: 'Not in Angler yet',
 	waiting: 'Looking…',
 	failed: "Couldn't check"
 };

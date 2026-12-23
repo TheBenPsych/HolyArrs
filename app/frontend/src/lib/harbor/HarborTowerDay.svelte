@@ -42,7 +42,7 @@
 	@media (max-width: 1100px) { .scroll { mask-image: linear-gradient(to left, transparent, black 56px); } }
 	.track { position: relative; min-width: 920px; height: 150px; margin: 0 50px 0 4px; }
 	.rail { position: absolute; inset: 62px 0 auto; height: 6px; border-radius: var(--r-s); background: var(--surface-3); overflow: hidden; }
-	.rail i { display: block; height: 100%; background: var(--accent); }
+	.rail i { display: block; height: 100%; background: var(--ok); }
 	.hour { position: absolute; top: 130px; transform: translateX(-50%); color: var(--text-muted); font: 400 var(--fs-2)/1 var(--font-ui); white-space: nowrap; }
 	.hour.first { transform: none; }
 	.now { position: absolute; top: 34px; transform: translateX(-50%); color: var(--accent-text); font: 500 var(--fs-2)/1 var(--font-ui); z-index: 2; }
@@ -50,7 +50,7 @@
 	.pt { position: absolute; top: 57px; transform: translateX(-50%); display: grid; justify-items: center; width: 110px; z-index: 1; }
 	.pt i { box-sizing: border-box; width: 16px; height: 16px; border-radius: 50%; border: 3px solid var(--c, var(--text-muted)); background: var(--surface-1); }
 	.pt.done i { background: var(--c); }
-	.done, .pt.now { --c: var(--accent); }
+	.done, .pt.now { --c: var(--ok); }
 	.fail { --c: var(--fail); }
 	.pt.fail i { background: var(--fail); }
 	.pl { position: absolute; bottom: 24px; display: grid; justify-items: center; color: var(--text-muted); font: 400 var(--fs-2)/1.3 var(--font-ui); text-align: center; }

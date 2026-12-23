@@ -127,7 +127,7 @@ func (h *AskHandlers) harborAlertAnswer(w http.ResponseWriter, r *http.Request) 
 	until, err2 := strconv.ParseInt(r.PathValue("until"), 10, 64)
 	do := r.PathValue("do")
 	if err1 != nil || err2 != nil || (do != "approve" && do != "turn-down") {
-		webserver.Fail(w, http.StatusNotFound, "this button is not Harbor's")
+		webserver.Fail(w, http.StatusNotFound, "this button is not Angler's")
 		return
 	}
 	key, err := harborButtonSecret(r.Context(), h.Store)
@@ -136,7 +136,7 @@ func (h *AskHandlers) harborAlertAnswer(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 	if !hmac.Equal([]byte(r.PathValue("sig")), []byte(harborButtonSign(key, id, do, until))) {
-		webserver.Fail(w, http.StatusForbidden, "this button is not Harbor's")
+		webserver.Fail(w, http.StatusForbidden, "this button is not Angler's")
 		return
 	}
 	if h.Svc.now().Unix() > until {
@@ -145,7 +145,7 @@ func (h *AskHandlers) harborAlertAnswer(w http.ResponseWriter, r *http.Request) 
 	}
 	owner, err := harborOwner(r.Context(), h.Store.Read())
 	if err != nil {
-		webserver.Fail(w, http.StatusConflict, "Harbor has no owner yet")
+		webserver.Fail(w, http.StatusConflict, "Angler has no owner yet")
 		return
 	}
 	a, err := get(r.Context(), h.Store.Read(), id)

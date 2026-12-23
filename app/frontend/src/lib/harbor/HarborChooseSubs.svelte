@@ -88,11 +88,11 @@
 		using = key(o);
 		try {
 			const r = await api.post<{ path: string; making?: boolean }>('/harbor/subtitles/choose', { file_id: fileId, site: o.site, key: o.key, keep });
-			toasts.push(r.making ? 'Harbor is making that subtitle. It shows up when it is ready.' : `Harbor saved the ${langWord(o.language)} subtitles from ${o.site}${keep ? ', next to the ones you had' : ''}. It checks their timing against the voices next.`, 'ok');
+			toasts.push(r.making ? 'Angler is making that subtitle. It shows up when it is ready.' : `Angler saved the ${langWord(o.language)} subtitles from ${o.site}${keep ? ', next to the ones you had' : ''}. It checks their timing against the voices next.`, 'ok');
 			open = false;
 			onpicked?.();
 		} catch (e) {
-			toasts.push('Harbor could not use that subtitle.', 'fail', { body: message(e) });
+			toasts.push('Angler could not use that subtitle.', 'fail', { body: message(e) });
 		} finally {
 			using = '';
 		}
@@ -104,7 +104,7 @@
 	const intro = $derived.by(() => {
 		if (!choices || !want) return '';
 		const sites = choices.sites_with_some;
-		if (!found) return `No ${langWord(want.want.language)} subtitles found on ${choices.sites_asked.length} ${choices.sites_asked.length === 1 ? 'site' : 'sites'}. Harbor keeps looking every few hours.`;
+		if (!found) return `No ${langWord(want.want.language)} subtitles found on ${choices.sites_asked.length} ${choices.sites_asked.length === 1 ? 'site' : 'sites'}. Angler keeps looking every few hours.`;
 		return `Found ${found} ${langWord(want.want.language)} ${found === 1 ? 'subtitle' : 'subtitles'} on ${sites} ${sites === 1 ? 'site' : 'sites'}. Best match first. Each shows its first lines so you can check it before using it.`;
 	});
 </script>
@@ -114,10 +114,10 @@
 		{#if loading}
 			<p class="cs-wait"><span class="spin" aria-hidden="true"></span>Asking every subtitle site… this takes a few seconds.</p>
 		{:else if failed}
-			<div class="cs-wait"><p>Harbor could not ask the subtitle sites: {failed}</p><button type="button" class="btn" onclick={() => fileId && void load(fileId)}>Try again</button></div>
+			<div class="cs-wait"><p>Angler could not ask the subtitle sites: {failed}</p><button type="button" class="btn" onclick={() => fileId && void load(fileId)}>Try again</button></div>
 		{:else if choices}
 			{#if choices.watch_only}
-				<p class="cs-note"><Icon name="eye" size={15} />Harbor is only watching your media folder for now, so you can look at every option, but saving one waits for the switch-over.</p>
+				<p class="cs-note"><Icon name="eye" size={15} />Angler is only watching your media folder for now, so you can look at every option, but saving one waits for the switch-over.</p>
 			{/if}
 			<p class="cs-intro">{intro}</p>
 			<div class="cs-chips" role="group" aria-label="Which subtitles">
@@ -135,7 +135,7 @@
 					<div class="opt-h">
 						<b class="score {tone}">{o.score.refused ? '–' : o.score.total}</b>
 						<b class="site">{o.site}</b>
-						{#if o.pick}<span class="tag">Harbor would pick this</span>{/if}
+						{#if o.pick}<span class="tag">Angler would pick this</span>{/if}
 						<span class="grow"></span>
 						{#if !o.score.refused}
 							<button type="button" class="btn sm" class:primary={o.pick} disabled={!!using || choices.watch_only} onclick={() => void use(o)}>

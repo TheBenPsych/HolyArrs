@@ -70,7 +70,7 @@ func (a *Auth) DoorCaller(ctx context.Context, id int64) (webserver.Caller, erro
 	if id == 0 {
 		owner, _, ok := a.owner(ctx)
 		if !ok {
-			return who, errors.New("Harbor has no owner yet")
+			return who, errors.New("Angler has no owner yet")
 		}
 		id = owner
 	}

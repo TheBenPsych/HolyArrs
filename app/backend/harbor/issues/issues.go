@@ -206,7 +206,7 @@ func (s *Service) sourcesCard(down []Issue, rested []string, now time.Time) []Is
 	var count int64
 	first, last := now, time.Time{}
 	for _, d := range down {
-		add(strings.TrimSuffix(strings.TrimSuffix(d.Title, " isn't answering"), " refuses Harbor"))
+		add(strings.TrimSuffix(strings.TrimSuffix(d.Title, " isn't answering"), " refuses Angler"))
 		if hours == nil {
 			hours = make([]int64, len(d.Hours))
 		}
@@ -229,20 +229,20 @@ func (s *Service) sourcesCard(down []Issue, rested []string, now time.Time) []Is
 		hours = make([]int64, 24)
 	}
 	key := "sites|source"
-	text := "Harbor could not reach them in the last day."
+	text := "Angler could not reach them in the last day."
 	did := "The other search sites still work."
 	if len(rested) > 0 {
-		did = fmt.Sprintf("Harbor rested %d of them after they kept failing, so searches aren't slowed.", len(rested))
+		did = fmt.Sprintf("Angler rested %d of them after they kept failing, so searches aren't slowed.", len(rested))
 	}
 	if failing == 0 {
-		text = "They kept failing, so Harbor stopped asking them for now."
+		text = "They kept failing, so Angler stopped asking them for now."
 	}
 	show := list
 	if len(show) > 6 {
 		show = append(append([]string{}, show[:6]...), fmt.Sprintf("and %d more", len(list)-6))
 	}
 	is := Issue{Key: key, Level: "amber", Group: "site", State: "open",
-		Title: fmt.Sprintf("%d search sites Harbor can't reach", len(list)), Text: text + " " + strings.Join(show, ", ") + ".", Did: did,
+		Title: fmt.Sprintf("%d search sites Angler can't reach", len(list)), Text: text + " " + strings.Join(show, ", ") + ".", Did: did,
 		Tags: []string{"Outside site", "Search sites"}, Count: int64(len(list)), CountWord: plural(int64(len(list)), "site", "sites"),
 		Hours: hours, First: first, Last: last, Href: "/settings/sources", Button: "Open search sites",
 		Lines: []string{"Sites: " + strings.Join(list, ", ")}}
@@ -262,7 +262,7 @@ func (s *Service) restedCard(rested []string, now time.Time) []Issue {
 	key := "sites|rested"
 	is := Issue{Key: key, Level: "amber", Group: "site", State: "open",
 		Title: fmt.Sprintf("%s %s resting", strings.Join(rested, " and "), plural(int64(len(rested)), "is", "are")),
-		Text:  "Harbor stopped asking after it kept failing.", Did: "The other search sites still work.",
+		Text:  "Angler stopped asking after it kept failing.", Did: "The other search sites still work.",
 		Tags: []string{"Outside site", "Search sites"}, Count: int64(len(rested)), CountWord: plural(int64(len(rested)), "site", "sites"),
 		Hours: make([]int64, 24), First: now, Last: now, Href: "/settings/sources", Button: "Open search sites"}
 	if until, ok := s.d.Hidden[key]; ok && now.Before(until) {
@@ -294,7 +294,7 @@ func (s *Service) card(key string, v *series, now time.Time, h int64) Issue {
 		is.Group = "harbor"
 		is.Title, is.Did = logTitle(v.Sample, v.Kind)
 		is.Text = `"` + v.Sample + `"`
-		is.Tags = []string{"Harbor itself", "Log, " + v.Kind, tag}
+		is.Tags = []string{"Angler itself", "Log, " + v.Kind, tag}
 		is.CountWord = plural(count, "time ", "times ") + countWord
 		is.Href, is.Button = "/settings/logs", "See log lines"
 		is.Lines = []string{"Log line: " + v.Sample}
@@ -311,7 +311,7 @@ func (s *Service) card(key string, v *series, now time.Time, h int64) Issue {
 			code = " (" + v.Extra["code"] + ")"
 		}
 		if refused >= noanswer {
-			is.Title = v.Name + " refuses Harbor" + code
+			is.Title = v.Name + " refuses Angler" + code
 			is.Text = fmt.Sprintf("%s of %s tries were refused.", commas(refused), commas(tries))
 			if code == " (401)" || code == " (403)" {
 				is.Text += " It likely needs a new key or sign-in."
@@ -350,7 +350,7 @@ func (s *Service) card(key string, v *series, now time.Time, h int64) Issue {
 			bits = append(bits, fmt.Sprintf("It froze %d %s, the longest for %s.", freezes, plural(freezes, "time", "times"), seconds(longest)))
 		}
 		is.Text = strings.Join(bits, " ")
-		is.Did = "This card turns green by itself when it stops, for example after a Harbor update."
+		is.Did = "This card turns green by itself when it stops, for example after an Angler update."
 		is.Tags = []string{"Page in your browser", v.Name}
 		if browser != "" {
 			is.Tags = append(is.Tags, browser)
@@ -363,8 +363,8 @@ func (s *Service) card(key string, v *series, now time.Time, h int64) Issue {
 		is.Group = "harbor"
 		is.Title = v.Name + " keeps failing"
 		is.Text = `"` + v.Sample + `"`
-		is.Did = "Harbor runs it again on its own schedule."
-		is.Tags = []string{"Harbor itself", "Background job", tag}
+		is.Did = "Angler runs it again on its own schedule."
+		is.Tags = []string{"Angler itself", "Background job", tag}
 		is.CountWord = plural(count, "fail ", "fails ") + countWord
 		is.Href, is.Button = "/tower?tab=jobs", "Open Jobs"
 		is.Lines = []string{"Job " + v.Kind + ", last error: " + v.Sample}
@@ -372,8 +372,8 @@ func (s *Service) card(key string, v *series, now time.Time, h int64) Issue {
 		is.Group = "harbor"
 		is.Title = v.Name + " check keeps running out of time"
 		is.Text = fmt.Sprintf("It took up to %s; the limit is %s.", seconds(v.most("maxms", wfrom, to)), seconds(v.most("limitms", wfrom, to)))
-		is.Did = "Harbor queues the job anyway, so nothing is skipped."
-		is.Tags = []string{"Harbor itself", "Schedule check", tag}
+		is.Did = "Angler queues the job anyway, so nothing is skipped."
+		is.Tags = []string{"Angler itself", "Schedule check", tag}
 		is.CountWord = plural(count, "time ", "times ") + countWord
 		is.Href, is.Button = "/tower?tab=stats", "See Stats"
 		is.Lines = []string{"Schedule check " + v.Kind + ": " + is.Text}

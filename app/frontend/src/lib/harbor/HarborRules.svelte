@@ -94,12 +94,12 @@
 </script>
 
 <section class="tw" aria-label="Rules" data-testid="harbor-rules">
-	<HarborTitle title="The rules Harbor follows" sub="{canAct ? 'Press an underlined word to change it.' : 'Underlined words are the settings.'} A dashed line means that rule is off." />
+	<HarborTitle title="The rules Angler follows" sub="{canAct ? 'Press an underlined word to change it.' : 'Underlined words are the settings.'} A dashed line means that rule is off." />
 
 	{#if !rulesIn}
 		<p class="hb-empty" aria-busy="true">Reading the rules…</p>
 	{:else if !blocks.length}
-		<p class="hb-empty">Only people who look after Harbor's settings can read the rules.</p>
+		<p class="hb-empty">Only people who look after Angler's settings can read the rules.</p>
 	{:else}
 		<div class="hb-deck rules">
 			{#each blocks as b (b.id)}

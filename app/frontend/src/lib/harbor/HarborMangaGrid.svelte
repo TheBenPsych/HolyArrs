@@ -81,7 +81,7 @@
 
 <div class="one" data-testid="harbor-manga-grid">
 	{#if failed}
-		<div class="hb-empty"><b>Harbor could not open this series</b>{failed}<p><a class="hb-btn" href={to('/library?kind=manga')}>All manga</a></p></div>
+		<div class="hb-empty"><b>Angler could not open this series</b>{failed}<p><a class="hb-btn" href={to('/library?kind=manga')}>All manga</a></p></div>
 	{:else if !grid || !say}
 		<p class="hb-empty" aria-busy="true">Reading the shelf…</p>
 	{:else}
@@ -117,7 +117,7 @@
 			</div>
 		{/if}
 		{#if grid.missing.length || fillLine(grid)}
-			<p class="hush">{fillLine(grid)}{#if grid.missing.length}{' '}{grid.following ? 'Harbor looks for the missing ones on every site, four times a day.' : 'Follow it to have Harbor look for the missing ones.'}{/if}</p>
+			<p class="hush">{fillLine(grid)}{#if grid.missing.length}{' '}{grid.following ? 'Angler looks for the missing ones on every site, four times a day.' : 'Follow it to have Angler look for the missing ones.'}{/if}</p>
 		{/if}
 	{/if}
 </div>

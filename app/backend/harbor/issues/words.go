@@ -37,11 +37,11 @@ func siteDid(kind string) string {
 	case kind == "source":
 		return "The other search sites still work."
 	case kind == "subtitle_site":
-		return "Harbor keeps using the other subtitle sites."
+		return "Angler keeps using the other subtitle sites."
 	case strings.HasPrefix(kind, "metadata_"):
-		return "Harbor keeps what it already knows and tries again by itself."
+		return "Angler keeps what it already knows and tries again by itself."
 	}
-	return "Harbor tries again by itself."
+	return "Angler tries again by itself."
 }
 
 // siteLink is where a site of this kind is set up.
@@ -64,13 +64,13 @@ func logTitle(sample, level string) (title, did string) {
 	low := strings.ToLower(sample)
 	switch {
 	case strings.Contains(low, "schedules pass failed"):
-		return "Harbor's schedule pass keeps timing out", "Each schedule check now gets 20 seconds, and a slow one is named on the Stats tab."
+		return "Angler's schedule pass keeps timing out", "Each schedule check now gets 20 seconds, and a slow one is named on the Stats tab."
 	case strings.Contains(low, "deadline exceeded"), strings.Contains(low, "timed out"), strings.Contains(low, "timeout"):
-		return "Something in Harbor keeps running out of time", "Nothing yet. Copy the fix list and send it to Claude."
+		return "Something in Angler keeps running out of time", "Nothing yet. Copy the fix list and send it to Claude."
 	case level == "error":
-		return "The same error keeps coming up in Harbor's log", "Nothing yet. Copy the fix list and send it to Claude."
+		return "The same error keeps coming up in Angler's log", "Nothing yet. Copy the fix list and send it to Claude."
 	}
-	return "The same warning keeps coming up in Harbor's log", "Nothing yet. Copy the fix list and send it to Claude."
+	return "The same warning keeps coming up in Angler's log", "Nothing yet. Copy the fix list and send it to Claude."
 }
 
 func plural(n int64, one, many string) string {

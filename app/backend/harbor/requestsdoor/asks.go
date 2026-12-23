@@ -110,7 +110,7 @@ func (d *Door) asks(q *req) ([]ask, bool) {
 	for off := 0; off < 20000; off += 500 {
 		code, b := d.call(q, http.MethodGet, "/api/v1/asks?limit=500&offset="+strconv.Itoa(off), nil)
 		if code != 200 {
-			fail(q, http.StatusBadGateway, harborError(b, "Harbor couldn't list requests"))
+			fail(q, http.StatusBadGateway, harborError(b, "Angler couldn't list requests"))
 			return nil, false
 		}
 		var out struct {
@@ -118,7 +118,7 @@ func (d *Door) asks(q *req) ([]ask, bool) {
 			Total int   `json:"total"`
 		}
 		if json.Unmarshal(b, &out) != nil {
-			fail(q, http.StatusBadGateway, "Harbor sent an odd list")
+			fail(q, http.StatusBadGateway, "Angler sent an odd list")
 			return nil, false
 		}
 		for _, a := range out.Asks {
@@ -310,7 +310,7 @@ func (d *Door) ask(q *req, mediaType, tmdb string, rawSeasons json.RawMessage, f
 		}
 		other, err := d.Caller(q.ctx, forID)
 		if err != nil {
-			fail(q, http.StatusBadRequest, "That person can't ask in Harbor")
+			fail(q, http.StatusBadRequest, "That person can't ask in Angler")
 			return
 		}
 		who = other
@@ -329,7 +329,7 @@ func (d *Door) ask(q *req, mediaType, tmdb string, rawSeasons json.RawMessage, f
 	code, b := d.callAs(q.ctx, who, q.r, http.MethodPost, "/api/v1/asks", in)
 	if code != http.StatusCreated && code != http.StatusOK {
 		// Already in the Library: Seerr says the title exists.
-		msg := harborError(b, "Harbor couldn't take that request")
+		msg := harborError(b, "Angler couldn't take that request")
 		if code == http.StatusConflict {
 			fail(q, http.StatusConflict, msg)
 			return
@@ -341,7 +341,7 @@ func (d *Door) ask(q *req, mediaType, tmdb string, rawSeasons json.RawMessage, f
 		Ask ask `json:"ask"`
 	}
 	if json.Unmarshal(b, &out) != nil || out.Ask.ID == 0 {
-		fail(q, http.StatusBadGateway, "Harbor sent an odd answer")
+		fail(q, http.StatusBadGateway, "Angler sent an odd answer")
 		return
 	}
 	writeJSON(q.w, http.StatusCreated, d.requests(q, []ask{out.Ask})[0])
@@ -387,7 +387,7 @@ func (d *Door) oneRequest(q *req, id string) {
 			code, b = d.call(q, http.MethodPost, "/api/v1/asks/remove", map[string]any{"ids": []int64{n}})
 		}
 		if code >= 300 {
-			fail(q, code, harborError(b, "Harbor couldn't remove that request"))
+			fail(q, code, harborError(b, "Angler couldn't remove that request"))
 			return
 		}
 		q.w.WriteHeader(http.StatusNoContent)
@@ -414,7 +414,7 @@ func (d *Door) decide(q *req, id, what string) {
 		code, b := d.call(q, http.MethodPost, "/api/v1/asks/"+id+"/approve", map[string]any{})
 		// Approving one that already had a yes is fine.
 		if code >= 300 && code != http.StatusConflict {
-			fail(q, code, harborError(b, "Harbor couldn't approve that request"))
+			fail(q, code, harborError(b, "Angler couldn't approve that request"))
 			return
 		}
 	case "decline":
@@ -434,7 +434,7 @@ func (d *Door) decide(q *req, id, what string) {
 		}
 		code, b := d.call(q, http.MethodPost, "/api/v1/asks/"+id+"/turn-down", map[string]any{"note": note})
 		if code >= 300 {
-			fail(q, code, harborError(b, "Harbor couldn't turn that request down"))
+			fail(q, code, harborError(b, "Angler couldn't turn that request down"))
 			return
 		}
 	}

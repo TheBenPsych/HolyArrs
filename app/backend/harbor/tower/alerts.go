@@ -96,7 +96,7 @@ func stoppedApps(apps []appRow, pending map[string]string) []Alert {
 var updateKinds = []struct {
 	key, name, ok, bad, help string
 }{
-	{"harbor", "Harbor's own update", "ok  Harbor updated itself", "PROBLEM  Harbor's update", "Harbor keeps running the copy it had. Tower tries again within the hour; the details are in harbor-update-last.txt in appdata/benflix-games."},
+	{"harbor", "Angler's own update", "ok  Harbor updated itself", "PROBLEM  Harbor's update", "Angler keeps running the copy it had. Tower tries again within the hour; the details are in harbor-update-last.txt in appdata/benflix-games."},
 	{"helper", "The Glowfin helper's update", "ok  done", "PROBLEM  the setup command", "The helper keeps running the copy it had. Tower tries again within the hour; the details are in autosetup-last.txt in appdata/benflix-games."},
 	{"recyclarr", "The quality settings sync (Recyclarr)", "Recyclarr: new settings", "Recyclarr: PROBLEM", "Sonarr and Radarr keep their old quality settings until the next sync works."},
 }

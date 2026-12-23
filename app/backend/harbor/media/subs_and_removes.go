@@ -109,13 +109,13 @@ func (s *Service) betterSubtitles(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if s.Subtitles.Search == nil || s.Subtitles.TurnDown == nil {
-		writeErr(w, http.StatusServiceUnavailable, "Harbor's subtitles aren't ready")
+		writeErr(w, http.StatusServiceUnavailable, "Angler's subtitles aren't ready")
 		return
 	}
 	ctx := r.Context()
 	fileID, _, err := s.fileOfPath(ctx, in.Video)
 	if err != nil {
-		writeErr(w, http.StatusNotFound, "Harbor doesn't know this video")
+		writeErr(w, http.StatusNotFound, "Angler doesn't know this video")
 		return
 	}
 	how := "searched"
@@ -149,13 +149,13 @@ func (s *Service) bazarrChecks(ctx context.Context) []SwitchCheck {
 	out := []SwitchCheck{}
 	for _, app := range []string{"radarr", "sonarr"} {
 		_, done := st.Apps[app]
-		out = append(out, SwitchCheck{Name: appName(app) + " moved to Harbor", OK: done, Must: true,
-			Line: map[bool]string{true: "Harbor brings these files in now, so it can look after their subtitles.", false: "Bazarr follows " + appName(app) + "'s files until it moves."}[done]})
+		out = append(out, SwitchCheck{Name: appName(app) + " moved to Angler", OK: done, Must: true,
+			Line: map[bool]string{true: "Angler brings these files in now, so it can look after their subtitles.", false: "Bazarr follows " + appName(app) + "'s files until it moves."}[done]})
 	}
 	n := s.count(ctx, "SELECT count(*) FROM subtitle_sites WHERE state = 'enabled'")
-	out = append(out, SwitchCheck{Name: "Subtitle sites on in Harbor", OK: n > 0, Must: true, Link: "/settings/subtitles",
+	out = append(out, SwitchCheck{Name: "Subtitle sites on in Angler", OK: n > 0, Must: true, Link: "/settings/subtitles",
 		Line: map[bool]string{true: plural(n, "subtitle site is", "subtitle sites are") + " switched on.", false: "Switch on at least one subtitle site in Settings › Subtitles (the move from Bazarr brings them over)."}[n > 0]})
 	out = append(out, SwitchCheck{Name: "Glowfin's subtitle buttons", OK: true,
-		Line: "Get different subtitles asks Harbor from then on. Lining subtitles up with the voices stays in Glowfin."})
+		Line: "Get different subtitles asks Angler from then on. Lining subtitles up with the voices stays in Glowfin."})
 	return out
 }

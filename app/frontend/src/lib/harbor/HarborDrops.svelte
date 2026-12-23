@@ -50,12 +50,12 @@
 </script>
 
 <section class="tw" aria-label="Drop folders" data-testid="harbor-drops">
-	<HarborTitle {title} sub="Put files in a Drop folder on Tower and Harbor names them and puts them where they belong.">
+	<HarborTitle {title} sub="Put files in a Drop folder on Tower and Angler names them and puts them where they belong.">
 		{#snippet actions()}<button type="button" class="hb-btn" onclick={() => void load()}><Icon name="refresh" size={17} />Look again</button>{/snippet}
 	</HarborTitle>
 
 	{#if failed}
-		<div class="hb-empty"><b>Harbor could not look in the Drop folders</b>{failed}</div>
+		<div class="hb-empty"><b>Angler could not look in the Drop folders</b>{failed}</div>
 	{:else if !drops}
 		<p class="hb-empty" aria-busy="true">Looking in the Drop folders…</p>
 	{:else}
@@ -71,7 +71,7 @@
 						{:else if !d.needs.length && !d.sorted.length}<p>Empty right now.</p>{/if}
 						{#each d.needs as f (f)}
 							<form onsubmit={(e) => (e.preventDefault(), void tell(d.kind, f))}>
-								<p><b>{f}</b>Harbor could not work this one out. What is it?</p>
+								<p><b>{f}</b>Angler could not work this one out. What is it?</p>
 								{#if ASK[d.kind]}
 									<input placeholder={ASK[d.kind]} aria-label="What is {f}?" bind:value={answers[d.kind + f]} />
 									<button type="submit" class="hb-btn y" disabled={busy === d.kind + f || !(answers[d.kind + f] ?? '').trim()}>File it</button>
@@ -91,7 +91,7 @@
 	article:first-child { padding-top: 4px; }
 	article:last-child { padding-bottom: 4px; }
 	article + article { border-top: 1px solid var(--line); }
-	.hb-sq.calm { background: var(--accent-soft); color: var(--accent-text); }
+	.hb-sq.calm { background: var(--ok-soft); color: var(--ok-text); }
 	.g { flex: 1; min-width: 0; }
 	h2 { margin: 0; font: 500 var(--fs-4)/1.3 var(--font-ui); }
 	.g p { margin: 3px 0 0; max-width: 76ch; color: var(--text-muted); font: 400 var(--fs-2)/1.5 var(--font-ui); overflow-wrap: anywhere; }

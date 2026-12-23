@@ -9,7 +9,7 @@ describe('an album', () => {
 		expect(albumSay(album(), now)).toEqual({ tone: 'landed', sentence: 'All 14 songs are on Glowfin.' });
 		expect(albumSay(album({ in_library: 11, missing: 3 }), now)).toEqual({ tone: 'need', sentence: '11 of 14 songs are on Glowfin, 3 missing.' });
 		expect(albumSay(album({ state: 'downloading', in_library: 0 }), now).tone).toBe('moving');
-		expect(albumSay(album({ included: false, in_library: 0 }), now).sentence).toBe('Harbor leaves this album out.');
+		expect(albumSay(album({ included: false, in_library: 0 }), now).sentence).toBe('Angler leaves this album out.');
 		expect(albumSay(album({ tracks: 1, in_library: 1 }), now).sentence).toBe('The song is on Glowfin.');
 	});
 	it('fills its cover as songs arrive', () => {

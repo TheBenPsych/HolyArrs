@@ -250,7 +250,7 @@
 
 <svelte:head><title>{t('core.settings.sources.label')} · HolyArrs</title></svelte:head>
 
-<PageHeader title={t('core.settings.sources.label')} subtitle={sources.length ? `Where Harbor looks for copies. Replaces Prowlarr. ${sources.length} ${sources.length === 1 ? 'site' : 'sites'}, ${fine} fine.` : undefined}>
+<PageHeader title={t('core.settings.sources.label')} subtitle={sources.length ? `Where Angler looks for copies. Replaces Prowlarr. ${sources.length} ${sources.length === 1 ? 'site' : 'sites'}, ${fine} fine.` : undefined}>
 	{#snippet actions()}
 		{#if !editing && sources.length > 1}<Button variant="secondary" type="button" disabled={testingAll || testing !== 0} aria-busy={testingAll} onclick={testAll} data-testid="sources-test-all">{testingAll ? 'Testing…' : 'Test all'}</Button>{/if}
 		{#if !editing && sources.length}<Button icon="plus" variant="primary" type="button" onclick={startAdd}>{t('settings.sources.add')}</Button>{/if}

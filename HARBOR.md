@@ -6,12 +6,21 @@ All credit for the original app goes to the HolyArrs project and its author.
 
 Harbor keeps everything HolyArrs does and adds, over time:
 
-- a new front door with five places: Today, Explore, Board, Shelves and Tower,
-  in a floating top menu; every older page is a tab of one of them
+- seven places in a slim side bar (Home, Find, Requests, Downloads, Library,
+  Tower, Settings) with a second menu that names every page of the place you
+  are in, and one find box for titles, pages and settings
 - books, audiobooks and comics
 - single-song and Soulseek music requests
 - trailer files, an inspection step before a file lands, undo, a space planner
 - a direct link to the Glowfin streaming app
+
+## The name people see is Angler
+
+Since December 2026 every page calls the app Angler, with its own mark
+(tools/angler-brand makes every logo file). The container, the image, the
+address, stored names and file names keep "harbor", so installs, links and
+Glowfin's connection carry on unchanged. In code and in this file it is still
+Harbor.
 
 ## Licence
 

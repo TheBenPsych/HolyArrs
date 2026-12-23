@@ -44,7 +44,7 @@ export function bookSay(b: BookPage): { sentence: string; tone: 'landed' | 'movi
 	if (b.ebook && b.audiobook) return { tone: gaps ? 'need' : 'landed', sentence: `The ebook and the audiobook are on Glowfin.${gaps}` };
 	const gone: Format[] = [...(b.ebook ? [] : ['ebook' as const]), ...(b.audiobook ? [] : ['audiobook' as const])];
 	const looked = gone.filter((f) => coming(b, f));
-	const tail = !looked.length ? ` There is no ${gone.map((f) => NAME[f]).join(' or ')} here yet.` : b.request?.state === 'downloading' ? ` The ${looked.map((f) => NAME[f]).join(' and the ')} is coming in now.` : ` Harbor is looking for the ${looked.map((f) => NAME[f]).join(' and the ')}.`;
+	const tail = !looked.length ? ` There is no ${gone.map((f) => NAME[f]).join(' or ')} here yet.` : b.request?.state === 'downloading' ? ` The ${looked.map((f) => NAME[f]).join(' and the ')} is coming in now.` : ` Angler is looking for the ${looked.map((f) => NAME[f]).join(' and the ')}.`;
 	if (gone.length === 2) return { tone: looked.length ? 'moving' : 'need', sentence: tail.trim() };
 	return { tone: gaps ? 'need' : looked.length ? 'moving' : 'quiet', sentence: `The ${b.ebook ? 'ebook' : 'audiobook'} is on Glowfin.${gaps}${tail}` };
 }

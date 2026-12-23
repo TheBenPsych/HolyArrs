@@ -4,7 +4,7 @@
      Glowfin's helper on Tower answers (Chaptarr does the work until the
      switch-over). -->
 <script lang="ts">
-	import { onMount, untrack } from 'svelte';
+	import { onMount } from 'svelte';
 	import { page } from '$app/state';
 	import Icon from '#lib/ui/Icon.svelte';
 	import { api, message } from '#lib/core/api.ts';
@@ -14,7 +14,6 @@
 	import HarborAudioChecks from './HarborAudioChecks.svelte';
 	import HarborTide from './HarborTide.svelte';
 	import HarborWall, { type WallItem } from './HarborWall.svelte';
-	import { pageHead } from './page-head.svelte.ts';
 
 	const PAGE = 120;
 	let shelf = $state<BookShelf | null>(null);
@@ -37,11 +36,6 @@
 	);
 	const kinds = (types: string[]) => types.map((t) => (t === 'audiobook' ? 'audiobook' : 'ebook')).join(' and ');
 
-	// This page draws its own tabs, so the thin bar on top does not repeat them.
-	$effect(() => {
-		untrack(() => (pageHead.heads += 1));
-		return () => untrack(() => (pageHead.heads -= 1));
-	});
 	$effect(() => {
 		void `${chip}${q}`;
 		limit = PAGE;
@@ -82,7 +76,7 @@
 	</nav>
 
 	{#if failed}
-		<div class="hb-empty"><b>Harbor could not reach the books on Tower</b>{failed}<p><button type="button" class="hb-btn" onclick={() => void load()}>Try again</button></p></div>
+		<div class="hb-empty"><b>Angler could not reach the books on Tower</b>{failed}<p><button type="button" class="hb-btn" onclick={() => void load()}>Try again</button></p></div>
 	{:else if !shelf}
 		<p class="hb-empty" aria-busy="true">Reading the shelf…</p>
 	{:else if chip === 'asked'}

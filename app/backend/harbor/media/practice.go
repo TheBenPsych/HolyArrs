@@ -295,20 +295,20 @@ func episodeSlot(ctx context.Context, db *database.Store, tvdb, season, episode 
 // startRow queues Harbor's own look for one row.
 func (s *Service) startRow(ctx context.Context, r *PracticeRow) {
 	if s.Queue == nil || s.Store == nil {
-		r.Result, r.Why = ResFailed, "Harbor's job list isn't ready"
+		r.Result, r.Why = ResFailed, "Angler's job list isn't ready"
 		return
 	}
 	by := domain.Actor{Kind: "system"}
 	if r.App == "radarr" {
 		rules := moviePickRules(ctx, s.Store, "movie")
 		if r.tmdb <= 0 || rules <= 0 {
-			r.Result, r.Why = ResFailed, "Harbor has no movie Pick rules yet"
+			r.Result, r.Why = ResFailed, "Angler has no movie Pick rules yet"
 			return
 		}
 		params := map[string]any{"by_hand": true, "tmdb": r.tmdb, "imdb": r.imdb, "name": r.Title, "year": r.year, "pick_rules_id": rules}
 		id, _, err := s.Queue.Enqueue(ctx, jobs.KindReleaseCheck, nil, params, "practice_check:"+strconv.Itoa(r.tmdb), by)
 		if err != nil {
-			r.Result, r.Why = ResFailed, "couldn't start Harbor's search"
+			r.Result, r.Why = ResFailed, "couldn't start Angler's search"
 			return
 		}
 		r.JobID = id
@@ -316,13 +316,13 @@ func (s *Service) startRow(ctx context.Context, r *PracticeRow) {
 	}
 	slot, ok := episodeSlot(ctx, s.Store, r.tvdb, r.season, r.episode)
 	if !ok {
-		r.Result, r.Why = ResNotThere, "this show isn't in Harbor yet (Import again brings it over)"
+		r.Result, r.Why = ResNotThere, "this show isn't in Angler yet (Import again brings it over)"
 		return
 	}
 	params := map[string]any{"by_hand": true, "choose": false}
 	id, _, err := s.Queue.Enqueue(ctx, jobs.KindSearchSlot, &database.Subject{Type: "slot", ID: slot}, params, "practice_slot:"+strconv.FormatInt(slot, 10), by)
 	if err != nil {
-		r.Result, r.Why = ResFailed, "couldn't start Harbor's search"
+		r.Result, r.Why = ResFailed, "couldn't start Angler's search"
 		return
 	}
 	r.JobID = id
@@ -358,14 +358,14 @@ func verdictOf(name string, v map[string]any) judged {
 func (s *Service) finishRow(ctx context.Context, r *PracticeRow) bool {
 	var j jobs.Job
 	if err := database.Get(ctx, s.Store.Read(), "jobs", r.JobID, &j); err != nil {
-		r.Result, r.Why = ResFailed, "Harbor's search was lost"
+		r.Result, r.Why = ResFailed, "Angler's search was lost"
 		return true
 	}
 	switch j.State {
 	case "queued", "running":
 		return false
 	case "failed", "cancelled":
-		r.Result, r.Why = ResFailed, "Harbor's search didn't finish"
+		r.Result, r.Why = ResFailed, "Angler's search didn't finish"
 		if j.Error != nil && j.Error.Message != "" {
 			r.Why += ": " + j.Error.Message
 		}
@@ -379,7 +379,7 @@ func (s *Service) finishRow(ctx context.Context, r *PracticeRow) bool {
 		}
 		views, ok := s.CheckResult(r.JobID)
 		if !ok {
-			r.Result, r.Why = ResFailed, "Harbor's search results were no longer kept"
+			r.Result, r.Why = ResFailed, "Angler's search results were no longer kept"
 			return true
 		}
 		for _, v := range views {
@@ -388,7 +388,7 @@ func (s *Service) finishRow(ctx context.Context, r *PracticeRow) bool {
 	} else {
 		rels, err := database.Select[domain.Release](ctx, s.Store.Read(), "releases", "job_id = ?", r.JobID)
 		if err != nil {
-			r.Result, r.Why = ResFailed, "couldn't read Harbor's search"
+			r.Result, r.Why = ResFailed, "couldn't read Angler's search"
 			return true
 		}
 		for _, x := range rels {
@@ -452,9 +452,9 @@ func scoreRow(r *PracticeRow, all []judged) {
 	}
 	if pick == nil {
 		r.Result = ResNothing
-		r.Why = fmt.Sprintf("Harbor's sites found %d copies, but none passed Harbor's rules", len(all))
+		r.Why = fmt.Sprintf("Angler's sites found %d copies, but none passed Angler's rules", len(all))
 		if len(all) == 0 {
-			r.Why = "Harbor's sites found no copy at all"
+			r.Why = "Angler's sites found no copy at all"
 		}
 		if old != nil && old.Why != "" {
 			r.Why += ". The old app's pick was turned down: " + old.Why
@@ -463,20 +463,20 @@ func scoreRow(r *PracticeRow, all []judged) {
 	}
 	r.Harbor = pick.Name
 	if sameName(pick.Name, r.OldName) {
-		r.Result, r.Why = ResSame, "Harbor would have picked the very same copy"
+		r.Result, r.Why = ResSame, "Angler would have picked the very same copy"
 		return
 	}
 	if old != nil {
 		switch {
 		case !old.Passed:
 			r.Result = ResBetter
-			r.Why = "Harbor's rules turn the old app's pick down"
+			r.Why = "Angler's rules turn the old app's pick down"
 			if old.Why != "" {
 				r.Why += " (" + old.Why + ")"
 			}
 			return
 		case pick.Points > old.Points:
-			r.Result, r.Why = ResBetter, fmt.Sprintf("Harbor scores its pick %d and the old pick %d", pick.Points, old.Points)
+			r.Result, r.Why = ResBetter, fmt.Sprintf("Angler scores its pick %d and the old pick %d", pick.Points, old.Points)
 			return
 		case pick.Points == old.Points:
 			r.Result, r.Why = ResSame, "a different copy of the same quality"
@@ -490,9 +490,9 @@ func scoreRow(r *PracticeRow, all []judged) {
 	}
 	switch {
 	case hr > or:
-		r.Result, r.Why = ResBetter, "Harbor's pick is "+orWord(hl)+", the old app's "+orWord(ol)
+		r.Result, r.Why = ResBetter, "Angler's pick is "+orWord(hl)+", the old app's "+orWord(ol)
 	case hr < or:
-		r.Result, r.Why = ResWorse, "Harbor's pick is "+orWord(hl)+", the old app's "+orWord(ol)
+		r.Result, r.Why = ResWorse, "Angler's pick is "+orWord(hl)+", the old app's "+orWord(ol)
 	default:
 		r.Result, r.Why = ResSame, "a different copy of the same quality ("+orWord(hl)+")"
 	}
@@ -527,7 +527,7 @@ func (s *Service) RunPractice(ctx context.Context, now time.Time) {
 	// would turn the score red for a week. Wait for sites instead.
 	if s.Store != nil && s.count(ctx, "SELECT count(*) FROM sources WHERE state = 'enabled'") == 0 {
 		st.SitesOn = ""
-		st.Note = "No search site is switched on in Harbor yet, so practice waits. Link Prowlarr in Settings › Finding › Sources, then press Resume on its sites there."
+		st.Note = "No search site is switched on in Angler yet, so practice waits. Link Prowlarr in Settings › Finding › Sources, then press Resume on its sites there."
 		st.Ran = now.UTC().Format(time.RFC3339)
 		s.savePractice(st)
 		return
@@ -660,17 +660,17 @@ func (s *Service) Scores(now time.Time) map[string]PracticeScore {
 		case p.Scored == 0:
 			p.State, p.Line = "grey", "No downloads to compare yet this week."
 			if p.NotThere > 0 {
-				p.Line = fmt.Sprintf("%s weren't in Harbor yet, so they couldn't be compared. Import again to bring them over.", plural(p.NotThere, "download", "downloads"))
+				p.Line = fmt.Sprintf("%s weren't in Angler yet, so they couldn't be compared. Import again to bring them over.", plural(p.NotThere, "download", "downloads"))
 			}
 		case p.Scored < practiceMin:
 			p.State = "amber"
 			p.Line = fmt.Sprintf("%s compared so far; %d more needed before it counts.", plural(p.Scored, "download", "downloads"), practiceMin-p.Scored)
 		case float64(bad) > practiceWorst*float64(p.Scored):
 			p.State = "red"
-			p.Line = fmt.Sprintf("Harbor would have done worse on %d of %d. Look at those below before switching.", bad, p.Scored)
+			p.Line = fmt.Sprintf("Angler would have done worse on %d of %d. Look at those below before switching.", bad, p.Scored)
 		default:
 			p.State, p.Ready = "green", true
-			p.Line = fmt.Sprintf("Harbor matched or beat the old app on %d of %d.", p.Same+p.Better, p.Scored)
+			p.Line = fmt.Sprintf("Angler matched or beat the old app on %d of %d.", p.Same+p.Better, p.Scored)
 		}
 		out[k] = p
 	}

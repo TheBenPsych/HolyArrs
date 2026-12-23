@@ -26,7 +26,7 @@
 
 <style>
 	.tanks { display: grid; grid-template-columns: repeat(auto-fit, minmax(104px, 1fr)); gap: 20px 14px; margin: 0; padding: 0; list-style: none; }
-	li { --water: var(--accent-soft); --top: var(--accent); min-width: 0; max-width: 220px; color: var(--text); font: 400 var(--fs-3)/1.3 var(--font-ui); }
+	li { --water: var(--ok-soft); --top: var(--ok); min-width: 0; max-width: 220px; color: var(--text); font: 400 var(--fs-3)/1.3 var(--font-ui); }
 	li.wait { --water: var(--wait-soft); --top: var(--wait); }
 	li.bad { --water: var(--fail-soft); --top: var(--fail); }
 	.tank { position: relative; display: grid; place-items: center; height: 128px; margin-bottom: 10px; border-radius: var(--r-b); overflow: hidden; background: var(--surface-2); color: var(--text-muted); }

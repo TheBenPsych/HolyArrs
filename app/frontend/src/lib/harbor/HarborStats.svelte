@@ -75,12 +75,12 @@
 	</HarborTitle>
 
 	{#if failed && !data}
-		<div class="hb-empty"><b>Harbor could not load the numbers</b>{failed}</div>
+		<div class="hb-empty"><b>Angler could not load the numbers</b>{failed}</div>
 		<button type="button" class="hb-btn again" onclick={() => void load(range)}>Try again</button>
 	{:else if data}
 		<div class="hb-deck tw-read" style:--n="4">
 			<div class="r {data.open ? 'wait' : ''}"><span>Keeps going wrong</span><b>{data.open}</b><small>{data.new_today ? `${data.new_today} new today` : 'Nothing new today'}</small></div>
-			<div class="r"><span>Warnings in Harbor's log</span><b>{commas(data.log_errors)}</b><small>{data.log_top ? `${commas(data.log_top)} are the same one` : 'None repeating'}</small></div>
+			<div class="r"><span>Warnings in Angler's log</span><b>{commas(data.log_errors)}</b><small>{data.log_top ? `${commas(data.log_top)} are the same one` : 'None repeating'}</small></div>
 			<div class="r {data.sites_all - data.sites_ok ? 'wait' : ''}"><span>Outside sites working</span><b>{data.sites_ok} of {data.sites_all}</b><small>{data.sites_all - data.sites_ok ? `${data.sites_all - data.sites_ok} not answering` : 'All of them'}</small></div>
 			<div class="r {data.freezes ? 'wait' : ''}"><span>Page freezes</span><b>{commas(data.freezes)}</b><small>{data.freezes ? `Most on ${data.freeze_page}` : 'None'}</small></div>
 		</div>
@@ -102,7 +102,7 @@
 					{#each path as f (f.label)}
 						{@render line(f.label, '', '', f.n ? pct(f.n, most) : '0%', f.tone, commas(f.n), '')}
 					{/each}
-					<p class="note">"Turned down" means the file came in but Harbor was not sure enough to file it, so it looks for another.</p>
+					<p class="note">"Turned down" means the file came in but Angler was not sure enough to file it, so it looks for another.</p>
 				</section>
 			</div>
 
