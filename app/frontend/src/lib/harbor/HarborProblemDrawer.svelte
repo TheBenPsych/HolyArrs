@@ -9,16 +9,16 @@
 	import Icon from '#lib/ui/Icon.svelte';
 	import { api } from '#lib/core/api.ts';
 	import { to } from '#lib/core/paths.ts';
-	import type { EventPage, EventRecord, ReleasePage, ReleaseView } from '#lib/core/types.ts';
+	import type { ReleasePage, ReleaseView } from '#lib/core/types.ts';
+	import HarborStory from './HarborStory.svelte';
 	import HarborTide from './HarborTide.svelte';
-	import { STORY_QUERY, clockWords, copyWords, epShort, sizeShort, storyOf, waitWords, whyNot, type ProblemItem } from './activity.ts';
+	import { copyWords, sizeShort, waitWords, whyNot, type ProblemItem } from './activity.ts';
 	import type { createFixes } from './fixes.svelte.ts';
 
 	let { problem = $bindable(null), fixes }: { problem?: ProblemItem | null; fixes: ReturnType<typeof createFixes> } = $props();
 
 	const FIRST = 6;
 	let open = $state(false);
-	let events = $state<EventRecord[]>([]);
 	let copies = $state<ReleaseView[] | null>(null);
 	let total = $state(0);
 	let failed = $state(false);
@@ -28,7 +28,6 @@
 		open = !!problem;
 		if (problem) {
 			shown = problem;
-			void loadStory(problem);
 			void loadCopies(problem);
 		}
 	});
@@ -49,23 +48,8 @@
 			failed = true;
 		}
 	}
-	async function loadStory(p: ProblemItem) {
-		events = [];
-		if (!p.titleId) return;
-		try {
-			const from = new Date(Date.now() - 4 * 86_400_000).toISOString().slice(0, 10);
-			const r = await api.get<EventPage>(`/events?title=${p.titleId}&kind=${STORY_QUERY}&from=${from}&limit=60`);
-			if (shown?.key !== p.key) return;
-			// Keep this episode's own lines (and the show's season packs) when it is one: same last number.
-			const want = /(\d+)\D*$/.exec(p.what.split(',')[0] ?? '')?.[1];
-			events = (r.events ?? []).filter((e) => !want || !e.episode || /(\d+)\D*$/.exec(epShort(e.episode))?.[1] === want);
-		} catch {
-			events = [];
-		}
-	}
 
 	const now = $derived(shown ? new Date() : new Date(0));
-	const story = $derived(shown ? storyOf(events, shown, now) : []);
 	const allHref = $derived(shown?.titleId ? to(`/library/${shown.titleId}?tab=library`) : to('/library'));
 	const who = $derived((shown?.who ?? '').split(/[,;]/)[0].trim());
 	const stopLine = $derived(
@@ -135,11 +119,7 @@
 
 			<section>
 				<h3>What Angler tried</h3>
-				<ul class="story">
-					{#each story as l, i (i)}
-						<li class={l.tone}><i></i><span>{l.text}</span><time>{l.tone === 'next' ? 'Next' : l.at ? clockWords(new Date(l.at)) : ''}</time></li>
-					{/each}
-				</ul>
+				<HarborStory {p} />
 			</section>
 		</div>
 	{/if}
@@ -157,7 +137,7 @@
 	.bad { color: var(--fail-text); }
 	.ok { color: var(--ok-text); }
 	.soft { color: var(--text-muted); }
-	.copies, .story { list-style: none; margin: 0; padding: 0; }
+	.copies { list-style: none; margin: 0; padding: 0; }
 	.copies li { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px; padding: 14px 0; }
 	.copies li + li { border-top: 1px solid var(--line); }
 	.copies li > div { flex: 1 1 220px; min-width: 0; }
@@ -168,11 +148,4 @@
 	.all { color: var(--accent-text); font-size: var(--fs-2); }
 	.ways { border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
 	.stop { color: var(--fail-text); }
-	.story { display: grid; gap: 12px; margin-top: 8px; }
-	.story li { display: grid; grid-template-columns: 8px 1fr auto; gap: 12px; align-items: start; color: var(--text-muted); font-size: var(--fs-2); line-height: 1.45; }
-	.story i { width: 8px; height: 8px; border-radius: 50%; margin-top: 7px; background: var(--line-strong); }
-	.story li.fail i { background: var(--fail); }
-	.story li.ok i, .story li.next i { background: var(--ok); }
-	.story li.next { color: var(--text); }
-	.story time { white-space: nowrap; }
 </style>

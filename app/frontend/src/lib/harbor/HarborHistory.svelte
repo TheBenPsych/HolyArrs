@@ -1,8 +1,7 @@
-<!-- Harbor's History (redesign 4, batch 3, Ben 2026-12-21). Its name says what
-     is new; under it every step of the Library by day, newest first
-     (HarborPast). The find box looks through everything Harbor ever did. The
-     recycle bin is a tab here (HarborBin). HolyArrs's full History, routine
-     searches included, stays at ?old=1. -->
+<!-- Angler's History: every step of the Library by day, newest first
+     (HarborPast). The find box looks through everything Angler ever did. The
+     recycle bin (HarborBin, ?only=bin) is a page of its own in the menu.
+     HolyArrs's full History, routine searches included, stays at ?old=1. -->
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
@@ -20,10 +19,9 @@
 
 	type Tab = HistoryChip | 'bin';
 	const manager = $derived(session.can('manage_library'));
-	const readTab = (v: string | null): Tab => (v === 'bin' ? 'bin' : readChip(v));
+	const readTab = (v: string | null): Tab => (v === 'bin' && manager ? 'bin' : readChip(v));
 	let tab = $state<Tab>(readTab(page.url.searchParams.get('only')));
 	let find = $state(page.url.searchParams.get('find') ?? '');
-	const tabs = $derived<{ id: Tab; label: string }[]>([...HISTORY_CHIPS, ...(manager ? [{ id: 'bin' as const, label: 'Recycle bin' }] : [])]);
 	const kinds = $derived(tab === 'bin' ? [] : tab === 'all' ? HISTORY_ALL : HISTORY_CHIPS.find((c) => c.id === tab)!.kinds);
 	$effect(() => {
 		tab = readTab(page.url.searchParams.get('only'));
@@ -78,17 +76,20 @@
 	});
 </script>
 
-<svelte:head><title>History · Angler</title></svelte:head>
+<svelte:head><title>{tab === 'bin' ? 'Recycle bin' : 'History'} · Angler</title></svelte:head>
 
 <section class="hh" data-testid="harbor-history">
 	<header class="hb-head">
-		<div><h1>{counts ? pastTitle(counts.today, counts.yesterday) : 'History'}</h1><p>What Angler did, newest first</p></div>
-		<label class="hb-find"><Icon name="search" size={17} /><input type="search" placeholder={tab === 'bin' ? 'Find in the bin' : 'Find in all of History'} bind:value={find} aria-label="Find in History" /></label>
+		{#if tab === 'bin'}<div><h1>Recycle bin</h1><p>Removed files and old copies, until they are gone for good</p></div>
+		{:else}<div><h1>History</h1><p>{counts ? pastTitle(counts.today, counts.yesterday) : 'What Angler did, newest first'}</p></div>{/if}
+		<label class="hb-find"><Icon name="search" size={17} /><input type="search" placeholder={tab === 'bin' ? 'Find in the bin' : 'Search all of it'} bind:value={find} aria-label={tab === 'bin' ? 'Find in the recycle bin' : 'Find in History'} /></label>
 	</header>
 
-	<nav class="hb-tabs" aria-label="Show">
-		{#each tabs as t (t.id)}<a href={href(t.id)} aria-current={tab === t.id ? 'page' : undefined} onclick={(e) => pick(e, t.id)}>{t.label}</a>{/each}
-	</nav>
+	{#if tab !== 'bin'}
+		<nav class="hb-chips" aria-label="Show">
+			{#each HISTORY_CHIPS as t (t.id)}<a href={href(t.id)} aria-current={tab === t.id ? 'page' : undefined} onclick={(e) => pick(e, t.id)}>{t.label}</a>{/each}
+		</nav>
+	{/if}
 
 	<div class="body">
 		{#if tab === 'bin'}<HarborBin {find} />{:else}<HarborPast {kinds} {find} empty={EMPTY[tab]} />{/if}
@@ -99,7 +100,7 @@
 <style>
 	.hh { min-width: 0; padding-bottom: 64px; font-family: var(--font-ui); }
 	.hb-find { width: min(320px, 100%); }
-	.body { margin-top: 22px; }
+	.body { margin-top: 20px; }
 	.old { margin: 26px 0 0; color: var(--text-muted); font: 400 var(--fs-2)/1.4 var(--font-ui); }
 	.old a { color: var(--accent-text); }
 	@media (max-width: 767px) { .hb-find { width: 100%; } }

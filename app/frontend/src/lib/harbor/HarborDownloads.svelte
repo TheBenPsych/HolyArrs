@@ -1,13 +1,11 @@
-<!-- Harbor's Downloads page (redesign 4, batch 1, R6, picked by Ben
-     2026-12-21). The top says how many are on the way and when they are all
-     here, with Pause all, which asks the download apps whether they are really
-     paused. Then speed, VPN (compares the internet addresses) and space. Tabs:
-     Now, Problems, Finished and Skipped copies. Stuck titles come first, then
-     what Harbor downloads, what other apps started, what is next, and what it
-     keeps looking for. Covers fill with colour as they download. -->
+<!-- Angler's Downloads: Right now (speed, VPN, space, what is coming in with a
+     bar each, what is next, what other apps started), Stuck (each with what was
+     tried and its choices), Still looking, Finished and Copies turned down.
+     Each is a page of the Downloads menu. Pause all asks the download apps
+     whether they are really paused. -->
 <script lang="ts">
 	import { everyWhileVisible } from './while-visible.ts';
-	import { onMount } from 'svelte';
+	import { onMount, untrack } from 'svelte';
 	import { page } from '$app/state';
 	import Icon from '#lib/ui/Icon.svelte';
 	import Menu, { type MenuItem } from '#lib/ui/Menu.svelte';
@@ -23,22 +21,28 @@
 	import { finishAt, whenHere } from './finish.ts';
 	import { createFixes, fixPage } from './fixes.svelte.ts';
 	import { moveRow } from './moving.ts';
+	import HarborGroups from './HarborGroups.svelte';
 	import HarborPast from './HarborPast.svelte';
+	import HarborStory from './HarborStory.svelte';
 	import HarborTide from './HarborTide.svelte';
 	import HarborProblemDrawer from './HarborProblemDrawer.svelte';
+	import { createBoardData } from './board-data.svelte.ts';
+	import type { BoardCard } from './board.ts';
 	import { spaceShort } from './home.ts';
 	import {
-		KIND_ONE, epShort, flowItems, nextWords, problemItems, problemKeys, rate,
+		KIND_ONE, epShort, flowItems, nextWords, problemItems, problemKeys, rate, sizeShort,
 		type FlowItem, type ProblemItem
 	} from './activity.ts';
 
-	type Tab = 'now' | 'problems' | 'finished' | 'skipped';
+	type Tab = 'now' | 'problems' | 'looking' | 'finished' | 'skipped';
 	type ClientView = { id: number; name: string; protocol: string; controls: boolean; status?: { paused: boolean; speed_limit: number; up_limit: number }; error?: string };
 	type ClientHealth = { id: number; name: string; health: string };
 
 	const manager = $derived(session.can('manage_library'));
 	const params = $derived(page.url.searchParams);
-	const tab = $derived<Tab>(((s) => (s?.startsWith('problem') ? 'problems' : s === 'finished' || s === 'done' ? 'finished' : s === 'skipped' ? 'skipped' : 'now'))(params.get('show')));
+	const tab = $derived<Tab>(((s) => (s?.startsWith('problem') ? 'problems' : s === 'finished' || s === 'done' ? 'finished' : s === 'skipped' || s === 'looking' ? s : 'now'))(params.get('show')));
+
+	const inGroups = $derived(tab === 'skipped' && params.get('tab') === 'groups' && session.can('settings'));
 
 	let rows = $state.raw<DownloadRow[]>([]);
 	let decisions = $state<Decision[]>([]);
@@ -129,6 +133,18 @@
 	$effect(() => {
 		if (tab === 'skipped' && skipped === null) void loadSkipped();
 	});
+
+	// ---------- Still looking: yes was said, and no good copy is there yet ----------
+	const board = createBoardData();
+	let boardRead = $state(false);
+	$effect(() => {
+		if (tab === 'looking') void untrack(() => board.load()).finally(() => (boardRead = true));
+	});
+	const wanted = $derived(board.cards.filter((c) => c.lane === 'looking' && !c.trouble && !kept.some((p) => p.titleId && p.titleId === c.titleId)));
+	const seeking = $derived(wanted.filter((c) => !c.notOut));
+	const notOut = $derived(wanted.filter((c) => c.notOut));
+	const lookAgain = (key: string, id: number, name: string) => void act(key, () => api.post(`/titles/${id}/search`, {}), `Looking for ${name} now.`);
+	const cardLine = (c: BoardCard) => [c.who ? `${c.who.split(/[,;]/)[0].trim()} asked` : '', c.nextLook && Date.parse(c.nextLook) > now.getTime() ? `looks again ${whenHere(new Date(c.nextLook), now)}` : c.line.charAt(0).toLowerCase() + c.line.slice(1)].filter(Boolean).join(', ');
 
 	onMount(() => {
 		void load();
@@ -233,55 +249,92 @@
 		}
 	}
 
-	const says = $derived.by(() => {
-		if (!loaded) return 'Reading the downloads…';
-		if (pausedAll) return 'Everything is paused. Nothing comes in until you start again.';
+	const stuckNow = $derived(problems.length);
+	const head = $derived.by<{ name: string; line: string }>(() => {
 		const n = flow.coming.length;
-		if (!n) return flow.next.length ? 'Nothing is downloading. A few are waiting their turn.' : 'Nothing is on the way';
-		return doneAt && !down.length ? `${n} on the way, all here by about ${whenHere(doneAt, now)}` : `${n} on the way`;
+		switch (tab) {
+			case 'problems':
+				if (!loaded) return { name: 'Stuck', line: 'Reading the downloads…' };
+				return stuckNow ? { name: stuckNow === 1 ? '1 download is stuck' : `${stuckNow} downloads are stuck`, line: 'Angler needs a decision from you' } : { name: 'Nothing is stuck', line: 'Anything Angler cannot sort out by itself shows up here.' };
+			case 'looking':
+				return { name: 'Still looking', line: 'Angler tries these again by itself' };
+			case 'finished':
+				return { name: 'Finished', line: 'What came in and where it went' };
+			case 'skipped':
+				return { name: 'Copies turned down', line: 'So the same bad copy is never picked twice' };
+		}
+		if (!loaded) return { name: 'Downloads', line: 'Reading the downloads…' };
+		if (pausedAll) return { name: 'Everything is paused', line: 'Nothing comes in until you start again.' };
+		if (!n) return { name: 'Nothing is downloading', line: flow.next.length ? 'A few are waiting their turn.' : 'Say yes to a request and it starts here.' };
+		return { name: `${n} downloading`, line: doneAt && !down.length ? `All here by about ${whenHere(doneAt, now)}` : '' };
 	});
-	const HEAD: Record<Tab, string> = { now: 'Downloads', problems: 'Stuck', finished: 'Finished', skipped: 'Copies turned down' };
+	const HEAD: Record<Tab, string> = { now: 'Downloads', problems: 'Stuck', looking: 'Still looking', finished: 'Finished', skipped: 'Copies turned down' };
+	/** The stories turned over: the first is open by itself, the others when pressed. */
+	let told = $state.raw(new Set<string>());
+	function tell(key: string) {
+		const n = new Set(told);
+		if (!n.delete(key)) n.add(key);
+		told = n;
+	}
+	/** A stuck one you told Angler to keep trying: its own search when it has one, else the title's. */
+	const lookNow = (p: ProblemItem) => (p.decision ? void act(p.key, () => api.post(`/needs-decision/${p.slotId}/decide`, { action: 'search' }), `Looking for ${p.name} now.`) : lookAgain(p.key, p.titleId, p.name));
 	const big = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 	const pageOf = (id: number) => (id ? to(`/library/${id}`) : undefined);
 </script>
 
 {#snippet nm(name: string, what: string)}<b>{name}{#if what}{' '}<span>{what}</span>{/if}</b>{/snippet}
 
-{#snippet stuck(p: ProblemItem)}
+{#snippet stuck(p: ProblemItem, n: number)}
 	{@const page = fixPage(p)}
-	<article class="stuck" data-testid="harbor-problem-row">
-		<button type="button" class="cover" onclick={() => (open = p)} aria-label="What happened to {p.name}"><HarborTide src={p.art} name={p.name} dim width={84} /></button>
-		<div class="words">
-			{@render nm(p.name, p.what)}
-			<small>{KIND_ONE[p.kind]}{p.who ? `, ${p.who.split(/[,;]/)[0].trim()} asked` : ''}</small>
-			<small class="bad">{big(p.reason)}</small>
+	{@const on = told.has(p.key) !== (n === 0)}
+	<article class="hb-deck stuck" data-testid="harbor-problem-row">
+		<div class="hb-row ask">
+			<button type="button" class="c" onclick={() => (open = p)} aria-label="What happened to {p.name}"><HarborTide src={p.art} name={p.name} dim width={56} /></button>
+			<div class="g">
+				{@render nm(p.name, p.what)}
+				<small>{KIND_ONE[p.kind]}{p.who ? `, ${p.who.split(/[,;]/)[0].trim()} asked` : ''}</small>
+				<small class="bad">{big(p.reason)}</small>
+			</div>
+			{#if manager}
+				<div class="hb-acts">
+					{#if page}<a class="hb-btn y" href={page}>{p.fix.label}</a>
+					{:else if p.fix.action === 'choose'}<button type="button" class="hb-btn y" onclick={() => (open = p)}>{p.fix.label}</button>
+					{:else}<button type="button" class="hb-btn y" onclick={() => fixes.fix(p)}>{p.fix.label}</button>{/if}
+					{#if !page && p.fix.action !== 'choose'}<button type="button" class="hb-btn" onclick={() => (open = p)}>Choose a copy</button>{/if}
+					<button type="button" class="hb-btn" onclick={() => fixes.wait(p)}>Keep looking</button>
+					<button type="button" class="hb-btn q" onclick={() => fixes.stop(p)}>Stop looking</button>
+				</div>
+			{/if}
 		</div>
-		{#if manager}
-			<div class="hb-acts">
-				{#if page}<a class="hb-btn y" href={page}>{p.fix.label}</a>
-				{:else if p.fix.action === 'choose'}<button type="button" class="hb-btn y" onclick={() => (open = p)}>{p.fix.label}</button>
-				{:else}<button type="button" class="hb-btn y" onclick={() => fixes.fix(p)}>{p.fix.label}</button>{/if}
-				<button type="button" class="hb-btn q" onclick={() => fixes.wait(p)}>Keep looking</button>
+		{#if p.titleId}
+			<div class="tried">
+				<button type="button" aria-expanded={on} onclick={() => tell(p.key)}>What Angler tried<Icon name={on ? 'chevronUp' : 'chevronDown'} size={16} /></button>
+				{#if on}<HarborStory {p} />{/if}
 			</div>
 		{/if}
 	</article>
 {/snippet}
 
-{#snippet moves(f: FlowItem)}
+{#snippet moves(f: FlowItem, n: number)}
 	{@const secs = f.eta && f.eta > 0 && !f.paused && !pausedAll ? f.eta : 0}
+	{@const still = f.paused || pausedAll}
 	<div class="dl" data-testid="harbor-coming-row">
-		<a class="cover" href={pageOf(f.titleId)} tabindex="-1" aria-hidden="true"><HarborTide src={f.art} name={f.name} progress={f.progress} width={78} /></a>
+		<a class="cover" href={pageOf(f.titleId)} tabindex="-1" aria-hidden="true"><HarborTide src={f.art} name={f.name} width={50} /></a>
 		<div class="words">
 			{#if f.titleId}<a href={pageOf(f.titleId)}>{@render nm(f.name, f.what)}</a>{:else}{@render nm(f.name, f.what)}{/if}
 			<small>{[KIND_ONE[f.kind], f.why, f.line].filter(Boolean).join(', ')}</small>
-			<small>{f.done || `${Math.round(f.progress * 100)}%`}{f.speed && !f.paused ? `, ${f.speed}` : ''}</small>
+		</div>
+		<div class="going">
+			<span class="track" role="progressbar" aria-label="{f.name}" aria-valuemin="0" aria-valuemax="100" aria-valuenow={Math.round(f.progress * 100)}><i class:still style:width="{f.progress * 100}%"></i></span>
+			<small>{Math.round(f.progress * 100)}%{f.done ? `, ${f.done}` : ''}{f.speed && !still ? `, ${f.speed}` : ''}</small>
 		</div>
 		<div class="eta">
-			<strong>{f.paused || pausedAll ? 'Paused' : f.left ? big(f.left.replace(/ left$/, '')) : 'No time yet'}</strong>
-			{#if secs}<span>here {secs < 86_400 ? 'at ' : ''}{whenHere(new Date(now.getTime() + secs * 1000), now)}</span>{/if}
+			<b>{still ? 'Paused' : f.left ? big(f.left.replace(/ left$/, '')) : 'No time yet'}</b>
+			{#if secs}<small>here {secs < 86_400 ? 'at ' : ''}{whenHere(new Date(now.getTime() + secs * 1000), now)}</small>{/if}
 		</div>
 		{#if mayAct(f)}
 			<div class="tools">
+				{#if n && !still}<button type="button" class="hb-btn q" disabled={busy.has(f.key)} onclick={() => first(f)}>First</button>{/if}
 				<button type="button" class="hb-ib" aria-label={f.paused ? `Start ${f.name}` : `Pause ${f.name}`} title={f.paused ? 'Start' : 'Pause'} disabled={busy.has(f.key)} onclick={() => pause(f)}><Icon name={f.paused ? 'play' : 'pause'} size={19} /></button>
 				<Menu label="More for {f.name}" items={flowMenu(f)} width={220} />
 			</div>
@@ -289,94 +342,126 @@
 	</div>
 {/snippet}
 
-<svelte:head><title>Downloads · Angler</title></svelte:head>
+{#snippet seek(c: BoardCard)}
+	<div class="hb-row ask" data-testid="harbor-looking-row">
+		<a class="c" href={pageOf(c.titleId ?? 0) ?? to(c.href)} tabindex="-1" aria-hidden="true"><HarborTide src={c.poster} name={c.name} dim width={50} /></a>
+		<div class="g"><a href={pageOf(c.titleId ?? 0) ?? to(c.href)}>{@render nm(c.name, c.what ?? '')}</a><small>{big(cardLine(c))}</small></div>
+		{#if manager && c.titleId && !c.notOut}
+			<div class="hb-acts">
+				<button type="button" class="hb-btn" disabled={busy.has(c.key)} onclick={() => lookAgain(c.key, c.titleId!, c.name)}>Look now</button>
+				<a class="hb-btn q" href={to(`/library/${c.titleId}?tab=library`)}>Choose a copy</a>
+			</div>
+		{/if}
+	</div>
+{/snippet}
+
+<svelte:head><title>{tab === 'now' ? 'Downloads' : HEAD[tab]} · Angler</title></svelte:head>
 
 <section class="hd" data-testid="harbor-downloads">
-	<header>
-		<div>
-			<h1>{HEAD[tab]}</h1>
-			<p>{says}</p>
-		</div>
-		{#if manager}
+	<header class="hb-head">
+		<div><h1>{head.name}</h1>{#if head.line}<p>{head.line}</p>{/if}</div>
+		{#if manager && tab === 'now'}
 			<div class="hb-links">
-				<button type="button" class="hb-btn" class:y={pausedAll} disabled={busy.has('all')} onclick={() => void pauseAll()}><Icon name={pausedAll ? 'play' : 'pause'} size={17} />{pausedAll ? 'Start again' : 'Pause all'}</button>
 				<button type="button" class="hb-btn" onclick={() => void openLimits()}><Icon name="gauge" size={17} />Speed limits</button>
+				<button type="button" class="hb-btn" class:y={pausedAll} disabled={busy.has('all')} onclick={() => void pauseAll()}><Icon name={pausedAll ? 'play' : 'pause'} size={17} />{pausedAll ? 'Start again' : 'Pause all'}</button>
 			</div>
 		{/if}
 	</header>
 
-	<div class="facts">
-		<div><span>Speed</span><b>{speed ? rate(speed) : 'Nothing moving'}</b></div>
-		{#if session.can('settings') || down.length}<div title={vpn.why}><span>VPN</span><b class={vpn.tone}>{vpn.words}</b></div>{/if}
-		{#if manager && freeBytes != null}<div><span>Space left</span><b>{spaceShort(freeBytes)}</b></div>{/if}
-	</div>
-
-	{#if failed && !rows.length}
+	{#if failed && !rows.length && tab !== 'finished' && tab !== 'skipped'}
 		<div class="hb-empty"><b>Angler could not read the downloads</b>{failed} <button type="button" class="hb-btn" onclick={() => void load()}>Try again</button></div>
-	{:else if tab === 'now' || tab === 'problems'}
-		{#if problems.length}
-			<h2 class="hb-sect">Stuck<small>Angler needs a decision</small></h2>
-			<div class="cards">{#each problems as p (p.key)}{@render stuck(p)}{/each}</div>
-		{:else if tab === 'problems' && loaded}
-			<div class="hb-empty"><b>No problems</b>Anything Angler cannot sort out by itself shows up here.</div>
+	{:else if tab === 'now'}
+		<div class="facts">
+			<div><span>Speed</span><b>{speed ? rate(speed) : 'Nothing moving'}</b></div>
+			{#if session.can('settings') || down.length}<div title={vpn.why}><span>VPN</span><b class={vpn.tone}>{vpn.words}</b></div>{/if}
+			{#if manager && freeBytes != null}<div><span>Free space</span><b>{spaceShort(freeBytes)}</b></div>{/if}
+			<div><span>Coming in</span><b>{flow.coming.length} {flow.coming.length === 1 ? 'file' : 'files'}</b></div>
+		</div>
+		{#if stuckNow}
+			<div class="alert" data-testid="harbor-stuck-line">
+				<Icon name="alert" size={20} />
+				<p><b>{stuckNow === 1 ? `${problems[0].name} is stuck.` : `${stuckNow} downloads are stuck.`}</b> {stuckNow === 1 ? `${big(problems[0].reason)}.` : 'They need a decision from you.'}</p>
+				<a class="hb-btn" href={to('/downloads?show=problems')}>{stuckNow === 1 ? 'See why' : 'See them'}</a>
+			</div>
 		{/if}
-
-		{#if tab === 'now'}
-			{#each groups as g (g.by)}
-				<h2 class="hb-sect">{g.by === 'Angler' ? 'Coming in' : `Started by ${g.by}`}{#if g.by !== 'Angler'}<small>Angler watches these too</small>{/if}</h2>
+		{#each groups as g (g.by)}
+			<section class="hb-deck">
+				<div class="hb-dh"><h2>{g.by === 'Angler' ? 'Right now' : `Started by ${g.by}`}</h2>{#if g.by !== 'Angler'}<small>Angler watches these too</small>{/if}</div>
+				{#each g.items as f, n (f.key)}{@render moves(f, n)}{:else}
+					<div class="hb-empty">{#if loaded}<b>Angler is not downloading anything</b>Say yes to a request and it starts here.{:else}Reading the downloads…{/if}</div>
+				{/each}
+			</section>
+			{#if g.by === 'Angler' && flow.next.length}
 				<section class="hb-deck">
-					{#each g.items as f (f.key)}{@render moves(f)}{:else}
-						<div class="hb-empty">{#if loaded}<b>Angler is not downloading anything</b>Approve a request and it starts here.{:else}Reading the downloads…{/if}</div>
-					{/each}
-				</section>
-			{/each}
-
-			{#if flow.next.length}
-				<h2 class="hb-sect">Next up</h2>
-				<section class="hb-deck">
+					<div class="hb-dh"><h2>Next up</h2></div>
 					{#each flow.next as f (f.key)}
 						<div class="hb-row">
-							<a class="c" href={pageOf(f.titleId)} tabindex="-1" aria-hidden="true"><HarborTide src={f.art} name={f.name} dim={f.step !== 'Filing'} width={50} /></a>
+							<a class="c" href={pageOf(f.titleId)} tabindex="-1" aria-hidden="true"><HarborTide src={f.art} name={f.name} width={50} /></a>
 							<div class="g">{@render nm(f.name, f.what)}<small>{f.stepLine}</small></div>
+							{#if f.step !== 'Filing' && mayAct(f)}<button type="button" class="hb-btn q" disabled={busy.has(f.key)} onclick={() => first(f)}>Do this first</button>{/if}
 						</div>
 					{/each}
 				</section>
 			{/if}
-		{/if}
-
-		{#if kept.length}
-			<h2 class="hb-sect">Still looking for a copy</h2>
+		{/each}
+	{:else if tab === 'problems'}
+		{#each problems as p, n (p.key)}{@render stuck(p, n)}{/each}
+		{#if kept.length}<p class="old"><a href={to('/downloads?show=looking')}>{kept.length === 1 ? `Angler keeps looking for ${kept[0].name}` : `Angler keeps looking for ${kept.length} more`}</a></p>{/if}
+	{:else if tab === 'looking'}
+		{#if kept.length || seeking.length}
 			<section class="hb-deck">
 				{#each kept as p (p.key)}
-					<div class="hb-row">
+					<div class="hb-row ask">
 						<button type="button" class="c" onclick={() => (open = p)} aria-label="What happened to {p.name}"><HarborTide src={p.art} name={p.name} dim width={50} /></button>
-						<div class="g">{@render nm(p.name, p.what)}<small>{nextWords(p.retryAt, now)}</small></div>
-						{#if manager}<button type="button" class="hb-btn q" onclick={() => (open = p)}>Choose a copy</button>{/if}
+						<div class="g">{@render nm(p.name, p.what)}<small>{big(p.reason)}. {nextWords(p.retryAt, now)}</small></div>
+						{#if manager}
+							<div class="hb-acts">
+								{#if p.titleId}<button type="button" class="hb-btn" disabled={busy.has(p.key)} onclick={() => lookNow(p)}>Look now</button>{/if}
+								<button type="button" class="hb-btn q" onclick={() => (open = p)}>Choose a copy</button>
+							</div>
+						{/if}
 					</div>
 				{/each}
+				{#each seeking as c (c.key)}{@render seek(c)}{/each}
+			</section>
+		{:else if loaded && boardRead}
+			<div class="hb-empty"><b>Angler is not looking for anything</b>Something you said yes to waits here until a good copy turns up.</div>
+		{:else}<p class="hb-empty">Reading…</p>{/if}
+		{#if notOut.length}
+			<section class="hb-deck">
+				<div class="hb-dh"><h2>Not out yet</h2></div>
+				{#each notOut as c (c.key)}{@render seek(c)}{/each}
 			</section>
 		{/if}
+		{#if manager}<p class="old">For every gap in your Library, <a href={to('/library?show=missing')}>open Missing</a>.</p>{/if}
 	{:else if tab === 'finished'}
-		<div class="past"><HarborPast kinds={['import_done', 'import_partly_done', 'file_replaced']} empty={['Nothing arrived yet', 'New files show up here as they land.']} /></div>
+		<HarborPast kinds={['import_done', 'import_partly_done', 'file_replaced']} other empty={['Nothing arrived yet', 'New files show up here as they land.']} />
 	{:else}
-		<h2 class="hb-sect">Copies Angler will not use again</h2>
-		{#if skipped === null}
+		{#if session.can('settings')}
+			<nav class="hb-tabs" aria-label="Show">
+				<a href={to('/downloads?show=skipped')} aria-current={inGroups ? undefined : 'page'}>Copies{#if skipped?.total}<em>{skipped.total}</em>{/if}</a>
+				<a href={to('/downloads?show=skipped&tab=groups')} aria-current={inGroups ? 'page' : undefined}>Release groups</a>
+			</nav>
+		{/if}
+		{#if inGroups}<HarborGroups />
+		{:else if skipped === null}
 			<p class="hb-empty">Reading…</p>
 		{:else if !skipped.list.length}
-			<div class="hb-empty"><b>No skipped copies</b>A copy Angler turned down, or one you blocked, is listed here.</div>
+			<div class="hb-empty"><b>No copies were turned down</b>A copy Angler said no to, or one you blocked, is listed here.</div>
 		{:else}
 			<section class="hb-deck">
 				{#each skipped.list as r (r.id)}
-					<div class="hb-row ask">
-						<div class="g">{@render nm(r.title_name ?? 'A copy', epShort(r.episode))}<small class="bad">{r.turned_down_for || r.reasons?.[0]?.text || 'Turned down'}</small><small class="file">{r.name}</small></div>
-						{#if manager}<button type="button" class="hb-btn q" onclick={() => void allowAgain(r)}>Allow it again</button>{/if}
+					<div class="hb-row">
+						<a class="c" href={pageOf(r.title_id ?? 0)} tabindex="-1" aria-hidden="true"><HarborTide src={titles.get(r.title_id ?? 0)?.artwork?.[0]} name={r.title_name ?? '?'} dim width={50} /></a>
+						<div class="g">{@render nm(r.title_name ?? 'A copy', [epShort(r.episode), r.size ? sizeShort(r.size) : ''].filter(Boolean).join(', '))}<small>{big(r.turned_down_for || r.reasons?.[0]?.text || 'Turned down')}</small><small class="file">{r.name}</small></div>
+						{#if manager}<button type="button" class="hb-btn" onclick={() => void allowAgain(r)}>Allow it</button>{/if}
 					</div>
 				{/each}
 			</section>
-			{#if skipped.total > skipped.list.length}<p class="mid"><button type="button" class="hb-btn q" onclick={() => ((skipLimit += 50), void loadSkipped())}>Show {skipped.total - skipped.list.length} more</button></p>{/if}
+			{#if skipped.total > skipped.list.length}<p class="mid"><button type="button" class="hb-btn" onclick={() => ((skipLimit += 50), void loadSkipped())}>Show {skipped.total - skipped.list.length} more</button></p>{/if}
 		{/if}
 	{/if}
-	<p class="old"><a href={to('/downloads?old=1')}>Open the old Downloads page</a> for every detail and setting.</p>
+	{#if tab === 'now' || tab === 'problems'}<p class="old"><a href={to('/downloads?old=1')}>Open the old Downloads page</a> for every detail and setting.</p>{/if}
 </section>
 
 <HarborProblemDrawer bind:problem={open} {fixes} />
@@ -396,43 +481,51 @@
 
 <style>
 	.hd { min-width: 0; padding-bottom: 48px; font-family: var(--font-ui); color: var(--text); }
-	header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
-	h1 { margin: 0; font: 500 var(--fs-6)/1.15 var(--font-ui); letter-spacing: -0.015em; }
-	header p { margin: 6px 0 0; color: var(--text-muted); font-size: var(--fs-3); }
-	.facts { display: flex; flex-wrap: wrap; gap: 10px 34px; margin: 20px 0 22px; }
-	.facts span { display: block; color: var(--text-muted); font-size: var(--fs-1); }
-	.facts b { font: 500 var(--fs-4)/1.3 var(--font-ui); }
-	.good { color: var(--accent-text); }
+	.hd > .hb-deck + .hb-deck { margin-top: 12px; }
+	.hb-dh { margin-bottom: 0; }
+	.hb-dh small { color: var(--text-muted); font: 400 var(--fs-2)/1.4 var(--font-ui); }
+	.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 12px; }
+	.facts > div { padding: 13px 18px 14px; border-radius: var(--r-c); background: var(--surface-1); }
+	.facts span { display: block; color: var(--text-muted); font-size: var(--fs-2); }
+	.facts b { font: 500 var(--fs-4)/1.35 var(--font-ui); }
+	.good { color: var(--ok-text); }
 	.bad { color: var(--fail-text); }
 	.soft { margin: 0; color: var(--text-muted); font-size: var(--fs-2); }
+	.alert { display: flex; align-items: center; gap: 8px 14px; flex-wrap: wrap; min-height: 58px; margin-bottom: 12px; padding: 8px 14px 8px 18px; border-radius: var(--r-c); background: var(--surface-1); box-shadow: inset 0 0 0 1px var(--fail); font-size: var(--fs-2); }
+	.alert > :global(.icon) { flex: none; color: var(--fail); }
+	.alert p { flex: 1 1 140px; min-width: 0; margin: 0; line-height: 1.4; }
 
 	b { font: 500 var(--fs-3)/1.3 var(--font-ui); overflow-wrap: anywhere; }
 	b span { color: var(--text-muted); font-weight: 400; }
+	small { display: block; margin-top: 2px; font: 400 var(--fs-2)/1.4 var(--font-ui); }
+	small:not(.bad) { color: var(--text-muted); }
 	.words { min-width: 0; }
-	.words small { display: block; margin-top: 2px; font: 400 var(--fs-2)/1.4 var(--font-ui); }
-	.words small:not(.bad) { color: var(--text-muted); }
 	.words a { color: inherit; text-decoration: none; }
 	.words a:hover b { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
-	.cover { display: block; padding: 0; border: 0; border-radius: var(--r-cover); background: none; color: inherit; }
 
-	.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 14px; }
-	.stuck { display: grid; grid-template-columns: 84px minmax(0, 1fr); align-content: space-between; gap: 14px 15px; padding: 14px; border-radius: var(--r-c); background: var(--surface-1); }
-	.stuck .cover { cursor: pointer; align-self: start; }
-	.stuck .cover:focus-visible { outline: none; box-shadow: var(--focus-ring); }
-	.stuck .hb-acts { grid-column: 1 / -1; }
-	.stuck .hb-btn { flex: 1; }
-
-	.dl { display: grid; grid-template-columns: 78px minmax(0, 1fr) auto auto; gap: 18px; align-items: center; padding: 14px 0; }
+	/* One download: cover, words, bar, when it is here, buttons. */
+	.dl { display: grid; grid-template-columns: 50px minmax(0, 1.1fr) minmax(120px, 1fr) 126px auto; gap: 6px 18px; align-items: center; padding: 12px 0; }
 	.dl + .dl { border-top: 1px solid var(--line); }
-	.eta { text-align: end; }
-	.eta strong { display: block; font: 500 var(--fs-5)/1.2 var(--font-ui); white-space: nowrap; }
-	.eta span { color: var(--text-muted); font-size: var(--fs-2); white-space: nowrap; }
-	.tools { display: flex; align-items: center; }
+	.cover { display: block; border-radius: var(--r-cover); }
+	.track { display: block; height: 6px; overflow: hidden; border-radius: var(--r-pill); background: var(--surface-3); }
+	.track i { display: block; height: 100%; border-radius: inherit; background: var(--ok); transition: width var(--tide-speed) linear; }
+	.track i.still { background: var(--text-muted); }
+	.going small { margin-top: 7px; }
+	.eta { text-align: end; white-space: nowrap; }
+	.tools { display: flex; align-items: center; justify-content: flex-end; min-width: 146px; }
 
-	.past { margin-top: 22px; }
+	.stuck + .stuck { margin-top: 12px; }
+	.stuck .c { width: 56px; }
+	.stuck .hb-acts { flex-wrap: wrap; justify-content: flex-end; max-width: 100%; }
+	.tried { padding: 4px 0 10px; border-top: 1px solid var(--line); }
+	.tried button { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0; border: 0; border-radius: var(--r-s); background: none; color: var(--text); font: 500 var(--fs-2)/1.2 var(--font-ui); cursor: pointer; }
+	.tried button:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+
+	.hb-tabs { margin-bottom: 16px; }
 	.file { overflow-wrap: anywhere; }
+	.hb-row small.file { font-size: var(--fs-1); }
 	.mid { display: grid; place-items: center; margin: 16px 0 0; }
-	.old { margin: 32px 0 0; color: var(--text-muted); font-size: var(--fs-2); }
+	.old { margin: 24px 0 0; color: var(--text-muted); font-size: var(--fs-2); }
 	.old a { color: var(--accent-text); }
 	.limits { display: grid; gap: 14px; font-family: var(--font-ui); }
 	.limits label { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
@@ -440,24 +533,24 @@
 	.lin { display: inline-flex; align-items: center; gap: 8px; color: var(--text-muted); }
 	.lact { display: flex; justify-content: flex-end; gap: 10px; }
 
-	/* A tablet, one card a line: the buttons sit beside the words. */
-	@media (min-width: 768px) and (max-width: 940px) {
-		.stuck { grid-template-columns: 60px minmax(0, 1fr) auto; align-items: center; }
-		.stuck .cover { width: 60px; }
-		.stuck .hb-acts { grid-column: 3; }
+	@media (max-width: 1100px) {
+		.dl { grid-template-columns: 50px minmax(0, 1fr) auto; }
+		.dl .cover { grid-row: 1 / 3; }
+		.going { grid-area: 2 / 2 / 3 / 3; }
+		.eta { grid-area: 2 / 3; }
+		.tools { grid-area: 1 / 3; min-width: 0; margin-inline-end: -8px; }
+		/* The words need the line; Do this first is in the menu too. */
+		.tools .hb-btn { display: none; }
+		.stuck .hb-row { flex-wrap: wrap; }
+		.stuck .hb-acts { width: 100%; justify-content: flex-start; padding-inline-start: 71px; }
 	}
 	@media (max-width: 767px) {
-		header .hb-links { width: 100%; }
-		header .hb-btn { flex: 1; }
-		.facts { gap: 12px 24px; margin: 16px 0 14px; }
+		.hb-head .hb-links { width: 100%; }
+		.hb-head .hb-btn { flex: 1; }
+		.facts { grid-template-columns: 1fr 1fr; gap: 8px; }
+		.facts > div { padding: 11px 14px 12px; }
 		.facts b { font-size: var(--fs-3); }
-		.cards { display: flex; overflow-x: auto; margin-inline: calc(-1 * var(--gutter)); padding-inline: var(--gutter); scroll-padding-inline: var(--gutter); scroll-snap-type: x proximity; scrollbar-width: none; }
-		.stuck { flex: 0 0 88%; scroll-snap-align: start; }
-		.stuck:only-child { flex-basis: 100%; }
-		.dl { grid-template-columns: 64px minmax(0, 1fr) auto; gap: 4px 14px; }
-		.dl .cover { grid-row: 1 / 3; }
-		.dl .words { grid-column: 2 / 4; }
-		.eta { grid-column: 2; display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 8px; text-align: start; }
-		.eta strong { font-size: var(--fs-3); }
+		.stuck .hb-row .g { flex-basis: calc(100% - 80px); }
+		.stuck .hb-row .hb-acts { display: grid; grid-template-columns: 1fr 1fr; padding-inline-start: 0; }
 	}
 </style>

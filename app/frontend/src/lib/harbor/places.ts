@@ -150,8 +150,9 @@ const PLACES: { id: Exclude<PlaceId, 'settings'>; name: string; icon: string; li
 			['Downloads', [
 				['downloads/now', 'Right now', '/downloads', 'Speed, VPN and space, pause all, and what comes next', downloads, 'Activity, Queue'],
 				['downloads/stuck', 'Stuck', '/downloads?show=problems', 'What went wrong. Keep looking, choose a copy or stop looking', downloads],
+				['downloads/looking', 'Still looking', '/downloads?show=looking', 'What has no good copy yet. Look now or choose a copy', downloads],
 				['downloads/finished', 'Finished', '/downloads?show=finished', 'What came in and where it went', downloads],
-				['downloads/skipped', 'Copies turned down', '/downloads?show=skipped', 'Each copy it said no to, and why. Allow a copy again', both(downloads, manager), 'Blocklist']
+				['downloads/skipped', 'Copies turned down', '/downloads?show=skipped', 'Each copy it said no to, and why. Allow a copy again, and the release groups you follow', both(downloads, manager), 'Blocklist']
 			]],
 			['By date', [
 				['downloads/calendar', 'Calendar', '/calendar', 'By day or month: what comes out, and what is out but still missing', on('/calendar')],
