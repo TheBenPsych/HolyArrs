@@ -3,7 +3,7 @@
 // set, so no HolyArrs page needs its own change. The page part before " · "
 // is left alone (the top bar reads it).
 
-export const HARBOR_NAME = 'Harbor';
+export const HARBOR_NAME = 'Angler';
 
 /** harborTitle turns a HolyArrs page title into Harbor's. */
 export function harborTitle(title: string): string {

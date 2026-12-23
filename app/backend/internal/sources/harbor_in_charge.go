@@ -39,7 +39,7 @@ func inChargeOf(kind string) bool {
 
 // notInChargeErr is an ErrBusy, so callers that skip a busy Slot skip it.
 func notInChargeErr(kind string) error {
-	return fmt.Errorf("%w: %s still gets these until it is switched over to Harbor (Tower › Switch-over)", ErrBusy, oldAppFor(kind))
+	return fmt.Errorf("%w: %s still gets these until it is switched over to Angler (Tower › Switch-over)", ErrBusy, oldAppFor(kind))
 }
 
 // slotKindGate refuses picks for Slots of a kind Harbor isn't in charge of.

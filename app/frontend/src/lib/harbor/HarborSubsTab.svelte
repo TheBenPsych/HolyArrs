@@ -44,9 +44,9 @@
 		busy = new Set([...busy, f.file_id]);
 		try {
 			await api.post('/subtitles/search', { file_id: f.file_id });
-			toasts.push(`Harbor is looking for subtitles for ${movie ? name : `${epCode(f)} ${f.name}`.trim()}.`, 'info');
+			toasts.push(`Angler is looking for subtitles for ${movie ? name : `${epCode(f)} ${f.name}`.trim()}.`, 'info');
 		} catch (e) {
-			toasts.push('Harbor could not start looking.', 'fail', { body: message(e) });
+			toasts.push('Angler could not start looking.', 'fail', { body: message(e) });
 		} finally {
 			const n = new Set(busy);
 			n.delete(f.file_id);
@@ -57,9 +57,9 @@
 		gettingAll = true;
 		try {
 			await api.post('/subtitles/search', { title_id: titleId });
-			toasts.push(`Harbor is looking for every missing subtitle of ${name}.`, 'info');
+			toasts.push(`Angler is looking for every missing subtitle of ${name}.`, 'info');
 		} catch (e) {
-			toasts.push('Harbor could not start looking.', 'fail', { body: message(e) });
+			toasts.push('Angler could not start looking.', 'fail', { body: message(e) });
 		} finally {
 			gettingAll = false;
 		}
@@ -87,10 +87,10 @@
 	async function remove(s: SubtitleRow) {
 		try {
 			await api.post(`/subtitles/${s.ID}/turn-down`, { reason: 'removed by hand' });
-			toasts.push('Removed. It waits 7 days before it is gone, and Harbor never fetches it again.', 'ok');
+			toasts.push('Removed. It waits 7 days before it is gone, and Angler never fetches it again.', 'ok');
 			await load();
 		} catch (e) {
-			toasts.push('Harbor could not remove it.', 'fail', { body: message(e) });
+			toasts.push('Angler could not remove it.', 'fail', { body: message(e) });
 		}
 	}
 	function moreItems(f: TabFile): MenuItem[] {
@@ -109,7 +109,7 @@
 
 <section class="st" data-testid="harbor-subs-tab">
 	{#if failed && !data}
-		<div class="hb-empty"><b>Harbor could not load the subtitles</b>{failed} <button type="button" class="hb-btn" onclick={() => void load()}>Try again</button></div>
+		<div class="hb-empty"><b>Angler could not load the subtitles</b>{failed} <button type="button" class="hb-btn" onclick={() => void load()}>Try again</button></div>
 	{:else if data}
 		<div class="top">
 			<p>{tabSentence(data.files, movie)}</p>
@@ -118,7 +118,7 @@
 			{/if}
 		</div>
 		{#if data.watch_only}
-			<p class="hb-note"><Icon name="eye" size={17} /><span>Harbor is only watching your media folder for now. It shows what is here and can look for options, but it saves nothing until the switch-over.</span></p>
+			<p class="hb-note"><Icon name="eye" size={17} /><span>Angler is only watching your media folder for now. It shows what is here and can look for options, but it saves nothing until the switch-over.</span></p>
 		{/if}
 		{#each reports as r, i (i)}
 			<p class="hb-note wait"><Icon name="alert" size={17} /><span>{epCode(r)} {r.why}</span></p>

@@ -52,7 +52,7 @@ func (e Engine) do(ctx context.Context, query string, vars map[string]any, out a
 		} `json:"errors"`
 	}
 	if err := json.NewDecoder(res.Body).Decode(&reply); err != nil {
-		return fmt.Errorf("the manga engine gave an answer Harbor could not read (status %d)", res.StatusCode)
+		return fmt.Errorf("the manga engine gave an answer Angler could not read (status %d)", res.StatusCode)
 	}
 	if len(reply.Errors) > 0 {
 		return errors.New(reply.Errors[0].Message)

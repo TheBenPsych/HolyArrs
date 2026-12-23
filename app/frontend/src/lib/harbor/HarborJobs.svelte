@@ -22,7 +22,7 @@
 	let now = $state(Date.now());
 	const jobs = $derived(jobLines(schedules ?? [], now));
 	const next = $derived(nextUp(dayLine(schedules ?? [], now)));
-	const sub = $derived(schedules ? `Harbor does ${jobs.length} jobs by itself.${next ? ` Next is ${next.name} at ${next.time}.` : ''}` : '');
+	const sub = $derived(schedules ? `Angler does ${jobs.length} jobs by itself.${next ? ` Next is ${next.name} at ${next.time}.` : ''}` : '');
 
 	async function load() {
 		try {
@@ -73,7 +73,7 @@
 	</HarborTitle>
 
 	{#if failed && !schedules}
-		<div class="hb-empty"><b>Harbor could not read its jobs</b>{failed}</div>
+		<div class="hb-empty"><b>Angler could not read its jobs</b>{failed}</div>
 	{:else if !schedules}
 		<p class="hb-empty" aria-busy="true">Reading the jobs…</p>
 	{:else}

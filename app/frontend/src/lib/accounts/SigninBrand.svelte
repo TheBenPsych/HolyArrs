@@ -5,7 +5,7 @@
 
 <div class="brand">
 	<BrandMark size={36} />
-	<span>Harbor</span>
+	<span>Angler</span>
 </div>
 
 <style>

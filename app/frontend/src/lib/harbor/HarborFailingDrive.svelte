@@ -62,7 +62,7 @@
 		let bad = 0;
 		for (const t of d.titles) await api.post(`/titles/${t.id}/search`, {}).catch(() => bad++);
 		busy = '';
-		toasts.push(bad ? `Harbor is looking for ${d.titles.length - bad} of ${d.titles.length}. ${bad} could not start.` : `Harbor is looking for all ${d.titles.length}. Anything missing comes back by itself.`, bad ? 'fail' : 'info');
+		toasts.push(bad ? `Angler is looking for ${d.titles.length - bad} of ${d.titles.length}. ${bad} could not start.` : `Angler is looking for all ${d.titles.length}. Anything missing comes back by itself.`, bad ? 'fail' : 'info');
 	}
 </script>
 
@@ -72,7 +72,7 @@
 		{#if !d.listed}
 			<p>Tower lists what is on it within the hour.</p>
 		{:else}
-			<p>{d.folders.toLocaleString('en-US')} {d.folders === 1 ? 'folder is' : 'folders are'} on it{d.titles.length ? `, ${d.titles.length} of them movies and shows Harbor knows` : ''}.{d.other.length ? ` ${d.other.length} more are music, books and other folders.` : ''}</p>
+			<p>{d.folders.toLocaleString('en-US')} {d.folders === 1 ? 'folder is' : 'folders are'} on it{d.titles.length ? `, ${d.titles.length} of them movies and shows Angler knows` : ''}.{d.other.length ? ` ${d.other.length} more are music, books and other folders.` : ''}</p>
 		{/if}
 		{#if d.copy}<p class="state {d.copy.state}">{copyWords(d.copy)}</p>{/if}
 		<p class="hint">Copy first while it still reads. Unraid can rebuild one dead drive from parity; "Get them all again" is for when it can't.</p>

@@ -172,10 +172,10 @@ export const SETTINGS_GROUPS: SettingsGroup[] = [
 	{ id: 'quality', label: 'Quality', line: 'Which copies to get', icon: 'sliders', pages: ['/settings/pick-rules', '/settings/subtitles'] },
 	{ id: 'finding', label: 'Finding and downloading', line: 'Where copies come from', icon: 'download', pages: ['/settings/sources', '/settings/search', '/settings/outside-lists', '/settings/downloaders', '/settings/download-handling', '/settings/schedules'] },
 	{ id: 'people', label: 'People', line: 'Who comes in and what they can ask for', icon: 'people', pages: ['/settings/users', '/settings/requests', '/settings/sign-in'] },
-	{ id: 'alerts', label: 'Alerts', line: 'What Harbor tells you, and where', icon: 'bell', pages: ['/settings/alerts', '/settings/email', '/settings/health'] },
+	{ id: 'alerts', label: 'Alerts', line: 'What Angler tells you, and where', icon: 'bell', pages: ['/settings/alerts', '/settings/email', '/settings/health'] },
 	{ id: 'connections', label: 'Other apps', line: 'Jellyfin, game servers and the old apps', icon: 'plug', pages: ['/settings/connections', '/settings/media-servers', '/settings/move', '/settings/request-apps', '/settings/remote-access', '/settings/api', '/settings/ai'] },
-	{ id: 'harbor', label: 'Harbor itself', line: 'Backups, parts and what changed', icon: 'settings', pages: ['/settings/changes', '/settings/backups', '/settings/parts', '/settings/this-app', '/settings/logs', '/settings/danger'] },
-	{ id: 'you', label: 'Just you', line: 'How Harbor looks and works for you', icon: 'user', pages: ['/settings/appearance', '/settings/home-explore', '/settings/my-alerts', '/settings/security'] }
+	{ id: 'harbor', label: 'Angler itself', line: 'Backups, parts and what changed', icon: 'settings', pages: ['/settings/changes', '/settings/backups', '/settings/parts', '/settings/this-app', '/settings/logs', '/settings/danger'] },
+	{ id: 'you', label: 'Just you', line: 'How Angler looks and works for you', icon: 'user', pages: ['/settings/appearance', '/settings/home-explore', '/settings/my-alerts', '/settings/security'] }
 ];
 
 /** Pages reached another way: your account sits in the account menu, and Download apps only points at two pages already listed. */
@@ -247,7 +247,7 @@ const AREAS: Record<string, string> = {
 
 /** changeLine says one settings change in plain words: "Ben turned off search site 1337x". */
 export function changeLine(e: Pick<EventRecord, 'Kind' | 'Summary' | 'Data' | 'actor_name'>): string {
-	const who = e.actor_name || 'Harbor';
+	const who = e.actor_name || 'Angler';
 	const data = (e.Data ?? {}) as Record<string, unknown>;
 	const area = typeof data.area === 'string' ? data.area : '';
 	const action = typeof data.action === 'string' ? data.action : '';

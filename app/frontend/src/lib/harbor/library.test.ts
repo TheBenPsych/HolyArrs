@@ -107,7 +107,7 @@ describe('Missing page words', () => {
 		expect(whenWords('show', '2026-12-09T10:00:00', NOW)).toBe('Comes out Dec 9');
 		expect(whenWords('artist', undefined, NOW)).toBe('Album');
 	});
-	it('says when Harbor last looked and why it found nothing', () => {
+	it('says when Angler last looked and why it found nothing', () => {
 		expect(lastLookWords({ tab: 'missing', last_look: '2026-12-01T13:00:00' }, NOW)).toBe('Looked 2 hours ago, none found yet');
 		expect(lastLookWords({ tab: 'missing', last_look: '2026-11-30T13:00:00', reason: 'Only fakes found.' }, NOW)).toBe('Looked yesterday: only fakes found');
 		expect(lastLookWords({ tab: 'better', last_look: '2026-12-01T08:00:00' }, NOW)).toBe('Looked this morning, nothing better yet');

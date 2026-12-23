@@ -1,180 +1,84 @@
-<!-- Harbor's side menu (redesign 4, R5, picked by Ben 2026-12-21). The Harbor
-     mark, one "Find or ask" box (Ctrl K), then Home, Discover, Requests,
-     Downloads and Calendar. The Library is one row that folds open and shut
-     (remembered on this device); History under it; Tower and Settings at the
-     bottom, then you, the bell and the day / night button. The menu is the
-     same colour as the page, with no line between them. On tablets (narrower
-     than 1280 px) it shows icons only; phones use the tab bar instead. -->
+<!-- Angler's two menus (picked by Ben). The slim bar holds the 7 places and,
+     at the bottom, All pages. The second menu beside it names every page of
+     the place you are in; it stays shut on a place with one page (Home), and
+     on tablets, where the strip above the page opens it instead
+     (HarborTopStrip). Phones use the bar at the bottom. -->
 <script lang="ts">
-	import type { Snippet } from 'svelte';
 	import Icon, { type IconName } from '#lib/ui/Icon.svelte';
+	import HarborMark from './HarborMark.svelte';
+	import HarborPlacePages from './HarborPlacePages.svelte';
 	import HarborSay from './HarborSay.svelte';
 	import HarborSearch from './HarborSearch.svelte';
-	import { openSearch } from './search.svelte.ts';
-	import { LIBRARY_ROWS, type RowId, type SideMenu, type SideRow } from './sidemenu.ts';
+	import { pagesOf, type Place, type PlaceId } from './places.ts';
 
 	let {
-		menu,
+		places,
 		here,
+		pageId,
 		link,
 		brandHref,
-		searchKey,
-		collapsed = false,
-		night = true,
-		onlook,
-		account
+		everything = false,
+		pages = true
 	}: {
-		menu: SideMenu;
-		/** The row this page belongs to. */
-		here: RowId | null;
+		places: Place[];
+		/** The place this page belongs to. */
+		here: PlaceId | null;
+		pageId: string | null;
 		/** Turns an app path into a link (base path). */
 		link: (href: string) => string;
 		brandHref: string;
-		searchKey: string;
-		/** Icons only (tablets). */
-		collapsed?: boolean;
-		/** The night colours are on now. */
-		night?: boolean;
-		/** Switches between night and day. Left out in the retro themes, which are always light. */
-		onlook?: () => void;
-		/** You and the bell, at the very bottom. */
-		account?: Snippet;
+		/** The All pages page is open. */
+		everything?: boolean;
+		/** Draw the second menu. */
+		pages?: boolean;
 	} = $props();
 
-	const DOT_WORD = { red: 'something is wrong', amber: 'needs a look', green: 'all fine' } as const;
-
-	// The Library folds; the choice is kept on this device. Icons only: always open, there is no word to press.
-	const FOLD_KEY = 'harbor.menu.library';
-	let folded = $state(readFold());
-	function readFold(): boolean {
-		try {
-			return localStorage.getItem(FOLD_KEY) === 'shut';
-		} catch {
-			return false;
-		}
-	}
-	function fold() {
-		folded = !folded;
-		try {
-			localStorage.setItem(FOLD_KEY, folded ? 'shut' : 'open');
-		} catch {
-			// Private windows: it lasts this visit.
-		}
-	}
-	const inLibrary = $derived(!!here && LIBRARY_ROWS.includes(here));
+	const now = $derived(places.find((p) => p.id === here));
+	const first = (p: Place) => link(pagesOf([p])[0].href);
 </script>
 
-{#snippet row(r: SideRow, sub = false)}
-	<li>
-		<a href={link(r.href)} class="ni" class:sub class:on={here === r.id} style:--c="var(--accent)" aria-current={here === r.id ? 'page' : undefined} title={collapsed ? r.label : undefined} data-testid="side-{r.id}">
-			<Icon name={r.icon as IconName} size={sub ? 17 : 19} />
-			<span class="t">{r.label}</span>
-			{#if r.badge}<em class="count" class:need={r.id === 'requests'} aria-label={r.badgeLabel ?? `${r.badge} new`}>{r.badge > 99 ? '99+' : r.badge}</em>
-			{:else if r.dot && r.dot !== 'green'}<i class="dot {r.dot}" role="img" aria-label="{r.label}: {DOT_WORD[r.dot]}"></i>{/if}
-		</a>
-	</li>
-{/snippet}
-
-<aside class="harbor-side" class:collapsed data-testid="harbor-side">
-	<a class="brand" href={brandHref} aria-label="Harbor, Home">
-		<span class="mk" aria-hidden="true"></span><span class="t">Harbor</span>
-	</a>
-	<button type="button" class="sbox" onclick={() => openSearch()} aria-haspopup="dialog" title={collapsed ? 'Find or ask' : undefined} data-testid="harbor-search-pill">
-		<Icon name="search" size={17} /><span class="t">Find or ask</span><kbd>{searchKey}</kbd>
-	</button>
-	<nav class="groups" aria-label="Places">
-		{#each menu.groups as g (g.id)}
-			{#if g.id === 'library' && !collapsed}
-				<button type="button" class="ni fold" class:on={folded && inLibrary} style:--c="var(--accent)" aria-expanded={!folded} onclick={fold} data-testid="side-library">
-					<Icon name="library" size={19} /><span class="t">{g.label}</span><span class="chev" aria-hidden="true"><Icon name="chevronRight" size={15} /></span>
-				</button>
-			{/if}
-			{#if g.id !== 'library' || collapsed || !folded}
-				<ul>
-					{#each g.rows as r (r.id)}{@render row(r, g.id === 'library' && !collapsed)}{/each}
-				</ul>
-			{/if}
+<div class="harbor-side" class:solo={!pages || !now} data-testid="harbor-side">
+	<nav class="rail" aria-label="Places">
+		<a class="brand" href={brandHref} aria-label="Angler, Home"><HarborMark size={40} /></a>
+		{#each places as p (p.id)}
+			{@const on = !everything && here === p.id}
+			<a href={first(p)} class="pl" class:on aria-current={on ? 'page' : undefined} data-testid="side-{p.id}">
+				<Icon name={p.icon as IconName} size={22} /><span>{p.name}</span>
+				{#if p.asks}<em class="count">{p.asks > 99 ? '99+' : p.asks}<span class="sr-only"> waiting for an answer</span></em>
+				{:else if p.bad}<i class="dot"><span class="sr-only">, needs a look</span></i>{/if}
+			</a>
 		{/each}
-		<span class="spacer"></span>
-		<ul class="bottom">
-			{#each menu.bottom as r (r.id)}{@render row(r)}{/each}
-		</ul>
+		<a href={link('/places')} class="pl all" class:on={everything} aria-current={everything ? 'page' : undefined} data-testid="side-all"><Icon name="grid" size={22} /><span>All pages</span></a>
 	</nav>
-	{#if account}
-		<div class="me">
-			{@render account()}
-			{#if onlook}<button type="button" class="look" onclick={onlook} aria-label={night ? 'Switch to day colours' : 'Switch to night colours'} title={night ? 'Day colours' : 'Night colours'} data-testid="side-look"><Icon name={night ? 'sun' : 'moon'} size={18} /></button>{/if}
-		</div>
+	{#if pages && now}
+		<nav class="sub" aria-label="{now.name} pages" data-testid="side-pages">
+			<h2>{now.name}</h2>
+			<HarborPlacePages place={now} here={pageId} {link} />
+		</nav>
 	{/if}
-</aside>
-<HarborSearch />
+</div>
+<HarborSearch {places} />
 <HarborSay />
 
 <style>
-	.harbor-side {
-		position: fixed; inset-block: 0; inset-inline-start: 0; z-index: 40;
-		width: var(--sidebar-expanded); display: flex; flex-direction: column; gap: 2px;
-		padding: calc(20px + env(safe-area-inset-top)) 12px 10px 14px;
-		background: var(--sidebar-solid);
-		overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--line) transparent;
-	}
-	.harbor-side.collapsed { width: var(--sidebar-collapsed); padding-inline: 10px; }
+	.harbor-side { position: fixed; inset-block: 0; inset-inline-start: 0; z-index: 40; display: flex; width: var(--sidebar-expanded); background: var(--sidebar-solid); }
+	.harbor-side.solo { width: var(--sidebar-collapsed); }
 	@media (max-width: 767px) { .harbor-side { display: none; } }
 
-	.brand { display: flex; align-items: center; gap: 10px; padding: 2px 10px 16px; color: var(--text); text-decoration: none; font: 600 var(--fs-4)/1 var(--font-ui); }
-	.brand .t { text-transform: none; letter-spacing: 0; font: inherit; }
-	.brand:focus-visible { outline: none; box-shadow: var(--focus-ring); border-radius: var(--r-b); }
-	.mk { width: 30px; height: 30px; flex: none; display: grid; place-items: center; border-radius: var(--r-cover); background: var(--accent); }
-	.mk::after { content: ''; width: 9px; height: 16px; background: var(--sidebar-solid); clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
+	.rail { width: var(--sidebar-collapsed); flex: none; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: calc(14px + env(safe-area-inset-top)) 0 10px; border-inline-end: 1px solid var(--line-soft); overflow-y: auto; scrollbar-width: none; }
+	.rail::-webkit-scrollbar { display: none; }
+	.brand { flex: none; margin: 2px 0 12px; border-radius: var(--r-b); color: var(--text); }
+	.pl { position: relative; flex: none; display: grid; justify-items: center; align-content: center; gap: 4px; width: 80px; height: 62px; border-radius: var(--r-c); color: var(--text-muted); font: 400 var(--fs-1)/1.2 var(--font-ui); text-decoration: none; }
+	.pl:hover { background: var(--surface-1); color: var(--text); }
+	.pl.on { background: var(--accent-fill); color: var(--accent-ink); font-weight: 500; }
+	.all { margin-top: auto; }
+	:is(.brand, .pl):focus-visible { outline: none; box-shadow: var(--focus-ring); }
+	.count { position: absolute; top: 5px; right: 12px; min-width: 18px; padding: 0 5px; border-radius: var(--r-pill); background: var(--accent); color: var(--accent-ink); font: 600 var(--fs-1)/1.5 var(--font-ui); font-style: normal; text-align: center; }
+	.pl.on .count { background: var(--accent-ink); color: var(--accent); }
+	.dot { position: absolute; top: 9px; right: 18px; width: 9px; height: 9px; border-radius: 50%; background: var(--fail); }
+	.pl.on .dot { background: var(--accent-ink); }
 
-	.sbox {
-		display: flex; align-items: center; gap: 10px; height: 42px; margin: 0 0 12px; padding: 0 12px;
-		border: 0; border-radius: var(--r-b); background: var(--surface-1); color: var(--text-muted);
-		font: 400 var(--fs-2)/1.4 var(--font-ui); cursor: pointer; text-align: start;
-	}
-	.sbox .t { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-	.sbox kbd { font: 400 var(--fs-1)/1.3 var(--font-ui); color: var(--text-faint); }
-	.sbox:hover { color: var(--text); }
-	.sbox:focus-visible { outline: none; box-shadow: var(--focus-ring); }
-
-	/* Grows, never shrinks: on a short screen the whole menu scrolls instead of rows sliding under you and the bell. */
-	.harbor-side > :global(*) { flex-shrink: 0; }
-	.groups { flex: 1 0 auto; display: flex; flex-direction: column; gap: 2px; }
-	ul { display: flex; flex-direction: column; gap: 2px; list-style: none; margin: 0; padding: 0; }
-	.spacer { flex: 1; min-height: 16px; }
-
-	.ni {
-		display: flex; align-items: center; gap: 12px; width: 100%; height: 40px; padding: 0 12px; border: 0; border-radius: var(--r-b);
-		background: none; color: var(--text-muted); text-decoration: none; text-align: start; font: 400 var(--fs-2)/1.4 var(--font-ui); cursor: pointer;
-		transition: background-color var(--dur-fast, var(--speed-out)) var(--ease-out, ease), color var(--dur-fast, var(--speed-out)) var(--ease-out, ease);
-	}
-	.ni.sub { height: 34px; padding-inline-start: 27px; gap: 10px; }
-	.ni :global(.icon) { color: inherit; flex: none; }
-	.ni .t { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-	.ni:hover { background: var(--surface-1); color: var(--text); }
-	.ni.on { background: var(--surface-2); color: var(--text); font-weight: 500; }
-	.ni.on :global(.icon) { color: var(--c); }
-	.ni:focus-visible, .look:focus-visible { outline: none; box-shadow: var(--focus-ring); }
-	.chev { display: grid; transition: transform var(--speed-in) ease; }
-	.fold[aria-expanded='true'] .chev { transform: rotate(90deg); }
-	/* Water: moving. Lamp: waits for you. */
-	.count { font-style: normal; min-width: 22px; height: 22px; padding: 0 6px; display: grid; place-items: center; border-radius: var(--r-pill); background: var(--accent-soft); color: var(--accent-text); font: 600 var(--fs-1)/1 var(--font-ui); }
-	.count.need { background: var(--wait); color: var(--on-signal); }
-	.dot { width: 8px; height: 8px; border-radius: 50%; flex: none; }
-	.dot.red { background: var(--fail); }
-	.dot.amber { background: var(--wait); }
-
-	.me { display: flex; align-items: center; gap: 2px; margin-top: 8px; padding: 6px 0 0; }
-	.look { width: 36px; height: 36px; flex: none; display: grid; place-items: center; border: 0; border-radius: var(--r-b); background: none; color: var(--text-muted); cursor: pointer; }
-	.look:hover { background: var(--surface-1); color: var(--text); }
-
-	/* Tablets: icons only. */
-	.collapsed .t, .collapsed kbd { display: none; }
-	.collapsed .brand { padding-inline: 8px; justify-content: center; }
-	.collapsed .sbox { justify-content: center; padding: 0; }
-	.collapsed .ni { justify-content: center; padding: 0; position: relative; }
-	.collapsed .count, .collapsed .dot { position: absolute; top: 3px; right: 4px; }
-	.collapsed .count { min-width: 17px; height: 17px; padding: 0 4px; }
-	.collapsed .me { flex-direction: column; }
-	@media (prefers-reduced-motion: reduce) { .chev { transition: none; } }
+	.sub { flex: 1; min-width: 0; padding: calc(20px + env(safe-area-inset-top)) 12px 24px; border-inline-end: 1px solid var(--line-soft); overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+	h2 { margin: 0; padding: 0 10px 10px; color: var(--text); font: 500 var(--fs-4)/1.25 var(--font-ui); letter-spacing: -0.01em; }
+	@media (max-height: 640px) { .pl { height: 54px; } .brand { margin-bottom: 4px; } }
 </style>

@@ -51,7 +51,7 @@ export interface StatsAnswer {
 export type IssueChip = 'open' | 'harbor' | 'site' | 'page' | 'stopped' | 'hidden';
 
 export const CHIP_WORDS: Record<IssueChip, string> = {
-	open: 'Open', harbor: 'Harbor itself', site: 'Outside sites', page: 'Pages in your browser', stopped: 'Stopped', hidden: 'Hidden'
+	open: 'Open', harbor: 'Angler itself', site: 'Outside sites', page: 'Pages in your browser', stopped: 'Stopped', hidden: 'Hidden'
 };
 
 /** The issues a chip shows. */
@@ -105,11 +105,11 @@ export function bars(hours: number[]): number[] {
 export function fixList(a: IssuesAnswer, now = new Date()): string {
 	const open = a.issues.filter((i) => i.state === 'open');
 	const when = now.toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
-	const head = `Harbor issues, ${when} (Harbor ${a.version || 'version unknown'})`;
+	const head = `Angler issues, ${when} (Angler ${a.version || 'version unknown'})`;
 	if (!open.length) return `${head}\nNothing is open.`;
 	const lines = open.map((i, n) => {
 		const more = (i.lines ?? []).map((l) => `   ${l}`);
-		return [`${n + 1}. ${i.title}: ${commas(i.count)} ${i.count_word}.`, `   ${i.text}`, ...more, `   What Harbor did: ${i.did}`].join('\n');
+		return [`${n + 1}. ${i.title}: ${commas(i.count)} ${i.count_word}.`, `   ${i.text}`, ...more, `   What Angler did: ${i.did}`].join('\n');
 	});
 	return [head, ...lines].join('\n');
 }

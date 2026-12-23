@@ -265,7 +265,7 @@ func HarborTowerAlerts(in HarborTowerInput) []HarborAlert {
 			}
 			add(HarborAlert{Key: "space:" + who, Level: lvl, Kind: "space", Title: "Space is low" + forWho(who) + ".", Text: c.Message, Button: "Open Tower", Href: "/tower"})
 		case "backups":
-			add(HarborAlert{Key: "backup", Level: "amber", Kind: "backup", Title: "Harbor's backup needs a look.", Text: c.Message, Button: "Open Settings", Href: "/settings"})
+			add(HarborAlert{Key: "backup", Level: "amber", Kind: "backup", Title: "Angler's backup needs a look.", Text: c.Message, Button: "Open Settings", Href: "/settings"})
 		}
 	}
 	sort.SliceStable(out, func(i, j int) bool { return out[i].Level == "red" && out[j].Level != "red" })

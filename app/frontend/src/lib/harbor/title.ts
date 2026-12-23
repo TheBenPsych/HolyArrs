@@ -252,11 +252,11 @@ export interface MovieMore {
 export function lookingLine(l: MovieMore['looking']): { text: string; tone: 'mint' | 'amber' | 'sky' } | null {
 	switch (l) {
 		case 'done':
-			return { text: 'Harbor has stopped looking: this is already the best copy your rule asks for.', tone: 'mint' };
+			return { text: 'Angler has stopped looking: this is already the best copy your rule asks for.', tone: 'mint' };
 		case 'better':
-			return { text: 'Harbor still looks for a better copy and swaps it in by itself. The old one goes to the recycle bin for 7 days.', tone: 'sky' };
+			return { text: 'Angler still looks for a better copy and swaps it in by itself. The old one goes to the recycle bin for 7 days.', tone: 'sky' };
 		case 'off':
-			return { text: 'Not followed, so Harbor does not look for better copies.', tone: 'amber' };
+			return { text: 'Not followed, so Angler does not look for better copies.', tone: 'amber' };
 		default:
 			return null;
 	}

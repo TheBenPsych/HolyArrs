@@ -23,7 +23,7 @@ func TestRepeatedLogLineIsOneIssue(t *testing.T) {
 		t.Fatalf("want one open issue, got %+v", a)
 	}
 	is := a.Issues[0]
-	if is.Title != "Harbor's schedule pass keeps timing out" || is.Count != 180 || is.Group != "harbor" {
+	if is.Title != "Angler's schedule pass keeps timing out" || is.Count != 180 || is.Group != "harbor" {
 		t.Fatalf("card: %+v", is)
 	}
 	if is.Hours[23] != 180 {
@@ -50,7 +50,7 @@ func TestRefusingSiteAndGroupedSearchSites(t *testing.T) {
 		titles = append(titles, is.Title)
 	}
 	got := strings.Join(titles, " | ")
-	if !strings.Contains(got, "OpenSubtitles refuses Harbor (403)") || !strings.Contains(got, "5 search sites Harbor can't reach") || strings.Contains(got, "TMDB") || strings.Contains(got, "Podnapisi") {
+	if !strings.Contains(got, "OpenSubtitles refuses Angler (403)") || !strings.Contains(got, "5 search sites Angler can't reach") || strings.Contains(got, "TMDB") || strings.Contains(got, "Podnapisi") {
 		t.Fatalf("titles: %s", got)
 	}
 	st := s.StatsFor("24h")

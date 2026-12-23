@@ -1,13 +1,13 @@
 /* The way in (redesign 4, batch 8): sign-in, invites and first setup. A quiet
-   harbour at night, one plain panel, nothing floating around it. When Harbor
-   has pictures of your titles, they still fill the page behind the panel.
+   gray page, one plain panel, nothing floating around it. When Angler has
+   pictures of your titles, they still fill the page behind the panel.
    Only the look; HolyArrs's sign-in pages keep all they do. */
 
-body:has([data-signin-panel]) { background: #141c20; }
-:is(main, .welcome):has(> [data-signin-panel]) { --fr: 0px !important; background: #141c20 !important; }
+body:has([data-signin-panel]) { background: #141618; }
+:is(main, .welcome):has(> [data-signin-panel]) { --fr: 0px !important; background: #141618 !important; }
 main:has(> [data-signin-panel]) > .cover { background: var(--bg) !important; }
-/* The still water: only seen while there are no pictures. */
-body:has([data-signin-panel]) .art:not(:has(.layer)) { background: linear-gradient(180deg, #141c20 0 62%, #7fd0c4 62% calc(62% + 1px), #1b3a3b calc(62% + 1px), #172528 100%) !important; }
+/* Plain while there are no pictures. */
+body:has([data-signin-panel]) .art:not(:has(.layer)) { background: #141618 !important; }
 body:has([data-signin-panel]) :is(.edge, .portals, .art:not(:has(.layer)) .shade) { display: none; }
 
 [data-signin-panel][data-signin-panel][data-signin-panel] {
@@ -37,4 +37,4 @@ body:has([data-signin-panel]) :is(.edge, .portals, .art:not(:has(.layer)) .shade
 [data-signin-panel] :is(.forgot, .help summary):hover { color: var(--text) !important; }
 [data-signin-panel] .brand .bm { width: auto !important; height: auto !important; }
 [data-signin-panel] :is(.head h1, .lname) { font-weight: 500 !important; }
-@media (max-width: 767px) { .welcome.welcome .art:not(:has(.layer)) { background: #141c20 !important; } }
+@media (max-width: 767px) { .welcome.welcome .art:not(:has(.layer)) { background: #141618 !important; } }

@@ -91,22 +91,22 @@ func (s *Service) videoDrop() DropCard {
 	c := DropCard{Kind: "video", Name: "Movies and shows", Sorted: []DropLine{}, Needs: []string{}}
 	dir := strings.TrimSpace(os.Getenv("HARBOR_DROP_DIR"))
 	if dir == "" {
-		c.Note = "Harbor's install hasn't made the Drop folder yet."
+		c.Note = "Angler's install hasn't made the Drop folder yet."
 		return c
 	}
 	c.Folder = "Drop"
 	c.Waiting = countFiles(dir, func(x string) bool { return videoExts[x] })
 	if watchOnly() {
-		c.Note = "Waits while Harbor only watches; anything here is filed once Harbor does the work."
+		c.Note = "Waits while Angler only watches; anything here is filed once Angler does the work."
 	} else {
-		c.Note = "Anything Harbor isn't sure about stays here for Import files by hand. Folders copied straight into Movies or Shows are found every night at 3 AM."
+		c.Note = "Anything Angler isn't sure about stays here for Import files by hand. Folders copied straight into Movies or Shows are found every night at 3 AM."
 	}
 	s.pmu.Lock()
 	ns := s.loadNightScan()
 	s.pmu.Unlock()
 	c.Sorted = append(c.Sorted, ns.Sorted...)
 	for _, u := range ns.Unsure {
-		c.Needs = append(c.Needs, u+": found in your folders last night, but Harbor isn't sure what it is. Pick it on Library › Add existing.")
+		c.Needs = append(c.Needs, u+": found in your folders last night, but Angler isn't sure what it is. Pick it on Library › Add existing.")
 	}
 	return c
 }

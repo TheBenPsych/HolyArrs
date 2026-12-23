@@ -11,14 +11,14 @@
 .tw-two { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 18px; align-items: start; }
 .tw-col { display: grid; gap: 18px; min-width: 0; }
 
-.tw-dot { display: inline-block; flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--accent); }
+.tw-dot { display: inline-block; flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--ok); }
 .tw-dot:is(.amber, .wait) { background: var(--wait); }
 .tw-dot:is(.red, .fail, .bad) { background: var(--fail); }
 .tw-dot:is(.grey, .idle, .none) { background: var(--line-strong); }
 
 /* A thin bar with water in it. */
 .tw-bar { display: block; height: 6px; border-radius: var(--r-s); background: var(--surface-3); overflow: hidden; }
-.tw-bar i { display: block; height: 100%; border-radius: inherit; background: var(--accent); }
+.tw-bar i { display: block; height: 100%; border-radius: inherit; background: var(--ok); }
 .tw-bar i:is(.warn, .wait) { background: var(--wait); }
 .tw-bar i:is(.bad, .fail) { background: var(--fail); }
 

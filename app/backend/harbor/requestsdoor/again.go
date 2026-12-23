@@ -24,13 +24,13 @@ func (d *Door) retry(q *req, id string) bool {
 	case a.State == "asked":
 		code, b := d.call(q, http.MethodPost, "/api/v1/asks/"+id+"/approve", map[string]any{})
 		if code >= 300 && code != http.StatusConflict {
-			fail(q, code, harborError(b, "Harbor couldn't approve that request"))
+			fail(q, code, harborError(b, "Angler couldn't approve that request"))
 			return false
 		}
 	case a.TitleID != nil && a.Problem == "":
 		code, b := d.call(q, http.MethodPost, "/api/v1/titles/"+strconv.FormatInt(*a.TitleID, 10)+"/search", map[string]any{})
 		if code >= 300 {
-			fail(q, code, harborError(b, "Harbor couldn't start a new search for that"))
+			fail(q, code, harborError(b, "Angler couldn't start a new search for that"))
 			return false
 		}
 	case a.State == "approved":
@@ -47,7 +47,7 @@ func (d *Door) retry(q *req, id string) bool {
 		}
 		code, b := d.callAs(q.ctx, who, q.r, http.MethodPost, "/api/v1/asks", in)
 		if code != http.StatusCreated && code != http.StatusOK && code != http.StatusConflict {
-			fail(q, code, harborError(b, "Harbor couldn't try that request again"))
+			fail(q, code, harborError(b, "Angler couldn't try that request again"))
 			return false
 		}
 		var out struct {
@@ -56,7 +56,7 @@ func (d *Door) retry(q *req, id string) bool {
 		if json.Unmarshal(b, &out) == nil && out.Ask.ID != 0 && out.Ask.State == "asked" {
 			nid := strconv.FormatInt(out.Ask.ID, 10)
 			if code, b := d.call(q, http.MethodPost, "/api/v1/asks/"+nid+"/approve", map[string]any{}); code >= 300 && code != http.StatusConflict {
-				fail(q, code, harborError(b, "Harbor couldn't approve that request"))
+				fail(q, code, harborError(b, "Angler couldn't approve that request"))
 				return false
 			}
 		}
@@ -108,7 +108,7 @@ func (d *Door) addSeasons(q *req, id string) bool {
 	in := map[string]any{"id": "tmdb:" + a.TMDBID, "kind": a.Kind, "four_k": a.FourK, "seasons": more}
 	code, b := d.callAs(q.ctx, who, q.r, http.MethodPost, "/api/v1/asks", in)
 	if code != http.StatusCreated && code != http.StatusOK {
-		fail(q, code, harborError(b, "Harbor couldn't add those seasons to the request"))
+		fail(q, code, harborError(b, "Angler couldn't add those seasons to the request"))
 		return false
 	}
 	return true

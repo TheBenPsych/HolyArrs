@@ -87,7 +87,7 @@
 {/snippet}
 
 <section class="tw" aria-label="Shrinker" data-testid="harbor-shrinker">
-	<HarborTitle title={view ? view.headline : failed ? 'Harbor could not read the shrinker' : 'Shrinker'} sub={view ? (view.connected ? view.line : (view.why ?? '')) : failed ? 'Try again in a minute.' : 'Checking the shrinker…'}>
+	<HarborTitle title={view ? view.headline : failed ? 'Angler could not read the shrinker' : 'Shrinker'} sub={view ? (view.connected ? view.line : (view.why ?? '')) : failed ? 'Try again in a minute.' : 'Checking the shrinker…'}>
 		{#snippet actions()}
 			{#if view?.connected}
 				{#if canAct}
@@ -240,8 +240,8 @@
 	ol li { display: grid; justify-items: center; gap: 7px; min-width: 0; color: var(--text-muted); font: 400 var(--fs-2)/1.2 var(--font-ui); }
 	.amt { min-height: 17px; color: var(--text); white-space: nowrap; }
 	.box { display: flex; align-items: flex-end; width: 100%; height: 96px; border-radius: var(--r-b); background: var(--surface-2); overflow: hidden; }
-	.box i { width: 100%; background: var(--accent-soft); border-top: 2px solid var(--accent); }
-	.box i.last { background: var(--accent); }
+	.box i { width: 100%; background: var(--ok-soft); border-top: 2px solid var(--ok); }
+	.box i.last { background: var(--ok); }
 	.tn { display: flex; align-items: center; gap: 9px; }
 	.r > .tn { color: var(--text); font-weight: 500; }
 	small.fail { color: var(--fail-text) !important; }
@@ -250,8 +250,8 @@
 	.week .tw-dot { width: 7px; height: 7px; }
 	.goal { display: flex; height: 14px; border-radius: var(--r-s); background: var(--surface-3); overflow: hidden; }
 	.goal i { height: 100%; }
-	.done { background: var(--accent); }
-	.fine { background: color-mix(in srgb, var(--accent) 45%, var(--surface-3)); }
+	.done { background: var(--ok); }
+	.fine { background: color-mix(in srgb, var(--ok) 45%, var(--surface-3)); }
 	.key { display: flex; flex-wrap: wrap; gap: 6px 20px; margin: 12px 0 0; color: var(--text-muted); font: 400 var(--fs-2)/1.4 var(--font-ui); }
 	.key i { display: inline-block; width: 10px; height: 10px; margin-inline-end: 8px; border-radius: var(--r-s); }
 	.key i:not([class]) { background: var(--surface-3); }

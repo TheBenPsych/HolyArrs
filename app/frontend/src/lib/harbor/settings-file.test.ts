@@ -17,7 +17,7 @@ describe('changeViews', () => {
 });
 
 describe('the settings file', () => {
-	it('reads back only a Harbor settings file', () => {
+	it('reads back only an Angler settings file', () => {
 		expect(readSettingsFile('{"harbor_settings":1,"pages":{"/settings/search":{}}}')?.pages).toEqual({ '/settings/search': {} });
 		expect(readSettingsFile('{"pages":{}}')).toBeNull();
 		expect(readSettingsFile('not json')).toBeNull();

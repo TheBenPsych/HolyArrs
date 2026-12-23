@@ -51,7 +51,7 @@ export function leftGroups(s: MangaShelfItem): { why: string; names: string[] }[
 	const m = new Map<string, string[]>();
 	for (const l of s.left_out ?? []) {
 		// "A part of chapter 10, which..." and "A second copy of chapter 3; ..." each become one group.
-		const key = l.why.startsWith('A part of chapter') ? 'Parts of a chapter that is here as one whole chapter' : l.why.startsWith('A second copy') ? 'Second copies of a chapter Harbor already has' : l.why.startsWith('A whole volume') ? 'Whole volumes whose chapters are here one by one' : l.why;
+		const key = l.why.startsWith('A part of chapter') ? 'Parts of a chapter that is here as one whole chapter' : l.why.startsWith('A second copy') ? 'Second copies of a chapter Angler already has' : l.why.startsWith('A whole volume') ? 'Whole volumes whose chapters are here one by one' : l.why;
 		m.set(key, [...(m.get(key) ?? []), l.name.replace(/\.cbz$/i, '')]);
 	}
 	return [...m.entries()].map(([why, names]) => ({ why, names })).sort((a, b) => b.names.length - a.names.length);

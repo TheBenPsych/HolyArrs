@@ -591,7 +591,7 @@ func (a *Handlers) harborVoices(w http.ResponseWriter, r *http.Request) {
 	m, _, err := a.svc.HarborLineUp(r.Context(), id, false, actorOf(r))
 	if err != nil {
 		if errors.Is(err, ErrNoFFmpeg) {
-			webserver.WriteJSON(w, http.StatusOK, VoiceMatch{Words: "This Harbor cannot listen to the audio yet. It comes with the next Harbor update; until then, move it by hand below."})
+			webserver.WriteJSON(w, http.StatusOK, VoiceMatch{Words: "This Angler cannot listen to the audio yet. It comes with the next Angler update; until then, move it by hand below."})
 			return
 		}
 		subtitleError(w, err)
@@ -845,9 +845,9 @@ type BrokenSite struct {
 }
 
 var brokenWords = map[string]string{
-	"login_refused": "turned down Harbor's sign-in, so Harbor gets nothing from it. Check the account details and key, save, then press Test.",
-	"blocked":       "is blocked from this network, so Harbor gets nothing from it. Check its address, then press Test.",
-	"unreadable":    "sends answers Harbor cannot read; the site may have changed. Press Test to see what it says.",
+	"login_refused": "turned down Angler's sign-in, so Angler gets nothing from it. Check the account details and key, save, then press Test.",
+	"blocked":       "is blocked from this network, so Angler gets nothing from it. Check its address, then press Test.",
+	"unreadable":    "sends answers Angler cannot read; the site may have changed. Press Test to see what it says.",
 }
 
 func brokenSites(ctx context.Context, db *sql.DB) []BrokenSite {
@@ -1020,7 +1020,7 @@ func harborAdded(ctx context.Context, db *sql.DB, limit int) ([]HarborSubRow, er
 func madeWords(m string) string {
 	switch m {
 	case MadeTranslated, MadeTranslatedPartial:
-		return "translated by Harbor"
+		return "translated by Angler"
 	case "ai_translated", "machine_translated":
 		return "translated by a machine"
 	case "transcribed":

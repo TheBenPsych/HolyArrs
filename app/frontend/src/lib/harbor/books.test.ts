@@ -33,7 +33,7 @@ describe('one book', () => {
 	});
 	it('knows when the other one is on its way', () => {
 		const asked = page({ request: { types: ['audiobook'], state: 'searching', words: 'Looking for a copy' } });
-		expect(bookSay(asked)).toEqual({ tone: 'moving', sentence: 'The ebook is on Glowfin. Harbor is looking for the audiobook.' });
+		expect(bookSay(asked)).toEqual({ tone: 'moving', sentence: 'The ebook is on Glowfin. Angler is looking for the audiobook.' });
 		expect(toAsk(asked)).toEqual([]);
 		expect(toAsk(page())).toEqual(['audiobook']);
 		expect(formatLine(asked, 'audiobook')).toEqual({ text: 'Looking for a copy', tone: 'here' });

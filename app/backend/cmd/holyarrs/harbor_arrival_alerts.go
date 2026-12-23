@@ -54,8 +54,8 @@ func arrivalAlerts(store *database.Store) []health.HarborAlert {
 		why := strings.TrimPrefix(h.why, "Import rejected: ")
 		why = strings.TrimSpace(strings.TrimSuffix(why, importer.ArrivalMark))
 		out = append(out, health.HarborAlert{Key: fmt.Sprintf("arrival:%d", h.id), Level: "amber", Kind: "download",
-			Title:  "Harbor turned down a bad copy of " + name + ".",
-			Text:   "It was checked before it arrived: " + why + " Harbor is already finding another copy by itself.",
+			Title:  "Angler turned down a bad copy of " + name + ".",
+			Text:   "It was checked before it arrived: " + why + " Angler is already finding another copy by itself.",
 			Button: "Open it", Href: fmt.Sprintf("/library/%d", h.id)})
 	}
 	return out

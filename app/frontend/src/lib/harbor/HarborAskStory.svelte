@@ -44,10 +44,10 @@
 	.w { margin: 0 0 12px; color: var(--text-muted); font: 400 var(--fs-2)/1.4 var(--font-ui); }
 	ol { margin: 0; padding: 0; list-style: none; }
 	/* The stops as one line running down, lit as far as it got. */
-	li { --c: var(--accent); position: relative; min-height: 38px; padding: 0 0 12px 24px; }
+	li { --c: var(--ok); position: relative; min-height: 38px; padding: 0 0 12px 24px; }
 	li::before { content: ''; position: absolute; left: 0; top: 4px; width: 11px; height: 11px; border-radius: 50%; background: var(--c); }
 	li:not(:last-child)::after { content: ''; position: absolute; left: 5px; top: 18px; bottom: -2px; width: 2px; background: var(--surface-3); }
-	li.done:not(:last-child)::after { background: var(--accent); }
+	li.done:not(:last-child)::after { background: var(--ok); }
 	li.todo { --c: var(--surface-3); color: var(--text-muted); }
 	li.here::before { background: none; box-shadow: inset 0 0 0 3px var(--c); }
 	li.bad { --c: var(--fail); }

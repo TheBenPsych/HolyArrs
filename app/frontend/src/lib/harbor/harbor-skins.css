@@ -46,7 +46,7 @@
 }
 
 /* Both themes: count badges sit on the (now dark) place colour, so their numbers turn white. */
-html[data-skin] :is(.count:not(.harbor-lib *), .sp-tabs b, .mi-tabs a.on b.missing) { color: #fff !important; }
+html[data-skin] :is(.count:not(.harbor-lib *, .harbor-side *), .sp-tabs b, .mi-tabs a.on b.missing) { color: #fff !important; }
 html[data-skin='retro'] body { background: var(--w95-desk); }
 /* Phones have no desktop: the page colour runs edge to edge. */
 @media (max-width: 767px) { html[data-skin] body { background: var(--bg) !important; } }
@@ -56,21 +56,24 @@ html[data-skin='retro'] ::selection { background: var(--w95-navy); color: #fff; 
 html[data-skin='retro'] :is(.ui-shell, .ui-menu, .ui-pop, .ui-sheet, .ui-toast, .harbor-taskbar, dialog) *:not(.ui-person, .ui-person *, [class*='avatar'], [class*='circle'], [class*='circle'] *, .dot, .spin) { border-radius: 0 !important; }
 
 /* The side menu: a white list in a sunken box, like an old file tree. */
-html[data-skin='retro'] .harbor-side { background: var(--w95-face); border: 0; bottom: var(--taskbar); padding: 8px 6px 6px; box-shadow: var(--w95-raised); }
-html[data-skin='retro'] .harbor-side .groups { background: #fff; box-shadow: var(--w95-sunk); padding: 6px 4px; }
-html[data-skin='retro'] .harbor-side .brand { font: 400 15px/1 var(--w95-pixel); padding-bottom: 10px; }
-html[data-skin='retro'] .harbor-side .mk,
+html[data-skin='retro'] .harbor-side { background: var(--w95-face); bottom: var(--taskbar); padding: 6px; gap: 6px; box-shadow: var(--w95-raised); }
+html[data-skin='retro'] .harbor-side .rail { width: 84px; padding: 4px 0; border: 0; }
+html[data-skin='retro'] .harbor-side .pl { width: 80px; height: 52px; border: 1px dotted transparent; border-radius: 0; color: var(--text); }
+html[data-skin='retro'] .harbor-side .pl:hover { background: transparent; border-color: var(--w95-lo); }
+html[data-skin='retro'] .harbor-side .pl.on { background: var(--w95-navy); color: #fff; }
+html[data-skin='retro'] .harbor-side .sub { background: #fff; border: 0; box-shadow: var(--w95-sunk); padding: 10px 4px; }
+html[data-skin='retro'] .harbor-side .sub h2 { font: 400 15px/1 var(--w95-pixel); }
 html[data-skin='retro'] :is(.harbor-titlebar, .harbor-taskbar) .mk { background: var(--w95-navy); border-radius: 0; box-shadow: var(--w95-raised); }
-html[data-skin='retro'] .harbor-side .sbox { background: #fff; border: 0; box-shadow: var(--w95-sunk); color: var(--text-faint); }
-html[data-skin='retro'] .harbor-side .sbox kbd { border: 0; box-shadow: var(--w95-raised); background: var(--w95-face); color: var(--text); }
-html[data-skin='retro'] .harbor-side .ng { color: var(--w95-lo); letter-spacing: 0.06em; padding-top: 12px; min-height: 0; }
-html[data-skin='retro'] .harbor-side .ni { height: 26px; color: var(--text); font-weight: 400; font-size: 13px; border: 1px dotted transparent; }
+html[data-skin='retro'] .harbor-side .ng { color: var(--w95-lo); }
+html[data-skin='retro'] .harbor-side .ni { min-height: 26px; padding-block: 2px; border: 1px dotted transparent; border-radius: 0; color: var(--text); font-size: 13px; }
 html[data-skin='retro'] .harbor-side .ni:hover { background: transparent; border-color: var(--w95-lo); }
-html[data-skin='retro'] .harbor-side .ni.on { background: var(--w95-navy); color: #fff; }
-html[data-skin='retro'] .harbor-side .ni.on .icon { color: #fff; }
-html[data-skin='retro'] .harbor-side .count { background: #b00000; color: #fff; border-radius: 0; }
+html[data-skin='retro'] .harbor-side .ni.on { background: var(--w95-navy); box-shadow: none; color: #fff; font-weight: 400; }
+html[data-skin='retro'] .harbor-side .ni.on .count { color: #fff; }
+html[data-skin='retro'] .harbor-side :is(.pl .count, .ni .count.asks) { background: #b00000; color: #fff; border-radius: 0; }
 html[data-skin='retro'] .harbor-side .dot { border-radius: 0; box-shadow: 0 0 0 1px var(--w95-dk); }
-html[data-skin='retro'] .harbor-side .me { border-top: 1px solid var(--w95-lo); box-shadow: 0 -1px 0 #fff; }
+html[data-skin] .harbor-side .pl.on .dot { background: var(--fail); }
+html[data-skin='retro'] .strip .any { border: 0; border-radius: 0; background: #fff; box-shadow: var(--w95-sunk); color: var(--text-faint); }
+html[data-skin='retro'] .where { border-radius: 0; background: var(--w95-face); box-shadow: var(--w95-raised); }
 
 /* The page sits in a window with a title bar. */
 @media (min-width: 768px) {
@@ -202,18 +205,19 @@ html[data-skin='glass'] body {
 }
 
 /* Side menu: pale blue list inside the glass frame. */
-html[data-skin='glass'] .harbor-side { background: var(--gl-frame); border: 1px solid var(--gl-edge); bottom: var(--taskbar); padding: 10px 6px 6px; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 45%); }
-html[data-skin='glass'] .harbor-side .brand { color: #fff; text-shadow: 0 1px 2px #000; }
-html[data-skin='glass'] .harbor-side .groups { background: linear-gradient(90deg, #f3f7fc, #e9f1fa); border: 1px solid var(--gl-edge); border-radius: 3px; padding: 6px 4px; }
-html[data-skin='glass'] .harbor-side .sbox { background: rgb(255 255 255 / 92%); border-color: #475b6f; color: #7a8794; font-style: italic; border-radius: 2px; }
-html[data-skin='glass'] .harbor-side .ng { color: #1e3287; letter-spacing: 0; text-transform: none; font-size: 12px; padding-top: 12px; min-height: 0; }
-html[data-skin='glass'] .harbor-side .ni { height: 30px; color: var(--text); font-weight: 400; font-size: 13.5px; border: 1px solid transparent; border-radius: 3px; }
+html[data-skin='glass'] .harbor-side { background: var(--gl-frame); border: 1px solid var(--gl-edge); bottom: var(--taskbar); padding: 8px 6px; gap: 6px; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 45%); }
+html[data-skin='glass'] .harbor-side .rail { width: 82px; padding: 4px 0; border: 0; }
+html[data-skin='glass'] .harbor-side :is(.brand, .pl) { color: #fff; text-shadow: 0 1px 2px #000; }
+html[data-skin='glass'] .harbor-side .pl { width: 78px; height: 56px; border: 1px solid transparent; border-radius: 3px; }
+html[data-skin='glass'] .harbor-side .pl:hover { background: rgb(255 255 255 / 18%); }
+html[data-skin='glass'] .harbor-side .pl.on { background: var(--gl-sel); border-color: #84c3f5; color: var(--text); text-shadow: none; }
+html[data-skin='glass'] .harbor-side .sub { background: linear-gradient(90deg, #f3f7fc, #e9f1fa); border: 1px solid var(--gl-edge); border-radius: 3px; padding: 12px 6px; }
+html[data-skin='glass'] .harbor-side .ng { color: #1e3287; }
+html[data-skin='glass'] .harbor-side .ni { min-height: 30px; border: 1px solid transparent; border-radius: 3px; color: var(--text); font-size: 13.5px; }
 html[data-skin='glass'] .harbor-side .ni:hover { background: linear-gradient(#f2f9fd, #e5f3fb); border-color: #b8d6fb; }
-html[data-skin='glass'] .harbor-side .ni.on { background: var(--gl-sel); border-color: #84c3f5; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 70%); }
-html[data-skin='glass'] .harbor-side .count { background: linear-gradient(#f07a6a, #c42b1c); color: #fff; box-shadow: inset 0 1px rgb(255 255 255 / 50%); }
-/* Only the border here: the account menu opens inside .me, so a text colour set here would turn its items white on white. */
-html[data-skin='glass'] .harbor-side .me { border-top-color: rgb(255 255 255 / 30%); }
-html[data-skin='glass'] .harbor-side .me .alerts-bell { color: #fff; }
+html[data-skin='glass'] .harbor-side .ni.on { background: var(--gl-sel); border-color: #84c3f5; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 70%); font-weight: 400; }
+html[data-skin='glass'] .harbor-side :is(.pl .count, .ni .count.asks) { background: linear-gradient(#f07a6a, #c42b1c); color: #fff; text-shadow: none; box-shadow: inset 0 1px rgb(255 255 255 / 50%); }
+html[data-skin='glass'] .strip .any { border-color: #475b6f; border-radius: 2px; background: rgb(255 255 255 / 92%); color: #5d6a77; }
 
 /* The page window: glass frame, title bar, white inside. */
 @media (min-width: 768px) {

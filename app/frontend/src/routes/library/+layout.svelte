@@ -7,9 +7,9 @@
 
 	let { children } = $props();
 	const head = hostHead();
-	/** Stats is a tab of the Library; the other tools are one step below it. */
+	/** Library numbers is a page of its own; the other tools are one step below the Library. */
 	const tab = $derived(appPath(page.url.pathname) === '/library/stats');
 </script>
 
-{#if head.title}<HarborTitle title={head.title} sub={head.sub} actions={head.actions ?? undefined} back={tab ? undefined : { href: '/library', name: 'Library' }} tabs={tab ? undefined : []} />{/if}
+{#if head.title}<HarborTitle title={head.title} sub={head.sub} actions={head.actions ?? undefined} back={tab ? undefined : { href: '/library', name: 'Library' }} />{/if}
 {@render children()}

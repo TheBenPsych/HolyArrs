@@ -3,5 +3,5 @@
 	import { HarborBooks } from '#lib/harbor/index.ts';
 </script>
 
-<svelte:head><title>Books · Harbor</title></svelte:head>
+<svelte:head><title>Books · Angler</title></svelte:head>
 <HarborBooks />

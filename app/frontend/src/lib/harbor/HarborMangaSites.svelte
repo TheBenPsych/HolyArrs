@@ -50,8 +50,8 @@
 </script>
 
 <section class="sites" data-testid="harbor-manga-sites">
-	<h2 class="hb-sect">Sites Harbor asks{#if view}<small>{sitesLine(view)}</small>{/if}</h2>
-	{#if error}<p class="hb-note bad"><Icon name="alert" size={18} /><span>Harbor could not read the sites: {error}</span></p>{/if}
+	<h2 class="hb-sect">Sites Angler asks{#if view}<small>{sitesLine(view)}</small>{/if}</h2>
+	{#if error}<p class="hb-note bad"><Icon name="alert" size={18} /><span>Angler could not read the sites: {error}</span></p>{/if}
 	{#if view}
 		<div class="hb-deck">
 			<div class="set">

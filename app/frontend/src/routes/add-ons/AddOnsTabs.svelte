@@ -16,7 +16,7 @@
 	]);
 </script>
 
-<HarborTitle title={t('plugins.title')} sub="Small extras for Harbor. Nothing runs until you add it." />
+<HarborTitle title={t('plugins.title')} sub="Small extras for Angler. Nothing runs until you add it." />
 <nav class="hb-seg kinds" aria-label={t('plugins.title')} data-testid="addons-tabs">
 	{#each tabs as tab (tab.href)}
 		<a href={to(tab.href)} aria-current={path === tab.href ? 'page' : undefined}>{tab.label}</a>

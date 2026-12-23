@@ -87,7 +87,7 @@ func (s *Service) putAMP(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		if in.Username == "" {
-			webserver.Fail(w, http.StatusBadRequest, "Type the AMP user name Harbor signs in with.")
+			webserver.Fail(w, http.StatusBadRequest, "Type the AMP user name Angler signs in with.")
 			return
 		}
 	}
@@ -118,7 +118,7 @@ func (s *Service) putAMP(w http.ResponseWriter, r *http.Request) {
 
 var ampClient = &http.Client{Timeout: 20 * time.Second}
 
-var errAMPSignIn = errors.New("AMP did not accept Harbor's user name or password")
+var errAMPSignIn = errors.New("AMP did not accept Angler's user name or password")
 
 // ampCall posts body to one of AMP's API methods and decodes the answer.
 func ampCall(ctx context.Context, base, method string, body map[string]any, out any) error {
@@ -163,7 +163,7 @@ func ampCall(ctx context.Context, base, method string, body map[string]any, out 
 		if json.Unmarshal(raw, &wrap) == nil && len(wrap.Result) > 0 {
 			return json.Unmarshal(wrap.Result, out)
 		}
-		return errors.New("AMP's answer did not make sense to Harbor")
+		return errors.New("AMP's answer did not make sense to Angler")
 	}
 	return nil
 }
@@ -343,7 +343,7 @@ func (s *Service) gameAction(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	ts, a, err := s.instances(ctx)
 	if err != nil {
-		webserver.Fail(w, http.StatusBadGateway, "Harbor could not reach AMP: "+err.Error())
+		webserver.Fail(w, http.StatusBadGateway, "Angler could not reach AMP: "+err.Error())
 		return
 	}
 	var in *ampInstance
@@ -379,7 +379,7 @@ func (s *Service) gameAction(w http.ResponseWriter, r *http.Request) {
 	}
 	inner, err := ampSignIn(ctx, a.URL, "ADSModule/Servers/"+id+"/API/Core/Login", a.Username, s.ampPassword(ctx))
 	if err != nil {
-		webserver.Fail(w, http.StatusBadGateway, "AMP did not let Harbor into "+name+". Give Harbor's AMP user access to this game server.")
+		webserver.Fail(w, http.StatusBadGateway, "AMP did not let Angler into "+name+". Give Angler's AMP user access to this game server.")
 		return
 	}
 	method := "Core/Start"

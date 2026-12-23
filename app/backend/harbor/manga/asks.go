@@ -172,7 +172,7 @@ func (s *Service) handleAsks(ctx context.Context, eng searcher, get func(context
 		d := AskDone{ID: a.ID, Tries: done[a.ID].Tries + 1, At: time.Now().UTC().Format(time.RFC3339)}
 		// Already following it (Ben pressed Get in Harbor, or asked twice)
 		if f, ok := followedAs(following, names); ok {
-			d.State, d.Shelf, d.Note = "got", f, "Harbor was already getting this one"
+			d.State, d.Shelf, d.Note = "got", f, "Angler was already getting this one"
 			done[a.ID] = d
 			continue
 		}

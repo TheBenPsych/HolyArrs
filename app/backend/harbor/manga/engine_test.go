@@ -148,7 +148,7 @@ func TestSearchGetAndQueue(t *testing.T) {
 		t.Fatalf("check %+v %v", again, ok)
 	}
 	if _, ok := s.Check(context.Background(), "Nobody Reads This"); ok {
-		t.Fatal("check found a title Harbor does not follow")
+		t.Fatal("check found a title Angler does not follow")
 	}
 	if ok, err := s.Unfollow("The Eminence in Shadow"); !ok || err != nil || len(s.Lib.loadFollowed()) != 0 {
 		t.Fatalf("unfollow %v %v", ok, err)

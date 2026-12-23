@@ -174,7 +174,7 @@ func (s *Service) Get(ctx context.Context, title string, on []Found) GetResult {
 	}
 	sort.Slice(list, func(i, j int) bool { return strings.ToLower(list[i].Title) < strings.ToLower(list[j].Title) })
 	if err := s.Lib.saveFollowed(list); err != nil {
-		res.Error = "Harbor queued the chapters but could not save its list: " + err.Error()
+		res.Error = "Angler queued the chapters but could not save its list: " + err.Error()
 	}
 	return res
 }

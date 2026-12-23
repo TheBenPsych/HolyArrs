@@ -92,7 +92,7 @@
 </script>
 
 {#if failed}
-	<div class="hb-empty"><b>Harbor could not read the people</b>{failed} <button type="button" class="hb-btn" onclick={() => void load()}>Try again</button></div>
+	<div class="hb-empty"><b>Angler could not read the people</b>{failed} <button type="button" class="hb-btn" onclick={() => void load()}>Try again</button></div>
 {:else if !rows}
 	<p class="hb-empty">Reading who asks for what…</p>
 {:else if !rows.length}

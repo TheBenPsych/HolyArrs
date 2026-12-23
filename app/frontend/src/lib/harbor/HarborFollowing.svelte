@@ -3,7 +3,7 @@
      themselves; they show on Home with Undo. Turning one off stops anything
      new coming in, and what is here stays. -->
 <script lang="ts">
-	import { onMount, untrack } from 'svelte';
+	import { onMount } from 'svelte';
 	import { page } from '$app/state';
 	import Icon from '#lib/ui/Icon.svelte';
 	import { api, message } from '#lib/core/api.ts';
@@ -11,7 +11,6 @@
 	import { toasts } from '#lib/core/toasts.svelte.ts';
 	import type { FollowArtist, FollowAuthor, FollowingView } from './media.ts';
 	import HarborFollowNews from './HarborFollowNews.svelte';
-	import { pageHead } from './page-head.svelte.ts';
 
 	type Tab = 'artists' | 'authors' | 'manga';
 	const TABS: { id: Tab; name: string; row: 'music' | 'books' | 'manga' }[] = [
@@ -25,13 +24,6 @@
 	let q = $state('');
 	let limit = $state(200);
 	const tab = $derived(TABS.find((t) => t.id === page.url.searchParams.get('show')) ?? TABS[0]);
-
-	// It belongs to Music, Books and Manga alike: the side menu lights the one whose tab is open.
-	$effect(() => {
-		const r = tab.row;
-		untrack(() => ((pageHead.own = r), (pageHead.heads += 1)));
-		return () => untrack(() => ((pageHead.own = null), (pageHead.heads -= 1)));
-	});
 
 	async function load() {
 		failed = '';
@@ -103,11 +95,11 @@
 	</nav>
 
 	{#if failed}
-		<div class="hb-empty"><b>Harbor could not read who you follow</b>{failed}</div>
+		<div class="hb-empty"><b>Angler could not read who you follow</b>{failed}</div>
 	{:else if !view}
 		<p class="hb-empty" aria-busy="true">Loading…</p>
 	{:else if !lines.length}
-		<div class="hb-empty"><b>{q ? `Nobody matches “${q}”` : none}</b>{q || tab.id !== 'manga' ? '' : 'Get a series on Discover and Harbor follows it from then on.'}</div>
+		<div class="hb-empty"><b>{q ? `Nobody matches “${q}”` : none}</b>{q || tab.id !== 'manga' ? '' : 'Get a series on Discover and Angler follows it from then on.'}</div>
 	{:else}
 		<div class="hb-deck">
 			{#each lines.slice(0, limit) as l (l.key)}

@@ -6,5 +6,5 @@
 	const id = $derived(page.params.id ?? '');
 </script>
 
-<svelte:head><title>Book · Harbor</title></svelte:head>
+<svelte:head><title>Book · Angler</title></svelte:head>
 {#key id}<HarborBook {id} />{/key}

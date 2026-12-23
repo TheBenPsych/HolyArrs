@@ -30,12 +30,12 @@
 	});
 
 	const EMPTY: Record<HistoryChip, [string, string]> = {
-		all: ['Nothing here yet', 'Everything Harbor does to your Library shows up here.'],
+		all: ['Nothing here yet', 'Everything Angler does to your Library shows up here.'],
 		arrived: ['Nothing has arrived yet', 'New files show up here as they land.'],
-		better: ['No better copies yet', 'When Harbor swaps a file for a better one, it says so here.'],
+		better: ['No better copies yet', 'When Angler swaps a file for a better one, it says so here.'],
 		skipped: ['Nothing was turned away', 'Copies that fail the checks show up here with the reason.'],
 		asked: ['No requests yet', 'Who asked for what, and what the answer was.'],
-		subtitles: ['No subtitles found yet', 'Subtitles Harbor finds or fixes show up here.'],
+		subtitles: ['No subtitles found yet', 'Subtitles Angler finds or fixes show up here.'],
 		removed: ['Nothing was removed', 'Files that leave the disk show up here, and can come back from the recycle bin.']
 	};
 
@@ -78,11 +78,11 @@
 	});
 </script>
 
-<svelte:head><title>History · Harbor</title></svelte:head>
+<svelte:head><title>History · Angler</title></svelte:head>
 
 <section class="hh" data-testid="harbor-history">
 	<header class="hb-head">
-		<div><h1>{counts ? pastTitle(counts.today, counts.yesterday) : 'History'}</h1><p>What Harbor did, newest first</p></div>
+		<div><h1>{counts ? pastTitle(counts.today, counts.yesterday) : 'History'}</h1><p>What Angler did, newest first</p></div>
 		<label class="hb-find"><Icon name="search" size={17} /><input type="search" placeholder={tab === 'bin' ? 'Find in the bin' : 'Find in all of History'} bind:value={find} aria-label="Find in History" /></label>
 	</header>
 

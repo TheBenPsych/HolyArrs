@@ -35,7 +35,7 @@ import (
 )
 
 // ErrNoFFmpeg means this Harbor has no ffmpeg to listen to the audio with.
-var ErrNoFFmpeg = errors.New("Harbor cannot listen to the audio here (no ffmpeg)")
+var ErrNoFFmpeg = errors.New("Angler cannot listen to the audio here (no ffmpeg)")
 
 // voiceSlice is the length of one slice of sound, in milliseconds.
 const voiceSlice = 10
@@ -355,7 +355,7 @@ func matchStretches(cues []subtext.Cue, parts []stretch) VoiceMatch {
 	m.Fits = best.from == 0 && absMS(best.shift) < 250
 	switch {
 	case !m.Sure:
-		m.Words = "Harbor could not tell for sure from the voices. Move it by hand below."
+		m.Words = "Angler could not tell for sure from the voices. Move it by hand below."
 		m.Fix = subtext.Fix{}
 	case m.Fits:
 		m.Words = "It already lines up with the voices."
@@ -394,7 +394,7 @@ func fixWords(f subtext.Fix) string {
 	if s == "" {
 		return "It already lines up with the voices."
 	}
-	return "Harbor matched it to the voices: " + s + "."
+	return "Angler matched it to the voices: " + s + "."
 }
 
 func fpsWord(v float64) string {

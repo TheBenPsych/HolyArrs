@@ -6,5 +6,5 @@
 	const title = $derived(page.url.searchParams.get('title') ?? '');
 </script>
 
-<svelte:head><title>{title || 'Manga'} · Harbor</title></svelte:head>
+<svelte:head><title>{title || 'Manga'} · Angler</title></svelte:head>
 {#key title}<HarborMangaGrid {title} />{/key}

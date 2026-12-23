@@ -79,7 +79,7 @@ var appJobs = map[string]string{
 
 // laterApps move with a later fixer.
 var laterApps = map[string]string{
-	"prowlarr": "Moves last: Lidarr and Chaptarr (books) still search through Prowlarr. Glowfin's bonus-video finder already searches with Harbor's sites once Sonarr has moved, and Harbor has every site Prowlarr had.",
+	"prowlarr": "Moves last: Lidarr and Chaptarr (books) still search through Prowlarr. Glowfin's bonus-video finder already searches with Angler's sites once Sonarr has moved, and Angler has every site Prowlarr had.",
 }
 
 func (s *Service) chargeSet(fn func(st *chargeState)) error {
@@ -137,7 +137,7 @@ func (s *Service) checks(ctx context.Context, app string, cards []Card, scores m
 		}
 	}
 	if a, ok := link[app]; ok {
-		line := "Every call Glowfin's fixers make works on Harbor."
+		line := "Every call Glowfin's fixers make works on Angler."
 		if !a.OK {
 			bad := []string{}
 			for _, c := range a.Checks {
@@ -145,7 +145,7 @@ func (s *Service) checks(ctx context.Context, app string, cards []Card, scores m
 					bad = append(bad, c.Name)
 				}
 			}
-			line = "These don't work on Harbor yet: " + strings.Join(bad, ", ") + "."
+			line = "These don't work on Angler yet: " + strings.Join(bad, ", ") + "."
 			if a.Note != "" {
 				line = a.Note
 			}
@@ -155,10 +155,10 @@ func (s *Service) checks(ctx context.Context, app string, cards []Card, scores m
 		out = append(out, SwitchCheck{Name: "Glowfin's connection", OK: false, Line: "Glowfin's helper hasn't answered the test yet.", Must: true})
 	}
 	n := s.count(ctx, "SELECT count(*) FROM sources WHERE state = 'enabled'")
-	sites := SwitchCheck{Name: "Search sites on in Harbor", OK: n > 0, Must: true, Link: "/settings/sources",
+	sites := SwitchCheck{Name: "Search sites on in Angler", OK: n > 0, Must: true, Link: "/settings/sources",
 		Line: plural(n, "site is", "sites are") + " switched on."}
 	if n <= 0 {
-		sites.Line = "No search site is switched on in Harbor yet. Link Prowlarr in Settings › Finding › Sources."
+		sites.Line = "No search site is switched on in Angler yet. Link Prowlarr in Settings › Finding › Sources."
 		// Sites from Prowlarr arrive paused, so a person turns them on.
 		if p := s.count(ctx, "SELECT count(*) FROM sources"); p > 0 {
 			sites.Line = fmt.Sprintf("%s here but paused, as sites from Prowlarr arrive. Press Resume on each in Settings › Finding › Sources.", plural(p, "site is", "sites are"))
@@ -177,15 +177,15 @@ func (s *Service) checks(ctx context.Context, app string, cards []Card, scores m
 				// getting episodes the moment its old app stops.
 				kind := map[string]string{"radarr": "movie", "sonarr": "show"}[app]
 				missing := s.notInHarbor(ctx, kind, list)
-				c := SwitchCheck{Name: "Everything from " + appName(app) + " is in Harbor", OK: len(missing) == 0, Must: true, Link: "/settings/move",
-					Line: fmt.Sprintf("Every one of %s's %d is in Harbor.", appName(app), len(list))}
+				c := SwitchCheck{Name: "Everything from " + appName(app) + " is in Angler", OK: len(missing) == 0, Must: true, Link: "/settings/move",
+					Line: fmt.Sprintf("Every one of %s's %d is in Angler.", appName(app), len(list))}
 				if len(missing) > 0 {
 					show := missing
 					more := ""
 					if len(show) > 8 {
 						show, more = show[:8], fmt.Sprintf(" and %d more", len(missing)-8)
 					}
-					c.Line = fmt.Sprintf("%s in %s but not in Harbor yet: %s%s. On Settings › Import from other apps, press Edit on %s to read it again, then go to Choose and Import to bring them over.",
+					c.Line = fmt.Sprintf("%s in %s but not in Angler yet: %s%s. On Settings › Import from other apps, press Edit on %s to read it again, then go to Choose and Import to bring them over.",
 						plural(len(missing), "is", "are"), appName(app), strings.Join(show, ", "), more, appName(app))
 				}
 				out = append(out, c)
@@ -204,10 +204,10 @@ func (s *Service) checks(ctx context.Context, app string, cards []Card, scores m
 		}
 		var helpers []string
 		if container("recyclarr") != "" {
-			helpers = append(helpers, "Recyclarr starts sending your TRaSH quality rules to Harbor instead")
+			helpers = append(helpers, "Recyclarr starts sending your TRaSH quality rules to Angler instead")
 		}
 		if container("unpackerr") != "" {
-			helpers = append(helpers, "Unpackerr stops once Radarr and Sonarr have both moved, because Harbor unpacks downloads itself")
+			helpers = append(helpers, "Unpackerr stops once Radarr and Sonarr have both moved, because Angler unpacks downloads itself")
 		}
 		if len(helpers) > 0 {
 			out = append(out, SwitchCheck{Name: "Helpers follow", OK: true, Line: strings.Join(helpers, ". ") + "."})
@@ -309,10 +309,10 @@ func (s *Service) Apps(ctx context.Context) []SwitchApp {
 		a := SwitchApp{App: app, Name: appName(app), Job: appJobs[app], State: "old"}
 		if e, ok := st.Apps[app]; ok {
 			a.State, a.Since, a.CanBack = "harbor", e.Since, true
-			a.Line = "Harbor does this now. " + appName(app) + " is stopped, not deleted: Put it back starts it again."
+			a.Line = "Angler does this now. " + appName(app) + " is stopped, not deleted: Put it back starts it again."
 			if _, req := st.Apps["seerr"]; req && (app == "radarr" || app == "sonarr") {
 				a.CanBack = false
-				a.Line = "Harbor does this now. Put Seerr back first: Requests go straight to Harbor while Seerr is moved."
+				a.Line = "Angler does this now. Put Seerr back first: Requests go straight to Angler while Seerr is moved."
 			}
 		}
 		if p, ok := st.Pending[app]; ok {
@@ -342,7 +342,7 @@ func (s *Service) Apps(ctx context.Context) []SwitchApp {
 					}
 				}
 				if a.Line == "" {
-					a.Line = map[bool]string{true: "Every check is green. Harbor can take over.", false: "Harbor takes over once every check below is green."}[a.CanMove]
+					a.Line = map[bool]string{true: "Every check is green. Angler can take over.", false: "Angler takes over once every check below is green."}[a.CanMove]
 				}
 			}
 		}
@@ -490,7 +490,7 @@ func (s *Service) seerrPoint(ctx context.Context, app string, back []map[string]
 	}
 	host, port := harborHostPort()
 	if host == "" {
-		return nil, fmt.Errorf("Harbor doesn't know its own address on Tower (HARBOR_ADDRESS)")
+		return nil, fmt.Errorf("Angler doesn't know its own address on Tower (HARBOR_ADDRESS)")
 	}
 	key := ""
 	for a, l := range s.Link(ctx) {
@@ -499,7 +499,7 @@ func (s *Service) seerrPoint(ctx context.Context, app string, back []map[string]
 		}
 	}
 	if key == "" {
-		return nil, fmt.Errorf("Harbor couldn't make a %s key for Seerr", appName(app))
+		return nil, fmt.Errorf("Angler couldn't make a %s key for Seerr", appName(app))
 	}
 	conn := map[string]any{"hostname": host, "port": port, "apiKey": key, "useSsl": false, "baseUrl": "/" + app}
 	var test struct {
@@ -507,7 +507,7 @@ func (s *Service) seerrPoint(ctx context.Context, app string, back []map[string]
 		RootFolders []map[string]any `json:"rootFolders"`
 	}
 	if err := s.seerrDo(ctx, http.MethodPost, "/api/v1/settings/"+app+"/test", conn, &test); err != nil {
-		return nil, fmt.Errorf("Seerr couldn't reach Harbor's %s address: %v", appName(app), err)
+		return nil, fmt.Errorf("Seerr couldn't reach Angler's %s address: %v", appName(app), err)
 	}
 	// Gap check S5: a quality or folder name that matches nothing used to
 	// fall back to the first in Harbor's list without a word, so anime asks
@@ -583,7 +583,7 @@ func seerrPick(app, what, want string, list []map[string]any, field string) (map
 	for _, p := range list {
 		names = append(names, strOf(p[field]))
 	}
-	return nil, fmt.Errorf("Seerr's %s %q for %s has no match in Harbor (Harbor has: %s). Give one of Harbor's the same name, or pick one of these in Seerr",
+	return nil, fmt.Errorf("Seerr's %s %q for %s has no match in Angler (Angler has: %s). Give one of Angler's the same name, or pick one of these in Seerr",
 		what, want, appName(app), strings.Join(names, ", "))
 }
 
@@ -653,7 +653,7 @@ func (s *Service) step(ctx context.Context, app string, p pendingSwitch) {
 		if app == "radarr" || app == "sonarr" {
 			if saved := s.savedSeerr(app); saved != nil {
 				if _, err := s.seerrPoint(ctx, app, saved); err != nil {
-					p.Note = "Couldn't point Seerr back at " + appName(app) + ": " + err.Error() + ". Harbor tries again in 10 minutes."
+					p.Note = "Couldn't point Seerr back at " + appName(app) + ": " + err.Error() + ". Angler tries again in 10 minutes."
 					s.setPending(app, &p)
 					return
 				}
@@ -687,9 +687,9 @@ func (s *Service) step(ctx context.Context, app string, p pendingSwitch) {
 	if p.Step == "mode" {
 		if watchOnly() {
 			if since, _ := time.Parse(time.RFC3339, p.Since); time.Since(since) > 30*time.Minute {
-				p.Note = "Tower hasn't set Harbor up again yet. It needs Tower's next hourly update first (Harbor asks again now)."
+				p.Note = "Tower hasn't set Angler up again yet. It needs Tower's next hourly update first (Angler asks again now)."
 			} else {
-				p.Note = "Tower is setting Harbor up again with its media folder writable. This takes a minute or two, and Harbor's page blinks once."
+				p.Note = "Tower is setting Angler up again with its media folder writable. This takes a minute or two, and Angler's page blinks once."
 			}
 			_ = s.tellTower("mode", "full")
 			s.setPending(app, &p)
@@ -702,7 +702,7 @@ func (s *Service) step(ctx context.Context, app string, p pendingSwitch) {
 			if _, _, ok := s.oldApp(ctx, "seerr"); ok {
 				old, err := s.seerrPoint(ctx, app, nil)
 				if err != nil {
-					p.Note = "Couldn't point Seerr at Harbor: " + err.Error() + ". Harbor tries again in 10 minutes."
+					p.Note = "Couldn't point Seerr at Angler: " + err.Error() + ". Angler tries again in 10 minutes."
 					s.setPending(app, &p)
 					return
 				}
@@ -729,7 +729,7 @@ func (s *Service) step(ctx context.Context, app string, p pendingSwitch) {
 	if p.Step == "drain" {
 		since, _ := time.Parse(time.RFC3339, p.Drain)
 		if n, ok := s.oldQueue(ctx, app); ok && n > 0 && time.Since(since) < drainMax {
-			p.Note = fmt.Sprintf("Harbor does this now. %s is finishing %s it had already started, then it stops (Harbor waits up to %d hours).",
+			p.Note = fmt.Sprintf("Angler does this now. %s is finishing %s it had already started, then it stops (Angler waits up to %d hours).",
 				appName(app), plural(n, "download", "downloads"), int(drainMax.Hours()))
 			s.setPending(app, &p)
 			return
@@ -822,7 +822,7 @@ func (s *Service) switchMove(w http.ResponseWriter, r *http.Request) {
 		p := pendingSwitch{Since: time.Now().UTC().Format(time.RFC3339), Step: "mode"}
 		s.setPending(app, &p)
 		s.step(context.WithoutCancel(r.Context()), app, p)
-		writeJSON(w, http.StatusAccepted, map[string]string{"words": "Moving " + appJobs[app] + " to Harbor. This page shows each step."})
+		writeJSON(w, http.StatusAccepted, map[string]string{"words": "Moving " + appJobs[app] + " to Angler. This page shows each step."})
 		return
 	}
 	writeErr(w, http.StatusNotFound, "That isn't one of the old apps.")

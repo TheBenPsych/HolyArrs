@@ -10,7 +10,7 @@ describe('Choose a copy words', () => {
 		expect(copyHead({ name: 'Raw.Name', read: undefined })).toBe('Raw.Name');
 	});
 	it('says why', () => {
-		expect(copyWhy({ ...base, outcome: 'chosen' })).toBe('Matches your rule. Harbor would pick this one.');
+		expect(copyWhy({ ...base, outcome: 'chosen' })).toBe('Matches your rule. Angler would pick this one.');
 		expect(copyTone({ ...base, passed: false, outcome: 'refused' })).toBe('no');
 		expect(copyWhy({ ...base, passed: false, outcome: 'refused', reasons: [{ code: 'x', effect: 'fail', text: 'bigger than your rule allows' } as Reason] })).toBe('Bigger than your rule allows.');
 		expect(copyWhy(base)).toBe('Matches your rule.');

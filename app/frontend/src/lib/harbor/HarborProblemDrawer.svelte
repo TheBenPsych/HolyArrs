@@ -70,7 +70,7 @@
 	const who = $derived((shown?.who ?? '').split(/[,;]/)[0].trim());
 	const stopLine = $derived(
 		shown?.decision
-			? 'Harbor stops looking for it. Turn it back on from its page any time.'
+			? 'Angler stops looking for it. Turn it back on from its page any time.'
 			: shown?.kind === 'movie'
 				? 'Removes the download, blocks this copy and stops following the movie.'
 				: 'Removes the download and blocks this copy.'
@@ -98,11 +98,11 @@
 			</header>
 
 			<section>
-				<h3>Copies Harbor found</h3>
+				<h3>Copies Angler found</h3>
 				{#if copies === null}
 					<p class="soft">Reading what was found…</p>
 				{:else if !copies.length}
-					<p class="soft">{failed ? 'Harbor could not read the list of copies just now.' : 'None yet. Harbor keeps every copy it finds here.'}</p>
+					<p class="soft">{failed ? 'Angler could not read the list of copies just now.' : 'None yet. Angler keeps every copy it finds here.'}</p>
 				{:else}
 					<ul class="copies" data-testid="harbor-copies">
 						{#each copies as r (r.id)}
@@ -134,7 +134,7 @@
 			</section>
 
 			<section>
-				<h3>What Harbor tried</h3>
+				<h3>What Angler tried</h3>
 				<ul class="story">
 					{#each story as l, i (i)}
 						<li class={l.tone}><i></i><span>{l.text}</span><time>{l.tone === 'next' ? 'Next' : l.at ? clockWords(new Date(l.at)) : ''}</time></li>
@@ -172,7 +172,7 @@
 	.story li { display: grid; grid-template-columns: 8px 1fr auto; gap: 12px; align-items: start; color: var(--text-muted); font-size: var(--fs-2); line-height: 1.45; }
 	.story i { width: 8px; height: 8px; border-radius: 50%; margin-top: 7px; background: var(--line-strong); }
 	.story li.fail i { background: var(--fail); }
-	.story li.ok i, .story li.next i { background: var(--accent); }
+	.story li.ok i, .story li.next i { background: var(--ok); }
 	.story li.next { color: var(--text); }
 	.story time { white-space: nowrap; }
 </style>

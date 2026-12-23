@@ -177,7 +177,7 @@ func (h *Handlers) harborShrinkFirst(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !connected {
-		webserver.Fail(w, http.StatusConflict, "Harbor can't reach the shrinker on Tower yet.")
+		webserver.Fail(w, http.StatusConflict, "Angler can't reach the shrinker on Tower yet.")
 		return
 	}
 	var lines strings.Builder

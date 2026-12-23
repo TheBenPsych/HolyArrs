@@ -16,7 +16,7 @@
 	let { before = [], after = [] }: { before?: PinnedAlert[]; after?: PinnedAlert[] } = $props();
 
 	let phone = $state(false);
-	let left = $state(272);
+	let at = $state({ top: 68, end: 16 });
 	let now = $state(Date.now());
 	let box = $state<HTMLElement>();
 	let wasOpen = false;
@@ -36,12 +36,12 @@
 		if (alertsPanel.open) untrack(() => toasts.seeAll());
 	});
 
-	// Place the panel beside the side menu, then move focus in on open and back to the bell on close.
+	// Place the panel under the bell, then move focus in on open and back to the bell on close.
 	$effect(() => {
 		const open = alertsPanel.open && !phone;
 		if (open && !wasOpen) {
-			const menu = document.querySelector('.ui-sidebar');
-			left = Math.round((menu?.getBoundingClientRect().right ?? 260) + 12);
+			const bell = document.querySelector('.alerts-bell')?.getBoundingClientRect();
+			if (bell?.width) at = { top: Math.round(bell.bottom + 8), end: Math.round(document.documentElement.clientWidth - bell.right) };
 			void tick().then(() => box?.focus());
 		} else if (!open && wasOpen) {
 			(document.querySelector('.alerts-bell') as HTMLElement | null)?.focus();
@@ -244,7 +244,7 @@
 		</div>
 	</Sheet>
 {:else if alertsPanel.open}
-	<div class="panel" role="dialog" aria-label={t('alerts.panel.title')} tabindex="-1" style:left="{left}px" bind:this={box}>
+	<div class="panel" role="dialog" aria-label={t('alerts.panel.title')} tabindex="-1" style:top="{at.top}px" style:inset-inline-end="{at.end}px" bind:this={box}>
 		<div class="head">
 			<strong>{t('alerts.panel.title')}</strong>
 			{#if toasts.past.length}<button type="button" class="clear" onclick={() => toasts.forgetAll()}>{t('alerts.panel.clearAll')}</button>{/if}
@@ -259,25 +259,22 @@
 	.panel {
 		position: fixed;
 		z-index: 91;
-		bottom: calc(12px + env(safe-area-inset-bottom, 0px));
 		width: min(460px, calc(100vw - 32px));
 		/* vh first: a browser that does not know dvh drops only the line below, so the
 		   cap still holds there. Without a cap the panel grows past the window and the
 		   last pinned rows are cut off at the bottom of the screen, out of reach. */
-		max-height: min(560px, calc(100vh - 32px));
-		max-height: min(560px, calc(100dvh - 32px));
+		max-height: min(560px, calc(100vh - 84px));
+		max-height: min(560px, calc(100dvh - 84px));
 		display: flex;
 		flex-direction: column;
 		padding: 6px;
-		border-radius: calc(18px * var(--radius-scale, 1));
+		border-radius: var(--r-panel);
 		color: var(--text);
-		background: color-mix(in srgb, var(--surface-1) 88%, transparent);
-		-webkit-backdrop-filter: blur(40px) saturate(180%);
-		backdrop-filter: blur(40px) saturate(180%);
+		background: var(--surface-1);
 		box-shadow: var(--shadow-modal), inset 0 0 0 0.5px var(--line);
 		animation: rise var(--dur, 0.3s) var(--ease-spring, cubic-bezier(0.32, 1.28, 0.5, 1)) both;
 	}
-	@keyframes rise { from { opacity: 0; transform: translateY(8px) scale(0.98); } }
+	@keyframes rise { from { opacity: 0; transform: translateY(-8px) scale(0.98); } }
 	@media (prefers-reduced-motion: reduce) { .panel { animation: none; } }
 	.head { display: flex; align-items: center; justify-content: space-between; padding: 6px 8px 10px; font: var(--t-callout); font-weight: 600; }
 	.clear { font: var(--t-footnote); font-weight: 600; color: var(--text-muted); padding: 4px 8px; border-radius: var(--r-btn); }

@@ -169,15 +169,15 @@ func (s *Service) Link(ctx context.Context) map[string]LinkApp {
 			}
 			a.Path = "/" + side
 			if arrErr != nil {
-				a.Note = "Harbor couldn't switch its " + appName(side) + " address on"
+				a.Note = "Angler couldn't switch its " + appName(side) + " address on"
 				break
 			}
 			k, err := accounts.HarborArrKey(ctx, s.Store, s.ConfigDir, side)
 			switch {
 			case errors.Is(err, accounts.ErrArrKeyTaken):
-				a.Note = "Someone made a " + appName(side) + " key in Harbor's Settings by hand, so Harbor can't hand one to Glowfin. Remove it there and the link fixes itself."
+				a.Note = "Someone made a " + appName(side) + " key in Angler's Settings by hand, so Angler can't hand one to Glowfin. Remove it there and the link fixes itself."
 			case err != nil:
-				a.Note = "Harbor couldn't make a key yet: " + err.Error()
+				a.Note = "Angler couldn't make a key yet: " + err.Error()
 			default:
 				a.Key = k
 			}

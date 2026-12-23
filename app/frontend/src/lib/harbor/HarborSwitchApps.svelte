@@ -44,7 +44,7 @@
 			busy = '';
 		}
 	}
-	const stateWords: Record<SwitchApp['state'], string> = { old: 'Still the old app', moving: 'Moving…', harbor: 'Harbor does it', later: 'Later' };
+	const stateWords: Record<SwitchApp['state'], string> = { old: 'Still the old app', moving: 'Moving…', harbor: 'Angler does it', later: 'Later' };
 	const icons: Record<string, IconName> = { radarr: 'film', sonarr: 'tv', lidarr: 'music', prowlarr: 'search', bazarr: 'subtitle', seerr: 'requests' };
 	const bad = (a: SwitchApp) => (a.checks ?? []).filter((c) => !c.ok);
 	const good = (a: SwitchApp) => (a.checks ?? []).filter((c) => c.ok);
@@ -67,12 +67,12 @@
 					<span class="hb-sq"><Icon name={a.state === 'harbor' ? 'check' : (icons[a.app] ?? 'archive')} size={21} /></span>
 					<div class="g"><b>{a.name} <span>{a.job}</span></b><small class="st">{stateWords[a.state]}{a.line ? `. ${a.line}` : ''}</small></div>
 					{#if a.can_back}<button type="button" class="hb-btn" disabled={busy !== ''} onclick={() => void act(a.app, 'back')}>Put {a.name} back</button>{/if}
-					{#if a.state === 'old' && a.checks?.length && asking !== a.app}<button type="button" class="hb-btn" class:y={a.can_move} disabled={!a.can_move || busy !== ''} onclick={() => (asking = a.app)}>Move to Harbor</button>{/if}
+					{#if a.state === 'old' && a.checks?.length && asking !== a.app}<button type="button" class="hb-btn" class:y={a.can_move} disabled={!a.can_move || busy !== ''} onclick={() => (asking = a.app)}>Move to Angler</button>{/if}
 				</div>
 				{#if asking === a.app}
 					<div class="hb-note wait ask">
 						<Icon name="alert" size={18} />
-						<span>Harbor takes over: {a.job.toLowerCase()} goes through Harbor, Glowfin follows within 5 minutes, and {a.name} is stopped (not deleted).</span>
+						<span>Angler takes over: {a.job.toLowerCase()} goes through Angler, Glowfin follows within 5 minutes, and {a.name} is stopped (not deleted).</span>
 						<div class="hb-acts">
 							<button type="button" class="hb-btn y" disabled={busy === a.app} onclick={() => void act(a.app, 'move')}>Yes, move it</button>
 							<button type="button" class="hb-btn" onclick={() => (asking = '')}>Not now</button>
@@ -103,7 +103,7 @@
 	.lead { max-width: 76ch; margin: 0 0 6px; color: var(--text-muted); font: 400 var(--fs-2)/1.45 var(--font-ui); }
 	.app + .app { border-top: 1px solid var(--line); }
 	.hb-sq { background: var(--surface-2); color: var(--text-muted); }
-	.harbor .hb-sq { background: var(--accent-soft); color: var(--accent-text); }
+	.harbor .hb-sq { background: var(--ok-soft); color: var(--ok-text); }
 	.moving .hb-sq { background: var(--wait-soft); color: var(--wait-text); }
 	.harbor .st { color: var(--accent-text); }
 	.moving .st { color: var(--wait-text); }

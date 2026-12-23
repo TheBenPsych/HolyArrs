@@ -43,7 +43,7 @@
 			data = await api.post<IssuesAnswer>('/harbor/issues/hide', { key, days });
 			void refreshTowerNow();
 		} catch (e) {
-			toasts.push('Harbor did not take that', 'fail', { body: message(e) });
+			toasts.push('Angler did not take that', 'fail', { body: message(e) });
 		} finally {
 			busy = '';
 		}
@@ -67,7 +67,7 @@
 </script>
 
 <section class="tw" aria-label="Issues">
-	<HarborTitle title={data ? issuesTitle(data) : 'Issues'} sub="Harbor watches its log, every outside site and every page, and writes down what keeps happening.">
+	<HarborTitle title={data ? issuesTitle(data) : 'Issues'} sub="Angler watches its log, every outside site and every page, and writes down what keeps happening.">
 		{#snippet actions()}
 			{#if copied}<span class="copied" role="status">{copied}</span>{/if}
 			<button type="button" class="hb-btn y" disabled={!data || !data.open} onclick={copy}><Icon name="copy" size={17} />Copy fix list</button>
@@ -82,7 +82,7 @@
 	{/if}
 
 	{#if failed && !data}
-		<div class="hb-empty"><b>Harbor could not load the issues</b>{failed}</div>
+		<div class="hb-empty"><b>Angler could not load the issues</b>{failed}</div>
 		<button type="button" class="hb-btn again" onclick={() => void load()}>Try again</button>
 	{:else if data}
 		{#if chips.length > 1}
@@ -94,7 +94,7 @@
 		{/if}
 
 		{#if !shown.length}
-			<div class="hb-empty"><b>{chip === 'open' ? 'Nothing keeps going wrong' : 'Nothing here'}</b>{chip === 'open' ? 'Harbor keeps looking all the time. Anything that repeats shows up here by itself.' : ''}</div>
+			<div class="hb-empty"><b>{chip === 'open' ? 'Nothing keeps going wrong' : 'Nothing here'}</b>{chip === 'open' ? 'Angler keeps looking all the time. Anything that repeats shows up here by itself.' : ''}</div>
 		{:else}
 			<ul class="hb-deck list">
 				{#each shown as i (i.key)}
@@ -147,7 +147,7 @@
 	.strip { display: flex; align-items: flex-end; gap: 2px; height: 36px; margin-top: 8px; }
 	.strip i { flex: 1; min-width: 0; border-radius: var(--r-s) var(--r-s) 0 0; background: var(--wait); }
 	.strip.red i { background: var(--fail); }
-	.strip.green i { background: var(--accent); }
+	.strip.green i { background: var(--ok); }
 	.ends { display: flex; justify-content: space-between; margin-top: 5px; color: var(--text-muted); font: 400 var(--fs-1)/1.3 var(--font-ui); }
 	@media (max-width: 860px) {
 		li { grid-template-columns: 9px minmax(0, 1fr); padding: 16px 0; }

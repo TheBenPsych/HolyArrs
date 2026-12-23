@@ -191,7 +191,7 @@
 	<div class="panel" class:light={theme.value === 'light'} data-theme={theme.value} data-signin-panel>
 		{#if !discreet}<div class="brand">
 			<BrandMark size={36} />
-			<span>Harbor</span>
+			<span>Angler</span>
 		</div>{/if}
 		{#if plexWaiting}
 			<div class="wait" role="status" aria-live="polite" data-testid="plex-wait">

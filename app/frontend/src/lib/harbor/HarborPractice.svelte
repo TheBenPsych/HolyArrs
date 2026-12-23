@@ -59,10 +59,10 @@
 
 <section class="hb-deck" data-testid="harbor-practice" aria-labelledby="prac-h">
 	<div class="hb-dh">
-		<h2 id="prac-h">Would Harbor have picked as well?</h2>
+		<h2 id="prac-h">Would Angler have picked as well?</h2>
 		<button type="button" class="hb-btn q" disabled={busy} onclick={() => void run()}><Icon name="refresh" size={17} />Check now</button>
 	</div>
-	<p class="lead">Every 2 hours Harbor looks at what Radarr and Sonarr downloaded and works out what it would have picked for the same thing. Nothing is downloaded. These are the last 7 days.{view?.note ? ` ${view.note}.` : ''}</p>
+	<p class="lead">Every 2 hours Angler looks at what Radarr and Sonarr downloaded and works out what it would have picked for the same thing. Nothing is downloaded. These are the last 7 days.{view?.note ? ` ${view.note}.` : ''}</p>
 	{#if failed}
 		<p class="hb-empty">{failed}</p>
 	{:else if !view}
@@ -87,7 +87,7 @@
 					<div class="g">
 						<b>{r.title} {#if r.episode}<span>{r.episode}</span>{/if}</b>
 						<small>{appNames[r.app] ?? r.app}: {r.old_name}</small>
-						{#if r.harbor && r.result !== 'same'}<small>Harbor: {r.harbor}</small>{/if}
+						{#if r.harbor && r.result !== 'same'}<small>Angler: {r.harbor}</small>{/if}
 						{#if r.why}<small>{r.why}</small>{/if}
 					</div>
 					<div class="how {r.result}"><b>{practiceWords[r.result] ?? r.result}</b><small>{when(r.at)}</small></div>
@@ -102,10 +102,10 @@
 
 <section class="hb-deck" data-testid="harbor-glowfin-link" aria-labelledby="gl-h">
 	<div class="hb-dh">
-		<h2 id="gl-h">Can Glowfin talk to Harbor?</h2>
+		<h2 id="gl-h">Can Glowfin talk to Angler?</h2>
 		<button type="button" class="hb-btn q" onclick={() => void loadLink()}><Icon name="refresh" size={17} />Test again</button>
 	</div>
-	<p class="lead">Glowfin's helper tries every call its fixers make (Can't find, missing episodes, arrivals, specials) on Harbor. When an app moves over, the helper follows by itself.</p>
+	<p class="lead">Glowfin's helper tries every call its fixers make (Can't find, missing episodes, arrivals, specials) on Angler. When an app moves over, the helper follows by itself.</p>
 	{#if linkFailed}
 		<p class="hb-empty">{linkFailed}</p>
 	{:else if !link}
@@ -115,7 +115,7 @@
 			{#each Object.entries(link.apps) as [app, a] (app)}
 				<div data-testid="link-{app}">
 					<h3><span class="tw-dot" class:red={!a.ok}></span>{appNames[app] ?? app}</h3>
-					<small>Glowfin uses {a.by === 'harbor' ? 'Harbor' : `the old ${appNames[app] ?? app}`}{a.note ? `. ${a.note}` : ''}</small>
+					<small>Glowfin uses {a.by === 'harbor' ? 'Angler' : `the old ${appNames[app] ?? app}`}{a.note ? `. ${a.note}` : ''}</small>
 					<ul>{#each a.checks as c (c.name)}<li class:bad={!c.ok}><Icon name={c.ok ? 'check' : 'x'} size={16} />{c.name}{c.note ? `: ${c.note}` : ''}</li>{/each}</ul>
 				</div>
 			{/each}
@@ -132,7 +132,7 @@
 	/* Same, better and worse as parts of one line of water. */
 	.split { display: flex; gap: 2px; height: 6px; margin: 12px 0 8px; border-radius: var(--r-s); background: var(--surface-3); overflow: hidden; }
 	.split i { flex: 0 1 0; background: var(--line-strong); }
-	.split .better { background: var(--accent); }
+	.split .better { background: var(--ok); }
 	.split .worse { background: var(--fail); }
 	.nums { display: flex; flex-wrap: wrap; gap: 2px 14px; margin-bottom: 4px; color: var(--text-muted); font: 400 var(--fs-2)/1.4 var(--font-ui); }
 	.nums b { color: var(--text); font-weight: 500; }

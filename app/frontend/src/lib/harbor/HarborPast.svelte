@@ -123,11 +123,11 @@
 
 <div class="past" aria-busy={shown !== query}>
 	{#if failed && !events.length}
-		<div class="hb-empty"><b>Harbor could not read this</b>{failed} <button type="button" class="hb-btn" onclick={() => void read(false)}>Try again</button></div>
+		<div class="hb-empty"><b>Angler could not read this</b>{failed} <button type="button" class="hb-btn" onclick={() => void read(false)}>Try again</button></div>
 	{:else if !shown}
 		<div class="hb-empty">Reading…</div>
 	{:else if !days.length}
-		<div class="hb-empty"><b>{find.trim() ? `Nothing about “${find.trim()}”` : empty[0]}</b>{find.trim() ? 'Harbor looked through everything it ever did.' : empty[1]}</div>
+		<div class="hb-empty"><b>{find.trim() ? `Nothing about “${find.trim()}”` : empty[0]}</b>{find.trim() ? 'Angler looked through everything it ever did.' : empty[1]}</div>
 	{:else}
 		{#each days as d, n (d.day)}
 			<section class="day" aria-labelledby="d-{d.day}">

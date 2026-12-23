@@ -72,7 +72,7 @@
 			open = false;
 			ondone?.();
 		} catch (e) {
-			toasts.push('Harbor could not move the lines.', 'fail', { body: message(e) });
+			toasts.push('Angler could not move the lines.', 'fail', { body: message(e) });
 		} finally {
 			busy = '';
 		}
@@ -86,7 +86,7 @@
 			open = false;
 			ondone?.();
 		} catch (e) {
-			toasts.push('Harbor could not put the old timing back.', 'fail', { body: message(e) });
+			toasts.push('Angler could not put the old timing back.', 'fail', { body: message(e) });
 		} finally {
 			busy = '';
 		}
@@ -96,12 +96,12 @@
 		busy = 'other';
 		try {
 			await api.post(`/subtitles/${subtitleId}/turn-down`, { reason: 'timing could not be fixed' });
-			toasts.push('Turned down. Harbor never uses that one again and is looking for another.', 'ok');
+			toasts.push('Turned down. Angler never uses that one again and is looking for another.', 'ok');
 			open = false;
 			onfindother?.();
 			ondone?.();
 		} catch (e) {
-			toasts.push('Harbor could not turn it down.', 'fail', { body: message(e) });
+			toasts.push('Angler could not turn it down.', 'fail', { body: message(e) });
 		} finally {
 			busy = '';
 		}
@@ -112,9 +112,9 @@
 <Sheet bind:open title="Fix the timing" description={heading} placement="right" size="lg">
 	<div class="tf" data-testid="harbor-timing-fix">
 		{#if listening}
-			<p class="tf-wait"><span class="spin" aria-hidden="true"></span>Harbor is listening to the voices in the audio. This takes about half a minute.</p>
+			<p class="tf-wait"><span class="spin" aria-hidden="true"></span>Angler is listening to the voices in the audio. This takes about half a minute.</p>
 		{:else if failed}
-			<div class="tf-wait"><p>Harbor could not listen to this one: {failed}</p><button type="button" class="btn" onclick={() => subtitleId && void listen(subtitleId)}>Try again</button></div>
+			<div class="tf-wait"><p>Angler could not listen to this one: {failed}</p><button type="button" class="btn" onclick={() => subtitleId && void listen(subtitleId)}>Try again</button></div>
 		{:else if match}
 			{#if match.view}
 				<div class="pic" style:background-image={match.view.picture ? `url(${match.view.picture})` : undefined}>
@@ -130,7 +130,7 @@
 				<b>{match.words}</b>
 				{#if match.sure && !match.fits}<small>{movedLine(match.fix.offset_ms)} The old version is kept for 7 days.</small>{/if}
 			</div>
-			{#if watchOnly}<p class="tf-note">Harbor is only watching your media folder for now, so it can listen but saves nothing until the switch-over.</p>{/if}
+			{#if watchOnly}<p class="tf-note">Angler is only watching your media folder for now, so it can listen but saves nothing until the switch-over.</p>{/if}
 			<div class="nudge">
 				<button type="button" class="btn sm" onclick={() => nudge(-500)}>-0.5 s</button>
 				<button type="button" class="btn sm" onclick={() => nudge(-100)}>-0.1 s</button>

@@ -57,24 +57,24 @@
 </script>
 
 <section class="ms" data-testid="harbor-manga">
-	<HarborTitle title="Manga sites and files" sub="Harbor keeps one copy of each chapter, the official one first, and names them in order.">
+	<HarborTitle title="Manga sites and files" sub="Angler keeps one copy of each chapter, the official one first, and names them in order.">
 		{#snippet actions()}{#if view?.on}<button type="button" class="hb-btn" onclick={tidyNow} disabled={busy} data-testid="harbor-manga-tidy"><Icon name="refresh" size={17} />{busy ? 'Tidying…' : 'Tidy now'}</button>{/if}{/snippet}
 	</HarborTitle>
 
 	{#if failed}
-		<div class="hb-empty"><b>Harbor could not read the manga shelf</b>Try again in a minute.</div>
+		<div class="hb-empty"><b>Angler could not read the manga shelf</b>Try again in a minute.</div>
 	{:else if !view}
 		<p class="hb-empty" aria-busy="true">Looking over the manga shelf…</p>
 	{:else if !view.on}
-		<div class="hb-empty"><b>Manga is not switched on yet</b>Run Harbor's install command on Tower again and this page fills in by itself.</div>
+		<div class="hb-empty"><b>Manga is not switched on yet</b>Run Angler's install command on Tower again and this page fills in by itself.</div>
 	{:else}
 		{#if queueLine(line)}<p class="hb-note" data-testid="harbor-manga-line"><Icon name="download" size={18} /><span>{queueLine(line)}</span></p>{/if}
-		{#if view.error}<p class="hb-note bad"><Icon name="alert" size={18} /><span>Harbor could not read the engine's folder: {view.error}</span></p>{/if}
+		{#if view.error}<p class="hb-note bad"><Icon name="alert" size={18} /><span>Angler could not read the engine's folder: {view.error}</span></p>{/if}
 
 		{#if view.engine}<HarborMangaSites engine={view.engine} />
-		{:else}<p class="hb-note wait"><Icon name="alert" size={18} /><span>Harbor is not connected to the manga engine yet, so it can tidy but not search. Run Harbor's install command on Tower again.</span></p>{/if}
+		{:else}<p class="hb-note wait"><Icon name="alert" size={18} /><span>Angler is not connected to the manga engine yet, so it can tidy but not search. Run Angler's install command on Tower again.</span></p>{/if}
 
-		<h2 class="hb-sect">What Harbor left out{#if view.tidied}<small>last tidied at {when(view.tidied)}</small>{/if}</h2>
+		<h2 class="hb-sect">What Angler left out{#if view.tidied}<small>last tidied at {when(view.tidied)}</small>{/if}</h2>
 		{#if talk.length}
 			<div class="hb-deck">
 				{#each talk as s (s.series)}
@@ -95,11 +95,11 @@
 					</div>
 				{/each}
 			</div>
-			<p class="hush">These files stay in the engine's own folder. Harbor never removes a downloaded file.</p>
+			<p class="hush">These files stay in the engine's own folder. Angler never removes a downloaded file.</p>
 		{:else}<p class="hush">Nothing. Every file that came in is on the shelf.</p>{/if}
 
 		<h2 class="hb-sect">Add your own files</h2>
-		<p class="hush">On Tower, open the <b>Manga</b> folder in your media folder, then <b>_drop</b>. Make a folder with the name of the series and put the .cbz files in it. Harbor shelves them within five minutes and leaves your files where they are.</p>
+		<p class="hush">On Tower, open the <b>Manga</b> folder in your media folder, then <b>_drop</b>. Make a folder with the name of the series and put the .cbz files in it. Angler shelves them within five minutes and leaves your files where they are.</p>
 	{/if}
 </section>
 

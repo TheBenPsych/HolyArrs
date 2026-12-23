@@ -25,8 +25,8 @@
 	.pips { flex: 0 1 auto; display: flex; gap: 2px; width: calc(var(--n) * 9px); min-width: 0; max-width: 220px; height: 12px; }
 	.pips.long { width: 220px; height: 8px; }
 	i { flex: 1 1 0; min-width: 2px; border-radius: calc(var(--r-s) / 3); background: var(--surface-3); }
-	.here { background: var(--accent); }
-	.coming { background: var(--accent); animation: breathe calc(var(--speed-slow) * 7) ease-in-out infinite alternate; }
+	.here { background: var(--ok); }
+	.coming { background: var(--ok); animation: breathe calc(var(--speed-slow) * 7) ease-in-out infinite alternate; }
 	.missing { background: none; box-shadow: inset 0 0 0 1.5px var(--wait); }
 	@keyframes breathe { from { opacity: 0.35; } to { opacity: 0.8; } }
 	@media (max-width: 600px) { .pips { max-width: 84px; gap: 1px; } .pips.long { width: 84px; } }

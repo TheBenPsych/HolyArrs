@@ -112,7 +112,7 @@
 <aside bind:this={aside} {id} class="ui-sidebar" class:collapsed class:overlay aria-label={t('frame.sidebar.label')}>
 	<div class="top">
 		<a class="brand" href={brandHref} aria-label={t('frame.sidebar.home')} onclick={onpick}>
-			<BrandMark size={28} at="sidebar" /><span class="word">Harbor</span>
+			<BrandMark size={28} at="sidebar" /><span class="word">Angler</span>
 		</a>
 		<span class="tog">
 			<IconButton bind:node={toggle} icon="sidebar" label={collapsed ? t('frame.sidebar.show') : t('frame.sidebar.hide')} aria-expanded={!collapsed} aria-controls={id} tipSide={collapsed ? 'right' : 'below'} onclick={ontoggle} />

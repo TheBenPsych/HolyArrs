@@ -17,7 +17,7 @@
 <svelte:head><title>Tower · HolyArrs</title></svelte:head>
 
 {#if !canSee}
-	<div class="hb-empty"><b>Tower</b>Only people who look after Harbor can open this page.</div>
+	<div class="hb-empty"><b>Tower</b>Only people who look after Angler can open this page.</div>
 {:else if tab === 'issues'}
 	<HarborIssues />
 {:else if tab === 'stats'}

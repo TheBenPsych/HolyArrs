@@ -14,7 +14,7 @@
 	import { backdrop } from '#lib/accounts/index.ts';
 	import { minimalLook } from '#lib/core/look.svelte.ts';
 	import { partsNow, offPartName } from '#lib/mediafiles/index.ts';
-	import { settingsNow, refreshSettingsStatus, pageState } from '#lib/alerts/index.ts';
+	import { settingsNow, refreshSettingsStatus } from '#lib/alerts/index.ts';
 	import type { Snippet } from 'svelte';
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
@@ -26,16 +26,11 @@
 	import './harbor-settings.css'; // Harbor
 	import { session } from '#lib/core/session.svelte.ts';
 
-	// Settings: the home is one card per section over a still, blurred wall of this Library's posters; a section's own page lists its pages; a page shows its own name and its group's pages as tabs (Harbor: HarborTitle), with one line back to its parent above it.
+	// Settings: the home is one card per section over a still, blurred wall of this Library's posters; a section's own page lists its pages; a page shows its own name (Harbor: HarborTitle), with one line back to its parent above it.
 
 	const sections = $derived(visible(all, session.can).filter((section) => !offPartName(partsNow.answer, section.href)));
 	// Harbor (redesign 3, part 5): the seven groups, the same as the Settings home.
 	const groups = $derived(settingsGroups(sections));
-	const flagged = (href: string) => {
-		const a = settingsNow.answer;
-		if (!a) return false;
-		return pageState(a, href).state === 'attention';
-	};
 
 	let { children }: { children: Snippet } = $props();
 	const current = $derived(appPath(page.url.pathname));
@@ -67,7 +62,6 @@
 		const old = wasName(current);
 		return `${(host.sub || currentSection?.about || '').replace(/\.$/, '')}.${old ? ` In the old apps: ${old}.` : ''}`;
 	});
-	const tabs = $derived((currentGroup?.items ?? []).map((i) => ({ href: i.href, label: i.label, dot: flagged(i.href) })));
 	// What this page has to put right, in its own words.
 	const wrong = $derived(onSection ? (settingsNow.answer?.items ?? []).filter((i) => i.severity !== 'info' && i.href === current) : []);
 	// Which way the next screen moves: into a group (zoom or push), back to the home (the home plays it), or along a group's tabs (a quiet fade).
@@ -191,9 +185,9 @@
 {/if}
 
 <div class="settings-shell look-fold" id={home ? undefined : 'hs'} class:home>
-	<!-- Harbor: the page's own name, the way back and its group's pages as tabs (HarborTitle), like every other page. -->
+	<!-- Harbor: the page's own name, and the way back (HarborTitle), like every other page. -->
 	{#if !home}
-		<HarborTitle {title} sub={line} actions={host.actions ?? undefined} {back} where={currentGroup?.group.label ?? ''} tabs={tabs} at={currentSection?.href} testid="settings-page-name" />
+		<HarborTitle {title} sub={line} actions={host.actions ?? undefined} {back} where={currentGroup?.group.label ?? ''} testid="settings-page-name" />
 		{#each wrong as w (w.text)}<p class="hb-note wait"><Icon name="alert" size={18} /><span>{w.text}</span></p>{/each}
 	{/if}
 	<div class="settings-workspace" bind:this={workspace}>

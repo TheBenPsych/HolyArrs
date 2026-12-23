@@ -55,7 +55,7 @@
 .hb-tabs a { flex: none; padding: 8px 0 11px; margin-bottom: -1px; border-bottom: 2px solid transparent; color: var(--text-muted); font: 400 var(--fs-3)/1.2 var(--font-ui); text-decoration: none; white-space: nowrap; }
 .hb-tabs a:hover { color: var(--text); }
 .hb-tabs a[aria-current] { color: var(--text); border-bottom-color: var(--accent); font-weight: 500; }
-.hb-tabs em { margin-inline-start: 6px; font-style: normal; color: var(--wait); }
+.hb-tabs em { margin-inline-start: 6px; font-style: normal; color: var(--accent-text); }
 
 /* One of two or three: the lit one is on. Buttons, or links when it changes the address. */
 .hb-seg { display: flex; padding: 3px; border-radius: var(--r-b); background: var(--surface-2); }

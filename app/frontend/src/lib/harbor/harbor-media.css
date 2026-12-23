@@ -51,7 +51,7 @@ textarea.hm-input { height: auto; min-height: 112px; padding: 12px 14px; line-he
 .hm-sw b { font-weight: 500; }
 .hm-sw input { width: 20px; height: 20px; accent-color: var(--accent); flex: none; }
 .hm-pbar { display: block; height: 4px; margin-top: 5px; border-radius: var(--r-s); background: var(--surface-3); overflow: hidden; }
-.hm-pbar i { display: block; height: 100%; background: var(--accent); border-radius: var(--r-s); }
+.hm-pbar i { display: block; height: 100%; background: var(--ok); border-radius: var(--r-s); }
 .hm-foot { display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap; }
 
 .hm-two { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 18px; align-items: start; }

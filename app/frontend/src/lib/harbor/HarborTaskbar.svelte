@@ -1,21 +1,21 @@
 <!-- The bottom start bar for Harbor's retro themes (Harbor 95 and Harbor Glass,
      Ben 2026-12-01). Only drawn while one of those themes is on, and only on
      tablets and computers (phones keep their tab bar). The Harbor button opens
-     a menu of every place in the side menu; the middle shows the page you are
+     a menu of every place; the middle shows the page you are
      on; the right shows Tower's light and the time. Design: the "Harbor 95"
      and "Harbor Glass" look pages. -->
 <script lang="ts">
 	import Icon, { type IconName } from '#lib/ui/Icon.svelte';
-	import type { RowId, SideMenu, SideRow } from './sidemenu.ts';
+	import { pagesOf, type Place, type PlaceId } from './places.ts';
 
 	let {
-		menu,
+		places,
 		here,
 		link,
 		title
 	}: {
-		menu: SideMenu;
-		here: RowId | null;
+		places: Place[];
+		here: PlaceId | null;
 		link: (href: string) => string;
 		/** The page you are on, for the middle button. */
 		title: string;
@@ -25,8 +25,7 @@
 	let now = $state(new Date());
 	let bar = $state<HTMLElement>();
 
-	const rows = $derived<SideRow[]>([...menu.groups.flatMap((g) => g.rows), ...menu.bottom]);
-	const tower = $derived(menu.bottom.find((r) => r.id === 'tower'));
+	const tower = $derived(places.find((p) => p.id === 'tower'));
 	const time = $derived(now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }));
 
 	$effect(() => {
@@ -54,20 +53,20 @@
 <div class="harbor-taskbar" bind:this={bar} data-testid="harbor-taskbar">
 	{#if open}
 		<nav class="start-menu" aria-label="All places">
-			<div class="side" aria-hidden="true"><b>Harbor</b></div>
+			<div class="side" aria-hidden="true"><b>Angler</b></div>
 			<ul>
-				{#each rows as r (r.id)}
-					<li><a href={link(r.href)} class:on={here === r.id} onclick={() => (open = false)}><Icon name={r.icon as IconName} size={16} /><span>{r.label}</span>{#if r.badge}<em>{r.badge > 99 ? '99+' : r.badge}</em>{/if}</a></li>
+				{#each places as r (r.id)}
+					<li><a href={link(pagesOf([r])[0].href)} class:on={here === r.id} onclick={() => (open = false)}><Icon name={r.icon as IconName} size={16} /><span>{r.name}</span>{#if r.asks}<em>{r.asks > 99 ? '99+' : r.asks}</em>{/if}</a></li>
 				{/each}
 			</ul>
 		</nav>
 	{/if}
 	<button type="button" class="start" class:on={open} aria-expanded={open} aria-haspopup="true" onclick={() => (open = !open)}>
-		<span class="mk" aria-hidden="true"></span><span class="t">Harbor</span>
+		<span class="mk" aria-hidden="true"></span><span class="t">Angler</span>
 	</button>
-	<span class="task" title={title}><span class="mk" aria-hidden="true"></span><span class="t">Harbor - {title}</span></span>
+	<span class="task" title={title}><span class="mk" aria-hidden="true"></span><span class="t">Angler - {title}</span></span>
 	<span class="tray">
-		{#if tower?.dot}<i class="dot {tower.dot}" role="img" aria-label="Tower: {tower.dot === 'green' ? 'all fine' : tower.dot === 'red' ? 'something is wrong' : 'needs a look'}"></i>{/if}
+		{#if tower}<i class="dot {tower.bad ? 'red' : 'green'}" role="img" aria-label="Tower: {tower.bad ? 'needs a look' : 'all fine'}"></i>{/if}
 		<time>{time}</time>
 	</span>
 </div>
@@ -85,7 +84,7 @@
 	.task .t { overflow: hidden; text-overflow: ellipsis; }
 	.tray { margin-inline-start: auto; display: inline-flex; align-items: center; gap: 10px; padding: 0 10px; height: 100%; font-variant-numeric: tabular-nums; }
 	.dot { width: 9px; height: 9px; display: inline-block; }
-	.dot.red { background: var(--fail); } .dot.amber { background: var(--wait); } .dot.green { background: var(--ok); }
+	.dot.red { background: var(--fail); } .dot.green { background: var(--ok); }
 	.start-menu { position: absolute; bottom: calc(100% + 2px); inset-inline-start: 4px; width: 260px; max-height: min(560px, calc(100dvh - 60px)); display: flex; }
 	.start-menu ul { flex: 1; list-style: none; margin: 0; padding: 3px; overflow-y: auto; }
 	.start-menu a { display: flex; align-items: center; gap: 10px; padding: 6px 10px; color: inherit; text-decoration: none; }

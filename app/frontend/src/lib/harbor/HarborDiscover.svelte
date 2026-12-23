@@ -354,7 +354,7 @@
 	const shared = $derived({ phone, now, stateOf, getting, onanswer: answer });
 </script>
 
-<svelte:head><title>Discover · Harbor</title></svelte:head>
+<svelte:head><title>Discover · Angler</title></svelte:head>
 
 <section class="hd" data-testid="harbor-discover">
 	<header class="hb-head"><h1>Discover</h1></header>
@@ -383,14 +383,14 @@
 	{#if words.length > 1}
 		<div aria-live="polite">
 			{#if chips.length}
-				<p class="read" data-testid="discover-read">Harbor read that as {#each chips as c, i (c.label)}{#if c.fixed}<span class="word">{c.label}</span>{:else}<button type="button" class="word" onclick={() => { term = c.without; type(); }} aria-label="Take off {c.label}">{c.label}<Icon name="x" size={13} /></button>{/if}{i < chips.length - 1 ? ' ' : ''}{/each}</p>
+				<p class="read" data-testid="discover-read">Angler read that as {#each chips as c, i (c.label)}{#if c.fixed}<span class="word">{c.label}</span>{:else}<button type="button" class="word" onclick={() => { term = c.without; type(); }} aria-label="Take off {c.label}">{c.label}<Icon name="x" size={13} /></button>{/if}{i < chips.length - 1 ? ' ' : ''}{/each}</p>
 			{:else if fixed}
 				<p class="read">Showing <b>{fixed}</b>. Nothing is called “{words}”.</p>
 			{/if}
 			<h2 class="hb-sect">{results == null || ((looking || asking) && !results.length) ? 'Looking…' : results.length ? `${results.length} found` : 'Nothing found'}</h2>
 		</div>
 		{#if results?.length}
-			<HarborCovers id="found" wrap kinds={kind === 'all'} covers={results} bind:open label="What Harbor found" {...shared} />
+			<HarborCovers id="found" wrap kinds={kind === 'all'} covers={results} bind:open label="What Angler found" {...shared} />
 		{:else if results && !looking && !asking}
 			<p class="none">{note || (hide ? 'You may have it already: turn off “Hide what I have” to see it.' : chips.length ? 'Take off one of the words above.' : 'Try fewer letters, or say what you are in the mood for, like “funny movies from the 90s”.')}</p>
 		{/if}
@@ -423,8 +423,8 @@
 				</section>
 			{/if}
 		{/each}
-		{#if kind === 'manga'}<p class="none">Type the name of a series above. Harbor asks every manga site at once, then gets every chapter it can find.</p>{/if}
-		{#if kind === 'book'}<p class="none">Type a book or an author above. Harbor gets the ebook, the audiobook, or both.</p>{/if}
+		{#if kind === 'manga'}<p class="none">Type the name of a series above. Angler asks every manga site at once, then gets every chapter it can find.</p>{/if}
+		{#if kind === 'book'}<p class="none">Type a book or an author above. Angler gets the ebook, the audiobook, or both.</p>{/if}
 		{#if kind === 'music'}<p class="none">Looking for something else? Type an artist above.</p>{/if}
 	{/if}
 </section>

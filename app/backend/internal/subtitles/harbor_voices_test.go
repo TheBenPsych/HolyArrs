@@ -79,10 +79,10 @@ func TestMatchVoicesUnsureOnNoise(t *testing.T) {
 }
 
 func TestFixWords(t *testing.T) {
-	if w := fixWords(subtext.Fix{OffsetMS: -1800}); w != "Harbor matched it to the voices: 1.8 seconds late." {
+	if w := fixWords(subtext.Fix{OffsetMS: -1800}); w != "Angler matched it to the voices: 1.8 seconds late." {
 		t.Fatal(w)
 	}
-	if w := fixWords(subtext.Fix{OffsetMS: 500, FromFPS: 25, ToFPS: 23.976}); w != "Harbor matched it to the voices: 0.5 seconds early, and made for a 25 fps copy (this one is 23.976 fps)." {
+	if w := fixWords(subtext.Fix{OffsetMS: 500, FromFPS: 25, ToFPS: 23.976}); w != "Angler matched it to the voices: 0.5 seconds early, and made for a 25 fps copy (this one is 23.976 fps)." {
 		t.Fatal(w)
 	}
 }

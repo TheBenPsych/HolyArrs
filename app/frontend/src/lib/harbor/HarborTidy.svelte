@@ -37,7 +37,7 @@
 			looking[t.id] = true;
 			await api.post(`/titles/${t.id}/search`, {}).catch(() => failedN++);
 		}
-		toasts.push(failedN ? `Asked Harbor to look for ${list.length - failedN} of ${list.length}. ${failedN} could not start.` : list.length === 1 ? `Harbor is looking for a better copy of ${list[0].name}.` : `Harbor is looking for better copies of all ${list.length}. They show up on the Board as they come in.`, failedN ? 'fail' : 'info');
+		toasts.push(failedN ? `Asked Angler to look for ${list.length - failedN} of ${list.length}. ${failedN} could not start.` : list.length === 1 ? `Angler is looking for a better copy of ${list[0].name}.` : `Angler is looking for better copies of all ${list.length}. They show up on the Board as they come in.`, failedN ? 'fail' : 'info');
 	}
 
 	onMount(() => {
@@ -59,7 +59,7 @@
 	{:else if !loaded}
 		<p class="hb-empty" aria-busy="true">Looking over the library…</p>
 	{:else if failed}
-		<div class="hb-empty"><b>Harbor could not read the library just now</b>Try again in a minute.</div>
+		<div class="hb-empty"><b>Angler could not read the library just now</b>Try again in a minute.</div>
 	{:else if !items.length}
 		<p class="hb-note"><Icon name="check" size={18} /><span>Nothing to suggest right now.</span></p>
 	{:else}
@@ -78,7 +78,7 @@
 					<h2 class="hb-sect">Low-quality movies<small>{lowq.length}</small></h2>
 					<button class="hb-btn y" type="button" onclick={() => findBetter(lowq)}>Find better copies of all</button>
 				</div>
-				<p class="why">Movies you only have in DVD quality or worse, best-loved first by score and number of votes. Harbor looks for a 1080p copy at most, like your quality rule says.</p>
+				<p class="why">Movies you only have in DVD quality or worse, best-loved first by score and number of votes. Angler looks for a 1080p copy at most, like your quality rule says.</p>
 				<div class="hb-deck">
 					{#each showAllLow ? lowq : lowq.slice(0, 12) as t (t.id)}
 						<div class="hb-row">

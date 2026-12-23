@@ -110,7 +110,7 @@ export function askLane(a: Ask, live: TitleLive | undefined): { lane: Lane; line
 	if (d?.phase === 'downloading') return { lane: 'coming', line: pct(d.progress), progress: d.progress };
 	if (d?.phase === 'importing') return { lane: 'inspection', line: 'Checking and filing it' };
 	if (d?.phase === 'stuck') return { lane: 'inspection', line: 'Downloaded, waiting on a choice', trouble: 'Downloaded, but it needs your choice before it can land' };
-	if (d?.phase === 'failed') return { lane: 'looking', line: 'That copy failed', trouble: d.reason || 'The download failed. Harbor will look for another copy' };
+	if (d?.phase === 'failed') return { lane: 'looking', line: 'That copy failed', trouble: d.reason || 'The download failed. Angler will look for another copy' };
 	const step = a.step?.kind;
 	if (step === 'downloading') return { lane: 'coming', line: a.step?.text || 'Downloading' };
 	if (step === 'importing') return { lane: 'inspection', line: a.step?.text || 'Checking and filing it' };

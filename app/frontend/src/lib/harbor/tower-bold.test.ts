@@ -58,9 +58,9 @@ describe('dayLine', () => {
 
 describe('settingsGroups', () => {
 	const s = (href: string) => ({ href });
-	it('puts pages into their groups, and unknown pages into Harbor itself', () => {
+	it('puts pages into their groups, and unknown pages into Angler itself', () => {
 		const g = settingsGroups([s('/settings/sources'), s('/settings/downloaders'), s('/settings/new-thing'), s('/settings/account'), s('/settings/backups'), s('/settings/appearance')]);
-		expect(g.map((x) => x.group.label)).toEqual(['Finding and downloading', 'Harbor itself', 'Just you']);
+		expect(g.map((x) => x.group.label)).toEqual(['Finding and downloading', 'Angler itself', 'Just you']);
 		expect(g[1].items.map((i) => i.href)).toEqual(['/settings/backups', '/settings/new-thing']);
 	});
 });
@@ -77,7 +77,7 @@ describe('What changed lately', () => {
 		expect(changeLine({ Kind: 'settings_changed', Summary: '', actor_name: 'Ben', Data: { area: 'sources', action: 'changed', name: '1337x' } })).toBe('Ben changed search site “1337x”');
 		expect(changeLine({ Kind: 'settings_changed', Summary: '', actor_name: 'Ben', Data: { area: 'downloaders', action: 'deleted', name: 'qBit' } })).toBe('Ben removed downloader “qBit”');
 		expect(changeLine({ Kind: 'settings_changed', Summary: '', actor_name: 'Ben', Data: { area: 'release-gate', action: 'changed' } })).toBe('Ben changed the release gate settings');
-		expect(changeLine({ Kind: 'secrets_imported', Summary: '', actor_name: '' })).toBe('Harbor brought in keys from the old apps');
+		expect(changeLine({ Kind: 'secrets_imported', Summary: '', actor_name: '' })).toBe('Angler brought in keys from the old apps');
 		expect(changeLine({ Kind: 'setting_changed', Summary: 'Theme set to dark', actor_name: 'Ben' })).toBe('Theme set to dark');
 	});
 	it('says when', () => {

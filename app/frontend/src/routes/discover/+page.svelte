@@ -3,6 +3,6 @@
 	import { HarborDiscover } from '#lib/harbor/index.ts';
 </script>
 
-<svelte:head><title>Discover · Harbor</title></svelte:head>
+<svelte:head><title>Discover · Angler</title></svelte:head>
 
 <HarborDiscover />

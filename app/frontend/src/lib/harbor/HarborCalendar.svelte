@@ -195,7 +195,7 @@
 	</a>
 {/snippet}
 
-<svelte:head><title>Calendar · Harbor</title></svelte:head>
+<svelte:head><title>Calendar · Angler</title></svelte:head>
 
 <section class="hc" data-testid="harbor-calendar">
 	<header class="hb-head">
@@ -212,7 +212,7 @@
 
 	{#if view === 'days'}
 		{#if near.failed && !near.loaded}
-			<div class="hb-empty"><b>Harbor could not read the calendar</b>{near.failed} <button type="button" class="hb-btn" onclick={() => void readNear()}>Try again</button></div>
+			<div class="hb-empty"><b>Angler could not read the calendar</b>{near.failed} <button type="button" class="hb-btn" onclick={() => void readNear()}>Try again</button></div>
 		{:else if !near.loaded}
 			<div class="hb-empty">Reading…</div>
 		{:else}
@@ -262,7 +262,7 @@
 			<button type="button" class="hb-ib" aria-label="The month before" onclick={() => go(shift - 1)}><Icon name="chevronLeft" size={20} /></button>
 			<button type="button" class="hb-ib" aria-label="The next month" onclick={() => go(shift + 1)}><Icon name="chevronRight" size={20} /></button>
 		</div>
-		{#if far.failed}<div class="hb-empty"><b>Harbor could not read this month</b>{far.failed} <button type="button" class="hb-btn" onclick={() => void readFar()}>Try again</button></div>{/if}
+		{#if far.failed}<div class="hb-empty"><b>Angler could not read this month</b>{far.failed} <button type="button" class="hb-btn" onclick={() => void readFar()}>Try again</button></div>{/if}
 		<div class="month" aria-busy={far.busy}>
 			<div class="week names" aria-hidden="true">{#each WEEKDAYS as w (w)}<span>{w}</span>{/each}</div>
 			{#each weeks as w (ymd(w[0]))}

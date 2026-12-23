@@ -28,8 +28,8 @@ describe('Alerts panel height and scrolling', () => {
 	// what makes the rows scroll instead of being cut off at the bottom, so it
 	// is written twice: a browser that drops dvh drops only the second line.
 	it('caps its height, with a vh line a browser without dvh keeps', () => {
-		expect(panel).toMatch(/max-height:\s*min\(560px,\s*calc\(100vh - 32px\)\)/);
-		expect(panel).toMatch(/max-height:\s*min\(560px,\s*calc\(100dvh - 32px\)\)/);
+		expect(panel).toMatch(/max-height:\s*min\(560px,\s*calc\(100vh - 84px\)\)/);
+		expect(panel).toMatch(/max-height:\s*min\(560px,\s*calc\(100dvh - 84px\)\)/);
 	});
 
 	it('is a column, so one child can take the height the head leaves', () => {

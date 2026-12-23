@@ -9,13 +9,13 @@
 	import glass from './looks/glass.webp';
 
 	const LOOKS = [
-		{ id: 'sea', name: 'Calm', line: 'Night or day, few lines', src: calm },
+		{ id: 'sea', name: 'Angler', line: 'Soft grays, night or day', src: calm },
 		{ id: 'retro', name: 'Harbor 95', line: 'Grey windows, like a PC from the nineties', src: retro },
 		{ id: 'glass', name: 'Harbor Glass', line: 'Shiny frames, like a PC from the two-thousands', src: glass }
 	] as const;
 </script>
 
-<div class="looks" role="radiogroup" aria-label="Harbor's look" data-testid="harbor-looks">
+<div class="looks" role="radiogroup" aria-label="Angler's look" data-testid="harbor-looks">
 	{#each LOOKS as l (l.id)}
 		<button type="button" role="radio" aria-checked={skin.value === l.id} onclick={() => setSkin(l.id)}>
 			<img src={l.src} alt="" width="720" height="450" loading="lazy" />

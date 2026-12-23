@@ -7,7 +7,7 @@
 </script>
 
 <div class="harbor-titlebar" aria-hidden="true">
-	<span class="mk"></span><span class="t">Harbor - {title}</span>
+	<span class="mk"></span><span class="t">Angler - {title}</span>
 	<span class="wb min"></span><span class="wb max"></span><span class="wb close"></span>
 </div>
 

@@ -67,7 +67,7 @@ func (s *Service) askApp(w http.ResponseWriter, r *http.Request) {
 	}
 	tf, ok := readTowerFile(s.HealthDir)
 	if !ok {
-		webserver.Fail(w, http.StatusServiceUnavailable, "Harbor can't see Tower's apps yet. Run Glowfin's setup command on Tower once, then try again.")
+		webserver.Fail(w, http.StatusServiceUnavailable, "Angler can't see Tower's apps yet. Run Glowfin's setup command on Tower once, then try again.")
 		return
 	}
 	var app *appRow
@@ -81,12 +81,12 @@ func (s *Service) askApp(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if strings.EqualFold(name, "harbor") && action != "restart" {
-		webserver.Fail(w, http.StatusBadRequest, "Harbor can only restart itself here. Stop it in Unraid's Docker tab.")
+		webserver.Fail(w, http.StatusBadRequest, "Angler can only restart itself here. Stop it in Unraid's Docker tab.")
 		return
 	}
 	dir := s.askFolder()
 	if dir == "" || os.MkdirAll(dir, 0o755) != nil {
-		webserver.Fail(w, http.StatusInternalServerError, "Harbor could not write the ask for Tower.")
+		webserver.Fail(w, http.StatusInternalServerError, "Angler could not write the ask for Tower.")
 		return
 	}
 	who, _ := webserver.From(r.Context())

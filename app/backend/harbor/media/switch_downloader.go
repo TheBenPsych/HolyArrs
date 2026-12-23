@@ -16,12 +16,12 @@ import (
 
 // downloaderCheck is the "qBittorrent connected to Harbor" check.
 func (s *Service) downloaderCheck(ctx context.Context) SwitchCheck {
-	c := SwitchCheck{Name: "qBittorrent connected to Harbor", Must: true, Link: "/settings/downloaders"}
+	c := SwitchCheck{Name: "qBittorrent connected to Angler", Must: true, Link: "/settings/downloaders"}
 	switch {
 	case s.count(ctx, "SELECT count(*) FROM downloaders WHERE state = 'ok'") > 0:
-		c.OK, c.Line = true, "Harbor can hand downloads to qBittorrent."
+		c.OK, c.Line = true, "Angler can hand downloads to qBittorrent."
 	case s.count(ctx, "SELECT count(*) FROM downloaders WHERE state = 'paused'") > 0:
-		c.OK, c.Line = true, "qBittorrent is linked and paused, so Harbor sends nothing while it only watches. Move turns it back on."
+		c.OK, c.Line = true, "qBittorrent is linked and paused, so Angler sends nothing while it only watches. Move turns it back on."
 	default:
 		c.Line = "Type qBittorrent's password once in Settings › Downloading › Downloaders, then switch it on."
 	}
