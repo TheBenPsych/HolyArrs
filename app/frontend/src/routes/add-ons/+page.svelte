@@ -537,13 +537,13 @@
 </Sheet>
 
 {#snippet addBtn()}
-	<span class="cap" data-testid="plugins-add"><IconButton icon="plus" label={t('plugins.addAria')} onclick={() => (addOpen = true)} /></span>
+	<span class="cap add" data-testid="plugins-add">{#if vw < 768}<IconButton icon="plus" label={t('plugins.addAria')} onclick={() => (addOpen = true)} />{:else}<Button variant="primary" icon="plus" aria-label={t('plugins.addAria')} onclick={() => (addOpen = true)}>{t('plugins.add')}</Button>{/if}</span>
 {/snippet}
 
 {#snippet pageTools()}
 	<span class="cap" data-testid="plugins-refresh"><RefreshButton offline={!!ov?.offline} onlist={(x) => (ov = x)} /></span>
-	<span class="cap" data-testid="plugins-filter"><Menu label={t('plugins.filter')} variant="icon" icon="sliders" items={filterItems} width={220} align="end" /></span>
-	<span class="cap" data-testid="plugins-mode"><IconButton icon={modeNow.icon} label={t(modeNow.label)} onclick={nextMode} /></span>
+	<span class="cap" data-testid="plugins-filter"><Menu label={t('plugins.filter')} variant={vw < 768 ? 'icon' : 'button'} text={vw < 768 ? undefined : t('plugins.filter')} icon="sliders" items={filterItems} width={220} align="end" /></span>
+	<!-- Harbor: light and dark has its own button in the top bar on wide screens -->{#if vw < 768}<span class="cap" data-testid="plugins-mode"><IconButton icon={modeNow.icon} label={t(modeNow.label)} onclick={nextMode} /></span>{/if}
 	{#if updates.length}<span class="cap bextra" data-testid="plugins-update-all">{#if phone}<IconButton icon="download" label={t('plugins.updateN', { n: updates.length })} disabled={!canInstall || !!busy} onclick={updateAll} />{:else}<Button icon="download" disabled={!canInstall || !!busy} onclick={updateAll}>{t('plugins.updateN', { n: updates.length })}</Button>{/if}</span>{/if}
 {/snippet}
 

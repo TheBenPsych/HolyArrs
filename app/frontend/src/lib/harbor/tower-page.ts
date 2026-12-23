@@ -270,3 +270,26 @@ export function appsInOrder(apps: AppView[]): AppView[] {
 	const rank = (a: AppView) => (a.tone === 'red' ? 0 : a.tone === 'amber' ? 1 : a.running ? 2 : 3);
 	return [...apps].sort((a, b) => rank(a) - rank(b));
 }
+
+/** One person playing something this minute (GET /media-servers/watching). */
+export type NowPlaying = { who: string; device: string; name: string; episode?: string; kind: string; percent: number; paused: boolean; title_id?: number; poster?: string };
+
+export function watchTitle(n: number): string {
+	return n ? `${n === 1 ? 'One person is' : `${n} people are`} watching` : 'Nobody is watching right now';
+}
+
+/** "S1 E7, Living room TV" and "paused". */
+export function watchLine(w: NowPlaying): string {
+	return [(w.episode ?? '').replace(' · ', ', '), w.device, w.paused ? 'paused' : ''].filter(Boolean).join(', ');
+}
+
+type Person = { key: string; name: string; user_name?: string; linked: boolean; movies: number; episodes: number; plays: number; last_watched_at?: string };
+
+/** Everyone who watched something, the most first. */
+export function mostWatched(people: Person[]): { key: string; name: string; line: string; plays: number; last?: string }[] {
+	const n = (x: number, one: string) => (x ? `${x.toLocaleString('en-US')} ${one}${x === 1 ? '' : 's'}` : '');
+	return people
+		.filter((p) => p.plays > 0)
+		.sort((a, b) => b.plays - a.plays)
+		.map((p) => ({ key: p.key, name: (p.linked && p.user_name) || p.name, line: [n(p.movies, 'movie'), n(p.episodes, 'episode')].filter(Boolean).join(', '), plays: p.plays, last: p.last_watched_at }));
+}

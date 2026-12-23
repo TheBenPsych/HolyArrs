@@ -193,7 +193,7 @@ const PLACES: { id: Exclude<PlaceId, 'settings'>; name: string; icon: string; li
 		groups: [
 			['Right now', [
 				['tower/now', 'Overview', '/tower', 'What needs you, readings, drives, apps, game servers and the black box', system],
-				['tower/watching', 'Who is watching', '/activity/playback', 'Who, what and on which TV', on('/activity/playback'), 'Tautulli'],
+				['tower/watching', 'Who is watching', '/tower?tab=watching', 'Who, what and on which TV, and who watched the most', both(system, manager), 'Tautulli'],
 				['tower/issues', 'Issues', '/tower?tab=issues', 'What keeps going wrong, with a fix list to copy', both(system, manager)],
 				['tower/stats', 'Numbers', '/tower?tab=stats', 'Sites, downloads, pages and jobs by day, week or month', both(system, manager)],
 				['tower/health', 'Health checks', '/health', 'Every app and site it is linked to, green or not', on('/health'), 'System, Status']
@@ -296,6 +296,7 @@ function parentOf(path: string, search: Pick<URLSearchParams, 'get'>): string | 
 	if (under('/library/import') || under('/library/import-files')) return 'library/bring';
 	if (under('/library')) return 'library/movies';
 	if (under('/plugins')) return 'tower/addons';
+	if (under('/activity/playback')) return 'tower/watching';
 	if (under('/account')) return 'settings/account';
 	return null;
 }

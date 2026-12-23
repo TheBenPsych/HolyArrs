@@ -1,13 +1,12 @@
 <!-- One Tower reading over a day, a week or a month: the line, the level it
-     should stay under, and "What was going on" in plain sentences. It opens
-     in place under the readings (redesign 4, batch 6; it was a drawer).
+     should stay under, and "What was going on" in plain sentences. It stands
+     under the readings, for the one that is pressed.
      Reads GET /harbor/tower/day. -->
 <script lang="ts">
-	import Icon from '#lib/ui/Icon.svelte';
 	import { api, message } from '#lib/core/api.ts';
 	import { axisLabels, limitY, sparkPath, tileScale, type DayAnswer, type DayTile } from './tower-page.ts';
 
-	let { tile, name, onclose }: { tile: DayTile; name: string; onclose: () => void } = $props();
+	let { tile, name }: { tile: DayTile; name: string } = $props();
 
 	let span = $state<DayAnswer['span']>('day');
 	let answer = $state<DayAnswer | null>(null);
@@ -45,7 +44,6 @@
 				<button type="button" aria-pressed={span === v} onclick={() => (span = v as typeof span)}>{l}</button>
 			{/each}
 		</div>
-		<button type="button" class="hb-ib" aria-label="Close" onclick={onclose}><Icon name="x" size={18} /></button>
 	</div>
 	{#if failed}
 		<p class="hb-empty">Angler could not read {spanWord}: {failed}</p>

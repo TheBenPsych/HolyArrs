@@ -320,7 +320,7 @@
 		e.preventDefault();
 		error = '';
 		if (mode === 'setup' && Date.now() - acctShownAt < 400) return;
-		if (mode === 'setup' && !name.trim()) return void (error = t('accounts.login.enterName', { way: 'HolyArrs' }));
+		if (mode === 'setup' && !name.trim()) return void (error = t('accounts.login.enterName', { way: 'Angler' }));
 		if (editAcct) {
 			const bad = pw ? passwordProblem(pw, pwAgain, MIN_LENGTH) : pwAgain ? t('accounts.login.noMatch') : '';
 			if (bad) return void (error = bad);

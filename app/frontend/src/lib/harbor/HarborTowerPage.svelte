@@ -1,14 +1,12 @@
-<!-- Harbor's Tower page (redesign 3, part 5; redrawn in redesign 4, batch 6):
-     how Tower is in one sentence, what needs you, six readings (press one and
-     its day opens in place), the drives as tanks, the apps with a Restart
-     button, Tower's jobs (app updates only when Ben presses Update in
-     Unraid), the black box, game servers from AMP and the nightly internet
-     check. -->
+<!-- Tower, Overview: how Tower is in one sentence, what needs you, six
+     readings with the day of the one you pressed under them, the apps with
+     Restart, Start and Stop, the drives, what keeps it safe (backup, black
+     box, internet check), its own jobs (app updates only come from the Update
+     button in Unraid) and the game servers from AMP. -->
 <script lang="ts">
 	import './harbor-tower.css';
 	import HarborTitle from './HarborTitle.svelte';
-	import HarborTanks from './HarborTanks.svelte';
-	import Menu, { type MenuItem } from '#lib/ui/Menu.svelte';
+	import HarborDrives from './HarborDrives.svelte';
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
 	import Icon, { type IconName } from '#lib/ui/Icon.svelte';
@@ -19,11 +17,11 @@
 	import type { ScheduleRow } from '#lib/health/index.ts';
 	import type { LibraryFolder } from '#lib/core/types.ts';
 	import { refreshTowerNow, towerNow } from './tower-now.svelte.ts';
-	import { TILE_DEFAULT, tileOf, type TileId } from './home.ts';
+	import { TILE_DEFAULT, tileOf } from './home.ts';
 	import { jobLines } from './tower.ts';
 	import HarborTowerChart from './HarborTowerChart.svelte';
 	import HarborFailingDrive from './HarborFailingDrive.svelte';
-	import { appButton, appLine, appsInOrder, dayTile, drivesLine, playersLine, sparkPath, tileScale, towerSay, towerSubtitle, type DayTile, type GamesAnswer, type SpeedView, type TowerPage } from './tower-page.ts';
+	import { appButton, appLine, appsInOrder, dayTile, drivesLine, playersLine, towerSay, towerSubtitle, type DayTile, type GamesAnswer, type SpeedView, type TowerPage } from './tower-page.ts';
 
 	const canAct = $derived(session.can('settings') && !session.kid);
 
@@ -36,7 +34,7 @@
 	let now = $state(Date.now());
 
 	// Home's tiles link to /tower?tile=cpu and so on: that tile opens first.
-	let open = $state<DayTile | null>(dayTile(page.url.searchParams.get('tile')));
+	let open = $state<DayTile>(dayTile(page.url.searchParams.get('tile')) ?? 'cpu');
 
 	async function load() {
 		const [p, w, f, s] = await Promise.allSettled([
@@ -83,11 +81,7 @@
 	const running = $derived(apps.filter((a) => a.running).length);
 	const backup = $derived(jobLines(schedules, now).find((j) => j.kind.includes('backup')));
 
-	function spark(id: TileId) {
-		return sparkPath(data?.spark?.[id] ?? [], 200, 36, tileScale(id));
-	}
-
-	// Restart asks twice when people are watching (only Jellyfin can tell).
+	// Stop always asks twice; Restart does when people are watching (only Jellyfin can tell).
 	let sure = $state('');
 	let sureTimer: ReturnType<typeof setTimeout> | undefined;
 	let busy = $state('');
@@ -146,23 +140,12 @@
 
 	const ALERT_ICON: Record<string, IconName> = { power: 'plug', vpn: 'shield', heat: 'alert', memory: 'grid', drive: 'archive', crash: 'refresh', space: 'folder', app: 'tools', backup: 'archive', update: 'download', link: 'globe', outside: 'globe' };
 	const unraid = $derived(`http://${page.url.hostname}:8080/Main`);
-
-	const menu = $derived<MenuItem[]>([
-		{ label: 'Drop folders', icon: 'inbox', href: to('/tower?tab=drops') },
-		{ label: 'Copies turned down', icon: 'shield', href: to('/library/turned-down') },
-		{ label: 'Switch-over check', icon: 'refresh', href: to('/tower?tab=switchover') },
-		{ label: 'Health checks', icon: 'gauge', href: to('/settings/health') }
-	]);
-	/** The chart opens right under the row of readings its reading is in: six, three or two to a row. */
-	const at = $derived(tiles.findIndex((t) => t.id === open));
-	const under = (cols: number) => (Math.floor(at / cols) + 1) * cols * 2 - 1;
 </script>
 
 <section class="tw" aria-label="Tower" data-testid="harbor-tower-page">
 	<HarborTitle title={towerNow.answer || data ? towerSay(alerts, !!(towerNow.answer?.linked ?? data?.linked)) : 'Tower'} {sub}>
 		{#snippet actions()}
 			<a class="hb-btn" href={to('/settings/alerts')}><Icon name="bell" size={17} />Alerts</a>
-			<div class="hb-menu dots"><Menu label="More about Tower" items={menu} width={240} /></div>
 		{/snippet}
 	</HarborTitle>
 
@@ -181,83 +164,82 @@
 		<p class="hb-note"><Icon name="info" size={18} /><span><b>Drives and apps show up within the hour.</b> Tower picks up the newest Glowfin helper by itself, and then hands Angler its drives, apps and jobs.</span></p>
 	{/if}
 
-	<div class="hb-deck tw-read reads" style:--n="6" style:--o6={under(6)} style:--o3={under(3)} style:--o2={under(2)} data-testid="tower-tiles">
-		{#each tiles as tl, i (tl.id)}
-			{@const sp = spark(tl.id)}
-			<button type="button" class="r {tl.tone}" class:on={open === tl.id} style:order={i * 2} aria-expanded={open === tl.id} onclick={() => (open = open === tl.id ? null : (tl.id as DayTile))}>
-				<span>{tl.label}</span>
-				<b>{tl.value}</b>
-				<svg viewBox="0 0 200 36" preserveAspectRatio="none" aria-hidden="true">
-					{#if sp.line}<path d={sp.area} class="ar" /><path d={sp.line} class="ln" vector-effect="non-scaling-stroke" />{/if}
-				</svg>
-			</button>
+	<div class="tw-tiles" data-testid="tower-tiles">
+		{#each tiles as tl (tl.id)}
+			<button type="button" class={tl.tone} aria-pressed={open === tl.id} onclick={() => (open = tl.id as DayTile)}><span>{tl.label}</span><b>{tl.value}</b></button>
 		{/each}
-		{#if open}<div class="chart">{#key open}<HarborTowerChart tile={open} name={tiles[at]?.label ?? ''} onclose={() => (open = null)} />{/key}</div>{/if}
 	</div>
+	<section class="hb-deck day">{#key open}<HarborTowerChart tile={open} name={tiles.find((t) => t.id === open)?.label ?? ''} />{/key}</section>
 
 	<HarborFailingDrive />
 
-	<section class="hb-deck" id="drives" data-testid="tower-drives">
-		<div class="hb-dh">
-			<h2>Drives</h2>
-			{#if data?.drives.length}<p>{drivesLine(data.drives)}</p>{/if}
-			<span class="sp"></span>
-			<a class="hb-btn q" href={unraid} target="_blank" rel="noopener">Open Unraid</a>
-		</div>
-		{#if data?.drives.length}<HarborTanks drives={data.drives} />{:else}<p class="hb-empty">{data ? 'Tower has not shared its drives yet.' : 'Reading the drives…'}</p>{/if}
-	</section>
-
 	<div class="tw-two">
-		<section class="hb-deck" id="apps" data-testid="tower-apps">
-			<div class="hb-dh">
-				<h2>Apps</h2>
-				{#if apps.length}<p>{running} of {apps.length} running</p>{/if}
-				<span class="sp"></span>
-				{#if apps.length > 6}<button type="button" class="hb-btn q" onclick={() => (showAllApps = !showAllApps)}>{showAllApps ? 'Show fewer' : `Show all ${apps.length}`}</button>{/if}
-			</div>
-			{#each shownApps as a (a.name)}
-				{@const act = appButton(a)}
-				{@const careful = act === 'restart' && a.name.toLowerCase() === 'jellyfin' && !!watching}
-				<div class="hb-row">
-					<i class="tw-dot {a.tone}"></i>
-					<div class="g"><b>{a.nice}</b><small class:bad={a.tone === 'red'}>{appLine(a, watching)}</small></div>
-					{#if canAct && !a.asked}
-						<button type="button" class="hb-btn q" class:sure={sure === a.name + act} disabled={busy === a.name} aria-label="{act === 'restart' ? 'Restart' : 'Start'} {a.nice}" onclick={() => appAction(a.name, act, careful)} data-testid="app-{act}">
-							{sure === a.name + act ? `${watching} watching. Restart?` : act === 'restart' ? 'Restart' : 'Start'}
-						</button>
-					{/if}
-				</div>
-			{:else}
-				<p class="hb-empty">{data ? 'Tower has not shared its apps yet.' : 'Reading the apps…'}</p>
-			{/each}
-		</section>
-
 		<div class="tw-col">
+			<section class="hb-deck" id="apps" data-testid="tower-apps">
+				<div class="hb-dh">
+					<h2>Apps</h2>
+					{#if apps.length}<p>{running} of {apps.length} running</p>{/if}
+					<span class="sp"></span>
+					{#if apps.length > 6}<button type="button" class="hb-btn q" onclick={() => (showAllApps = !showAllApps)}>{showAllApps ? 'Show fewer' : `Show all ${apps.length}`}</button>{/if}
+				</div>
+				{#each shownApps as a (a.name)}
+					{@const act = appButton(a)}
+					{@const careful = act === 'restart' && a.name.toLowerCase() === 'jellyfin' && !!watching}
+					<div class="hb-row">
+						<i class="tw-dot {a.tone}"></i>
+						<div class="g"><b>{a.nice}</b><small class:bad={a.tone === 'red'}>{appLine(a, watching)}</small></div>
+						{#if canAct && !a.asked}
+							<button type="button" class="hb-btn" class:sure={sure === a.name + act} disabled={busy === a.name} aria-label="{act === 'restart' ? 'Restart' : 'Start'} {a.nice}" onclick={() => appAction(a.name, act, careful)} data-testid="app-{act}">
+								{sure === a.name + act ? `${watching} watching. Restart?` : act === 'restart' ? 'Restart' : 'Start'}
+							</button>
+							{#if a.running && !a.self}<button type="button" class="hb-btn q" class:sure={sure === a.name + 'stop'} disabled={busy === a.name} aria-label="Stop {a.nice}" onclick={() => appAction(a.name, 'stop', true)} data-testid="app-stop">{sure === a.name + 'stop' ? 'Stop it?' : 'Stop'}</button>{/if}
+						{/if}
+					</div>
+				{:else}
+					<p class="hb-empty">{data ? 'Tower has not shared its apps yet.' : 'Reading the apps…'}</p>
+				{/each}
+			</section>
+
 			<section class="hb-deck" data-testid="tower-jobs">
 				<div class="hb-dh"><h2>What Tower does by itself</h2></div>
-				{#if backup}
-					<div class="hb-row">
-						<i class="tw-dot {backup.tone}"></i>
-						<div class="g"><b>Angler's backup</b><small class:bad={backup.tone === 'fail'}>{backup.note || (backup.last ? `Went fine, ${backup.last.toLowerCase()}` : 'Not run yet')}</small></div>
-						<span class="nx">{backup.next}</span>
-					</div>
-				{/if}
 				{#each data?.jobs ?? [] as j (j.key)}
 					<div class="hb-row">
 						<i class="tw-dot {j.tone}"></i>
 						<div class="g"><b>{j.name}</b><small>{j.line}</small></div>
 						<span class="nx">{j.next}</span>
 					</div>
+				{:else}
+					<p class="hb-empty">{data ? 'Tower has not shared its jobs yet.' : 'Reading the jobs…'}</p>
 				{/each}
-				<div class="hb-row" data-testid="tower-speed">
-					<i class="tw-dot {data?.speed?.slow ? 'amber' : ''}"></i>
-					<div class="g"><b>Internet speed check</b><small>{data?.speed?.words ?? 'Every night at 4:30 AM. The first one runs tonight.'}</small></div>
-					{#if canAct}<button type="button" class="hb-btn q" disabled={speedBusy} onclick={checkSpeed}>{speedBusy ? 'Checking…' : 'Check now'}</button>{:else}<span class="nx">{data?.speed?.next ?? 'Tonight 4:30 AM'}</span>{/if}
+			</section>
+		</div>
+
+		<div class="tw-col">
+			<section class="hb-deck" id="drives" data-testid="tower-drives">
+				<div class="hb-dh tight">
+					<h2>Drives</h2>
+					{#if data?.drives.length}<p>{drivesLine(data.drives)}</p>{/if}
+					<span class="sp"></span>
+					<a class="hb-btn q" href={unraid} target="_blank" rel="noopener">Open Unraid</a>
 				</div>
+				{#if data?.drives.length}<HarborDrives drives={data.drives} />{:else}<p class="hb-empty">{data ? 'Tower has not shared its drives yet.' : 'Reading the drives…'}</p>{/if}
 			</section>
 
 			<section class="hb-deck" data-testid="tower-box">
-				<div class="hb-dh"><h2>Black box</h2><span class="sp"></span><a class="hb-btn q" href={to('/settings/health')}>All records</a></div>
+				<div class="hb-dh"><h2>Safety</h2><span class="sp"></span><a class="hb-btn q" href={to('/health')}>All checks</a></div>
+				{#if backup}
+					<div class="hb-row">
+						<i class="tw-dot {backup.tone}"></i>
+						<div class="g"><b>Nightly backup</b><small class:bad={backup.tone === 'fail'}>{backup.note || (backup.last ? `Went fine, ${backup.last.toLowerCase()}` : 'Not run yet')}</small></div>
+						<a class="hb-btn" href={to('/settings/backups')}>Backups</a>
+					</div>
+				{/if}
+				<div class="hb-row" data-testid="tower-speed">
+					<i class="tw-dot {data?.speed?.slow ? 'amber' : ''}"></i>
+					<div class="g"><b>Internet speed</b><small>{data?.speed?.words ?? 'Checked every night at 4:30 AM. The first one runs tonight.'}</small></div>
+					{#if canAct}<button type="button" class="hb-btn" disabled={speedBusy} onclick={checkSpeed}>{speedBusy ? 'Checking…' : 'Check now'}</button>{:else}<span class="nx">{data?.speed?.next ?? 'Tonight 4:30 AM'}</span>{/if}
+				</div>
+				<h3>Black box</h3>
 				{#each data?.box ?? [] as b, i (i)}
 					<div class="hb-row"><i class="tw-dot {b.tone}"></i><div class="g"><b>{b.title}</b><small>{b.text}</small></div></div>
 				{:else}
@@ -284,7 +266,7 @@
 						<div class="hb-row">
 							<i class="tw-dot {g.tone}"></i>
 							<div class="g"><b>{g.name}</b><small>{[playersLine(g), g.game].filter(Boolean).join(', ')}</small></div>
-							{#if canAct}<button type="button" class="hb-btn q" class:sure={sure === g.id + act} disabled={busy === g.id} aria-label="{g.running ? 'Stop' : 'Start'} {g.name}" onclick={() => gameAction(g.id, g.name, act)}>{sure === g.id + act ? (g.players ? `${g.players} playing. Stop?` : 'Stop it?') : g.running ? 'Stop' : 'Start'}</button>{/if}
+							{#if canAct}<button type="button" class="hb-btn" class:sure={sure === g.id + act} disabled={busy === g.id} aria-label="{g.running ? 'Stop' : 'Start'} {g.name}" onclick={() => gameAction(g.id, g.name, act)}>{sure === g.id + act ? (g.players ? `${g.players} playing. Stop?` : 'Stop it?') : g.running ? 'Stop' : 'Start'}</button>{/if}
 						</div>
 					{:else}
 						<p class="hb-empty">AMP has no game servers yet.</p>
@@ -296,28 +278,12 @@
 </section>
 
 <style>
-	.reads .r { cursor: pointer; }
-	.reads .r:hover, .reads .r.on { background: var(--surface-2); }
-	.reads .r:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
-	.reads svg { display: block; width: 100%; height: 30px; margin-top: 8px; }
-	.ln { fill: none; stroke: var(--ok); stroke-width: 1.75; stroke-linejoin: round; }
-	.ar { fill: var(--ok-soft); }
-	.amber .ln { stroke: var(--wait); }
-	.amber .ar { fill: var(--wait-soft); }
-	.red .ln { stroke: var(--fail); }
-	.red .ar { fill: var(--fail-soft); }
-	.chart { grid-column: 1 / -1; order: var(--o6); min-width: 0; border-top: 1px solid var(--line); }
+	.day { padding: 0; }
 	.nx { flex: none; color: var(--text-muted); font: 400 var(--fs-2)/1.4 var(--font-ui); }
 	.sure { color: var(--fail-text) !important; }
+	h3 { margin: 16px 0 0; color: var(--text-muted); font: 400 var(--fs-2)/1.4 var(--font-ui); }
 	.hb-empty a { color: var(--accent-text); }
-	@media (max-width: 1279px) and (min-width: 768px) {
-		.reads { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-		.reads .r:nth-child(n + 4) { border-top: 1px solid var(--line); }
-		.reads .r:nth-child(4)::before { display: none; }
-		.chart { order: var(--o3); }
-	}
 	@media (max-width: 767px) {
-		.chart { order: var(--o2); }
 		.hb-note { flex-wrap: wrap; }
 		.hb-note > span { flex-basis: calc(100% - 40px); }
 		.hb-note .hb-btn { flex: 1 1 100%; }

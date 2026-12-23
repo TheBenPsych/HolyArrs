@@ -1,5 +1,4 @@
-<!-- Harbor's Stats tab on the Tower page (Ben said yes 2026-12-17, piece I6;
-     redrawn in redesign 4, batch 6): numbers that show a problem before it
+<!-- Harbor's Stats tab on the Tower page : numbers that show a problem before it
      becomes one. Does each outside site work, do the background jobs and
      schedule checks finish in time, are the pages quick, and does what Harbor
      sends to download actually arrive. -->
@@ -11,9 +10,9 @@
 
 	type Range = '24h' | '7d' | '30d';
 	const RANGES: { id: Range; label: string }[] = [
-		{ id: '24h', label: 'A day' },
-		{ id: '7d', label: 'A week' },
-		{ id: '30d', label: 'A month' }
+		{ id: '24h', label: 'Day' },
+		{ id: '7d', label: 'Week' },
+		{ id: '30d', label: 'Month' }
 	];
 	let range = $state<Range>('24h');
 	let data = $state<StatsAnswer | null>(null);
@@ -65,8 +64,8 @@
 	</div>
 {/snippet}
 
-<section class="tw" aria-label="Stats">
-	<HarborTitle title={data ? statsTitle(data) : 'Stats'} sub="The numbers that show trouble before you notice it.">
+<section class="tw" aria-label="Numbers">
+	<HarborTitle title={data ? statsTitle(data) : 'Numbers'} sub="The numbers that show trouble before you notice it.">
 		{#snippet actions()}
 			<div class="hb-seg" role="group" aria-label="How far back">
 				{#each RANGES as r (r.id)}<button type="button" aria-pressed={range === r.id} onclick={() => (range = r.id)}>{r.label}</button>{/each}
@@ -78,7 +77,7 @@
 		<div class="hb-empty"><b>Angler could not load the numbers</b>{failed}</div>
 		<button type="button" class="hb-btn again" onclick={() => void load(range)}>Try again</button>
 	{:else if data}
-		<div class="hb-deck tw-read" style:--n="4">
+		<div class="tw-read apart" style:--n="4">
 			<div class="r {data.open ? 'wait' : ''}"><span>Keeps going wrong</span><b>{data.open}</b><small>{data.new_today ? `${data.new_today} new today` : 'Nothing new today'}</small></div>
 			<div class="r"><span>Warnings in Angler's log</span><b>{commas(data.log_errors)}</b><small>{data.log_top ? `${commas(data.log_top)} are the same one` : 'None repeating'}</small></div>
 			<div class="r {data.sites_all - data.sites_ok ? 'wait' : ''}"><span>Outside sites working</span><b>{data.sites_ok} of {data.sites_all}</b><small>{data.sites_all - data.sites_ok ? `${data.sites_all - data.sites_ok} not answering` : 'All of them'}</small></div>

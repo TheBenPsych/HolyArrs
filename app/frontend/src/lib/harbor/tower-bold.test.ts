@@ -92,4 +92,7 @@ describe('labelRows', () => {
 	it('puts close names above and below in turn, and drops a third', () => {
 		expect(labelRows([0.08, 0.12, 0.17, 0.2, 0.5])).toEqual(['up', 'down', 'none', 'up', 'up']);
 	});
+	it('leaves the room above the line to the word Now', () => {
+		expect(labelRows([0.1, 0.39, 0.6], 0.4)).toEqual(['up', 'down', 'up']);
+	});
 });

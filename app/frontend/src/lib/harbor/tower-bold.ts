@@ -139,13 +139,14 @@ export function dayLine(schedules: ScheduleRow[], now: number): DayLine {
 /**
  * labelRows says where each dot's name goes on the timeline: above the line,
  * below it, or nowhere (too close to both neighbours; the dot keeps its
- * tooltip). gap is the room one label needs, as a share of the line.
+ * tooltip). gap is the room one label needs, as a share of the line. now is
+ * where the word Now stands above the line; a name never covers it.
  */
-export function labelRows(xs: number[], gap = 0.11): ('up' | 'down' | 'none')[] {
+export function labelRows(xs: number[], now?: number, gap = 0.11): ('up' | 'down' | 'none')[] {
 	let up = -Infinity;
 	let down = -Infinity;
 	return xs.map((x) => {
-		if (x - up >= gap) return (up = x), 'up';
+		if (x - up >= gap && (now === undefined || Math.abs(x - now) >= gap * 0.6)) return (up = x), 'up';
 		if (x - down >= gap) return (down = x), 'down';
 		return 'none';
 	});

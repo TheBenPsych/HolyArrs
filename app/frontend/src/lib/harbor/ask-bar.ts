@@ -24,7 +24,7 @@ export const JUMPS: { words: string[]; href: string; label: string }[] = [
 	{ words: ['shelves', 'library'], href: '/library', label: 'the Library' },
 	{ words: ['tower', 'status', 'health'], href: '/tower', label: 'Tower' },
 	{ words: ['jobs', 'tasks'], href: '/tower?tab=jobs', label: 'Tower › Jobs' },
-	{ words: ['rules'], href: '/tower?tab=rules', label: 'Tower › Rules' },
+	{ words: ['rules'], href: '/tower?tab=rules', label: 'Tower › Everyday rules' },
 	{ words: ['calendar', 'coming up', 'tonight'], href: '/calendar', label: 'the Calendar' },
 	{ words: ['requests', 'board'], href: '/requests', label: 'Requests' },
 	{ words: ['downloads', 'queue'], href: '/downloads', label: 'Downloads' },

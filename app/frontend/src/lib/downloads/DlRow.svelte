@@ -121,7 +121,7 @@
 	{:else if id === 'requested'}
 		<!-- A person, HolyArrs itself (a title it grabbed on its own), or Outside (added in the client). -->
 		{@const person = !r.outside && r.requested_by ? shownPerson(r.requested_by) : ''}
-		{@const who = r.outside ? t('downloads.row.outside') : person || (session.can('manage_library') ? 'HolyArrs' : '')}
+		{@const who = r.outside ? t('downloads.row.outside') : person || (session.can('manage_library') ? 'Angler' : '')}
 		<span class="txt rq" class:ph class:soft={!person} data-col="requested" title={personText(who)}>{#if person}<i class="av" aria-hidden="true">{bareNames(person).slice(0, 1).toUpperCase()}</i>{/if}{#if who}<PersonText text={who} />{:else}{dash}{/if}</span>
 	{:else if id === 'source'}
 		<span class="txt" class:ph data-col="source" title={r.source_name ?? ''}>{#if r.source_name && r.source_id && session.can('settings')}<a href="/settings/sources/{r.source_id}" onclick={(e) => e.stopPropagation()}>{r.source_name}</a>{:else}{r.source_name || dash}{/if}</span>

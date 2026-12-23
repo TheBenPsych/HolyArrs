@@ -133,11 +133,6 @@ export function toGet(songs: PlaylistSong[], ticked: Set<number>): number {
 	return songs.filter((s) => !s.here && ticked.has(s.id)).length;
 }
 
-/** Dots for the last nights of a switch-over card, oldest first, at most 7. */
-export function nightDots(nights: SwitchNight[] | null): ('ok' | 'bad')[] {
-	return (nights ?? []).slice(-7).map((n) => (n.found > 0 ? 'ok' : 'bad'));
-}
-
 /** Manga chapters in rows of the grid: chapters plus the missing ones, in number order. */
 export type GridCell = { label: string; kind: 'main' | 'gap' | 'missing'; reading: boolean; number: number; source?: string; isNew?: boolean };
 export function gridCells(g: MangaGrid, readingAt: number | null): GridCell[] {
@@ -169,3 +164,18 @@ export type LinkTest = { apps: Record<string, { by: string; checks: LinkCheck[];
 /** Switch over one app at a time (fixer pick 3). */
 export type SwitchCheck = { name: string; ok: boolean; line: string; must: boolean; link?: string };
 export type SwitchApp = { app: string; name: string; job: string; state: 'old' | 'moving' | 'harbor' | 'later'; line: string; checks?: SwitchCheck[]; can_move: boolean; can_back: boolean; since?: string };
+
+/** The old apps in the order they matter: the one to move now, the ones after it, and the ones Angler already does. */
+export function switchGroups(apps: SwitchApp[]): { next: SwitchApp | null; after: SwitchApp[]; moved: SwitchApp[] } {
+	const left = apps.filter((a) => a.state !== 'harbor');
+	const next = left.find((a) => a.state === 'moving') ?? left.find((a) => a.state === 'old') ?? null;
+	return { next, after: left.filter((a) => a !== next), moved: apps.filter((a) => a.state === 'harbor') };
+}
+
+/** "1 of 7 apps moved, Sonarr is next" */
+export function switchTitle(apps: SwitchApp[]): string {
+	const { next, moved } = switchGroups(apps);
+	if (apps.length && moved.length === apps.length) return 'Every app is moved';
+	const n = moved.length ? `${moved.length} of ${apps.length} apps moved` : 'No app is moved yet';
+	return next ? `${n}, ${next.name} is ${next.state === 'moving' ? 'moving now' : 'next'}` : n;
+}

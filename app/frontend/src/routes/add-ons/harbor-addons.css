@@ -7,3 +7,28 @@
 /* Small headings in sentence case. */
 main :is(.dlabel, .grp).dlabel.dlabel { color: var(--text-muted); font: 400 var(--fs-2)/1.3 var(--font-ui); letter-spacing: 0; text-transform: none; }
 main .sites .head.head { font: 400 var(--fs-2)/1.2 var(--font-ui); letter-spacing: 0; text-transform: none; }
+/* The buttons beside the page's name say what they do. */
+.ht .acts .cap.cap :is(.ui-btn, .trigger.button) { width: auto; height: 42px; padding: 0 15px; border-radius: var(--r-b); font: 500 var(--fs-2)/1 var(--font-ui); }
+.ht .acts .cap.cap.add { background: none; }
+.ht .acts .cap.cap.add .ui-btn { background: var(--accent-fill); color: var(--accent-ink); }
+.ht .acts .cap.cap.add .ui-btn:hover { background: var(--accent-fill-hover); }
+/* Add-ons sit on plain panels: no tray, no wash of colour, no shadow. */
+main .tile.card.card.s3.s4 { padding: 16px; border-radius: var(--r-c); background: var(--surface-1); box-shadow: var(--w95-raised, none); }
+main .tile.card.card.s3.s4:is(:hover, .picked) { background: var(--surface-2); }
+main .tile.card.card.s3.s4:has(> .open:focus-visible) { box-shadow: var(--focus-ring); }
+main .tile.card .pic.pic { box-shadow: none; }
+main .tile.card .pname.pname { height: auto; font: 500 var(--fs-3)/1.3 var(--font-ui); }
+main .tile.card .one { height: auto; }
+main .tile.card :is(.one, .by, .chip, .tag) { font: 400 var(--fs-2)/1.4 var(--font-ui); }
+main .tile.card :is(.chip, .tag) { height: auto; padding: 0; border: 0; background: none; color: var(--text-muted); box-shadow: none; }
+main .tile.card .tag.tag.tag { height: auto; margin: 0; padding: 0; background: none; color: var(--accent-text); }
+main .tile.card .pname .tag.tag.tag { margin-inline-start: 8px; }
+main li .abox.abox { height: 40px; }
+main :is(.tile.card, .plist) .abox .get.get, main li .abox.abox .get.get { height: 40px; padding: 0 15px; border-radius: var(--r-b); background: var(--surface-2); box-shadow: none; font: 500 var(--fs-2)/1 var(--font-ui); }
+main li .abox.abox .get.get:hover:not(:disabled, .step) { background: var(--surface-3); }
+main .tile.card:is(:hover, .picked) .abox .get.get { background: var(--surface-3); }
+main .plist .sech.sech { margin: 22px 0 12px; font: 500 var(--fs-4)/1.3 var(--font-ui); }
+main .plist .sech.sech:first-child { margin-top: 4px; }
+/* Name first, then what it does; the button keeps to the bottom so a row of add-ons lines up. */
+main .tile.card.card.s3.s4 { grid-template-rows: 0 auto auto 1fr auto; align-content: stretch; row-gap: 3px; }
+main .tile.card .by { align-self: start; }

@@ -29,7 +29,7 @@
 .hb-btn:disabled { opacity: 0.55; cursor: default; }
 .hb-ib { width: 42px; height: 42px; flex: none; display: grid; place-items: center; border: 0; border-radius: var(--r-b); background: none; color: var(--text-muted); cursor: pointer; }
 .hb-ib:hover:not(:disabled) { background: var(--surface-2); color: var(--text); }
-.hb-btn:focus-visible, .hb-ib:focus-visible, .hb-row a:focus-visible, .hb-tabs a:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.hb-btn:focus-visible, .hb-ib:focus-visible, .hb-row a:focus-visible, .hb-tabs :is(a, button):focus-visible { outline: none; box-shadow: var(--focus-ring); }
 
 /* A row: cover, words, buttons. */
 .hb-row { display: flex; align-items: center; gap: 15px; padding: 11px 0; }
@@ -52,9 +52,9 @@
 /* Tabs: words with one line under the page you are on. */
 .hb-tabs { position: relative; display: flex; gap: 22px; overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid var(--line); }
 .hb-tabs::-webkit-scrollbar { display: none; }
-.hb-tabs a { flex: none; padding: 8px 0 11px; margin-bottom: -1px; border-bottom: 2px solid transparent; color: var(--text-muted); font: 400 var(--fs-3)/1.2 var(--font-ui); text-decoration: none; white-space: nowrap; }
-.hb-tabs a:hover { color: var(--text); }
-.hb-tabs a[aria-current] { color: var(--text); border-bottom-color: var(--accent); font-weight: 500; }
+.hb-tabs :is(a, button) { flex: none; padding: 8px 0 11px; margin-bottom: -1px; border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: none; color: var(--text-muted); font: 400 var(--fs-3)/1.2 var(--font-ui); text-decoration: none; white-space: nowrap; cursor: pointer; }
+.hb-tabs :is(a, button):hover { color: var(--text); }
+.hb-tabs :is([aria-current], [aria-pressed='true']) { color: var(--text); border-bottom-color: var(--accent); font-weight: 500; }
 .hb-tabs em { margin-inline-start: 6px; font-style: normal; color: var(--accent-text); }
 
 /* Filters: one is on, with a blue edge. They slide sideways on a phone. */
