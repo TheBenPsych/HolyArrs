@@ -346,6 +346,7 @@ func (s *Service) RunPretend(ctx context.Context, now time.Time) {
 
 // Run makes the pretend asks every night at about 3:30 AM until ctx ends.
 func (s *Service) Run(ctx context.Context) {
+	go s.keepStoppedLoop(ctx) // moved apps stay stopped (switch_watch.go)
 	t := time.NewTicker(10 * time.Minute)
 	defer t.Stop()
 	for {

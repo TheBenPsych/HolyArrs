@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { everyWhileVisible } from '#lib/harbor/index.ts';
 	import { t } from '#lib/core/i18n/i18n.svelte.ts';
 	import type { Snippet } from 'svelte';
 	import { onMount } from 'svelte';
@@ -67,8 +68,7 @@
 	$effect(() => {
 		if (!active) return;
 		if (readAt && Date.now() - readAt >= 60000) void loadToday();
-		const id = setInterval(loadToday, 60000);
-		return () => clearInterval(id);
+		return everyWhileVisible(60_000, loadToday);
 	});
 </script>
 

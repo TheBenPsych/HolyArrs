@@ -120,6 +120,7 @@
     }
   },
   "search_titles": {
+    "chips": [],
     "metadata_unavailable": "bool",
     "more": [],
     "more_movies": [

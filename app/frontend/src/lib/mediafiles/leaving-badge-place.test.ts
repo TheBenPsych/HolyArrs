@@ -22,9 +22,16 @@ describe('Keep switch sits under the banner', () => {
 		expect(byline(route)).toContain('<LeavingBadge titleId=');
 		expect(route.match(/<LeavingBadge\b/g)).toHaveLength(1);
 	});
-	// The shared title page and the show page name the leave date in the ⋯ menu's facts instead.
-	it.each([['shared title page', pages['shared title page']], ['show page', pages['show page']]])('%s shows it in the title menu', (_, src) => {
-		expect(src).not.toContain('<LeavingBadge');
+	// The show page names the leave date in the ⋯ menu's facts instead.
+	it('show page shows it in the title menu', () => {
+		expect(pages['show page']).not.toContain('<LeavingBadge');
+		expect(pages['show page']).toMatch(/<TitleInfoMenu titleId=/);
+	});
+	// Harbor's shared title page has it in the line under its own top, and in the menu.
+	it('shared title page shows it under the banner once', () => {
+		const src = pages['shared title page'];
+		expect(src.match(/\{#snippet heroByline\(\)\}([\s\S]*?)\{\/snippet\}/)?.[1] ?? '').toContain('<LeavingBadge titleId=');
+		expect(src.match(/<LeavingBadge\b/g)).toHaveLength(1);
 		expect(src).toMatch(/<TitleInfoMenu titleId=/);
 	});
 	it('the title menu names the leave date', () => {

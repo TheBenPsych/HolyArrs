@@ -323,12 +323,12 @@ export type MissingTab = 'missing' | 'specials' | 'better' | 'waiting';
 export const MISSING_TAB_NAME: Record<MissingTab, string> = { missing: 'Missing', specials: 'Specials', better: 'Could be better', waiting: 'Waiting to come out' };
 
 /** The Missing page's name says what the open tab holds. */
-export function missingTitle(tab: MissingTab, n: number): string {
+export function missingTitle(tab: MissingTab, n: number, cut = false): string {
 	switch (tab) {
 		case 'specials':
 			return n ? `${plural(n, 'title')} ${n === 1 ? 'has' : 'have'} missing specials` : 'No specials are missing';
 		case 'better':
-			return n ? `${plural(n, 'title')} could be better` : 'Every copy is good enough';
+			return n ? `${cut ? 'More than ' : ''}${plural(n, 'title')} could be better` : 'Every copy is good enough';
 		case 'waiting':
 			return n ? `${plural(n, 'title')} still to come out` : 'Nothing is waiting to come out';
 		default:

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Decision, DownloadRow, EventRecord, TitleView } from '#lib/core/types.ts';
-import { clockWords, epShort, episodeWords, flowItems, heldForEvent, historyLine, leftWords, problemItems, startedBy, storyOf, turnedDown, whyWords } from './activity.ts';
+import { clockWords, epShort, episodeWords, flowItems, heldForEvent, historyLine, leftWords, problemItems, problemKeys, rate, startedBy, storyOf, turnedDown, whyWords } from './activity.ts';
 
 const row = (over: Partial<DownloadRow>): DownloadRow =>
 	({ id: 1, state: 'downloading', label: '', text: '', progress: 0.5, speed: 1_000_000, active: true, phase: 'downloading', name: 'rel', title: 'Arcane', version: '1080p web', downloader: 'qBit', size: 2e9, updated_at: new Date().toISOString(), can_act: true, ...over }) as DownloadRow;
@@ -70,5 +70,23 @@ describe('downloads another app started', () => {
 		const { coming } = flowItems(rows, new Set(), new Map());
 		expect(coming.map((f) => [f.key, f.by])).toEqual([['c3-aa', 'Sonarr'], ['r5', 'Harbor']]);
 		expect(coming[0].outside).toEqual({ downloader: 3, hash: 'aa' });
+	});
+});
+
+describe('issue check 2026-12-23', () => {
+	it('shows a download that needs you under Problems only', () => {
+		const r = row({ id: 7, phase: 'needs_a_decision', state: 'finished', title: 'Severance', title_id: 3 } as Partial<DownloadRow>);
+		const waiting = row({ id: 8, phase: 'waiting', state: 'queued', progress: 0, speed: 0 } as Partial<DownloadRow>);
+		const d = { slot_id: 90, title_id: 3, download_id: 7, kind: 'show', title: 'Severance', why: 'conflict', reason: '' } as unknown as Decision;
+		const problems = problemItems([r, waiting], [d], new Map());
+		expect(problems.map((p) => p.key)).toEqual(['d90']);
+		const { coming, next } = flowItems([r, waiting], problemKeys(problems), new Map());
+		expect([...coming, ...next].map((x) => x.id)).toEqual([8]);
+	});
+
+	it('counts a speed the way the limit does', () => {
+		expect(rate(10_000_000)).toBe('10.0 MB/s');
+		expect(rate(125_000_000)).toBe('125 MB/s');
+		expect(rate(500_000)).toBe('500 KB/s');
 	});
 });

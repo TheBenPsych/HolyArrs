@@ -24,6 +24,7 @@
 
 	const PAGE = 100;
 
+	let betterCut = $state(false);
 	let rows = $state<MissingRow[]>([]);
 	let titles = $state(new Map<number, TitleView>());
 	let manga = $state<MangaView | null>(null);
@@ -103,8 +104,9 @@
 
 	async function load() {
 		try {
-			const [m, ts] = await Promise.all([api.get<{ rows: MissingRow[] }>('/harbor/missing'), libraryGrid()]);
+			const [m, ts] = await Promise.all([api.get<{ rows: MissingRow[]; better_cut?: boolean }>('/harbor/missing'), libraryGrid()]);
 			rows = m.rows ?? [];
+			betterCut = !!m.better_cut;
 			titles = new Map(ts.map((t) => [t.id, t]));
 			failed = '';
 		} catch (e) {
@@ -186,7 +188,7 @@
 
 <section class="hm" data-testid="harbor-missing">
 	<header class="hb-head">
-		<div><h1>{loaded && !failed ? missingTitle(tab, inTab.length) : 'Missing'}</h1><p>{UNDER[tab]}</p></div>
+		<div><h1>{loaded && !failed ? missingTitle(tab, inTab.length, betterCut) : 'Missing'}</h1><p data-testid="harbor-missing-under">{tab === 'better' && betterCut ? 'The list is too long to show whole, so these are the newest titles. Harbor still looks for all of them' : UNDER[tab]}</p></div>
 		{#if tab !== 'waiting' && inTab.length}
 			<button type="button" class="hb-btn y" disabled={lookingAll} onclick={() => void lookAll()} data-testid="harbor-look-all"><Icon name="search" size={17} />{lookingAll ? 'Starting…' : 'Look for all now'}</button>
 		{/if}

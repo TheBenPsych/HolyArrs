@@ -8,6 +8,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"reflect"
 	"sort"
 	"strconv"
 	"strings"
@@ -307,7 +308,7 @@ func (l Librarian) tidy(p Plan) Report {
 			}
 		}
 	}
-	if err := writeJSON(filepath.Join(folder, "series.json"), sf, old.Extra); err != nil && rep.Error == "" {
+	if err := writeIfNew(filepath.Join(folder, "series.json"), sf, old.Extra); err != nil && rep.Error == "" {
 		rep.Error = "Could not write series.json: " + err.Error()
 	}
 	return rep
@@ -368,7 +369,8 @@ func readSeries(path string) SeriesFile {
 	return sf
 }
 
-func writeJSON(path string, sf SeriesFile, extra map[string]any) error {
+// writeIfNew writes series.json when something other than its time changed.
+func writeIfNew(path string, sf SeriesFile, extra map[string]any) error {
 	b, err := json.Marshal(sf)
 	if err != nil {
 		return err
@@ -384,6 +386,11 @@ func writeJSON(path string, sf SeriesFile, extra map[string]any) error {
 	for k, v := range own {
 		all[k] = v
 	}
+	// Tidying runs every few minutes: a file that would only get a newer
+	// "harbor_tidied" time is left alone, so the drive can rest.
+	if sameSeries(path, all) {
+		return nil
+	}
 	out, err := json.MarshalIndent(all, "", "  ")
 	if err != nil {
 		return err
@@ -393,6 +400,25 @@ func writeJSON(path string, sf SeriesFile, extra map[string]any) error {
 		return err
 	}
 	return os.Rename(tmp, path)
+}
+
+// sameSeries says the file at path already holds all, the time aside.
+func sameSeries(path string, all map[string]any) bool {
+	b, err := os.ReadFile(path)
+	if err != nil {
+		return false
+	}
+	var was map[string]any
+	if json.Unmarshal(b, &was) != nil {
+		return false
+	}
+	now := map[string]any{}
+	if n, err := json.Marshal(all); err != nil || json.Unmarshal(n, &now) != nil {
+		return false
+	}
+	delete(was, "harbor_tidied")
+	delete(now, "harbor_tidied")
+	return reflect.DeepEqual(was, now)
 }
 
 // writeCover saves the first picture of a chapter as the series cover,

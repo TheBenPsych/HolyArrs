@@ -53,8 +53,8 @@ func TestServesBuiltFilesAndFallsBack(t *testing.T) {
 
 // TestNoBannedWords keeps upstream coined words out of everything the app ships.
 func TestNoBannedWords(t *testing.T) {
-	banned := []string{"Monitored", "Activity", "Wanted", "Cutoff", "Quality Profile", "Root Folder", "Download Client",
-		"Interactive Search", "Manual Import", "Grabbed", "Connections", "Discover", "Collections"}
+	banned := []string{"Monitored", "Wanted", "Cutoff", "Quality Profile", "Root Folder", "Download Client",
+		"Interactive Search", "Manual Import", "Grabbed", "Collections"} // Harbor has pages called Discover, Activity and Connections
 	n := 0
 	_ = fs.WalkDir(Files, ".", func(p string, d fs.DirEntry, err error) error {
 		// vendor: third-party code (hls.js), not the app's words (as check-words.mjs).
@@ -170,7 +170,7 @@ func TestInstalledAppNameUnderAURLBase(t *testing.T) {
 		return w
 	}
 	page := get("/holyarrs/").Body.String()
-	for _, want := range []string{`href="/holyarrs/brand/manifest.json" crossorigin="use-credentials"`, `name="apple-mobile-web-app-title" content="HolyArrs"`} {
+	for _, want := range []string{`href="/holyarrs/brand/harbor-app.json"`, `name="apple-mobile-web-app-title" content="Harbor"`} {
 		if !strings.Contains(page, want) {
 			t.Errorf("page is missing %s", want)
 		}
@@ -184,7 +184,7 @@ func TestInstalledAppNameUnderAURLBase(t *testing.T) {
 			Src string `json:"src"`
 		} `json:"icons"`
 	}
-	at, _ := url.Parse("https://home.test/holyarrs/brand/manifest.json")
+	at, _ := url.Parse("https://home.test/holyarrs/brand/harbor-app.json")
 	if err := json.Unmarshal(get(at.Path).Body.Bytes(), &m); err != nil {
 		t.Fatal(err)
 	}
@@ -195,7 +195,7 @@ func TestInstalledAppNameUnderAURLBase(t *testing.T) {
 		}
 		return u.Path
 	}
-	if m.Name != "HolyArrs" || m.Short != "HolyArrs" || under(m.Start) != "/holyarrs/" || under(m.Scope) != "/holyarrs/" || len(m.Icons) == 0 {
+	if m.Name != "Harbor" || m.Short != "Harbor" || under(m.Start) != "/holyarrs/" || under(m.Scope) != "/holyarrs/" || len(m.Icons) == 0 {
 		t.Fatalf("manifest: %+v", m)
 	}
 	for _, i := range m.Icons {

@@ -32,7 +32,7 @@
 	import { homeFacts, homeGreeting, homeNews } from './home-line.ts';
 	import type { Health, HealthChecks } from '#lib/health/index.ts';
 	import { onMount } from 'svelte';
-	import { HarborHome } from '#lib/harbor/index.ts'; // Harbor
+	import { HarborHome, untilVisible } from '#lib/harbor/index.ts'; // Harbor
 	import { to } from '#lib/core/paths.ts';
 	import { partOff } from '#lib/mediafiles/index.ts';
 	import { api } from '#lib/core/api.ts';
@@ -273,6 +273,7 @@
 			if (got) keep(got);
 			if ((got && (full(got) || !got.building)) || Date.now() > stop) return;
 			await pause(AGAIN_EVERY);
+			await untilVisible();
 		}
 	}
 	// The tiles' pictures, decoded at the size the tiles show them, so they paint with the grid.
