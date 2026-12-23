@@ -725,7 +725,7 @@
 <svelte:window onkeydown={selectKey} />
 
 <div class="library" class:selecting>
-	<h1 class="sr-only">{kindTitle}</h1>
+	{#if selecting || shelfListView(page.url.searchParams)}<h1 class="sr-only">{kindTitle}</h1>{/if}
 	<!-- Harbor (redesign 3, part 2): the new Library pages and the Missing page; HolyArrs's own list sits under "More filters" (?list=1). -->
 	{#if !selecting && !shelfListView(page.url.searchParams)}{#if page.url.searchParams.get('show') === 'missing'}<HarborMissing />{:else}<HarborLibrary />{/if}{/if}
 	{#if selecting || shelfListView(page.url.searchParams)}

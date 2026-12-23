@@ -116,7 +116,7 @@ export interface VoiceMatch {
 export type PageTab = 'needs' | 'added' | 'timing' | 'turned';
 export const PAGE_TABS: { id: PageTab; label: string }[] = [
 	{ id: 'needs', label: 'Needs subtitles' },
-	{ id: 'added', label: 'Recently added' },
+	{ id: 'added', label: 'Just added' },
 	{ id: 'timing', label: 'Timing fixed' },
 	{ id: 'turned', label: 'Turned down' }
 ];

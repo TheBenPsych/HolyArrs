@@ -164,7 +164,7 @@
 	.sum .of { font-size: 13px; }
 	.pills { display: inline-flex; flex-wrap: wrap; gap: 6px; }
 	.pill { min-height: 32px; padding: 4px 14px; border: 1px solid var(--line); border-radius: var(--r-pill); background: transparent; color: var(--text); font: var(--t-subhead); font-weight: 600; cursor: pointer; }
-	.pill[aria-pressed='true'] { background: var(--text); color: var(--bg); border-color: var(--text); }
+	.pill[aria-pressed='true'] { background: var(--surface-3); color: var(--text); box-shadow: inset 0 0 0 1.5px var(--accent); border-color: transparent; }
 	.rcard { position: relative; display: flex; flex-direction: column; gap: 10px; height: 236px; padding: 16px 18px; border-radius: var(--r-card); background: var(--surface-1); border: 1px solid var(--line); min-width: 0; transition: transform var(--dur) var(--ease-spring), box-shadow var(--dur) var(--ease-out); }
 	.review:hover { transform: translateY(-2px); box-shadow: var(--shadow-lift); }
 	.rcard p { margin: 0; }

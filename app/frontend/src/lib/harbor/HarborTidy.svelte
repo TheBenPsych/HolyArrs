@@ -1,124 +1,187 @@
-<!-- Harbor's Tidy tab: clean-ups pulled together from what the Library already
-     knows (better copies wanted, gaps, missing posters, missing subtitles, the
-     bin). Tidy only ever suggests: every button opens the HolyArrs tool that
-     does the job, and nothing is removed without a tap there.
-     Tide look: redesign 4, batch 8. -->
+<!-- Tidy up: four lists that win back room or put something right. Doubles (the
+     same thing held twice), movies in DVD quality or worse, titles with no
+     poster, and the biggest files with how much the shrinker could save.
+     Angler only suggests: it never removes a file from here by itself. What is
+     missing, could be better or needs subtitles has a page of its own. -->
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import Icon from '#lib/ui/Icon.svelte';
-	import { api } from '#lib/core/api.ts';
+	import { page } from '$app/state';
+	import { api, message } from '#lib/core/api.ts';
 	import { to } from '#lib/core/paths.ts';
 	import { session } from '#lib/core/session.svelte.ts';
+	import { toasts } from '#lib/core/toasts.svelte.ts';
 	import type { TitleView } from '#lib/core/types.ts';
 	import { libraryGrid } from '#lib/mediafiles/index.ts';
-	import { toasts } from '#lib/core/toasts.svelte.ts';
-	import { bestHeight, lowQuality, noPoster, tidyItems } from './shelves.ts';
-	import HarborSavers from './HarborSavers.svelte';
 	import HarborTide from './HarborTide.svelte';
 	import HarborTitle from './HarborTitle.svelte';
+	import { bestHeight, biggest, gb, lowQuality, noPoster, readTidyTab, TIDY_TABS, type Double, type Saver } from './shelves.ts';
 
+	const FIRST = 30;
 	let titles = $state<TitleView[]>([]);
+	let doubles = $state<Double[]>([]);
+	let savers = $state<Saver[]>([]);
+	let shrinker = $state(false);
 	let loaded = $state(false);
 	let failed = $state(false);
-	let missingSubs = $state<number | null>(null);
-	let binned = $state<number | null>(null);
+	let limit = $state(FIRST);
+	let busy = $state<Record<number, boolean>>({});
+
 	const manage = $derived(session.can('manage_library') && !session.kid);
-	const items = $derived(tidyItems({ titles, missingSubs, binned }));
-	const posterless = $derived(titles.filter(noPoster).slice(0, 24));
-	// Movies only in DVD quality or worse, best-loved first. "Find better
-	// copies" is the same search as a title's own Search button, so it follows
-	// the movie's quality rule (1080p at most).
-	const lowq = $derived(lowQuality(titles));
-	let showAllLow = $state(false);
-	let looking = $state<Record<number, boolean>>({});
-	async function findBetter(list: TitleView[]) {
-		let failedN = 0;
-		for (const t of list) {
-			looking[t.id] = true;
-			await api.post(`/titles/${t.id}/search`, {}).catch(() => failedN++);
-		}
-		toasts.push(failedN ? `Asked Angler to look for ${list.length - failedN} of ${list.length}. ${failedN} could not start.` : list.length === 1 ? `Angler is looking for a better copy of ${list[0].name}.` : `Angler is looking for better copies of all ${list.length}. They show up on the Board as they come in.`, failedN ? 'fail' : 'info');
-	}
+	const tab = $derived(readTidyTab(page.url.searchParams.get('show')));
+	const byId = $derived(new Map(titles.map((t) => [t.id, t])));
+	const low = $derived(lowQuality(titles));
+	const bare = $derived(titles.filter(noPoster));
+	const big = $derived(biggest(titles, savers));
+	const counts = $derived({ doubles: doubles.length, low: low.length, posters: bare.length, big: 0 });
+	const free = $derived(savers.reduce((n, s) => n + Math.max(0, s.could_save), 0) + doubles.reduce((n, d) => n + d.spare, 0));
+	const sub = $derived(!manage || !loaded || failed ? '' : free > 0 ? `Could free about ${gb(free)}. Nothing changes until you press it` : 'Nothing changes until you press it');
+	const total = $derived({ doubles: doubles.length, low: low.length, posters: bare.length, big: big.length }[tab]);
 
 	onMount(() => {
+		if (!manage) return;
 		void Promise.all([
 			libraryGrid().then((t) => (titles = t), () => (failed = true)),
-			api.get<{ total?: number }>('/subtitles/missing?limit=1').then((r) => (missingSubs = r.total ?? 0), () => {}),
-			api.get<{ files?: unknown[] }>('/holding').then((r) => (binned = r.files?.length ?? 0), () => {})
+			api.get<{ titles: Saver[]; shrinker: boolean }>('/harbor/space-savers').then((r) => ((savers = r.titles ?? []), (shrinker = r.shrinker)), () => {}),
+			api.get<{ doubles: Double[] }>('/harbor/doubles').then((r) => (doubles = r.doubles ?? []), () => {})
 		]).finally(() => (loaded = true));
 	});
-	const icon = (k: string): 'trash' | 'subtitle' | 'image' | 'search' | 'sparkle' => (k === 'bin' ? 'trash' : k === 'subs' ? 'subtitle' : k === 'posters' ? 'image' : k.startsWith('gap') ? 'search' : 'sparkle');
-	const title = $derived(!manage || !loaded || failed ? 'Tidy' : items.length ? `${items.length === 1 ? 'One thing' : `${items.length} things`} to tidy` : 'Everything looks tidy');
+	$effect(() => {
+		void tab;
+		limit = FIRST;
+	});
+
+	// The same search as a title's own button, so it follows the movie's quality rule.
+	async function findBetter(list: TitleView[]) {
+		let bad = 0;
+		for (const t of list) {
+			busy[t.id] = true;
+			await api.post(`/titles/${t.id}/search`, {}).catch(() => bad++);
+		}
+		if (list.length > 1) for (const t of list) busy[t.id] = false;
+		else setTimeout(() => (busy[list[0].id] = false), 4000);
+		toasts.push(bad ? `Asked Angler to look for ${list.length - bad} of ${list.length}. ${bad} could not start.` : list.length === 1 ? `Angler is looking for a better copy of ${list[0].name}.` : `Angler is looking for better copies of all ${list.length}.`, bad ? 'fail' : 'info');
+	}
+	async function getPoster(t: TitleView) {
+		busy[t.id] = true;
+		try {
+			await api.post(`/titles/${t.id}/refresh`, {});
+			titles = await libraryGrid();
+			const got = titles.some((x) => x.id === t.id && !noPoster(x));
+			toasts.push(got ? `${t.name} has its poster now.` : `No poster for ${t.name} yet. If the title is wrong, open it and pick the right one.`, got ? 'ok' : 'info');
+		} catch (e) {
+			toasts.push(`Angler could not look for the poster of ${t.name}.`, 'fail', { body: message(e) });
+		} finally {
+			busy[t.id] = false;
+		}
+	}
+	async function shrink(s: Saver) {
+		busy[s.title_id] = true;
+		try {
+			const r = await api.post<{ files: number }>('/harbor/space-savers/front', { title_id: s.title_id });
+			s.asked = true;
+			toasts.push(`${s.name}: ${r.files === 1 ? 'its file goes' : `${r.files} files go`} to the front of the shrink line.`, 'info');
+		} catch (e) {
+			toasts.push(e instanceof Error ? e.message : 'Angler could not ask the shrinker.', 'fail');
+		} finally {
+			busy[s.title_id] = false;
+		}
+	}
+	const EMPTY = {
+		doubles: ['Nothing is held twice', 'When the same movie or episode is here in two files, it shows here.'],
+		low: ['Every movie is better than DVD quality', ''],
+		posters: ['Every title has its poster', ''],
+		big: ['Nothing in the library yet', '']
+	} as const;
+	const WHY = {
+		doubles: 'Open one, keep the copy you want and remove the other. Angler never removes these by itself.',
+		low: 'Movies you only have in DVD quality or worse, best loved first. Angler looks for 1080p at most.',
+		posters: 'Angler reads the title again and takes the poster it finds. If the title itself is wrong, open it and pick the right one.',
+		big: 'Shrinking keeps the picture and makes the file smaller. Files that are already packed small say so.'
+	} as const;
 </script>
 
+{#snippet art(id: number, name: string)}<a class="c" href={to(`/library/${id}`)} tabindex="-1" aria-hidden="true"><HarborTide src={byId.get(id)?.artwork?.[0]} {name} width={44} /></a>{/snippet}
+
 <section class="tidy" data-testid="harbor-tidy">
-	<HarborTitle {title} sub="Nothing is removed or changed until you press it, and removed files wait in the recycle bin." />
+	<HarborTitle title="Tidy up" {sub}>
+		{#snippet actions()}{#if tab === 'low' && low.length > 1}<button class="hb-btn y" type="button" onclick={() => void findBetter(low)}>Look for better copies of all</button>{/if}{/snippet}
+	</HarborTitle>
 
 	{#if !manage}
 		<p class="hb-empty">Only people who look after the library can tidy it.</p>
-	{:else if !loaded}
-		<p class="hb-empty" aria-busy="true">Looking over the library…</p>
-	{:else if failed}
-		<div class="hb-empty"><b>Angler could not read the library just now</b>Try again in a minute.</div>
-	{:else if !items.length}
-		<p class="hb-note"><Icon name="check" size={18} /><span>Nothing to suggest right now.</span></p>
 	{:else}
-		<div class="hb-deck">
-			{#each items as it (it.key)}
-				<div class="hb-row ask">
-					<span class="hb-sq" aria-hidden="true"><Icon name={icon(it.key)} size={20} /></span>
-					<div class="g"><b>{it.what} <span>{it.count.toLocaleString('en-US')} {it.unit}</span></b><small>{it.why}</small></div>
-					<div class="hb-acts"><a class="hb-btn" href={it.href.startsWith('#') ? it.href : to(it.href)}>{it.action}</a></div>
-				</div>
-			{/each}
-		</div>
-		{#if lowq.length}
-			<section id="low-quality" data-testid="harbor-low-quality">
-				<div class="top">
-					<h2 class="hb-sect">Low-quality movies<small>{lowq.length}</small></h2>
-					<button class="hb-btn y" type="button" onclick={() => findBetter(lowq)}>Find better copies of all</button>
-				</div>
-				<p class="why">Movies you only have in DVD quality or worse, best-loved first by score and number of votes. Angler looks for a 1080p copy at most, like your quality rule says.</p>
-				<div class="hb-deck">
-					{#each showAllLow ? lowq : lowq.slice(0, 12) as t (t.id)}
-						<div class="hb-row">
-							<a class="g" href={to(`/library/${t.id}`)}><b>{t.name}{#if t.year}<span>{` ${t.year}`}</span>{/if}</b><small>{bestHeight(t)}p{t.score ? `, scored ${t.score.toFixed(1)}` : ''}</small></a>
-							<button class="hb-btn" type="button" disabled={looking[t.id]} onclick={() => findBetter([t])}>{looking[t.id] ? 'Looking…' : 'Find better copy'}</button>
+		<nav class="hb-tabs" aria-label="What to tidy">
+			{#each TIDY_TABS as t (t.id)}<a href={to(t.id === 'doubles' ? '/library/tidy' : `/library/tidy?show=${t.id}`)} aria-current={tab === t.id ? 'page' : undefined} data-sveltekit-noscroll data-testid="harbor-tidy-{t.id}">{t.name}{#if loaded && counts[t.id]}<span class="n">{counts[t.id].toLocaleString('en-US')}</span>{/if}</a>{/each}
+		</nav>
+
+		{#if !loaded}
+			<p class="hb-empty" aria-busy="true">Looking over the library…</p>
+		{:else if failed}
+			<div class="hb-empty"><b>Angler could not read the library just now</b>Try again in a minute.</div>
+		{:else if !total}
+			<div class="hb-empty"><b>{EMPTY[tab][0]}</b>{EMPTY[tab][1]}</div>
+		{:else}
+			<p class="why">{WHY[tab]}</p>
+			<div class="hb-deck" role="list" aria-label={TIDY_TABS.find((t) => t.id === tab)?.name}>
+				{#if tab === 'doubles'}
+					{#each doubles.slice(0, limit) as d (`${d.kind}:${d.title_id}:${d.what}`)}
+						<div class="hb-row" role="listitem">
+							{@render art(d.title_id, d.name)}
+							<div class="g">
+								<a href={to(`/library/${d.title_id}`)}><b>{d.name}{#if d.what && d.kind === 'copies' && d.what !== 'the movie'}<span>{` ${d.what}`}</span>{/if}</b></a>
+								<small title={d.files.map((f) => f.name).join('\n')}>{d.kind === 'titles' ? 'Added twice' : `${d.files.length} copies: ${d.files.map((f) => gb(f.size)).filter(Boolean).join(' and ')}`}</small>
+							</div>
+							{#if d.kind === 'titles'}<a class="hb-btn" href={to(`/library/${d.other_id}`)}>See the other one</a>{:else}<a class="hb-btn" href={to(`/library/${d.title_id}?tab=library`)}>Choose which to keep</a>{/if}
 						</div>
 					{/each}
-				</div>
-				{#if lowq.length > 12 && !showAllLow}
-					<button class="hb-btn q more" type="button" onclick={() => (showAllLow = true)}>Show all {lowq.length}</button>
-				{/if}
-			</section>
-		{/if}
-		{#if posterless.length}
-			<section id="posters">
-				<h2 class="hb-sect">Missing posters<small>{posterless.length}</small></h2>
-				<p class="why">Open a title and choose Refresh details from its menu, or pick its match again.</p>
-				<ul>
-					{#each posterless as t (t.id)}
-						<li><a href={to(`/library/${t.id}`)}><HarborTide src="" name={t.name} width={104} /><b>{t.name}</b>{#if t.year}<small>{t.year}</small>{/if}</a></li>
+				{:else if tab === 'low'}
+					{#each low.slice(0, limit) as t (t.id)}
+						<div class="hb-row" role="listitem">
+							{@render art(t.id, t.name)}
+							<a class="g" href={to(`/library/${t.id}`)}><b>{t.name}{#if t.year}<span>{` ${t.year}`}</span>{/if}</b><small>{bestHeight(t)}p{t.score ? `, scored ${t.score.toFixed(1)}` : ''}</small></a>
+							<button class="hb-btn" type="button" disabled={busy[t.id]} onclick={() => void findBetter([t])}>{busy[t.id] ? 'Looking…' : 'Look for better'}</button>
+						</div>
 					{/each}
-				</ul>
-			</section>
+				{:else if tab === 'posters'}
+					{#each bare.slice(0, limit) as t (t.id)}
+						<div class="hb-row" role="listitem">
+							{@render art(t.id, t.name)}
+							<a class="g" href={to(`/library/${t.id}`)}><b>{t.name}</b><small>{t.year ?? 'No year known'}</small></a>
+							<button class="hb-btn" type="button" disabled={busy[t.id]} onclick={() => void getPoster(t)}>{busy[t.id] ? 'Looking…' : 'Get its poster'}</button>
+						</div>
+					{/each}
+				{:else}
+					{#each big.slice(0, limit) as b (b.id)}
+						{@const s = b.saver}
+						<div class="hb-row" role="listitem">
+							{@render art(b.id, b.name)}
+							<a class="g" href={to(`/library/${b.id}`)}><b>{b.name}</b><small>{gb(b.size)}{s && s.files > 1 ? ` in ${s.files} files` : ''}{s && s.could_save > 0 ? `, about ${gb(s.could_save)} to save` : ''}</small></a>
+							{#if !s}<span class="val">Already packed small</span>
+							{:else if !s.can_shrink}<a class="hb-btn" href={to(`/library/${b.id}?tab=library`)}>Choose a smaller copy</a>
+							{:else if s.asked}<span class="val on">First in line</span>
+							{:else}<button class="hb-btn" type="button" disabled={busy[b.id] || !shrinker} title={shrinker ? undefined : "Angler can't reach the shrinker yet"} onclick={() => void shrink(s)}>{busy[b.id] ? 'Asking…' : 'Shrink it first'}</button>{/if}
+						</div>
+					{/each}
+				{/if}
+			</div>
+			{#if total > limit}<div class="more"><button class="hb-btn" type="button" onclick={() => (limit += 100)}>Show more ({(total - limit).toLocaleString('en-US')} left)</button></div>{/if}
 		{/if}
 	{/if}
-	{#if manage && loaded}<HarborSavers />{/if}
 </section>
 
 <style>
-	.tidy { max-width: 1120px; padding-bottom: 48px; }
-	.tidy > :global(.ht) { margin-bottom: 20px; }
-	section[id] { scroll-margin-top: 24px; }
-	.top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 16px; margin-top: 28px; }
-	.top .hb-sect { margin: 0; }
-	.why { max-width: 74ch; margin: 4px 0 14px; color: var(--text-muted); font: 400 var(--fs-2)/1.5 var(--font-ui); }
-	.more { margin-top: 8px; }
-	ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 18px 16px; margin: 0; padding: 0; list-style: none; }
-	li a { display: grid; gap: 2px; max-width: 104px; color: inherit; text-decoration: none; }
-	li b { margin-top: 7px; font: 500 var(--fs-2)/1.3 var(--font-ui); overflow-wrap: anywhere; }
-	li small { color: var(--text-muted); font: 400 var(--fs-2)/1.3 var(--font-ui); }
-	li a:hover b { text-decoration: underline; text-underline-offset: 3px; }
-	li a:focus-visible { outline: none; border-radius: var(--r-cover); box-shadow: var(--focus-ring); }
+	.tidy { min-width: 0; padding-bottom: 64px; font-family: var(--font-ui); color: var(--text); }
+	.hb-tabs { margin-bottom: 16px; }
+	.n { margin-inline-start: 7px; color: var(--text-muted); font-size: var(--fs-2); font-weight: 400; }
+	.why { max-width: 80ch; margin: 0 0 14px; color: var(--text-muted); font: 400 var(--fs-2)/1.5 var(--font-ui); }
+	.hb-row .c { width: 44px; }
+	.val { flex: none; color: var(--text-muted); font: 400 var(--fs-2)/1.2 var(--font-ui); }
+	.val.on { color: var(--accent-text); }
+	.more { display: grid; place-items: center; padding-top: 24px; }
+	@media (max-width: 767px) {
+		.hb-row { flex-wrap: wrap; }
+		.g { flex-basis: calc(100% - 64px); }
+		.hb-row > :is(.hb-btn, .val) { margin-inline-start: 59px; }
+		.hb-row > .hb-btn { flex: 1; }
+	}
 </style>

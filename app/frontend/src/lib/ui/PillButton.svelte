@@ -23,7 +23,7 @@
 
 <style>
 	.pill { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 36px; padding: 0 18px; border: 0; border-radius: var(--r-btn); background: color-mix(in srgb, var(--text) 8%, transparent); color: var(--text); font: 600 14px/1 var(--font-ui); white-space: nowrap; text-decoration: none; cursor: pointer; }
-	.pill.primary { background: var(--text); color: var(--bg); }
+	.pill.primary { background: var(--accent-fill); color: var(--accent-ink); }
 	.pill.small { padding: 0 14px; font-size: 13px; }
 	.pill:hover:not(:disabled) { filter: brightness(1.08); }
 	.pill:disabled { opacity: .5; cursor: default; }

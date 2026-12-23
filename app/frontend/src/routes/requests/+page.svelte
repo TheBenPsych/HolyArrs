@@ -711,7 +711,7 @@
 	.tb:hover { background: var(--surface-2); }
 	.tb:active { transform: scale(0.97); }
 	.tb:focus-visible { outline: none; box-shadow: var(--focus-ring); }
-	.tb.ink { border-color: transparent; background: var(--text); color: var(--bg); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.2), 0 6px 14px -8px color-mix(in srgb, var(--shade, #000) 60%, transparent); }
+	.tb.ink { border-color: transparent; background: var(--accent-fill); color: var(--accent-ink); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.2), 0 6px 14px -8px color-mix(in srgb, var(--shade, #000) 60%, transparent); }
 	.tb.ink:hover { background: color-mix(in srgb, var(--text) 88%, var(--bg)); }
 	.ask-rp { margin-left: auto; font-weight: 500; }
 	.tb.ask-one { display: none; }

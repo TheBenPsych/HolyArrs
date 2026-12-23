@@ -457,7 +457,7 @@
 	.b:disabled { opacity: 0.55; cursor: default; }
 	.b.no { background: color-mix(in srgb, var(--text) 8%, transparent); color: var(--text); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 10%, transparent); }
 	.b.no:hover:not(:disabled) { background: color-mix(in srgb, var(--text) 13%, transparent); }
-	.b.yes { background: var(--text); color: var(--bg); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.2), 0 6px 14px -8px color-mix(in srgb, var(--shade, #000) 60%, transparent); }
+	.b.yes { background: var(--accent-fill); color: var(--accent-ink); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.2), 0 6px 14px -8px color-mix(in srgb, var(--shade, #000) 60%, transparent); }
 	.b:focus-visible { box-shadow: var(--focus-ring); }
 	.re-b { width: 40px; padding: 0; }
 	.st-wait { --st-c: var(--st-wait); --st-ink: var(--st-wait-ink); }

@@ -569,7 +569,7 @@
 	.b:active { transform: scale(0.96); }
 	.b.no { background: color-mix(in srgb, var(--text) 8%, transparent); color: var(--text); }
 	.b.no:hover { background: color-mix(in srgb, var(--text) 13%, transparent); }
-	.b.yes { background: var(--text); color: var(--bg); }
+	.b.yes { background: var(--accent-fill); color: var(--accent-ink); }
 	.said { grid-column: 1 / -1; display: flex; }
 	.state { grid-column: 1 / -1; display: inline-flex; align-items: center; gap: 7px; min-height: 40px; color: var(--text-muted); font: var(--t-footnote); }
 	.dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }

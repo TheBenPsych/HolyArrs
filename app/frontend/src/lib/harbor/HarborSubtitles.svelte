@@ -124,7 +124,7 @@
 	<header class="hb-head">
 		<div><h1>{stats ? subsTitle(stats) : 'Subtitles'}</h1><p>{sums}</p></div>
 		<div class="hb-acts">
-			<a class="hb-btn" href={to('/settings/subtitles')}><Icon name="settings" size={16} />Subtitle settings</a>
+			<a class="hb-btn" href={to('/settings/subtitles')}><Icon name="settings" size={16} />Sites and languages</a>
 			{#if tab === 'needs' && (stats?.missing ?? 0) > 0}
 				<button type="button" class="hb-btn y" disabled={gettingAll} onclick={() => void getAll()} data-testid="harbor-subs-get-all"><Icon name="search" size={17} />{gettingAll ? 'Starting…' : 'Get all missing'}</button>
 			{/if}
@@ -141,7 +141,7 @@
 	{/if}
 
 	<nav class="hb-tabs" aria-label="Subtitle lists">
-		{#each PAGE_TABS as x (x.id)}<a href={x.id === 'needs' ? to('/subtitles') : to(`/subtitles?tab=${x.id}`)} aria-current={tab === x.id ? 'page' : undefined}>{x.label}</a>{/each}
+		{#each PAGE_TABS as x (x.id)}<a href={x.id === 'needs' ? to('/subtitles') : to(`/subtitles?tab=${x.id}`)} aria-current={tab === x.id ? 'page' : undefined}>{x.label}{#if x.id === 'needs' && stats?.missing}<em>{stats.missing.toLocaleString('en-US')}</em>{/if}</a>{/each}
 	</nav>
 
 	{#if failed && !rows.length}
@@ -162,13 +162,13 @@
 					</div>
 					{#if tab === 'needs' && r.file_id}
 						<div class="hb-acts">
-							<button type="button" class="hb-btn" disabled={busy.has(k)} onclick={() => void getIt(r, k)}>{busy.has(k) ? 'Looking…' : 'Get it for me'}</button>
-							<button type="button" class="hb-btn" onclick={() => choose(r)}>Choose subtitles</button>
+							<button type="button" class="hb-btn y" disabled={busy.has(k)} onclick={() => void getIt(r, k)}>{busy.has(k) ? 'Looking…' : 'Get it for me'}</button>
+							<button type="button" class="hb-btn" onclick={() => choose(r)}>Choose one</button>
 						</div>
 					{:else if (tab === 'added' || tab === 'timing') && r.subtitle_id}
 						<div class="hb-acts">
 							<button type="button" class="hb-btn" onclick={() => timing(r)}>Fix the timing</button>
-							<button type="button" class="hb-btn" onclick={() => choose(r)}>Choose others</button>
+							<button type="button" class="hb-btn q" onclick={() => choose(r)}>Choose another</button>
 						</div>
 					{/if}
 				</div>

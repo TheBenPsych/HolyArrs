@@ -289,7 +289,7 @@
 	.es-status.failed .es-dot { background: var(--fail); }
 	.es-status.failed { background: color-mix(in srgb, var(--fail) 10%, var(--surface-2)); }
 	.es-btn { display: inline-flex; align-items: center; gap: 7px; height: 36px; padding: 0 16px; border: 0; border-radius: var(--r-btn); background: color-mix(in srgb, var(--text) 8%, transparent); color: var(--text); font: 600 13px/1 var(--font-ui); cursor: pointer; white-space: nowrap; }
-	.es-btn.primary { background: var(--text); color: var(--bg); }
+	.es-btn.primary { background: var(--accent-fill); color: var(--accent-ink); }
 	a.es-btn { text-decoration: none; }
 	.es-h { margin: 4px 0 -4px; font: 700 17px/1.2 var(--font-ui); }
 	.es-file { display: grid; gap: 8px; padding: 14px 16px; border-radius: calc(14px * var(--radius-scale, 1)); background: var(--surface-2); }

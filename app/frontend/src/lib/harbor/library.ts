@@ -160,12 +160,13 @@ export function nextWords(t: TitleView, now = Date.now()): { text: string; tone:
 
 // ---------- Quick filter chips ----------
 
-export type LibChip = 'all' | 'missing' | 'downloading' | 'new' | 'ended' | 'unfollowed';
+export type LibChip = 'all' | 'missing' | 'downloading' | 'new' | 'nosubs' | 'ended' | 'unfollowed';
 
 export function chipsFor(k: ShelfId): LibChip[] {
-	if (k === 'show' || k === 'anime') return ['all', 'missing', 'downloading', 'new', 'ended', 'unfollowed'];
+	if (k === 'show' || k === 'anime') return ['all', 'missing', 'downloading', 'new', 'nosubs', 'ended', 'unfollowed'];
 	if (k === 'manga') return ['all'];
-	return ['all', 'missing', 'downloading', 'new', 'unfollowed'];
+	if (k === 'artist') return ['all', 'missing', 'downloading', 'new', 'unfollowed'];
+	return ['all', 'missing', 'downloading', 'new', 'nosubs', 'unfollowed'];
 }
 
 export function chipName(c: LibChip): string {
@@ -176,6 +177,8 @@ export function chipName(c: LibChip): string {
 			return 'Coming in';
 		case 'new':
 			return 'New this week';
+		case 'nosubs':
+			return 'No subtitles';
 		case 'ended':
 			return 'Ended';
 		case 'unfollowed':
@@ -190,7 +193,8 @@ export function readChip(v: string | null, k: ShelfId): LibChip {
 	return chipsFor(k).includes(c) ? c : 'all';
 }
 
-export function passesChip(t: TitleView, c: LibChip, now = Date.now()): boolean {
+/** noSubs: the titles with a video that still needs subtitles (from the Subtitles page). */
+export function passesChip(t: TitleView, c: LibChip, now = Date.now(), noSubs?: ReadonlySet<number>): boolean {
 	switch (c) {
 		case 'missing':
 			return missingOf(t) > 0;
@@ -198,6 +202,8 @@ export function passesChip(t: TitleView, c: LibChip, now = Date.now()): boolean 
 			return comingOf(t) > 0;
 		case 'new':
 			return isNewThisWeek(t, now);
+		case 'nosubs':
+			return !!noSubs?.has(t.id);
 		case 'ended':
 			return isEnded(t);
 		case 'unfollowed':
@@ -207,9 +213,9 @@ export function passesChip(t: TitleView, c: LibChip, now = Date.now()): boolean 
 	}
 }
 
-export function chipCounts(ts: TitleView[], k: ShelfId, now = Date.now()): Record<LibChip, number> {
-	const out: Record<LibChip, number> = { all: 0, missing: 0, downloading: 0, new: 0, ended: 0, unfollowed: 0 };
-	for (const t of ts) for (const c of chipsFor(k)) if (passesChip(t, c, now)) out[c]++;
+export function chipCounts(ts: TitleView[], k: ShelfId, now = Date.now(), noSubs?: ReadonlySet<number>): Record<LibChip, number> {
+	const out: Record<LibChip, number> = { all: 0, missing: 0, downloading: 0, new: 0, nosubs: 0, ended: 0, unfollowed: 0 };
+	for (const t of ts) for (const c of chipsFor(k)) if (passesChip(t, c, now, noSubs)) out[c]++;
 	return out;
 }
 
@@ -282,24 +288,21 @@ export function spaceByKind(ts: TitleView[]): KindSpace[] {
 
 const COUNTED: Record<ShelfId, [string, string]> = { movie: ['movie', 'movies'], show: ['show', 'shows'], anime: ['anime', 'anime'], artist: ['artist', 'artists'], manga: ['series', 'series'] };
 
-/** The page's name says how things are: "24 movies, 1 missing", "38 shows, 5 episodes missing", "12 artists, nothing missing". */
-export function libTitle(k: ShelfId, ts: TitleView[]): string {
-	if (!ts.length) return `No ${COUNTED[k][1]} yet`;
-	const head = plural(ts.length, ...COUNTED[k]);
-	const missing = ts.reduce((n, t) => n + missingOf(t), 0);
-	const coming = ts.reduce((n, t) => n + comingOf(t), 0);
-	const part = k === 'movie' ? '' : k === 'artist' ? ' song' : ' episode';
-	const some = (n: number, word: string) => `${n.toLocaleString('en-US')}${part}${part && n !== 1 ? 's' : ''} ${word}`;
-	if (missing) return `${head}, ${some(missing, 'missing')}`;
-	if (coming) return `${head}, ${some(coming, 'coming in')}`;
-	return `${head}, nothing missing`;
+/** The page's name is how many there are: "24 movies". */
+export function libTitle(k: ShelfId, n: number): string {
+	return n ? plural(n, ...COUNTED[k]) : `No ${COUNTED[k][1]} yet`;
+}
+
+/** The line under it says how they are: "1 is missing", "3 have something missing", "nothing is missing". */
+export function libState(k: ShelfId, ts: TitleView[]): string {
+	const missing = ts.filter((t) => missingOf(t) > 0).length;
+	if (missing) return k === 'movie' ? `${missing.toLocaleString('en-US')} ${missing === 1 ? 'is' : 'are'} missing` : `${missing.toLocaleString('en-US')} ${missing === 1 ? 'has' : 'have'} something missing`;
+	const coming = ts.filter((t) => comingOf(t) > 0).length;
+	return coming ? `${coming.toLocaleString('en-US')} coming in` : 'nothing is missing';
 }
 
 /** The Add button's words for each page. */
-export const ADD_WORD: Record<ShelfId, string> = { movie: 'Add movie', show: 'Add show', anime: 'Add anime', artist: 'Add artist', manga: 'Add manga' };
-/** What the find box says before you type; short, because it shares a line with the page's name. */
-export const FIND_WORD: Record<ShelfId, string> = { movie: 'Find a movie', show: 'Find a show', anime: 'Find an anime', artist: 'Find an artist', manga: 'Find a manga' };
-
+export const ADD_WORD: Record<ShelfId, string> = { movie: 'Add a movie', show: 'Add a show', anime: 'Add anime', artist: 'Add an artist', manga: 'Add manga' };
 /** The Find field's words: "Find in Shows". */
 export const KIND_NAME: Record<ShelfId, string> = { movie: 'Movies', show: 'Shows', anime: 'Anime', artist: 'Music', manga: 'Manga' };
 
@@ -384,4 +387,13 @@ export function lastLookWords(r: Pick<MissingRow, 'last_look' | 'next_look' | 'r
 	if (Number.isFinite(next) && next > now) return `Next look at ${new Date(next).toLocaleTimeString('en-US', { hour: 'numeric', minute: new Date(next).getMinutes() ? '2-digit' : undefined })}`;
 	if (why) return why;
 	return 'Not looked for yet';
+}
+
+// ---------- The Leaving soon page ----------
+
+/** "3 titles leave in 7 days": how many, and how long the last of them has. days: whole days each one has left. */
+export function leavingTitle(days: number[]): string {
+	if (!days.length) return 'Nothing is leaving';
+	const last = Math.max(...days);
+	return `${plural(days.length, 'title')} ${days.length === 1 ? 'leaves' : 'leave'} ${last === 0 ? 'today' : last === 1 ? 'by tomorrow' : `within ${last} days`}`;
 }

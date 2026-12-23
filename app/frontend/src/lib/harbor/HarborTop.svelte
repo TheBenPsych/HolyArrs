@@ -27,6 +27,7 @@
 		under,
 		sentence = '',
 		tone = 'quiet',
+		facts = [],
 		small,
 		byline,
 		actions,
@@ -52,6 +53,8 @@
 		under?: Snippet;
 		sentence?: string;
 		tone?: string;
+		/** Short facts side by side, each with its name over it. One can be pressed. */
+		facts?: { label: string; value: string; onclick?: () => void }[];
 		/** Smaller facts under the sentence. */
 		small?: Snippet;
 		byline?: Snippet;
@@ -79,7 +82,7 @@
 		{#each crumbs as c, i (c.href)}{#if i}<span aria-hidden="true">/</span>{/if}<a href={c.href}>{c.label}</a>{/each}
 	</nav>
 
-	<div class="cover"><HarborTide src={cover} {name} progress={tide.p} dim={tide.dim} still={tide.still} {square} width={210} {onbroken} /></div>
+	<div class="cover"><HarborTide src={cover} {name} progress={tide.p} dim={tide.dim} still={tide.still} {square} width={190} {onbroken} /></div>
 	<div class="who">
 		<h1 dir="auto">{name}</h1>
 		{#if line || status}<p class="line">{line}{#if status}<span class="st">{status}</span>{/if}</p>{/if}
@@ -88,6 +91,7 @@
 	</div>
 	<div class="now">
 		{#if sentence}<p class="say tone-{tone}" data-testid="harbor-title-say">{sentence}</p>{/if}
+		{#if facts.length}<dl class="tfacts" data-testid="harbor-title-facts">{#each facts as f (f.label)}<div><dt>{f.label}</dt><dd>{#if f.onclick}<button type="button" onclick={f.onclick}>{f.value}</button>{:else}{f.value}{/if}</dd></div>{/each}</dl>{/if}
 		{#if small}<p class="small">{@render small()}</p>{/if}
 		{#if byline}<div class="by">{@render byline()}</div>{/if}
 		{#if actions}<div class="does">{@render actions()}</div>{/if}
@@ -96,7 +100,7 @@
 </section>
 
 <style>
-	.tt { position: relative; isolation: isolate; display: grid; grid-template-columns: 210px minmax(0, 1fr); grid-template-rows: auto auto 1fr; gap: 14px 30px; min-width: 0; font-family: var(--font-ui); }
+	.tt { position: relative; isolation: isolate; display: grid; grid-template-columns: 190px minmax(0, 1fr); grid-template-rows: auto auto 1fr; gap: 14px 28px; min-width: 0; font-family: var(--font-ui); }
 	/* The wide picture lies faintly behind, and is gone before the tabs. */
 	.art { position: absolute; z-index: -1; inset: -24px calc(-1 * var(--gutter, 28px)) -30px; overflow: hidden; opacity: 0.3; pointer-events: none; mask-image: linear-gradient(to left, black, transparent 78%), linear-gradient(to top, transparent, black 60%); mask-composite: intersect; }
 	.art img { width: 100%; height: 100%; object-fit: cover; object-position: center 25%; }
@@ -110,7 +114,12 @@
 	.line :global(a) { color: var(--text); }
 	.st { margin-inline-start: 10px; color: var(--accent-text); }
 	.tag { margin: 4px 0 0; color: var(--text-muted); font: 400 var(--fs-2)/1.4 var(--font-ui); }
-	.now { align-self: end; min-width: 0; }
+	.now { align-self: start; min-width: 0; }
+	.tfacts { display: flex; flex-wrap: wrap; gap: 12px 32px; margin: 16px 0 0; }
+	dt { color: var(--text-muted); font: 400 var(--fs-2)/1.35 var(--font-ui); }
+	dd { margin: 2px 0 0; color: var(--text); font: 500 var(--fs-3)/1.35 var(--font-ui); }
+	dd button { padding: 0; border: 0; border-bottom: 1px solid var(--line-strong); border-radius: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+	dd button:hover { border-color: currentColor; }
 	.say { max-width: 60ch; margin: 0; color: var(--text); font: 400 var(--fs-4)/1.4 var(--font-ui); text-wrap: pretty; }
 	.tone-bad { color: var(--fail-text); }
 	.small { margin: 4px 0 0; color: var(--text-muted); font: 400 var(--fs-2)/1.5 var(--font-ui); }
@@ -129,7 +138,7 @@
 	.does :global(:is(.ui-act, .ui-actmenu .ui-pop > .trigger):hover), .does :global(.ui-act.round[aria-pressed='true']:hover) { background: var(--surface-3); color: var(--text); }
 	.does :global(.ui-act.primary) { background: var(--accent-fill); color: var(--accent-ink); }
 	.does :global(.ui-act.round[aria-pressed='true']), .does :global(.ui-actmenu .ui-pop > .trigger[aria-expanded='true']) { background: var(--accent-soft); color: var(--accent-text); }
-	.does :global(:is(.ui-act, .ui-actmenu .ui-pop > .trigger):focus-visible), .small :global(button:focus-visible), .crumbs a:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+	.does :global(:is(.ui-act, .ui-actmenu .ui-pop > .trigger):focus-visible), .small :global(button:focus-visible), dd button:focus-visible, .crumbs a:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 
 	@media (min-width: 768px) and (max-width: 940px) { .tt { column-gap: 22px; } .does { gap: 6px; } .does > :global(.hb-btn) { padding-inline: 13px; } }
 	@media (max-width: 767px) {
@@ -143,6 +152,8 @@
 		.tag { display: none; }
 		.now { grid-column: 1 / -1; }
 		.say { font-size: var(--fs-3); }
+		.tfacts { gap: 10px 24px; margin-top: 12px; }
+		dd { font-size: var(--fs-2); }
 		.does { margin-top: 14px; }
 		.does > :global(.hb-btn) { flex: 1 1 40%; }
 		.does > :global(.hb-btn.y) { flex-basis: 100%; }

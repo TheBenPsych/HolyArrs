@@ -2,6 +2,7 @@
 // book's own page. A book can be here twice, to read (the ebook) and to listen
 // to (the audiobook), so every sentence says which. Pure functions.
 import type { BookAsk, BookChip, BookEntry, BookFormat, BookPage, BookShelf, RunBook } from './media.ts';
+import { sizeWords } from './media.ts';
 
 export type Format = 'ebook' | 'audiobook';
 
@@ -27,9 +28,14 @@ export function bookCounts(s: BookShelf): Record<BookChip, number> {
 /** "12 books, 1 with chapters missing". */
 export function booksTitle(s: BookShelf): string {
 	const n = s.counts.all;
-	if (!n) return 'No books yet';
-	const gone = bookCounts(s).missing;
-	return `${count(n, 'book')}${gone ? `, ${gone} with chapters missing` : ''}`;
+	return n ? count(n, 'book') : 'No books yet';
+}
+
+/** The line under it: "21 GB, 27 to listen to, 1 has chapters missing". */
+export function booksState(s: BookShelf): string {
+	if (!s.counts.all) return 'To read and to listen to';
+	const c = bookCounts(s);
+	return [sizeWords(s.bytes), c.audiobooks ? `${c.audiobooks.toLocaleString('en-US')} to listen to` : '', c.missing ? `${c.missing.toLocaleString('en-US')} ${c.missing === 1 ? 'has' : 'have'} chapters missing` : ''].filter(Boolean).join(', ');
 }
 
 /** The line under a cover: chapters missing first, else who wrote it. */
