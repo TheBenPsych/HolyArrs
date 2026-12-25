@@ -641,6 +641,7 @@ func (s *Service) advance(ctx context.Context) {
 		s.step(ctx, app, p)
 	}
 	s.stuckFollow(ctx) // also covers an app moved before this rule existed
+	s.clearDoneFollow(ctx)
 }
 
 func (s *Service) setPending(app string, p *pendingSwitch) {
@@ -674,6 +675,7 @@ func (s *Service) step(ctx context.Context, app string, p pendingSwitch) {
 			st.Back[app] = time.Now().UTC().Format(time.RFC3339)
 		})
 		s.stuckFollow(ctx)
+		s.clearDoneFollow(ctx)
 		s.helperApps(app, false)
 		if app == "seerr" {
 			s.requestsFollow(ctx) // Glowfin's Requests go back to Seerr
@@ -721,6 +723,7 @@ func (s *Service) step(ctx context.Context, app string, p pendingSwitch) {
 			st.Apps[app] = chargeEntry{Since: time.Now().UTC().Format(time.RFC3339), By: "Ben"}
 		})
 		s.stuckFollow(ctx)
+		s.clearDoneFollow(ctx)
 		if app == "radarr" || app == "sonarr" {
 			p.Step, p.Drain = "drain", time.Now().UTC().Format(time.RFC3339)
 		}
