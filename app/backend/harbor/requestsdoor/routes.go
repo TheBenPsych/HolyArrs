@@ -166,7 +166,13 @@ func (d *Door) search(q *req) {
 		writeJSON(q.w, 200, map[string]any{"page": 1, "totalPages": 1, "totalResults": 0, "results": []any{}})
 		return
 	}
-	v := url.Values{"query": {words}, "page": {pageParam(q)}, "include_adult": {"false"}}
+	// Porn and hentai stay out unless the asker wants to know (includeAdult=true).
+	// Glowfin asks that only for a name typed in full, and warns before it shows one.
+	adult := "false"
+	if q.q.Get("includeAdult") == "true" {
+		adult = "true"
+	}
+	v := url.Values{"query": {words}, "page": {pageParam(q)}, "include_adult": {adult}}
 	if b, err := d.TMDB(q.ctx, "/search/multi", v); err == nil {
 		if m, ok := decode(b); ok {
 			d.sendPage(q, m, "")
@@ -179,7 +185,7 @@ func (d *Door) search(q *req) {
 	answered := false
 	var lastErr error
 	for _, k := range []struct{ path, kind string }{{"/search/movie", "movie"}, {"/search/tv", "tv"}, {"/search/person", "person"}} {
-		b, err := d.TMDB(q.ctx, k.path, url.Values{"query": {words}, "page": {pageParam(q)}, "include_adult": {"false"}, "language": {"en-US"}})
+		b, err := d.TMDB(q.ctx, k.path, url.Values{"query": {words}, "page": {pageParam(q)}, "include_adult": {adult}, "language": {"en-US"}})
 		if err != nil {
 			lastErr = err
 			continue
