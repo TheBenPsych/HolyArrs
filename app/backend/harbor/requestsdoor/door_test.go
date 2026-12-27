@@ -166,6 +166,22 @@ func TestDoorKeyAndSearch(t *testing.T) {
 	}
 }
 
+// Explicit titles stay out of a search unless it asks for them, and then they
+// still say what they are.
+func TestDoorSearchExplicit(t *testing.T) {
+	d := testDoor(t, func(w http.ResponseWriter, r *http.Request) {})
+	var sent []string
+	d.TMDB = func(_ context.Context, _ string, v url.Values) ([]byte, error) {
+		sent = append(sent, v.Get("include_adult"))
+		return []byte(`{"page":1,"total_pages":1,"total_results":1,"results":[{"id":1,"media_type":"movie","title":"A","adult":true}]}`), nil
+	}
+	doorCall(d, "GET", "/search?query=a", "", "")
+	w := doorCall(d, "GET", "/search?query=a&includeAdult=true", "", "")
+	if strings.Join(sent, ",") != "false,true" || !strings.Contains(w.Body.String(), `"adult":true`) {
+		t.Fatalf("explicit: %v %s", sent, w.Body)
+	}
+}
+
 func TestDoorAsksAsThePerson(t *testing.T) {
 	var asker int64
 	var sent map[string]any
