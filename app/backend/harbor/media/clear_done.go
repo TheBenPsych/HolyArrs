@@ -8,6 +8,11 @@ package media
 // the download's files. internal/downloads/seed_cleanup.go does the removing:
 // only torrents Harbor grabbed, only once the import is done and qBittorrent
 // is done seeding, and never a file in a Library folder.
+//
+// qBittorrent was linked look-only for the practice weeks ("can change this
+// Downloader" off), so Angler could send downloads but remove none: finished
+// ones stayed (Ben 2026-12-28), and so did the dead ones it gave up on. The
+// switch-over turns that on too.
 
 import (
 	"context"
@@ -16,6 +21,7 @@ import (
 	"errors"
 	"io/fs"
 	"log"
+	"maps"
 	"os"
 	"path/filepath"
 
@@ -30,6 +36,8 @@ const clearDoneFile = "harbor-clear-done-before.json"
 type clearBefore struct {
 	AfterImport string `json:"after_import"`
 	DeleteFiles bool   `json:"delete_files"`
+	// Writable is nil in a note from before look-only was handled here.
+	Writable *bool `json:"writable,omitempty"`
 }
 
 // clearDoneFollow keeps "Remove after seeding" in step with the switch-over:
@@ -68,31 +76,44 @@ func (s *Service) clearDone(ctx context.Context, on bool) error {
 	if err != nil {
 		return err
 	}
-	var ids []int64
+	was := maps.Clone(before)
+	var changed []domain.Downloader
 	for _, d := range list {
-		if _, seen := before[d.ID]; seen == on {
-			continue
-		}
-		ids = append(ids, d.ID)
-		if on {
-			before[d.ID] = clearBefore{d.AfterImport, d.SeedGoal.DeleteFiles}
+		b, seen := was[d.ID]
+		switch {
+		case on && (!seen || b.Writable == nil):
+			writable := d.Writable
+			if !seen {
+				b = clearBefore{AfterImport: d.AfterImport, DeleteFiles: d.SeedGoal.DeleteFiles}
+			}
+			b.Writable = &writable
+			before[d.ID] = b
+			changed = append(changed, d)
+		case !on && seen:
+			changed = append(changed, d)
 		}
 	}
-	if len(ids) == 0 && on {
+	if on && len(changed) == 0 {
 		return nil
 	}
-	return s.Store.Write(ctx, func(tx *sql.Tx) error {
-		for _, id := range ids {
+	err = s.Store.Write(ctx, func(tx *sql.Tx) error {
+		for _, c := range changed {
 			var d domain.Downloader
-			if err := database.Get(ctx, tx, "downloaders", id, &d); err != nil {
+			if err := database.Get(ctx, tx, "downloaders", c.ID, &d); err != nil {
 				return err
 			}
-			if on && d.AfterImport == "remove" {
-				continue // a person's own choice, files and all
-			}
-			d.AfterImport, d.SeedGoal.DeleteFiles = "remove", true
-			if !on {
-				d.AfterImport, d.SeedGoal.DeleteFiles = before[id].AfterImport, before[id].DeleteFiles
+			b, seen := was[d.ID]
+			if on {
+				d.Writable = true
+				// One seen before, or a person's own choice, keeps its answer.
+				if !seen && d.AfterImport != "remove" {
+					d.AfterImport, d.SeedGoal.DeleteFiles = "remove", true
+				}
+			} else {
+				d.AfterImport, d.SeedGoal.DeleteFiles = b.AfterImport, b.DeleteFiles
+				if b.Writable != nil {
+					d.Writable = *b.Writable
+				}
 			}
 			if err := database.Update(tx, "downloaders", &d, domain.System); err != nil {
 				return err
@@ -108,4 +129,14 @@ func (s *Service) clearDone(ctx context.Context, on bool) error {
 		}
 		return os.WriteFile(file, out, 0o600)
 	})
+	if err != nil {
+		return err
+	}
+	// The live connection was made with the old choice.
+	if s.ForgetDownloader != nil {
+		for _, d := range changed {
+			s.ForgetDownloader(d.ID)
+		}
+	}
+	return nil
 }
