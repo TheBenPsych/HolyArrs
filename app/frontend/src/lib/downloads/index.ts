@@ -73,7 +73,7 @@ export { preferChoices } from './pick-rules.ts';
 export { properChoices } from './pick-rules.ts';
 export { reachWords } from '#lib/core/settings.ts';
 export { refreshActiveDownloads } from './active.svelte.ts';
-export { refreshDecisions } from './decisions.svelte.ts';
+export { refreshDecisions, refreshDecisionsSoon } from './decisions.svelte.ts';
 export { removeBody } from './downloaders.ts';
 export { removeFilesWords, removeDeletesFiles, removeTitle, removeSent, doneLine, doneInLibrary, finishedOwn } from './downloaders.ts';
 export { removeStart, releaseOf, withRelease, type InClient, type ReleaseChoice } from './downloaders.ts';

@@ -28,7 +28,7 @@
 	import { keepPersonPic, theme, setTheme, setSkin, skin, type Skin, type ThemeChoice, backdrop, loadProfile, forgetProfile, profile, LanguagePackNotice, loadAccountTheme, useSigninTheme, recentThemes, knownTheme, switchTheme, loadOwnThemes, ThemeParticles } from '#lib/accounts/index.ts';
 	import { fetchMissing } from '#lib/core/i18n/language-packs.svelte.ts';
 	import { live } from '#lib/core/live.svelte.ts';
-	import { dlPush, decisions, refreshDecisions, activeDownloads, refreshActiveDownloads, resetActiveDownloads, dlTop } from '#lib/downloads/index.ts';
+	import { dlPush, decisions, refreshDecisions, refreshDecisionsSoon, activeDownloads, refreshActiveDownloads, resetActiveDownloads, dlTop } from '#lib/downloads/index.ts';
 	import { alertsPanel, toasts } from '#lib/core/toasts.svelte.ts';
 	import { sections as settingsPages, visible as openSettings } from '#lib/core/settings.ts';
 	import { decisionPins, feedPins, startBellFeeds } from './(frame)/bell-feeds.svelte.ts';
@@ -513,7 +513,7 @@
 		void path;
 		if (!decisionsOn) return;
 		void refreshDecisions();
-		const off = live.on('slot', () => void refreshDecisions());
+		const off = live.on('slot', refreshDecisionsSoon);
 		const rest = everyWhileVisible(60_000, () => void refreshDecisions());
 		return () => {
 			off();

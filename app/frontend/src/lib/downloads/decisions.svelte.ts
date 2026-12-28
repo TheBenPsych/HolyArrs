@@ -5,6 +5,17 @@ import type { Decision } from '../core/types.ts';
 
 export const decisions = $state<{ count: number; items: Decision[] }>({ count: 0, items: [] });
 
+const LIVE_GAP = 3000;
+let timer: ReturnType<typeof setTimeout> | undefined;
+
+/** For live news: adding a show sends one per episode, so a burst becomes one read every few seconds. */
+export function refreshDecisionsSoon(): void {
+	timer ??= setTimeout(() => {
+		timer = undefined;
+		void refreshDecisions();
+	}, LIVE_GAP);
+}
+
 /** Errors leave the last list. */
 export async function refreshDecisions(): Promise<void> {
 	try {

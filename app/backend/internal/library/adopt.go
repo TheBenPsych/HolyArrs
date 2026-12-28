@@ -494,6 +494,9 @@ func PlanAdoptFrom(ctx context.Context, db Reader, md metadata.Provider, folderI
 				c.Status, c.Why = "unsure", fmt.Sprintf("%s (%d) and %s (%d) both fit this folder name; check which one it is", c.Match.Name, c.Match.Year, ms[1].Name, ms[1].Year)
 			case c.Match.Score < MatchSure || close:
 				c.Status, c.Why = "unsure", fmt.Sprintf("best match %s (%d) at %.0f%%; check it", c.Match.Name, c.Match.Year, c.Match.Score*100)
+			case !isLoose && len(collectionFiles(filepath.Join(lf.Path, c.Folder))) > 0:
+				// Adopt refuses such a folder, so it is never offered as sure.
+				c.Status, c.Why = "unsure", "this folder holds several movies; give each movie its own folder"
 			default:
 				c.Status, c.Why = "matched", fmt.Sprintf("%s (%d) at %.0f%%", c.Match.Name, c.Match.Year, c.Match.Score*100)
 			}

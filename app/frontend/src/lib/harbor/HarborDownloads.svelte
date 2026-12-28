@@ -151,9 +151,14 @@
 		void checkVpn();
 		void readClients();
 		let soon: ReturnType<typeof setTimeout> | undefined;
+		// Reading the list can itself send "download" news, so live reads keep 5 s apart.
+		let last = 0;
 		const later = () => {
-			clearTimeout(soon);
-			soon = setTimeout(() => void load(), 1200);
+			soon ??= setTimeout(() => {
+				soon = undefined;
+				last = Date.now();
+				void load();
+			}, Math.max(1200, last + 5000 - Date.now()));
 		};
 		const offs = ['import', 'slot', 'resync'].map((t) => live.on(t, later));
 		// "A bit further along" only moves the numbers; anything else reads the list again.

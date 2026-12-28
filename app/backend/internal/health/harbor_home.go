@@ -28,6 +28,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -237,7 +238,8 @@ func HarborTowerAlerts(in HarborTowerInput) []HarborAlert {
 			add(HarborAlert{Key: fmt.Sprintf("crash:%d", b.Boot), Level: "amber", Kind: "crash", Title: "Tower restarted without shutting down.", Text: "At " + time.Unix(b.Boot, 0).In(in.Now.Location()).Format("3:04 PM") + ". Everything came back by itself.", Button: "Open Tower", Href: "/tower"})
 		}
 	}
-	// Harbor's own checks.
+	// Harbor's own checks. Search sites that do not answer share one line.
+	var quiet []harborCheck
 	for _, c := range in.Checks {
 		if c.State != Error && c.State != Warning {
 			continue
@@ -254,10 +256,7 @@ func HarborTowerAlerts(in HarborTowerInput) []HarborAlert {
 			}
 			add(HarborAlert{Key: "vpn:" + who, Level: "red", Kind: "vpn", Title: who + " is not answering.", Text: "Downloads are paused until it is back. Its VPN may be off.", Button: "Open Downloads", Href: "/downloads"})
 		case "source":
-			if who == "" {
-				who = "A search site"
-			}
-			add(HarborAlert{Key: "link:" + who, Level: "amber", Kind: "link", Title: who + " has not answered" + sinceWords(c.Since, in.Now) + ".", Text: "The other search sites still work.", Button: "Open Settings", Href: "/settings"})
+			quiet = append(quiet, c)
 		case "disk_space", "library_folder":
 			if c.Kind == "library_folder" && !strings.Contains(strings.ToLower(c.Message), "free") {
 				add(HarborAlert{Key: "app:" + c.Kind + ":" + who, Level: lvl, Kind: "app", Title: nonEmpty(who, "A media folder") + " needs a look.", Text: c.Message, Button: "Open Settings", Href: "/settings"})
@@ -265,11 +264,41 @@ func HarborTowerAlerts(in HarborTowerInput) []HarborAlert {
 			}
 			add(HarborAlert{Key: "space:" + who, Level: lvl, Kind: "space", Title: "Space is low" + forWho(who) + ".", Text: c.Message, Button: "Open Tower", Href: "/tower"})
 		case "backups":
+			if c.Message == KeyKitWarning {
+				add(HarborAlert{Key: "backup", Level: "amber", Kind: "backup", Title: "Save Angler's key kit once.", Text: "It is one small file. Without it, a backup can't open your saved passwords and keys on a new server.", Button: "Open Backups", Href: "/settings/backups"})
+				continue
+			}
 			add(HarborAlert{Key: "backup", Level: "amber", Kind: "backup", Title: "Angler's backup needs a look.", Text: c.Message, Button: "Open Settings", Href: "/settings"})
 		}
 	}
+	if len(quiet) > 0 {
+		add(quietSites(quiet, in.Now))
+	}
 	sort.SliceStable(out, func(i, j int) bool { return out[i].Level == "red" && out[j].Level != "red" })
 	return out
+}
+
+// quietSites is the one line for every search site that does not answer. The
+// time is the newest one's, so it is true for all of them.
+func quietSites(cs []harborCheck, now time.Time) HarborAlert {
+	var names []string
+	var since time.Time
+	for _, c := range cs {
+		names = append(names, nonEmpty(strings.TrimSuffix(c.Subject, " (Prowlarr)"), "A search site"))
+		if c.Since.After(since) {
+			since = c.Since
+		}
+	}
+	sort.Strings(names)
+	key := "link:" + strings.Join(names, ",")
+	who := names[0]
+	if n := len(names); n > 3 {
+		who = fmt.Sprintf("%d search sites", n)
+	} else if n > 1 {
+		who = strings.Join(names[:n-1], ", ") + " and " + names[n-1]
+	}
+	return HarborAlert{Key: key, Level: "amber", Kind: "link", Title: who + " " + hPlural(len(names), "has", "have") + " not answered" + sinceWords(since, now) + ".",
+		Text: "The other search sites still work.", Button: "Open search sites", Href: "/settings/sources"}
 }
 
 func busyWords(r *towerReading) string {
@@ -435,7 +464,12 @@ var HarborExtraAlerts func() []HarborAlert
 func harborAlertsNow(in HarborTowerInput) []HarborAlert {
 	out := HarborTowerAlerts(in)
 	if f := HarborExtraAlerts; f != nil {
-		out = append(out, f()...)
+		more := f()
+		// The Issues card for three or more failing search sites already names these.
+		if slices.ContainsFunc(more, func(a HarborAlert) bool { return a.Key == "harbor:sites|source" }) {
+			out = slices.DeleteFunc(out, func(a HarborAlert) bool { return a.Kind == "link" })
+		}
+		out = append(out, more...)
 		sort.SliceStable(out, func(i, j int) bool { return out[i].Level == "red" && out[j].Level != "red" })
 	}
 	return out
