@@ -116,3 +116,25 @@ func TestLogKeyGroupsNumbers(t *testing.T) {
 		t.Fatalf("%q != %q", a, b)
 	}
 }
+
+func TestARestedSearchSiteIsOneCardAndNotOnHome(t *testing.T) {
+	now := time.Date(2026, 12, 27, 15, 0, 0, 0, time.UTC)
+	s := &Service{Now: clock(&now), Version: "1"}
+	for range 6 {
+		s.Site(outbound.HarborResult{Kind: "source", Name: "1337x (Prowlarr)", Outcome: outbound.TransientFailure})
+	}
+	for range 20 {
+		s.Log("error", `sources: TorrentDownload (Prowlarr): search failed (rate_limited): "the Source asked us to slow down"`)
+	}
+	if n := len(s.HomeLines()); n != 1 {
+		t.Fatalf("a failing site that is not rested has its own line, got %d", n)
+	}
+	s.Rested = func() []string { return []string{"1337x (Prowlarr)", "RuTracker.org (Prowlarr)"} }
+	a := s.List()
+	if len(a.Issues) != 1 || a.Issues[0].Key != "sites|rested" || a.Issues[0].Hours[23] != 6 {
+		t.Fatalf("want one card with the site's failures on it, got %+v", a.Issues)
+	}
+	if got := s.HomeLines(); len(got) != 0 {
+		t.Fatalf("the health check already says it on Home, got %+v", got)
+	}
+}

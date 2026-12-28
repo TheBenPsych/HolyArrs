@@ -228,7 +228,7 @@ func (s *Service) lastSpeed() *SpeedView {
 
 // SlowInternet is the Tower line about the internet when the last nightly
 // check was slow or failed ("" when it was fine). Only checks from the last
-// 36 hours count.
+// 36 hours count, and one failed check is only a blip: it takes two in a row.
 func (s *Service) SlowInternet() (title, text string) {
 	l := s.readSpeed()
 	if len(l.Checks) == 0 {
@@ -239,7 +239,10 @@ func (s *Service) SlowInternet() (title, text string) {
 		return "", ""
 	}
 	if v.Last.Failed != "" {
-		return "Last night's internet check failed.", v.Last.Failed + " If streaming from outside works, it was only a blip."
+		if n := len(l.Checks); n < 2 || l.Checks[n-2].Failed == "" {
+			return "", ""
+		}
+		return "The internet check failed twice in a row.", v.Last.Failed + " If streaming from outside is slow too, restart the modem."
 	}
 	return "The internet was slow last night.", fmt.Sprintf("%.0f Mbps down, less than half the usual %.0f Mbps. If it stays slow, restart the modem.", v.Last.Down, v.Usual)
 }

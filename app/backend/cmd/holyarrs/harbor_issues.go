@@ -22,6 +22,13 @@ var (
 	harborIssuesSvc  atomic.Pointer[harborissues.Service]
 )
 
+// harborJobNames are plain names for jobs that have no schedule of their own.
+var harborJobNames = map[string]string{
+	"adopt_library":          "Bringing in folders you added",
+	"scan_library_folder":    "Looking for folders you added",
+	"harbor_subtitle_timing": "Fixing subtitle timing",
+}
+
 // harborIssues is the one Issues service. The first caller hands it the
 // store and the config folder and starts the counting.
 func harborIssues(store *database.Store, configDir string) *harborissues.Service {
@@ -31,7 +38,7 @@ func harborIssues(store *database.Store, configDir string) *harborissues.Service
 			if info, ok := health.ScheduleInfos[kind]; ok {
 				return info.Label
 			}
-			return ""
+			return harborJobNames[kind]
 		}
 		if store != nil {
 			s.Rested = func() []string { return restedSources(store) }

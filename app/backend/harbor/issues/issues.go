@@ -2,6 +2,7 @@ package issues
 
 import (
 	"fmt"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -53,7 +54,9 @@ func window(now int64, d int) (int64, int64) {
 func dayRule(v *series, from, to int64) bool {
 	switch v.Group {
 	case "log":
-		return v.sum("n", from, to) >= 10
+		// A search site's failed call is counted on the site's own card, and
+		// one that only asks Angler to slow down needs nobody.
+		return !strings.HasPrefix(v.Sample, "sources: ") && v.sum("n", from, to) >= 10
 	case "site":
 		bad := v.sum("refused", from, to) + v.sum("noanswer", from, to)
 		tries := v.sum("tries", from, to)
@@ -192,7 +195,16 @@ func (s *Service) List() Answer {
 // Harbor rested into one card, so 15 dead copies are one line, not 15.
 func (s *Service) sourcesCard(down []Issue, rested []string, now time.Time) []Issue {
 	if len(down) < 3 && len(rested) < 3 {
-		return append(down, s.restedCard(rested, now)...)
+		// A rested site has the rested card; its own failures go on there.
+		var other, same []Issue
+		for _, d := range down {
+			if slices.ContainsFunc(rested, func(n string) bool { return strings.EqualFold(n, siteName(d)) }) {
+				same = append(same, d)
+			} else {
+				other = append(other, d)
+			}
+		}
+		return append(other, s.restedCard(rested, same, now)...)
 	}
 	names := map[string]bool{}
 	var list []string
@@ -206,7 +218,7 @@ func (s *Service) sourcesCard(down []Issue, rested []string, now time.Time) []Is
 	var count int64
 	first, last := now, time.Time{}
 	for _, d := range down {
-		add(strings.TrimSuffix(strings.TrimSuffix(d.Title, " isn't answering"), " refuses Angler"))
+		add(siteName(d))
 		if hours == nil {
 			hours = make([]int64, len(d.Hours))
 		}
@@ -253,9 +265,18 @@ func (s *Service) sourcesCard(down []Issue, rested []string, now time.Time) []Is
 	return []Issue{is}
 }
 
+// siteName is the site a card made by card() is about.
+func siteName(is Issue) string {
+	name, _, refused := strings.Cut(is.Title, " refuses Angler")
+	if !refused {
+		name = strings.TrimSuffix(name, " isn't answering")
+	}
+	return name
+}
+
 // restedCard is the card for one or two rested search sites (fewer than
 // three are named one by one; none: no card).
-func (s *Service) restedCard(rested []string, now time.Time) []Issue {
+func (s *Service) restedCard(rested []string, down []Issue, now time.Time) []Issue {
 	if len(rested) == 0 {
 		return nil
 	}
@@ -265,6 +286,15 @@ func (s *Service) restedCard(rested []string, now time.Time) []Issue {
 		Text:  "Angler stopped asking after it kept failing.", Did: "The other search sites still work.",
 		Tags: []string{"Outside site", "Search sites"}, Count: int64(len(rested)), CountWord: plural(int64(len(rested)), "site", "sites"),
 		Hours: make([]int64, 24), First: now, Last: now, Href: "/settings/sources", Button: "Open search sites"}
+	for _, d := range down {
+		for i, x := range d.Hours {
+			is.Hours[i] += x
+		}
+		if d.First.Before(is.First) {
+			is.First = d.First
+		}
+		is.Lines = append(is.Lines, d.Lines...)
+	}
 	if until, ok := s.d.Hidden[key]; ok && now.Before(until) {
 		u := until
 		is.State, is.HiddenTo = "hidden", &u
@@ -321,6 +351,9 @@ func (s *Service) card(key string, v *series, now time.Time, h int64) Issue {
 			is.Text = fmt.Sprintf("%s of %s tries got no answer.", commas(noanswer), commas(tries))
 		}
 		is.Did = siteDid(v.Kind)
+		if v.Kind == "subtitle_site" && (code == " (401)" || code == " (403)") {
+			is.Did = "It likely needs a new key: put one in under Settings, Subtitle sites, then press Test."
+		}
 		is.Tags = []string{"Outside site", kindWord(v.Kind), tag}
 		is.Count, is.CountWord = tries, fmt.Sprintf("tries, %s worked", commas(worked))
 		is.Href, is.Button = siteLink(v.Kind)
@@ -414,7 +447,8 @@ type HomeLine struct {
 func (s *Service) HomeLines() []HomeLine {
 	var out []HomeLine
 	for _, is := range s.List().Issues {
-		if is.State != "open" {
+		// Rested search sites already have their own line from the health checks.
+		if is.State != "open" || is.Key == "sites|rested" {
 			continue
 		}
 		text := commas(is.Count) + " " + is.CountWord + ". " + is.Did

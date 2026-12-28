@@ -7,21 +7,29 @@
 
 	let { p }: { p: ProblemItem } = $props();
 	let events = $state.raw<EventRecord[]>([]);
+	// Plain values, so a list that is only read again (every few seconds while
+	// something downloads) does not empty the story and fetch it again.
 	const key = $derived(p.key);
+	const titleId = $derived(p.titleId);
+	const what = $derived(p.what);
+	const news = $derived(`${p.reason}|${p.retryAt ?? ''}`);
+	let shown = '';
 
 	async function read(id: number, what: string, still: () => boolean) {
 		const from = new Date(Date.now() - 4 * 86_400_000).toISOString().slice(0, 10);
-		const got = await api.get<EventPage>(`/events?title=${id}&kind=${STORY_QUERY}&from=${from}&limit=60`).then((r) => r.events ?? [], () => [] as EventRecord[]);
-		if (!still()) return;
+		const got = await api.get<EventPage>(`/events?title=${id}&kind=${STORY_QUERY}&from=${from}&limit=60`).then((r) => r.events ?? [], () => null);
+		if (!got || !still()) return;
 		// Keep this episode's own lines (and the show's season packs) when it is one: same last number.
 		const want = /(\d+)\D*$/.exec(what.split(',')[0] ?? '')?.[1];
 		events = got.filter((e) => !want || !e.episode || /(\d+)\D*$/.exec(epShort(e.episode))?.[1] === want);
 	}
 	$effect(() => {
-		void key;
+		void news;
 		let on = true;
-		events = [];
-		if (p.titleId) void read(p.titleId, p.what, () => on);
+		const about = `${key}|${titleId}|${what}`;
+		if (about !== shown) events = [];
+		shown = about;
+		if (titleId) void read(titleId, what, () => on);
 		return () => (on = false);
 	});
 	const lines = $derived(storyOf(events, p));

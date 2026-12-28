@@ -118,3 +118,15 @@ func TestReadTowerFiles(t *testing.T) {
 		t.Fatalf("read wrong: %+v %+v %+v", st, r, b)
 	}
 }
+
+func TestQuietSearchSitesShareOneLine(t *testing.T) {
+	now := time.Date(2026, 12, 27, 20, 0, 0, 0, time.UTC)
+	since := now.Add(-24 * 24 * time.Hour)
+	as := HarborTowerAlerts(HarborTowerInput{Now: now, Checks: []harborCheck{
+		{Kind: "source", Subject: "RuTracker.org (Prowlarr)", State: Warning, Since: since},
+		{Kind: "source", Subject: "1337x (Prowlarr)", State: Warning, Since: since},
+	}})
+	if len(as) != 1 || as[0].Title != "1337x and RuTracker.org have not answered for 24 days." {
+		t.Fatalf("got %+v", as)
+	}
+}
