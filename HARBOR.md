@@ -58,6 +58,14 @@ tag, and Harbor does not push version tags.
    plain HolyArrs; Harbor updates come from its own image (Tower checks
    hourly).
 
+## English only
+
+HolyArrs keeps every word in language files and its tests fail on English typed
+into a page. Harbor's own words are typed straight in, so that test leaves out
+`lib/harbor` and allows each shared page the number of lines Harbor put there
+(`app/frontend/src/lib/harbor/english-pages.json`). Every other page is still
+checked. When Harbor adds or removes words in a shared page, change its number.
+
 ## Builds
 
 `.github/workflows/harbor-image.yml` checks every pull request (image build,

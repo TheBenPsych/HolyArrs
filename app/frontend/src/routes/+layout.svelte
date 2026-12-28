@@ -13,11 +13,11 @@
 	import '../app.css';
 	// Retro and own themes may ask for Anton titles; the browser fetches the file only when a page uses it.
 	import '#lib/ui/anton.css';
-	import { onMount, setContext, tick, type Snippet } from 'svelte';
+	import { onMount, setContext, tick, untrack, type Snippet } from 'svelte';
 	import { pageHead, watchTitles, harborSearchKey, HarborSideMenu, HarborTopStrip, HarborMoreMenu, HarborTaskbar, HarborTitleBar, HarborPageBar, barTabs, buildPlaces, isSolo, placeHere, settingsGroups, wasName, ownField, towerNow, refreshTowerNow, startWatchdog, watchVisit, everyWhileVisible } from '#lib/harbor/index.ts';
 	import { navigating, page, updated } from '$app/state';
 	import { afterNavigate, beforeNavigate, goto, onNavigate, preloadCode } from '$app/navigation';
-	import { hideReconnecting, loaderReady, navEnded, navWatch, reconnectWatch, showReconnecting } from '#lib/core/loader.ts';
+	import { hideReconnecting, HOLD_MS, loaderReady, navEnded, navWatch, pollVisible, reconnectWatch, showReconnecting } from '#lib/core/loader.ts';
 	import ReconnectPill from './(frame)/ReconnectPill.svelte';
 	import Icon, { type IconName } from '#lib/ui/Icon.svelte';
 	import Words from '#lib/ui/Words.svelte';
@@ -34,7 +34,7 @@
 	import { decisionPins, feedPins, startBellFeeds } from './(frame)/bell-feeds.svelte.ts';
 	import { inbox, refreshInbox } from '#lib/core/inbox.svelte.ts';
 	import { partsNow, refreshParts, offPartName } from '#lib/mediafiles/index.ts';
-	import { settingsNow, pageState, refreshSettingsStatus, needsAttention, dotReasons, DotList, alertFixes, alertItems, bellBadge, bellUrgent } from '#lib/alerts/index.ts';
+	import { settingsNow, isBroken, pageState, refreshSettingsStatus, needsAttention, dotReasons, DotList, alertFixes, alertItems, bellBadge, bellUrgent } from '#lib/alerts/index.ts';
 	import { playbackSources, forgetPlaybackSources, refreshPlaybackSources } from '#lib/mediaservers/index.ts';
 	import { navigateWithTransition } from '#lib/core/motion.ts';
 	import { loadUISettings } from '#lib/core/trailer/autoplay.svelte.ts';
@@ -60,6 +60,7 @@
 	import { forgetPluginPages, pagesNow, refreshPluginPages, SIDEBAR_ROWS, type SidebarRows } from '#lib/ui/plugin-pages.svelte.ts';
 	import { focusField, pluginScope, rememberReturn, searchField } from '#lib/core/search-field.svelte.ts';
 	import AskHost from './(frame)/AskHost.svelte';
+	import { flow, noteTyping, reloadWhenFree, takeWord, UpdateScreen, updateTold } from '#lib/updates/index.ts';
 	import { openedAtRoot, openingHere } from './(frame)/opening.ts';
 	import {
 		buildNav,
@@ -95,15 +96,15 @@
 
 	// Settings attention (people who change settings only): a flag on the Settings row and the phone Manage tab.
 	const settingsOn = $derived(session.s.state === 'signed_in' && allowed('staff') && allowed('settings'));
-	const settingsAttention = $derived(settingsOn && needsAttention(settingsNow.answer));
+	const settingsAttention = $derived(settingsOn && needsAttention(settingsNow.answer) && (isBroken(settingsNow.answer) ? 'bad' : true));
 	$effect(() => {
 		if (!settingsOn) return;
 		void refreshSettingsStatus();
 		const off = live.on('source', () => void refreshSettingsStatus());
-		const rest = everyWhileVisible(120_000, () => void refreshSettingsStatus());
+		const stop = pollVisible(refreshSettingsStatus, 120_000);
 		return () => {
 			off();
-			rest();
+			stop();
 		};
 	});
 
@@ -317,6 +318,19 @@
 	// Back after a restart: ask at once whether it was an update, so the next page change loads the new app
 	// in full (SvelteKit does that once it knows) instead of waiting for the minute check.
 	onMount(() => live.on('resync', () => void updated.check().catch(() => {})));
+	// The server says when it restarts on another version: every open page shows that and comes back by itself.
+	onMount(() => live.on('update', updateTold));
+	onMount(noteTyping);
+	// A page that slept through the update, or whose person gets no live events, loads the new version in a free moment.
+	$effect(() => {
+		if (updated.current && shellVisible) return reloadWhenFree(() => !!flow.run && !flow.run.end);
+	});
+	// This page reloaded for an update: say so once the loading screen has left.
+	$effect(() => {
+		if (!shellVisible) return;
+		const w = untrack(takeWord);
+		if (w) setTimeout(() => toasts.push(t(w.back ? 'updates.flow.back' : 'updates.flow.done', { version: w.version }), 'ok', w.back ? {} : { action: { label: t('updates.releases.title'), run: () => void goto(to('/health?tab=updates')) } }), HOLD_MS);
+	});
 	beforeNavigate((nav) => {
 		if (!nav.willUnload) navWatch(nav.complete, () => navigating.to !== null);
 		leaving();
@@ -364,7 +378,7 @@
 		if (!pagesFor) return;
 		const read = () => void refreshPluginPages();
 		read();
-		const rest = everyWhileVisible(60_000, read);
+		const rest = pollVisible(read, 60_000);
 		window.addEventListener('focus', read);
 		return () => {
 			rest();
@@ -490,34 +504,36 @@
 		};
 	});
 
-	// Which parts are on: asked on page changes and every minute.
+	// Which parts are on: asked at sign-in and every minute; Settings > Parts asks again after a switch.
 	$effect(() => {
-		void path;
 		if (session.s.state !== 'signed_in') return;
 		void refreshParts();
-		return everyWhileVisible(60_000, () => void refreshParts());
+		return pollVisible(refreshParts, 60_000);
 	});
 
 	// Requests counts: asks waiting for people who approve, else unread messages. A derived flag, so the Parts answer arriving does not ask a second time.
 	const inboxOn = $derived(session.s.state === 'signed_in' && allowed('wishlist') && !offPartName(partsNow.answer, '/requests'));
 	$effect(() => {
-		void path;
 		if (!inboxOn) return;
 		void refreshInbox();
-		return everyWhileVisible(60_000, () => void refreshInbox());
+		// Removing many sends one message each: read once when they stop.
+		let timer: ReturnType<typeof setTimeout> | undefined;
+		const soon = () => (clearTimeout(timer), (timer = setTimeout(() => void refreshInbox(), 400)));
+		const offs = [live.on('ask', soon), live.on('ask_removed', soon)];
+		const stop = pollVisible(refreshInbox, 60_000);
+		return () => (offs.forEach((off) => off()), clearTimeout(timer), stop());
 	});
 
 	// Movies that need a decision (staff only), shown on Downloads.
 	const decisionsOn = $derived(session.s.state === 'signed_in' && allowed('manage_library'));
 	$effect(() => {
-		void path;
 		if (!decisionsOn) return;
 		void refreshDecisions();
-		const off = live.on('slot', refreshDecisionsSoon);
-		const rest = everyWhileVisible(60_000, () => void refreshDecisions());
+		const offs = ['slot', 'title'].map((t) => live.on(t, refreshDecisionsSoon));
+		const stop = pollVisible(refreshDecisions, 60_000);
 		return () => {
-			off();
-			rest();
+			offs.forEach((off) => off());
+			stop();
 		};
 	});
 
@@ -663,6 +679,7 @@
 <ThemeParticles />
 <ToastList />
 {#if session.s.state === 'signed_in'}<LanguagePackNotice />{/if}
+{#if session.s.state === 'signed_in'}<UpdateScreen />{/if}
 <AskHost />
 <Theater />
 
@@ -683,7 +700,7 @@
 	.alerts-bell { position: relative; flex: none; width: 42px; height: 42px; display: grid; place-items: center; border-radius: var(--r-btn); color: var(--text-muted); }
 	.alerts-bell:hover, .alerts-bell[aria-expanded='true'] { color: var(--text); background: var(--surface-2); }
 	.alerts-bell:focus-visible { outline: none; box-shadow: var(--focus-ring); }
-	.alerts-count { position: absolute; top: 5px; right: 4px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: calc(8px * var(--radius-scale, 1)); display: grid; place-items: center; font: 700 10px/1 var(--font-ui); font-variant-numeric: tabular-nums; color: var(--bg); background: var(--text-muted); box-shadow: 0 0 0 2px var(--sidebar-solid, var(--bg)); }
+	.alerts-count { position: absolute; top: 2px; right: 0; display: grid; place-items: center;  color: var(--bg); background: var(--text-muted); box-shadow: 0 0 0 2px var(--sidebar-solid, var(--bg)); min-width: var(--count-h); height: var(--count-h); padding: var(--count-pad); border-radius: var(--count-r); font: var(--count-font); font-variant-numeric: tabular-nums; }
 	.alerts-count.bad { background: var(--fail, #d70015); }
 	.more { display: flex; flex-direction: column; gap: 16px; }
 	.more h3 { padding: 0 12px 4px; color: var(--text-muted); font: 600 12px/1.3 var(--font-ui); }

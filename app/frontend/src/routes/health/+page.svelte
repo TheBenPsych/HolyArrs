@@ -8,7 +8,7 @@
 	import { checkMetadata, metadataHealth } from '#lib/metadata/index.ts';
 	import type { HealthChecks, HealthStates, ScheduleRow } from '#lib/health/index.ts';
 	import type { OutsideList } from '#lib/requests/index.ts';
-	import { Updates } from '#lib/updates/index.ts';
+	import { startUpdate, Updates } from '#lib/updates/index.ts';
 	import { HealthSections as Sections, buildRows, groupRows, type StatusInput, type StatusRow } from '#lib/health/index.ts';
 	import { onMount } from 'svelte';
 	import { markCopiesExpected } from '#lib/alerts/index.ts';
@@ -225,7 +225,7 @@
 				<div class="body">
 					{#if error}<LoadError hasData message={error} onretry={retry} />
 					{:else if failedText}<LoadError hasData message={failedText} onretry={retry} />{/if}
-					<Sections bind:said {groups} {tab} ontab={setTab} {canAct} {busy} oncheck={check} oncopies={copies} {reader} {failed} {hidden} {checkRuns}>
+					<Sections bind:said {groups} {tab} ontab={setTab} {canAct} {busy} oncheck={check} oncopies={copies} onupdate={startUpdate} {reader} {failed} {hidden} {checkRuns}>
 						{#snippet updates(p)}<Updates {...p} />{/snippet}
 					</Sections>
 				</div>
@@ -240,7 +240,7 @@
 		:global(main:has(> .status)) { padding-bottom: 12px; }
 	}
 	.status {
-		max-width: 1600px; margin: 0 auto; padding: 0 var(--gutter) 0; box-sizing: border-box;
+		max-width: 1120px; margin: 0 auto; box-sizing: border-box;
 		display: flex; flex-direction: column; gap: 16px;
 	}
 	.body { display: flex; flex-direction: column; gap: 22px; }

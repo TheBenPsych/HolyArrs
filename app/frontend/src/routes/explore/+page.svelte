@@ -266,6 +266,9 @@
 		get genreOn() {
 			return genreView.genreOn;
 		},
+		get titlesLoaded() {
+			return loaded;
+		},
 	};
 	const bannerView = createExploreBanner(bannerViewCtx);
 	// Hero badges: why the featured title shows (New season, Picked for you).
@@ -536,7 +539,7 @@
 	<div class="types-mark" bind:this={typesMark} aria-hidden="true"></div>
 	<div class="types" class:stuck={typesStuck} class:wait={!partsNow.answer && !partsNow.failed} data-pin-pills>
 		<div class="pillbox">
-			<SegmentedControl options={typeOptions} value={type} label={t('discover.explore.show')} testid="explore-type" announce={(l) => t('discover.explore.showing', { label: l })} onchange={setType} />
+			<SegmentedControl options={typeOptions} value={type} fit label={t('discover.explore.show')} testid="explore-type" announce={(l) => t('discover.explore.showing', { label: l })} onchange={setType} />
 			<div class="filter-seg"><CatalogButton {catalog} musicGenres={genreView.musicGenres} /></div>
 		</div>
 	</div>
@@ -592,6 +595,8 @@
 				<div class="hero-wait" data-testid="hero-placeholder" aria-hidden="true"><Skeleton shape="block" /></div>
 			{/if}
 			{#if bannerView.bannerOn && bannerView.favourite}
+				{@const waiting = bannerView.bannerPending && bannerView.bannerPicks.length === 0}
+				<div class="genre-banner" class:waiting>
 				<GenreBanner
 					layout={bannerView.bannerLayout === 2 ? 2 : 1}
 					name={t('discover.explore.yourName', { name: bannerView.favourite.name })}
@@ -602,6 +607,7 @@
 					art={bannerView.bannerPicks.map((c) => c.wide ?? c.image ?? '').filter(Boolean)}
 				>
 					{#snippet picks()}
+						{#if waiting}{#each Array.from({ length: 7 }, (_, i) => i) as i (i)}<div><SkCard /></div>{/each}{/if}
 						{#each bannerView.bannerPicks as c (c.key)}
 							{@const act = cardAction(c, { manage, ask: mayAsk })}
 							<PosterCard title={c.name} href={cardHref(c)} image={c.image} kind={c.kind} subtitle={c.subtitle} badges={c.badges} typed row="banner" fresh={c.fresh} actionOnHover vtName={undefined}
@@ -613,6 +619,13 @@
 						{/each}
 					{/snippet}
 				</GenreBanner>
+				</div>
+			{:else if bannerView.bannerHold}
+				<div class="genre-banner waiting hold" aria-hidden="true" inert data-testid="genre-banner-hold">
+					<GenreBanner layout={2} name={t('discover.explore.yourName', { name: bannerView.bannerName || t('discover.explore.movies') })} eyebrow={t('discover.explore.pickedFromYourLibrary')} line={t('discover.explore.librarySoFar', { have: 0, more: 0 })} href={to('/explore')} art={[]}>
+						{#snippet picks()}{#each Array.from({ length: 7 }, (_, i) => i) as i (i)}<div><SkCard /></div>{/each}{/snippet}
+					</GenreBanner>
+				</div>
 			{/if}
 			{#if !genreView.genreOn}<HarborExploreRows {type} {live} hrefOf={cardHref} />{/if}<!-- Harbor -->
 			{#if !genreView.genreOn && stripView.strip.length}<CategoryStrip tiles={stripView.strip} {type} onopen={stripView.stripOpened} />{/if}
@@ -702,47 +715,28 @@
 	/* The tab set is not final until the parts answer is in: the pills wait, hidden, so they never change size on load. */
 	.types.wait { visibility: hidden; }
 	.types { position: sticky; top: calc(var(--topbar) + 10px); z-index: 20; display: flex; justify-content: center; margin-top: -12px; pointer-events: none; }
-	.types :global(.ui-seg) { pointer-events: auto; transition: transform var(--bar-glide), box-shadow var(--bar-glide), background-color var(--bar-glide); transform-origin: top center; }
-	.types.stuck :global(.ui-seg) { transform: scale(0.9); background: color-mix(in srgb, var(--surface-2) 70%, transparent); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px); box-shadow: 0 10px 30px color-mix(in srgb, var(--shade, #000) 28%, transparent), 0 0 0 0.5px color-mix(in srgb, var(--text) 14%, transparent); }
-	/* Phones keep the part tabs full size when stuck, so they stay a comfortable tap (scaled they were 29px). */
-	@media (max-width: 767px) { .types.stuck :global(.ui-seg) { transform: none; } }
+	.types :global(.ui-seg) { pointer-events: auto; transition: box-shadow var(--bar-glide), background-color var(--bar-glide); }
+	.types.stuck :global(.ui-seg) { background: color-mix(in srgb, var(--surface-2) 70%, transparent); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px); box-shadow: 0 10px 30px color-mix(in srgb, var(--shade, #000) 28%, transparent), 0 0 0 0.5px color-mix(in srgb, var(--text) 14%, transparent); }
 	/* Scaled to 0.9 while stuck: the segments' hit area grows to stay 44px on touch phones. */
 	.types.stuck { --seg-hit: 49px; }
 	/* Reduced motion: the same compact size, without the animation. */
 	@media (prefers-reduced-motion: reduce) { .types :global(.ui-seg), .types :global(.ui-seg .thumb) { transition: none; } }
 	/* Phones have no top bar: the pills sit at the top of the page above the hero, not 56px down over it. */
 	@media (max-width: 767px) { .types { top: max(16px, env(safe-area-inset-top)); } }
-	@media (max-width: 767px) { .types :global(.ui-seg) { display: grid; width: 100%; } .types :global(.ui-seg button) { padding: 0 8px; } .music-banner { margin-top: 28px; } }
+	@media (max-width: 767px) { .types :global(.ui-seg) { display: flex; width: 100%; } .types :global(.ui-seg button) { padding: 4px 8px; } .music-banner { margin-top: 28px; } }
 	/* Phones: the pills share the row with Genres (never wider than the screen); a long genre name ends in an ellipsis. */
-	@media (max-width: 767px) { .types { max-width: 100%; } .types :global(.ui-seg) { flex: 1 1 auto; width: auto; min-width: 0; } .genre-pick { flex: none; min-width: 0; } .genre-pick :global(.trigger) { max-width: 36vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } }
-	@media (max-width: 479px) { .types :global(.ui-seg button) { padding: 0 6px; font-size: 13px; min-width: max-content; white-space: nowrap; } .genre-pick { flex: 0 1 auto; margin-left: 6px; } .genre-pick :global(.trigger) { padding: 0 12px; font-size: 13px; } }
-	/* Small phones: each pill is as wide as its name so none breaks onto two lines; the picked one carries the fill, as an equal-width thumb would miss. */
-	@media (max-width: 479px) {
-		.types :global(.ui-seg) { grid-auto-columns: auto; }
-		.types :global(.ui-seg .thumb) { display: none; }
-		.types :global(.ui-seg button[aria-checked='true']) { background: var(--seg-thumb); box-shadow: 0 1px 2px color-mix(in srgb, var(--shade, #000) 12%, transparent), 0 0 0 .5px color-mix(in srgb, var(--shade, #000) 4%, transparent); }
-	}
+	@media (max-width: 767px) { .types { max-width: 100%; } .types :global(.ui-seg) { flex: 1 1 auto; width: auto; min-width: 0; } }
+	@media (max-width: 479px) { .types :global(.ui-seg button) { padding: 4px 6px; font-size: 13px; min-width: max-content; white-space: nowrap; } }
 	/* Phones: the words win, the glyphs step aside, so no label is clipped. */
 	@media (min-width: 360px) and (max-width: 479px) { .types :global(.ui-seg button svg) { display: none; } }
 	@media (max-width: 359px) {
 		.types :global(.ui-seg button span) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 	}
 	.pick-sk { --poster-ratio: 1; }
-	.genre-pick { pointer-events: auto; margin-left: 8px; display: flex; align-items: center; }
-	/* Genres matches the tab pill: same height, type and glass. */
-	.genre-pick :global(.trigger) { min-height: 36px; border-radius: var(--r-btn); padding: 0 14px; font: 600 14px/1 var(--font-ui); background: var(--surface-2); color: var(--text); }
-	.genre-pick :global(.trigger) { transition: transform var(--bar-glide); transform-origin: top center; }
-	@media (pointer: coarse) { .genre-pick :global(.trigger) { min-height: 44px; } }
-	.types.stuck .genre-pick :global(.trigger) { transform: scale(0.9); }
-	.types.stuck .genre-pick :global(.trigger) { background: color-mix(in srgb, var(--surface-2) 70%, transparent); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px); box-shadow: 0 10px 30px color-mix(in srgb, var(--shade, #000) 28%, transparent), 0 0 0 0.5px color-mix(in srgb, var(--text) 14%, transparent); }
+	/* The count of picks is unknown until they land; the line keeps its place. */
+	.genre-banner.waiting :global(.line), .genre-banner.hold :global(.name) { visibility: hidden; }
 	/* Minimal look: the floating pills are solid, with no blur and only a hairline edge. */
 	:global(html[data-look='minimal']) .types.stuck :global(.ui-seg) { background: var(--surface-2); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: 0 0 0 0.5px color-mix(in srgb, var(--text) 14%, transparent); }
-	/* The picker panel is the one scroll: a thin themed bar, never taller than the screen allows. */
-	.genre-pick :global(.panel) { max-height: min(calc(100dvh - var(--topbar, 64px) - 96px), 560px); padding: 0; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--text) 28%, transparent) transparent; }
-	.genre-pick :global(.panel::-webkit-scrollbar) { width: 8px; }
-	.genre-pick :global(.panel::-webkit-scrollbar-thumb) { border-radius: calc(8px * var(--radius-scale, 1)); background: color-mix(in srgb, var(--text) 28%, transparent); }
-	.genre-tiles { padding: 14px; }
-	@media (max-width: 767px) { .genre-pick :global(.panel) { max-width: calc(100vw - 16px); } .genre-tiles { padding: 10px; } }
 	.sentinel { height: 1px; }
 	.row-wrap { display: contents; }
 	/* Wide title rows sit almost edge to edge: about 279px cards at a 1536px window with a 5px gap. */
@@ -751,12 +745,13 @@
 	@media (min-width: 768px) { .loading { --shelf-gap: 5px; } }
 	@media (max-width: 767px) { .explore { --explore-item: 54vw; --title-item: calc((100cqi - var(--shelf-gap)) / 1.6 / .78); gap: 26px; } }
 	/* J1: Filters is the last segment of the same pill, after a thin divider. */
-	.pillbox { pointer-events: auto; display: flex; align-items: center; flex: 0 1 auto; min-width: 0; max-width: 100%; background: var(--surface-2); border-radius: var(--r-btn); transition: transform var(--bar-glide), box-shadow var(--bar-glide), background-color var(--bar-glide); transform-origin: top center; }
-	.pillbox :global(.ui-seg) { flex: 1 1 auto; min-width: 0; background: transparent !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; transform: none !important; }
-	.types.stuck .pillbox { transform: scale(0.9); background: color-mix(in srgb, var(--surface-2) 70%, transparent); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px); box-shadow: 0 10px 30px color-mix(in srgb, var(--shade, #000) 28%, transparent), 0 0 0 0.5px color-mix(in srgb, var(--text) 14%, transparent); }
+	.pillbox { pointer-events: auto; display: flex; align-items: stretch; flex: 0 1 auto; min-width: 0; max-width: 100%; background: var(--surface-2); border-radius: var(--r-btn); transition: box-shadow var(--bar-glide), background-color var(--bar-glide); }
+	.pillbox :global(.ui-seg) { flex: 1 1 auto; min-width: 0; overflow: auto hidden; scrollbar-width: none; background: transparent !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; transform: none !important; }
+	.pillbox :global(.ui-seg::-webkit-scrollbar) { display: none; }
+	.types.stuck .pillbox { background: color-mix(in srgb, var(--surface-2) 70%, transparent); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px); box-shadow: 0 10px 30px color-mix(in srgb, var(--shade, #000) 28%, transparent), 0 0 0 0.5px color-mix(in srgb, var(--text) 14%, transparent); }
 	:global(html[data-look='minimal']) .types.stuck .pillbox { background: var(--surface-2); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: 0 0 0 0.5px color-mix(in srgb, var(--text) 14%, transparent); }
-	@media (max-width: 767px) { .pillbox { flex: 1 1 auto; } .types.stuck .pillbox { transform: none; } }
+	@media (max-width: 767px) { .pillbox { flex: 1 1 auto; } }
 	@media (prefers-reduced-motion: reduce) { .pillbox { transition: none; } }
-	.filter-seg { position: relative; display: flex; align-items: center; flex: none; padding: 2px 2px 2px 0; margin-inline-start: 4px; }
-	.filter-seg::before { content: ''; position: absolute; inset-inline-start: -3px; top: 50%; width: 1px; height: 18px; transform: translateY(-50%); background: color-mix(in srgb, var(--text) 18%, transparent); }
+	.filter-seg { position: relative; display: flex; align-items: center; flex: none; padding-block: 3px; padding-inline: 6px 3px; margin-inline-start: 2px; }
+	.filter-seg::before { content: ''; position: absolute; inset-inline-start: 0; top: 50%; width: 1px; height: 18px; transform: translateY(-50%); background: color-mix(in srgb, var(--text) 18%, transparent); }
 </style>
