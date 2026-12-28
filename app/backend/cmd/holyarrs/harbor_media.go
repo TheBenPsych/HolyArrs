@@ -65,6 +65,7 @@ func (a *handlers) harborMediaRoutes(m *http.ServeMux) {
 			svc.Subtitles = harbormedia.SubtitleDeps{TurnDown: subs.TurnDown, Search: func(ctx context.Context, id int64) error { return subs.Queue(ctx, id, nil) }}
 		}
 		if dm := a.s.Downloads; dm != nil {
+			svc.ForgetDownloader = dm.Forget
 			svc.Front = func(ctx context.Context, id int64, hashes []string) error {
 				return dm.ControlTorrentClient(ctx, id, true, func(e downloads.Engine) error {
 					t, ok := e.(downloads.TorrentBulk)

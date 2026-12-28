@@ -66,6 +66,9 @@ type Service struct {
 	Arrivals ArrivalDeps
 	// Front moves downloads to the front of a download app's line (fixer 14).
 	Front FrontDeps
+	// ForgetDownloader drops the live connection to a download app after its
+	// settings changed here, so the next call uses the new ones.
+	ForgetDownloader func(id int64)
 	// Subtitles are the subtitle calls "Get different subtitles" needs (fixer 16).
 	Subtitles SubtitleDeps
 
