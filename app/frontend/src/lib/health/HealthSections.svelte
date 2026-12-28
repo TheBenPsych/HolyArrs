@@ -54,6 +54,7 @@
 		failed = [],
 		hidden = [],
 		checkRuns = 0,
+		onupdate,
 		updates,
 		said = $bindable()
 	}: {
@@ -72,6 +73,8 @@
 		checkRuns?: number;
 		/** Harbor: how things are, in one sentence, for the page's name. */
 		said?: { title: string; sub: string };
+		// The Update button of the row that says a new version is out.
+		onupdate: (latest: string) => void;
 		// The page draws the Updates tab, so health does not depend on updates.
 		updates: Snippet<[{ upd: Update | null; docker: boolean | null; reader: HealthCheck | undefined; checksKnown: boolean; canAct: boolean; onupd: (u: Update) => void }]>;
 	} = $props();
@@ -251,7 +254,7 @@
 								<b>{t('health.sx.updateOut', { version: plainVersion(upd.latest ?? '') })}</b>
 								<small class="am">{t('health.sx.youHave', { version: plainVersion(upd.version) })}</small>
 							</div>
-							{#if canAct}<span class="sx-ac"><button type="button" class="sx-b p" onclick={() => ontab('updates')}>{t('health.sx.update')}</button></span>{/if}
+							{#if canAct}<span class="sx-ac"><button type="button" class="sx-b p" onclick={() => onupdate(upd?.latest ?? '')}>{t('health.sx.update')}</button></span>{/if}
 						</div>
 					{/if}
 				</div>

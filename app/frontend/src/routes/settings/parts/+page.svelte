@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { everyWhileVisible } from '#lib/harbor/index.ts';
 	import Words from '#lib/ui/Words.svelte';
 	import { t } from '#lib/core/i18n/i18n.svelte.ts';
 	import { serverWords } from '#lib/core/i18n/server-words.ts';
@@ -21,6 +20,7 @@
 	import { plainMessage as message } from '#lib/core/settings.ts';
 	import { ago } from '#lib/core/format.ts';
 	import { live } from '#lib/core/live.svelte.ts';
+	import { pollVisible } from '#lib/core/loader.ts';
 	import { session } from '#lib/core/session.svelte.ts';
 	import { toasts } from '#lib/core/toasts.svelte.ts';
 	import type { EventRecord } from '#lib/core/types.ts';
@@ -56,10 +56,10 @@
 	onMount(() => {
 		if (!allowed) return;
 		void load();
-		const rest = everyWhileVisible(15000, load);
+		const stop = pollVisible(load, 15000);
 		const offs = [live.on('health', load)];
 		return () => {
-			rest();
+			stop();
 			offs.forEach((off) => off());
 		};
 	});

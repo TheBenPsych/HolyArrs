@@ -250,7 +250,6 @@
 	/* An empty state inside a section keeps the standard empty-state size. */
 	.settings-content :global(:is(.card, .ui-settings) .ui-empty:not(.compact)) { padding: 48px 24px !important; }
 	.settings-content :global(:is(.card, .ui-settings) .ui-empty h2) { font: var(--t-title3); letter-spacing: var(--t-title3-track); }
-	.settings-content > :global(:is(.ui-settings, .sc-form, .card, div[data-testid], ul.card) + :is(.ui-settings, .sc-form, .card, div[data-testid], ul, p, section)) { margin-top: 0; }
 	/* One gap between every card on every page: the 22px grid gap, also inside grouped forms. */
 	.settings-content :global(.sc-form > .ui-settings + .ui-settings) { margin-top: 0; }
 	.settings-content :global(.sc-form) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; align-items: stretch; }
@@ -286,13 +285,14 @@
 	.settings-content :global(> .ui-head), .settings-content :global(.ui-head) { margin-bottom: 4px; }
 	.settings-content :global(.ui-head h1) { font: 600 20px/1.25 var(--font-ui); letter-spacing: -0.01em; }
 	.settings-content :global(.ui-head .row) { align-items: center; min-height: 40px; }
-	/* Every section is the Library folders pattern: a small grey heading, then one glass sheet of rows. */
+	/* Every section is the Library folders pattern: a heading, then one sheet of rows. */
 	.settings-content { grid-template-columns: minmax(0, 1fr) !important; gap: 22px !important; }
+	/* The gap is the only space between cards: a card's own outer margin would add to it and make the rhythm uneven. */
+	.settings-content > :global(*:not(.ui-head, .sr-only, .sx-home, .sites-link-row, .every, dialog)) { margin-block: 0 !important; }
 	.settings-content :global(section.ui-settings) { padding: 0; border: 0; border-radius: 0; background: none; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; }
 	.settings-content :global(section.ui-settings > header) { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 10px; padding: 0 6px 8px; border: 0; }
 	.settings-content :global(section.ui-settings > header > div) { display: contents; }
-	.settings-content :global(section.ui-settings > header h2) { color: var(--text-muted); font: 600 13px/1.2 var(--font-ui); letter-spacing: 0.02em; }
-	.settings-content :global(section.ui-settings > header p) { flex-basis: 100%; margin: 0; color: var(--text-muted); font: 400 12px/1.4 var(--font-ui); }
+	.settings-content :global(section.ui-settings > header p) { flex-basis: 100%; margin: 0; color: var(--text-muted); font: 400 13px/1.4 var(--font-ui); }
 	/* Particle themes: a section's name and note sit on a soft band of the page colour, so the drawing never runs through the words. */
 	:global(:root[data-particles]:not([data-particles-off], [data-particles-idle], [data-motion='reduce'])) .settings-content :global(section.ui-settings > header) { padding-top: 6px; border-radius: var(--r-sm); background: color-mix(in srgb, var(--bg) 88%, transparent); }
 	/* The sheet. */
@@ -347,14 +347,14 @@
 	.settings-content :global(section.ui-settings > .body details:not(.advanced) > summary::-webkit-details-marker) { display: none; }
 	.settings-content :global(section.ui-settings > .body details:not(.advanced) > summary::before) { content: ''; width: 6px; height: 6px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(-45deg); margin: 0 4px 0 2px; transition: transform var(--dur-fast) var(--ease-out); }
 	.settings-content :global(section.ui-settings > .body details[open]:not(.advanced) > summary::before) { transform: rotate(45deg); }
-	/* Hand-built boxes: their own title reads like every section heading (small, grey), with the rows under a hairline. */
+	/* Hand-built boxes: their own title reads like every section heading, with the rows under a hairline. */
 	.settings-content :global(:is(section.card, div.card) > :is(h2, .h2):first-child),
-	.settings-content :global(:is(section.card, div.card) > .card-head:first-child :is(h2, .h2)) { color: var(--text-muted); font: 600 13px/1.2 var(--font-ui) !important; letter-spacing: 0.02em; }
+	.settings-content :global(:is(section.card, div.card) > .card-head:first-child :is(h2, .h2)) { color: var(--text); font: 600 18px/1.3 var(--font-ui) !important; }
 	.settings-content :global(:is(section.card, div.card) > :is(h2, .h2, .card-head):first-child) { padding: 14px 0 12px; margin: 0; box-shadow: inset 0 -1px 0 var(--line); }
 	/* Status words in Settings: a dot and a word, no pill (as on Library folders). */
 	.settings-content :global(.chip) { background: none !important; box-shadow: none !important; padding-inline: 0 !important; font: 500 12px/1 var(--font-ui); color: var(--text-muted); }
-	/* One field style everywhere in Settings: soft fill, thin edge, 12px corners, 40px tall. */
-	.settings-content :global(:is(input.input:not([type='checkbox'], [type='radio']), select.input, textarea.input)) { min-height: 40px; border-radius: var(--r-card); border: 1px solid color-mix(in srgb, var(--text) 10%, transparent); background: color-mix(in srgb, var(--text) 5%, transparent); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.04); font: 400 14.5px/1.3 var(--font-ui); color: var(--text); }
+	/* One field style everywhere in Settings: soft fill, thin edge, the row fields' height and corners (settings-content.css). */
+	.settings-content :global(:is(input.input:not([type='checkbox'], [type='radio']), select.input, textarea.input)) { min-height: var(--c-h, 36px); border-radius: calc(8px * var(--radius-scale, 1)); border: 1px solid color-mix(in srgb, var(--text) 10%, transparent); background: color-mix(in srgb, var(--text) 5%, transparent); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.04); font: 400 14.5px/1.3 var(--font-ui); color: var(--text); }
 	.settings-content :global(:is(input.input, select.input, textarea.input):focus-visible) { outline: none; border-color: color-mix(in srgb, color-mix(in srgb, var(--text, #fff) 35%, transparent) 55%, transparent); box-shadow: var(--focus-ring); }
 	.settings-content :global(textarea.input) { padding-top: 10px; }
 	/* One width for every short number box in Settings. */
@@ -366,8 +366,8 @@
 	.settings-content :global(:is(.field, .srow):has(textarea) > :is(label, .txt)) { padding-top: 10px; }
 	/* Row words, the same sizes as the Library folders rows. */
 	.settings-content :global(section.ui-settings :is(.srow > .txt > .hint, .field > .hint, label.switch .hint, .checkline .hint)) { font: 400 13px/1.4 var(--font-ui) !important; color: var(--text-muted); }
-	/* Helper lines written as small muted text are hints too: one 12px size. */
-	.settings-content :global(section.ui-settings .small.muted:not(.lead)) { font-size: 12px; line-height: 1.35; }
+	/* Helper lines written as small muted text are hints too: the same 13px. */
+	.settings-content :global(section.ui-settings .small.muted:not(.lead)) { font-size: 13px; line-height: 1.4; }
 	/* Every field with a control gets the same half-row control column, so controls in one card start on one edge and long values (patterns, addresses, paths) are never cut off. */
 	@container settings (min-width: 600px) {
 		.settings-content :global(.field:not(.ask > *, .row-fields > *)) { grid-template-columns: minmax(0, 1fr) minmax(0, 50%) !important; }

@@ -18,7 +18,7 @@ export interface HarborItem {
 	need: string | null;
 	badge?: number;
 	badgeLabel?: string;
-	dot?: boolean;
+	dot?: boolean | 'bad';
 }
 
 /** The parts of a sidebar section Harbor reads. Matches NavSection in routes/(frame)/nav.ts. */
