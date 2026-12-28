@@ -134,6 +134,7 @@ func sweepGap(hours, n int) time.Duration {
 	}
 	return min(time.Duration(hours)*time.Hour*3/4/time.Duration(n), 10*time.Minute)
 }
+
 // ofOffKinds selects the Files of the kinds switched off in settings. Its two
 // arguments are SearchMovies and SearchShows.
 const ofOffKinds = `SELECT s.file_id FROM slots s JOIN items i ON i.id = s.item_id
