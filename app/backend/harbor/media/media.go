@@ -32,6 +32,7 @@ import (
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/database"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/jobs"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/secrets"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/library"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/sources"
 )
 
@@ -64,6 +65,8 @@ type Service struct {
 	CheckResult func(jobID int64) ([]sources.ReleaseView, bool)
 	// Arrivals is what Harbor does as a file comes in (fixers 9, 12, 13).
 	Arrivals ArrivalDeps
+	// Library moves titles saved in the wrong folder (anime_folder_fix.go).
+	Library *library.Service
 	// Front moves downloads to the front of a download app's line (fixer 14).
 	Front FrontDeps
 	// ForgetDownloader drops the live connection to a download app after its

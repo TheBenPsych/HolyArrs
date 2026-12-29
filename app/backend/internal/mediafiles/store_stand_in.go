@@ -4,6 +4,8 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"path/filepath"
+	"strings"
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/database"
 	domain "github.com/HolyArrs/holyarrs/app/backend/internal/core/model"
@@ -51,6 +53,29 @@ func FirstRealFolder(ctx context.Context, q database.Lister, kind string) (Libra
 		return LibraryFolder{}, false, err
 	}
 	return fs[0], true, nil
+}
+
+// FirstFolderFor is FirstRealFolder for a title that is anime or not. Ben
+// 2026-12-29: with "Anime Movies" first in the list, Mystery Team and Surf's
+// Up 2 were saved there. A folder with "anime" in its own name takes only
+// anime, and anime goes there first; with no folder that fits, the first one
+// is used as before.
+func FirstFolderFor(ctx context.Context, q database.Lister, kind string, anime bool) (LibraryFolder, bool, error) {
+	fs, err := database.Select[LibraryFolder](ctx, q, "library_folders", "kind = ? AND stand_in = 0 ORDER BY look_only, id", kind)
+	if err != nil || len(fs) == 0 {
+		return LibraryFolder{}, false, err
+	}
+	for _, f := range fs {
+		if f.LookOnly == fs[0].LookOnly && AnimeFolder(f.Path) == anime {
+			return f, true, nil
+		}
+	}
+	return fs[0], true, nil
+}
+
+// AnimeFolder says whether a Library folder is named for anime.
+func AnimeFolder(path string) bool {
+	return strings.Contains(strings.ToLower(filepath.Base(filepath.Clean(path))), "anime")
 }
 
 // SlotStandIn says whether the Slot id belongs to a copy kept under a

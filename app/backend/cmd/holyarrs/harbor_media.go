@@ -55,6 +55,7 @@ func (a *handlers) harborMediaRoutes(m *http.ServeMux) {
 		im := &importer.Importer{Store: a.s.Store, SavePath: a.s.SavePath, Live: a.s.Live}
 		svc.Arrivals = harbormedia.ArrivalDeps{AnimeMap: a.s.AnimeMap, ImportByHand: im.ImportByHand}
 		if lib := a.s.Library; lib != nil {
+			svc.Library = lib
 			svc.Arrivals.RemoveMovie = func(ctx context.Context, id int64) error {
 				_, err := lib.Remove(ctx, id, library.RemoveChoice{DeleteFiles: true}, true, database.System)
 				return err
