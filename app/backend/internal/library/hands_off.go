@@ -28,6 +28,12 @@ var folderErrs = map[string][2]error{
 // nothing, so it leaves the storage groups out too. turn is the round robin
 // pick the add holds: KeepTurn once the title is made, DropTurn otherwise.
 func TitleFolder(ctx context.Context, s *database.Store, id int64, kind string, rules int64, downloadPaths []string, unattended bool, by domain.Actor) (lf mediafiles.LibraryFolder, hands bool, turn *Turn, err error) {
+	return TitleFolderFor(ctx, s, id, kind, false, rules, downloadPaths, unattended, by)
+}
+
+// TitleFolderFor is TitleFolder for a title that is anime or not: when
+// nothing names a folder, only anime goes into a folder named for anime.
+func TitleFolderFor(ctx context.Context, s *database.Store, id int64, kind string, anime bool, rules int64, downloadPaths []string, unattended bool, by domain.Actor) (lf mediafiles.LibraryFolder, hands bool, turn *Turn, err error) {
 	db := s.Read()
 	hands = parts.HandsOff(ctx, db)
 	errs := folderErrs[kind]
@@ -41,7 +47,7 @@ func TitleFolder(ctx context.Context, s *database.Store, id int64, kind string, 
 		}
 	}
 	if id == 0 {
-		lf, found, err := mediafiles.FirstRealFolder(ctx, db, kind)
+		lf, found, err := mediafiles.FirstFolderFor(ctx, db, kind, anime)
 		if err != nil {
 			return lf, hands, nil, err
 		}

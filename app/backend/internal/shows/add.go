@@ -194,14 +194,6 @@ func (s *Service) AddShow(ctx context.Context, id string, opt ShowAddOptions, by
 	// up to date: nothing is searched while its files wait to be placed.
 	keep := (opt.KeepUpToDate == nil || *opt.KeepUpToDate) && !opt.SeasonsDiffer
 
-	lf, hands, turn, err := library.TitleFolder(ctx, s.Store, opt.LibraryFolderID, "show", opt.PickRulesID, s.DownloadFolders(ctx), opt.WhyAdded != "by_hand", by)
-	if err != nil {
-		return 0, 0, err
-	}
-	defer library.DropTurn(turn)
-	if h := library.CheckUse(lf, s.DownloadFolders(ctx)); !hands && !h.Usable() {
-		return 0, 0, &library.FolderError{Health: h}
-	}
 	sh, err := s.LookupShow(ctx, id, opt.Source)
 	if err != nil {
 		return 0, 0, err
@@ -216,6 +208,17 @@ func (s *Service) AddShow(ctx context.Context, id string, opt ShowAddOptions, by
 	s.fixCopiedTMDB(ctx, &sh)
 	s.fillFromTMDB(ctx, &sh, refused)
 	aliases := s.AnimeAliases(ctx, "show", sh.IDs["tmdb"], sh.Name)
+	// Read before the folder is picked: with no folder named, only anime goes
+	// into a folder for anime. The anime ID lists gave the aliases.
+	anime := len(aliases) > 0 || metadata.LooksAnime(sh.Genres, nil, sh.OriginalLanguage)
+	lf, hands, turn, err := library.TitleFolderFor(ctx, s.Store, opt.LibraryFolderID, "show", anime, opt.PickRulesID, s.DownloadFolders(ctx), opt.WhyAdded != "by_hand", by)
+	if err != nil {
+		return 0, 0, err
+	}
+	defer library.DropTurn(turn)
+	if h := library.CheckUse(lf, s.DownloadFolders(ctx)); !hands && !h.Usable() {
+		return 0, 0, &library.FolderError{Health: h}
+	}
 	ns, err := mediafiles.ReadNaming(ctx, db)
 	if err != nil {
 		return 0, 0, err
