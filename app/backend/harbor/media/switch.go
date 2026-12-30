@@ -254,7 +254,42 @@ func (s *Service) notInHarbor(ctx context.Context, kind string, list []map[strin
 	if err := rows.Err(); err != nil {
 		return nil, err
 	}
+	if err := s.foldersHere(ctx, kind, have); err != nil {
+		return nil, err
+	}
 	return missingFrom(have, list), nil
+}
+
+// foldersHere adds the folder each title uses. The old app can know a show
+// under another id (Sonarr's "The Blacklist (2014)" is The Blacklist from
+// 2013): when Harbor looks after that very folder, nothing is left behind.
+func (s *Service) foldersHere(ctx context.Context, kind string, have map[string]bool) error {
+	rows, err := s.Store.Read().QueryContext(ctx, `SELECT f.path, v.folder_name FROM versions v JOIN titles t ON t.id = v.title_id
+  JOIN library_folders f ON f.id = v.library_folder_id WHERE t.kind = ? AND t.state != 'removed'`, kind)
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var lib, name string
+		if err := rows.Scan(&lib, &name); err != nil {
+			return err
+		}
+		if k := folderKey(lib + "/" + name); name != "" && k != "" {
+			have[k] = true
+		}
+	}
+	return rows.Err()
+}
+
+// folderKey is a title's folder and the library folder it sits in. The parts
+// before that can differ between the two apps.
+func folderKey(p string) string {
+	parts := strings.FieldsFunc(p, func(r rune) bool { return r == '/' || r == '\\' })
+	if len(parts) < 2 {
+		return ""
+	}
+	return "folder:" + strings.ToLower(strings.Join(parts[len(parts)-2:], "/"))
 }
 
 // missingFrom is the pure half of notInHarbor.
@@ -279,6 +314,9 @@ func missingFrom(have map[string]bool, list []map[string]any) []string {
 			if v != "" && v != "0" && v != "<nil>" && have[k+":"+v] {
 				found = true
 			}
+		}
+		if k := folderKey(strOf(it["path"])); k != "" && have[k] {
+			found = true
 		}
 		if !found && name != "" {
 			out = append(out, name)

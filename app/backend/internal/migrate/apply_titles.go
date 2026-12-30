@@ -66,6 +66,7 @@ func (r *run) titleHere(t *TitlePlan) int64 {
 
 func (r *run) title(it Item) (string, string) {
 	t := it.Title
+	r.harborUnexclude(t) // Harbor: a title the old app has beats its old exclusion
 	if id := r.titleHere(t); id != 0 {
 		// Added while this import ran (a list sync, downloads auto-add) and
 		// still empty: it takes the old app's files where they are, so they
