@@ -300,6 +300,7 @@ func (b *builder) add(group string, it Item) {
 	if group == GroupTitles {
 		limit = MaxPlanTitles
 	}
+	limit = harborLimit(group, limit)
 	switch {
 	case b.keys[it.Key]:
 		b.not(group, it.From, it.Name, "the same thing came from another app or twice from this one; it is imported once")
