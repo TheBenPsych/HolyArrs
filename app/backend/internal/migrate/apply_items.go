@@ -37,7 +37,7 @@ func (r *run) neverAdd(it Item) (string, string) {
 		return ResAlready, "already on the Never-add list"
 	}
 	if r.harborHere(n) { // Harbor: the old app has the title itself too
-		return ResAlready, "in the Library, so it is not kept off"
+		return ResAlready, "already in the Library"
 	}
 	if r.dry {
 		return ResCreate, "added to the Never-add list"
