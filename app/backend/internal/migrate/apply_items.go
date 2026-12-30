@@ -36,10 +36,13 @@ func (r *run) neverAdd(it Item) (string, string) {
 	if on {
 		return ResAlready, "already on the Never-add list"
 	}
+	if r.harborHere(n) { // Harbor: the old app has the title itself too
+		return ResAlready, "in the Library, so it is not kept off"
+	}
 	if r.dry {
 		return ResCreate, "added to the Never-add list"
 	}
-	row := mediafiles.NeverAdd{Kind: n.Kind, SourceIDs: n.IDs, Name: it.Name, Reason: "imported from the old app's exclusions"}
+	row := mediafiles.NeverAdd{Kind: n.Kind, SourceIDs: n.IDs, Name: it.Name, Reason: harborExcluded}
 	var id int64
 	err := r.m.Store.Write(r.ctx, func(tx *sql.Tx) error {
 		var err error
