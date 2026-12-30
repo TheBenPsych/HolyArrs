@@ -68,6 +68,8 @@ type PracticeRow struct {
 	Why        string `json:"why,omitempty"`
 	JobID      int64  `json:"job_id,omitempty"`
 	Scored     string `json:"scored,omitempty"`
+	// Judge is the version of the rules the row was scored by (practiceJudge).
+	Judge int `json:"judge,omitempty"`
 
 	tmdb, tvdb int
 	year       int
@@ -335,7 +337,15 @@ type judged struct {
 	Rank   int
 	Points int
 	Why    string
+	// Have: the only thing against it is the copy already in the library.
+	// The old app has usually filed its own download by the time Harbor
+	// looks, so Harbor would have taken this one with the shelf still empty.
+	Have bool
 }
+
+// practiceJudge 1: "Have" counts, and a special numbered after its season
+// ("S02E00 Christmas Special 2026") is found.
+const practiceJudge = 1
 
 func verdictOf(name string, v map[string]any) judged {
 	j := judged{Name: name}
@@ -343,13 +353,23 @@ func verdictOf(name string, v map[string]any) judged {
 	j.Rank = intOf(v["rank"])
 	j.Points = intOf(v["points"])
 	if rs, ok := v["reasons"].([]any); ok {
+		// A refused copy keeps its points, and heavy minus points are
+		// how the rules say never.
+		j.Have = !j.Passed && j.Points >= 0
+		fails := 0
 		for _, x := range rs {
 			m := mapOf(x)
-			if m != nil && strOf(m["effect"]) == "fail" {
+			if m == nil || strOf(m["effect"]) != "fail" {
+				continue
+			}
+			if fails++; fails == 1 {
 				j.Why = strOf(m["detail"])
-				break
+			}
+			if strOf(m["step"]) != "better" {
+				j.Have = false
 			}
 		}
+		j.Have = j.Have && fails > 0
 	}
 	return j
 }
@@ -432,7 +452,7 @@ func qualityRank(name string) (int, string) {
 
 // scoreRow decides Same, Harbor better or Harbor worse.
 func scoreRow(r *PracticeRow, all []judged) {
-	r.Scored = time.Now().UTC().Format(time.RFC3339)
+	r.Scored, r.Judge = time.Now().UTC().Format(time.RFC3339), practiceJudge
 	var pick *judged
 	var old *judged
 	for i := range all {
@@ -447,6 +467,15 @@ func scoreRow(r *PracticeRow, all []judged) {
 		for i := range all {
 			if all[i].Passed && (pick == nil || all[i].Rank < pick.Rank) {
 				pick = &all[i]
+			}
+		}
+	}
+	if pick == nil {
+		// Only the copy already here stood in the way: the best of those.
+		best := 0
+		for i := range all {
+			if q, _ := qualityRank(all[i].Name); all[i].Have && (pick == nil || q > best || q == best && all[i].Points > pick.Points) {
+				pick, best = &all[i], q
 			}
 		}
 	}
@@ -468,7 +497,7 @@ func scoreRow(r *PracticeRow, all []judged) {
 	}
 	if old != nil {
 		switch {
-		case !old.Passed:
+		case !old.Passed && !old.Have:
 			r.Result = ResBetter
 			r.Why = "Angler's rules turn the old app's pick down"
 			if old.Why != "" {
@@ -520,6 +549,7 @@ func (s *Service) RunPractice(ctx context.Context, now time.Time) {
 			s.finishRow(ctx, r)
 		}
 	}
+	s.judgeAgain(ctx, st.Rows)
 	since := now.Add(-practiceWeek)
 	notes := []string{}
 	started := 0
@@ -561,7 +591,16 @@ func (s *Service) RunPractice(ctx context.Context, now time.Time) {
 			continue
 		}
 		for _, r := range rows {
-			if st.Seen[r.Key] || started >= practiceMost {
+			if started >= practiceMost {
+				break
+			}
+			if st.Seen[r.Key] {
+				if i := rowAt(st.Rows, r.Key); i >= 0 && s.lookAgain(ctx, st.Rows[i], r) {
+					s.startRow(ctx, &r)
+					r.Judge = practiceJudge
+					st.Rows[i] = r
+					started++
+				}
 				continue
 			}
 			st.Seen[r.Key] = true
@@ -573,6 +612,53 @@ func (s *Service) RunPractice(ctx context.Context, now time.Time) {
 	st.Note = strings.Join(notes, ". ")
 	st.Ran = now.UTC().Format(time.RFC3339)
 	s.savePractice(st)
+}
+
+func rowAt(rows []PracticeRow, key string) int {
+	for i := range rows {
+		if rows[i].Key == key {
+			return i
+		}
+	}
+	return -1
+}
+
+// lookAgain says a download already looked at deserves a new search: its
+// show has come to Harbor since, or its episode number can be read now.
+// now is the same download as the old app tells it, with its ids.
+func (s *Service) lookAgain(ctx context.Context, was, now PracticeRow) bool {
+	switch {
+	case was.App != "sonarr":
+		return false
+	case was.Result == ResNotThere:
+		_, ok := episodeSlot(ctx, s.Store, now.tvdb, now.season, now.episode)
+		return ok
+	case was.Result == ResNothing && was.Judge < practiceJudge:
+		return strings.Contains(was.Why, "the show has no episode")
+	}
+	return false
+}
+
+// judgeAgain scores rows that found nothing under older rules once more,
+// from the copies that search kept. With none kept the row stays as it is.
+func (s *Service) judgeAgain(ctx context.Context, rows []PracticeRow) {
+	if s.Store == nil {
+		return
+	}
+	for i := range rows {
+		r := &rows[i]
+		if r.App != "sonarr" || r.Result != ResNothing || r.Judge >= practiceJudge || r.JobID <= 0 || strings.Contains(r.Why, "the show has no episode") {
+			continue
+		}
+		if s.count(ctx, "SELECT count(*) FROM releases WHERE job_id = ?", r.JobID) <= 0 {
+			r.Judge = practiceJudge
+			continue
+		}
+		again := *r
+		if s.finishRow(ctx, &again) && again.Result != ResFailed {
+			*r = again
+		}
+	}
 }
 
 // finishWaiting collects results of searches that finished since the last

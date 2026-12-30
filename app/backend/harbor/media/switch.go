@@ -79,7 +79,7 @@ var appJobs = map[string]string{
 
 // laterApps move with a later fixer.
 var laterApps = map[string]string{
-	"prowlarr": "Moves last: Lidarr and Chaptarr (books) still search through Prowlarr. Glowfin's bonus-video finder already searches with Angler's sites once Sonarr has moved, and Angler has every site Prowlarr had.",
+	"prowlarr": "Moves last. Leave Prowlarr running: Angler's search sites that came from Prowlarr still go through it, and so do Lidarr and Chaptarr (books). It can stop once Angler has those sites as its own and both apps are done with it.",
 }
 
 func (s *Service) chargeSet(fn func(st *chargeState)) error {
@@ -167,7 +167,7 @@ func (s *Service) checks(ctx context.Context, app string, cards []Card, scores m
 	out = append(out, sites)
 	out = append(out, s.downloaderCheck(ctx))
 	// What's new in the old app since the last Import (a warning only).
-	if app == "radarr" || app == "sonarr" {
+	if gets(app) {
 		// Gap check S1: compared title by title (not by totals), named, and
 		// the button waits: a show that isn't in Harbor would stop getting
 		// episodes the moment its old app stops. No answer is red too.
@@ -176,13 +176,15 @@ func (s *Service) checks(ctx context.Context, app string, cards []Card, scores m
 		var haveErr error
 		listErr := errNoOldKey
 		if base, key, ok := s.oldApp(ctx, app); ok {
-			path := map[string]string{"radarr": "/api/v3/movie", "sonarr": "/api/v3/series"}[app]
+			path := map[string]string{"radarr": "/api/v3/movie", "sonarr": "/api/v3/series", "lidarr": "/api/v1/artist"}[app]
 			listErr = s.oldGet(ctx, base, key, path, url.Values{}, &list)
 		}
 		if listErr == nil {
-			missing, haveErr = s.notInHarbor(ctx, map[string]string{"radarr": "movie", "sonarr": "show"}[app], list)
+			missing, haveErr = s.notInHarbor(ctx, map[string]string{"radarr": "movie", "sonarr": "show", "lidarr": "artist"}[app], list)
 		}
 		out = append(out, everythingIn(app, list, listErr, missing, haveErr))
+	}
+	if app == "radarr" || app == "sonarr" {
 		if app == "sonarr" {
 			// Fixer 11: Requests (through Seerr) counts seasons the TMDB way.
 			// Harbor's shows follow TMDB unless one was set to another list.
@@ -218,8 +220,13 @@ type linkTestApp struct {
 	} `json:"checks"`
 }
 
+// gets says an old app gets titles itself, so before it stops everything it
+// looks after must be in Harbor and its own downloads must be finished.
+func gets(app string) bool { return app == "radarr" || app == "sonarr" || app == "lidarr" }
+
 // notInHarbor names the old app's titles Harbor doesn't have, matched by
-// TVDB or TMDB id, or by name and year when an id is missing.
+// TVDB or TMDB id (MusicBrainz for artists), or by name and year when an id
+// is missing.
 func (s *Service) notInHarbor(ctx context.Context, kind string, list []map[string]any) ([]string, error) {
 	if s.Store == nil {
 		return nil, fmt.Errorf("no library")
@@ -254,6 +261,14 @@ func (s *Service) notInHarbor(ctx context.Context, kind string, list []map[strin
 func missingFrom(have map[string]bool, list []map[string]any) []string {
 	var out []string
 	for _, it := range list {
+		// Lidarr's artists: two can share a name, so only the MusicBrainz id
+		// counts, and Import always keeps it.
+		if id := strings.ToLower(strings.TrimSpace(strOf(it["foreignArtistId"]))); id != "" {
+			if name := strOf(it["artistName"]); !have["musicbrainz:"+id] {
+				out = append(out, name)
+			}
+			continue
+		}
 		name, year := strOf(it["title"]), intOf(it["year"])
 		found := have[fmt.Sprintf("name:%s:%d", strings.ToLower(strings.TrimSpace(name)), year)]
 		for _, k := range []string{"tvdb", "tmdb", "imdb"} {
@@ -724,7 +739,7 @@ func (s *Service) step(ctx context.Context, app string, p pendingSwitch) {
 		})
 		s.stuckFollow(ctx)
 		s.clearDoneFollow(ctx)
-		if app == "radarr" || app == "sonarr" {
+		if gets(app) {
 			p.Step, p.Drain = "drain", time.Now().UTC().Format(time.RFC3339)
 		}
 	}
@@ -747,7 +762,7 @@ func (s *Service) step(ctx context.Context, app string, p pendingSwitch) {
 	s.helperApps(app, true)
 }
 
-// drainMax is how long a moved Radarr or Sonarr may keep running to finish
+// drainMax is how long a moved Radarr, Sonarr or Lidarr may keep running to finish
 // the downloads it had started.
 const drainMax = 3 * time.Hour
 
@@ -761,7 +776,11 @@ func (s *Service) oldQueue(ctx context.Context, app string) (int, bool) {
 	var q struct {
 		TotalRecords int `json:"totalRecords"`
 	}
-	if err := s.oldGet(ctx, base, key, "/api/v3/queue", url.Values{"pageSize": {"1"}}, &q); err != nil {
+	path := "/api/v3/queue"
+	if app == "lidarr" {
+		path = "/api/v1/queue"
+	}
+	if err := s.oldGet(ctx, base, key, path, url.Values{"pageSize": {"1"}}, &q); err != nil {
 		return 0, false
 	}
 	return q.TotalRecords, true
