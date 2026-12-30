@@ -268,6 +268,9 @@ func (h *Handlers) readSeerrArrs(r *http.Request, src Source, movesDone int, ski
 		if done[InstanceAddress(child.URL)] || (child.Key != "" && seen[same(child)]) {
 			continue
 		}
+		if harborSelf(ctx, child) { // Harbor: Seerr can name Harbor itself as its Radarr
+			continue
+		}
 		snap, err := Read(ctx, child)
 		if err != nil {
 			failed = append(failed, child)
