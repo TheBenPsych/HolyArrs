@@ -174,6 +174,9 @@ func MatchEpisodes(p releasename.Result, order string, eps []EpisodeRef) ([]Epis
 		}
 	}
 	if len(missing) > 0 {
+		if e, ok := harborSpecial(p, eps); ok { // "S02E00 Christmas Special 2026" (harbor_special.go)
+			return []EpisodeRef{e}, ""
+		}
 		return nil, "the show has no episode " + strings.Join(missing, ", ")
 	}
 	_ = order // every order keeps season and episode numbers; daily and absolute names are matched above
