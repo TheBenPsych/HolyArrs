@@ -117,6 +117,19 @@ func (s *Service) InChargeOfKind(kind string) bool {
 	return false
 }
 
+// SinceOfKind is when Harbor took a kind of title over from its old app;
+// zero when it hasn't, or always had it.
+func (s *Service) SinceOfKind(kind string) time.Time {
+	app := map[string]string{"movie": "radarr", "show": "sonarr", "artist": "lidarr"}[kind]
+	if s == nil || !s.inCharge(app) {
+		return time.Time{}
+	}
+	s.cmu.Lock()
+	defer s.cmu.Unlock()
+	t, _ := time.Parse(time.RFC3339, s.chargeMemo.Apps[app].Since)
+	return t
+}
+
 func (s *Service) chargeFileThere() bool {
 	if s.ConfigDir == "" {
 		return false
