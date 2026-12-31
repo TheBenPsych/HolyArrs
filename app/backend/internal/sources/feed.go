@@ -478,8 +478,8 @@ func (s *Searcher) HandleSearchMissing(ctx context.Context, r *jobs.Run) error {
 	// A bulk search may also be kept to one Library folder, as the Library's folder filter shows it.
 	folder, _ := r.Job.Params["library_folder_id"].(float64)
 	filter := missingFilter{States: states, Only: only, TitleID: int64(titleID), Folder: int64(folder), NotWaited: s.NoDownloadWaited}
-	shows := titleID > 0 || Setting(ctx, db, SettingMissingShows) != "false"
-	music := titleID > 0 || Setting(ctx, db, SettingMissingMusic) != "false"
+	shows := (titleID > 0 || Setting(ctx, db, SettingMissingShows) != "false") && inChargeOf("show")
+	music := (titleID > 0 || Setting(ctx, db, SettingMissingMusic) != "false") && inChargeOf("artist")
 
 	// An empty episode that a leftover file in its folder may be is skipped by
 	// its own search, so it gets no place under the cap: the next ones do.
@@ -501,8 +501,8 @@ func (s *Searcher) HandleSearchMissing(ctx context.Context, r *jobs.Run) error {
 		approveOn := database.SettingOr(ctx, db, "this_app", "ask_search_on_approve", "") != "false"
 
 		// The approved asks are few. The jobs table only grows, so it is read once for the last one-title search of each Title, and through its state index for what is still to run.
-		tids, err := approvedAskTitles(ctx, db, filter, held, approveOn || Setting(ctx, db, SettingMissingShows) != "false",
-			approveOn || Setting(ctx, db, SettingMissingMusic) != "false", min(limit, askCatchUpPerRun))
+		tids, err := approvedAskTitles(ctx, db, filter, held, (approveOn || Setting(ctx, db, SettingMissingShows) != "false") && inChargeOf("show"),
+			(approveOn || Setting(ctx, db, SettingMissingMusic) != "false") && inChargeOf("artist"), harborAsks(min(limit, askCatchUpPerRun)))
 		if err != nil {
 			return err
 		}
@@ -526,9 +526,19 @@ func (s *Searcher) HandleSearchMissing(ctx context.Context, r *jobs.Run) error {
 		return err
 	}
 	held = append(held, later...)
-	list, err := missingSlots(ctx, db, filter, shows, music, askTitles, held, limit)
+	// Harbor: the nightly search counts searches, not episodes.
+	nightly, _ := r.Job.Params["which"].(string)
+	bySearch := HarborInCharge != nil && nightly == "" && titleID == 0 && limit > 0
+	most := limit
+	if bySearch {
+		most = -1
+	}
+	list, err := missingSlots(ctx, db, filter, shows, music, askTitles, held, most)
 	if err != nil {
 		return err
+	}
+	if bySearch {
+		list = harborNightly(list, few, limit)
 	}
 	ids := make([]int64, 0, len(list))
 	for _, f := range list {

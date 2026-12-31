@@ -215,10 +215,11 @@ func notHeld(held []int64) string {
 // still to run, and after a one-title search was queued since the approval.
 func approvedAskTitles(ctx context.Context, db *sql.DB, f missingFilter, held []int64, shows, music bool, max int) ([]askedTitle, error) {
 	from := f.from() + notHeld(held)
+	since := harborSinceSQL("c.id") // Harbor: a look from before the switch doesn't count
 	cq := `WITH c AS (SELECT a.title_id AS id, MIN(a.decided_at) AS d FROM asks a WHERE a.state = 'approved' AND a.title_id IS NOT NULL GROUP BY a.title_id),
 			w AS (SELECT dedupe_key AS k, MAX(created_at) AS m FROM jobs WHERE dedupe_key LIKE 'search_wanted:%' GROUP BY dedupe_key)
 			SELECT c.id, (SELECT count(*)` + from + ` AND t.id = c.id) FROM c LEFT JOIN w ON w.k = 'search_wanted:' || c.id
-			WHERE (w.m IS NULL OR w.m < c.d) AND EXISTS (SELECT 1` + from + ` AND t.id = c.id AND i.last_searched_at IS NULL)
+			WHERE (w.m IS NULL OR w.m < c.d OR w.m < ` + since + `) AND EXISTS (SELECT 1` + from + ` AND t.id = c.id AND (i.last_searched_at IS NULL OR i.last_searched_at < ` + since + `))
 			AND NOT EXISTS (SELECT 1 FROM jobs j WHERE j.state IN ('queued', 'running') AND (j.dedupe_key = 'search_wanted:' || c.id
 				OR (j.kind IN ('refresh_title', 'scan_title') AND json_extract(j.subject, '$.type') = 'title' AND json_extract(j.subject, '$.id') = c.id AND j.params LIKE '%search%')))
 			ORDER BY c.d, c.id LIMIT ` + strconv.Itoa(max)
