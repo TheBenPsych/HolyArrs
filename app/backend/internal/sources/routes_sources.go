@@ -218,6 +218,7 @@ func (h *Handlers) deleteSource(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	harborKeepRemoved(r.Context(), h.Store, id) // Harbor: Prowlarr and an import leave it out from now on
 	if err := Remove(r.Context(), h.Store, id); err != nil {
 		sourceError(w, err)
 		return

@@ -199,7 +199,8 @@ export function boardCards({ asks, live, downloads, rows, now }: BoardInput): Bo
 		}
 		if (!lane || (lane === 'landed' && d.title_id && doneTitles.has(d.title_id))) continue;
 		out.push({
-			key: `dl-${d.id}`,
+			// A torrent that only the download app knows has no number of its own (0), and there can be many of those.
+			key: d.id ? `dl-${d.id}` : `dl-${d.downloader_id}-${d.hash}`,
 			lane,
 			name: d.title || d.name,
 			kind: kindOf(d.kind),
@@ -243,7 +244,7 @@ export function rowWhat(r: Pick<DownloadRow, 'episodes' | 'album' | 'kind'>): st
 function moving(d: DownloadRow): Pick<BoardCard, 'downloadId' | 'speed' | 'size' | 'eta' | 'first' | 'canAct' | 'paused'> {
 	return {
 		paused: d.phase === 'paused' || undefined,
-		downloadId: d.id,
+		downloadId: d.id || undefined,
 		speed: d.speed > 0 ? d.speed : undefined,
 		size: d.size > 0 ? d.size : undefined,
 		eta: d.eta && d.eta > 0 ? d.eta : undefined,

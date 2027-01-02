@@ -652,6 +652,9 @@ func (h *handler) addIndexer(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	if h.harborLeftOut(w, r, p) { // Harbor: a site a person removed stays removed
+		return
+	}
 	if !queryBool(r, "forceSave") && !h.tryPush(w, r, p, nil) {
 		return
 	}

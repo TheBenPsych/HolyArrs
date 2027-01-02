@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Ask, DownloadRow } from '#lib/core/types.ts';
 import type { TitleLive } from '#lib/requests/index.ts';
 import { askLane, boardCards, etaWords } from './board.ts';
+import { tonight } from './tonight.ts';
 
 const now = new Date('2026-11-20T16:10:00');
 const ask = (o: Partial<Ask>): Ask =>
@@ -39,6 +40,12 @@ describe('boardCards', () => {
 			['ask-1', 'coming', false]
 		]);
 		expect(cards[0].eta).toBe(240);
+	});
+	it('tells torrents apart that only the download app knows (Home went blank on two of them)', () => {
+		const own = { id: 0, client_item: true, outside: true, linked: true, downloader_id: 1, phase: 'done', progress: 1, finished_at: '2026-11-20T15:00:00' };
+		const cards = boardCards({ asks: [], live: new Map(), downloads: [dl({ ...own, title_id: 5, hash: 'aa' }), dl({ ...own, title_id: 6, hash: 'bb' })], now });
+		expect(cards.map((c) => c.key)).toEqual(['dl-1-aa', 'dl-1-bb']);
+		expect(new Set(tonight(cards, now).landed.map((s) => s.key)).size).toBe(2);
 	});
 	it('keeps landed cards for three days only', () => {
 		const cards = boardCards({
