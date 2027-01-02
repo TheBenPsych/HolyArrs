@@ -69,6 +69,9 @@ func (r *run) source(it Item) (string, string) {
 	if name := r.sameIndexerHere(it); name != "" {
 		return ResAlready, "the same as " + name + ", a Source that is here"
 	}
+	if sources.HarborRemoved(r.ctx, r.m.Store.Read(), it.Name) { // Harbor: a site a person removed stays removed
+		return ResSkipped, "you left " + it.Name + " out"
+	}
 	what := s.Format + " at " + s.URL + ", paused until you check and resume it"
 	if r.dry {
 		return ResCreate, what

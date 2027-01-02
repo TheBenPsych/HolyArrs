@@ -309,6 +309,7 @@ func (h *Handlers) addBridge(w http.ResponseWriter, r *http.Request) {
 		webserver.WriteJSON(w, http.StatusCreated, h.bridgeView(ctx, b))
 		return
 	}
+	harborForgetRemoved(ctx, h.Store) // Harbor: connecting again brings back the removed sites, as with Jackett
 	p := NewBridgeProwlarr(in.URL, in.Key)
 	if _, err := p.Status(ctx); err != nil {
 		bridgeFail(w, http.StatusBadGateway, err, "")

@@ -472,7 +472,18 @@ func harborAlertsNow(in HarborTowerInput) []HarborAlert {
 		out = append(out, more...)
 		sort.SliceStable(out, func(i, j int) bool { return out[i].Level == "red" && out[j].Level != "red" })
 	}
-	return out
+	return oncePerKey(out)
+}
+
+// oncePerKey keeps one line for each key, the worst. A full drive is told by
+// the drive's check and by its media folder's, and Home can't draw one key twice.
+func oncePerKey(as []HarborAlert) []HarborAlert {
+	seen := map[string]bool{}
+	return slices.DeleteFunc(as, func(a HarborAlert) bool {
+		had := seen[a.Key]
+		seen[a.Key] = true
+		return had
+	})
 }
 
 // ----- the phone -----

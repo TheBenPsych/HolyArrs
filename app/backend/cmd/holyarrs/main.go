@@ -672,6 +672,9 @@ func serve(ctx context.Context, c config, o runOpts) error {
 		if err := subtitles.TurnOffClosedSites(ctx, s); err != nil { // Harbor: a site that shut down is not asked again
 			log.Printf("subtitles: turning off closed sites: %v", err)
 		}
+		if err := sources.HarborDropRemoved(ctx, s); err != nil { // Harbor: two search sites Ben removed that Prowlarr put back
+			log.Printf("sources: removing the sites that came back: %v", err)
+		}
 		go harborGlowfinKeyLoop(ctx, s, c.ConfigDir) // Harbor: the key Glowfin's helper reads (harbor_tower.go)
 	}
 	optional(jobs.Loop{Name: "pack_watched", Label: "Season packs watched check", Every: 15 * time.Minute, Run: func(ctx context.Context) error {

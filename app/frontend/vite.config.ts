@@ -3,6 +3,7 @@ import { sveltekit } from '@sveltejs/kit/vite';
 import { fewerChunks } from './build-chunks.ts';
 import { buildVersion } from './build-version.ts';
 import { bundledPackages } from './bundled-packages.ts';
+import { harborSameKeys } from './harbor-same-keys.ts';
 import { motionSwitchCss } from './motion-switch-css.ts';
 import { defineConfig } from 'vitest/config';
 
@@ -20,6 +21,8 @@ export default defineConfig({
 			// A new name per build, checked every minute: an open tab reloads on its next move after an update (build-version.ts).
 			version: { name: buildVersion(), pollInterval: 60_000 }
 		}),
+		// Harbor: two lines with the same key no longer take the page down (harbor-same-keys.ts).
+		harborSameKeys(),
 		// A few bigger shared script files instead of 120+ small ones (build-chunks.ts).
 		fewerChunks(),
 		// The npm packages the built app ships, for the third-party notices (bundled-packages.ts).
